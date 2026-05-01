@@ -1,0 +1,35 @@
+[Unit]
+Description=6DAiNAS-OS Gateway (reverse proxy & API router)
+Documentation=https://github.com/6dainas/6dainas-os
+# Gateway starts last — it fronts all other services
+After=network.target \
+      6dainas-message-bus.service \
+      6dainas-user-service.service \
+      6dainas-app-management.service \
+      6dainas-main.service
+Wants=6dainas-message-bus.service \
+      6dainas-user-service.service \
+      6dainas-app-management.service \
+      6dainas-main.service
+
+[Service]
+Type=notify
+ExecStartPre=/usr/bin/6dainas-gateway -v
+ExecStart=/usr/bin/6dainas-gateway
+WorkingDirectory=/var/lib/6dainas
+PIDFile=/var/run/6dainas/gateway.pid
+
+RuntimeDirectory=6dainas
+RuntimeDirectoryMode=0755
+
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=30s
+TimeoutStopSec=30s
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=6dainas-gateway
+
+[Install]
+WantedBy=multi-user.target

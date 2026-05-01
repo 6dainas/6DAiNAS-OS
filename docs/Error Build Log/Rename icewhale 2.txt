@@ -1,0 +1,448 @@
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS# rg -n "CasaOS|casaos|IceWhale|@icewhale|casaos\.service|casaos-" --hidden
+CasaOS/.goreleaser.debug.yaml
+181:#     owner: IceWhaleTech
+189:    owner: IceWhaleTech
+
+CasaOS/.goreleaser.yaml
+239:#     owner: IceWhaleTech
+247:    owner: IceWhaleTech
+
+CasaOS/model/connections.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/model/share.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/route/periodical.go
+5: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/route/init.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/model/sys_common.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/route/v1/samba_test.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/model/notify/file.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/model/zima.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/model/notify/result.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/README.md
+41:        <img alt="IceWhale Discord" src="https://img.shields.io/discord/884667213326463016?color=162453&style=flat-square&label=Discord&logo=discord&logoColor=fff" />
+
+CasaOS/model/file.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/model/notify/storage.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/main.go
+96:// @contact.email lauren.pan@icewhale.org
+
+CasaOS/model/system_model/verify_information.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/route/v1/samba.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/cmd/migration-tool/main.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/service/connections.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/service/shares.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/service/peer.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS-UI/message_bus.build.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS/service/model/o_shares.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/service/rely.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS-UI/README.md
+1:[![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_6DAiNAS-OS-UI&metric=vulnerabilities)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_6DAiNAS-OS-UI)
+2:[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_6DAiNAS-OS-UI&metric=bugs)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_6DAiNAS-OS-UI)
+3:[![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_6DAiNAS-OS-UI&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_6DAiNAS-OS-UI)
+4:[![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_6DAiNAS-OS-UI&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_6DAiNAS-OS-UI)
+5:[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_6DAiNAS-OS-UI&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_6DAiNAS-OS-UI)
+
+CasaOS/service/model/o_connections.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/pkg/sqlite/db.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/service/service.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/service/file.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS-UI/mock/meta_data.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS/.git/logs/HEAD
+1:0000000000000000000000000000000000000000 0d3b2f444ec0193193cf03eef6d43c6e35b0183e root <root@pmpksamy-ThinkPad-L390-Yoga.(none)> 1762037590 +0530     clone: from https://github.com/IceWhaleTech/CasaOS
+
+CasaOS/pkg/utils/udev_helper.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS-UI/.git/logs/HEAD
+1:0000000000000000000000000000000000000000 af29f2a5d0056790b8c81db1d93217bb94cc1aea root <root@pmpksamy-ThinkPad-L390-Yoga.(none)> 1762037607 +0530     clone: from https://github.com/IceWhaleTech/CasaOS-UI
+
+CasaOS/.git/logs/refs/remotes/origin/HEAD
+1:0000000000000000000000000000000000000000 0d3b2f444ec0193193cf03eef6d43c6e35b0183e root <root@pmpksamy-ThinkPad-L390-Yoga.(none)> 1762037590 +0530     clone: from https://github.com/IceWhaleTech/CasaOS
+
+CasaOS/.git/config
+7:      url = https://github.com/IceWhaleTech/CasaOS
+
+CasaOS-UI/src/router/route.js
+2: * @LastEditors: Jerryk jerry@icewhale.org
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/public/favicon.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/.git/logs/refs/remotes/origin/HEAD
+1:0000000000000000000000000000000000000000 af29f2a5d0056790b8c81db1d93217bb94cc1aea root <root@pmpksamy-ThinkPad-L390-Yoga.(none)> 1762037607 +0530     clone: from https://github.com/IceWhaleTech/CasaOS-UI
+
+CasaOS-UI/src/router/index.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/.git/logs/refs/heads/main
+1:0000000000000000000000000000000000000000 af29f2a5d0056790b8c81db1d93217bb94cc1aea root <root@pmpksamy-ThinkPad-L390-Yoga.(none)> 1762037607 +0530     clone: from https://github.com/IceWhaleTech/CasaOS-UI
+
+CasaOS/build/sysroot/usr/share/casaos/cleanup/script.d/03-cleanup-casaos.sh
+3: # @Author: LinkLeong link@icewhale.org
+
+CasaOS/pkg/samba/smaba.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/pkg/utils/encryption/md5_helper.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/build/sysroot/usr/share/casaos/shell/delete-old-service.sh
+3: # @Author:  LinkLeong link@icewhale.com
+
+CasaOS/build/sysroot/usr/share/casaos/shell/update.sh
+3: # @Author:  LinkLeong link@icewhale.com
+
+CasaOS/pkg/utils/version/version.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/pkg/config/init.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/interfaces/migrationTool.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS-UI/.git/config
+7:      url = https://github.com/IceWhaleTech/CasaOS-UI
+
+CasaOS/build/scripts/setup/service.d/casaos/debian/setup-casaos.sh
+3:# @Author: LinkLeong link@icewhale.org
+
+CasaOS/build/scripts/setup/service.d/casaos/arch/setup-casaos.sh
+3:# @Author: LinkLeong link@icewhale.org
+
+CasaOS-UI/src/App.vue
+113:-- Made by IceWhale with YOU --
+
+CasaOS-UI/src/views/AppLauncherCheck.vue
+2: * @LastEditors: Jerryk jerry@icewhale.org
+7:  * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS/pkg/config/config.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS-UI/src/plugins/vee-validate.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/folder.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/local_storage.js
+2: * @Author: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/cloud.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/views/Welcome.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/appCategories.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/storage.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/disks.js
+4: * @LastEditors: Jerryk jerry@icewhale.org
+
+CasaOS-UI/src/service/apps.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/samba.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/port.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/mixins/app/Business_ShowNewAppTag.js
+2: * @LastEditors: Jerryk jerry@icewhale.org
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/BrandBar.vue
+6:              <span v-if="!rssShow || rss.length === 0" class="intro-text ml-4">Made with ❤️ by IceWhale and YOU!</span>
+
+CasaOS-UI/src/mixins/app/Business_LinkApp.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/container.js
+2: * @Author: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/Apps/AppStoreSourceManagement.vue
+110:                            if (pathnameList[1] === "IceWhaleTech") {
+
+CasaOS-UI/src/mixins/app/Business_OpenThirdApp.js
+2: * @LastEditors: Jerryk jerry@icewhale.org
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/batch.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/mixins/base/common-i18n.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/events/events.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/uploader/common/file-events.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/events/index.js
+2: * @LastEditors: Jerryk jerry@icewhale.org
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/wallpaper/CasaWallpaper.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/uploader/common/utils.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/events/message_bus.js
+2: * @LastEditors: Jerryk jerry@icewhale.org
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/FileBreadcrumb.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+14: * @LastEditors: Jerryk jerry@icewhale.org
+
+CasaOS-UI/src/components/filebrowser/uploader/common/mixins.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/SidebarMenuButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/IconContainer.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/GlobalActionButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/store/actions.js
+2: * @Author: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/OperationStatusItem.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/store/index.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/OperationStatusBar.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/basicComponents/tooltip/tooltip.vue
+2: * @LastEditors: Jerryk jerry@icewhale.org
+7:  * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/ListIconContainer.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/fileList/CreatePanel.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/MountActionButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/ErrorHolder.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/ActionButton.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+14: * @LastEditors: Jerryk jerry@icewhale.org
+
+CasaOS-UI/src/components/filebrowser/shared/EmptyHolder.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/shared/ShareDetial.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/shared/ActionButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/drop/DropEntryButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/img/loading/waiting.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/drop/DropBg.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/store/getters.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/img/loading/waiting-white.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/EmptyHolder.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/shared/SelectShareModal.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/shared/ContextMenu.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/drop/DropCenterIcon.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/uploader/components/unsupport.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/drop/DropAddButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/drop/DropItem.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/img/app/default.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  - * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/img/logo/logo.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/img/logo/casa-dark.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/img/learn/diskLearnMore-2.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/uploader/components/btn.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/drop/Network.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS#

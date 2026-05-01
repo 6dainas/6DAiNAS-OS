@@ -1,0 +1,2387 @@
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS# rg -n "CasaOS|casaos|IceWhale|@icewhale|casaos\.service|casaos-" --hidden
+CasaOS/CODE_OF_CONDUCT.md
+63:wiki@casaos.io.
+
+CasaOS/.gitmodules
+3:      url = https://github.com/IceWhaleTech/CasaOS-UI.git
+
+CasaOS/conf/conf.conf.sample
+4:LogPath = /var/log/casaos/
+11:DBPath     = /var/lib/casaos
+12:ShellPath  = /usr/share/casaos/shell
+13:UserDataPath = /var/lib/casaos/conf
+17:ServerApi = https://api.casaos.io/casaos-api
+18:Handshake = socket.casaos.io
+25:RuntimePath=/var/run/casaos
+
+CasaOS/api/casaos/openapi.yaml
+4:  title: CasaOS API
+8:        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IceWhaleTech/logo/main/casaos/casaos_banner_dark_night_800px.png">
+9:        <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/IceWhaleTech/logo/main/casaos/casaos_banner_twilight_blue_800px.png">
+10:        <img alt="CasaOS" src="https://raw.githubusercontent.com/IceWhaleTech/logo/main/casaos/casaos_banner_twilight_blue_800px.png">
+13:    CasaOS API provides miscellaneous methods for different scenarios.
+15:    For issues and discussions, please visit the [GitHub repository](https://github.com/IceWhaleTech/CasaOS) or join [our Discord](https://discord.gg/knqAbbBbeX).
+18:  - url: /v2/casaos
+23:       These methods are used to check the health and status of the CasaOS API and associated services.
+27:      The File methods allow you to interact with files and directories on the CasaOS system.
+44:        Get running status of each `casaos-*` service.
+328:            example: "casaos-gateway.service"
+333:            example: "casaos.service"
+356:          example: "CasaOS"
+
+CasaOS/api/index.html
+5:    <title>CasaOS | Developers</title>
+20:    <redoc spec-url='casaos/openapi.yaml' expandResponses='all' jsonSampleExpandLevel='all'></redoc>
+
+CasaOS/model/connections.go
+2: * @Author: LinkLeong link@icewhale.org
+6: * @FilePath: /CasaOS/model/connections.go
+8: * @Website: https://www.casaos.io
+
+CasaOS/model/share.go
+2: * @Author: LinkLeong link@icewhale.org
+6: * @FilePath: /CasaOS/model/share.go
+8: * @Website: https://www.casaos.io
+
+CasaOS/.goreleaser.debug.yaml
+3:project_name: casaos
+12:  - id: casaos-amd64
+13:    binary: build/sysroot/usr/bin/casaos
+28:  - id: casaos-arm64
+29:    binary: build/sysroot/usr/bin/casaos
+44:  - id: casaos-arm-7
+45:    binary: build/sysroot/usr/bin/casaos
+62:  - id: casaos-riscv64
+63:    binary: build/sysroot/usr/bin/casaos
+78:  - id: casaos-migration-tool-amd64
+79:    binary: build/sysroot/usr/bin/casaos-migration-tool
+95:  - id: casaos-migration-tool-arm64
+96:    binary: build/sysroot/usr/bin/casaos-migration-tool
+112:  - id: casaos-migration-tool-arm-7
+113:    binary: build/sysroot/usr/bin/casaos-migration-tool
+131:  - id: casaos-migration-tool-riscv64
+132:    binary: build/sysroot/usr/bin/casaos-migration-tool
+151:    id: casaos
+153:      - casaos-amd64
+154:      - casaos-arm64
+155:      - casaos-arm-7
+156:      - casaos-riscv64
+161:    id: casaos-migration-tool
+163:      - casaos-migration-tool-amd64
+164:      - casaos-migration-tool-arm64
+165:      - casaos-migration-tool-arm-7
+166:      - casaos-migration-tool-riscv64
+181:#     owner: IceWhaleTech
+182:#     name: CasaOS
+189:    owner: IceWhaleTech
+190:    name: CasaOS
+
+CasaOS/model/sys_common.go
+2: * @Author: LinkLeong link@icewhale.com
+6: * @FilePath: /CasaOS/model/sys_common.go
+8: * @Website: https://www.casaos.io
+
+CasaOS/route/periodical.go
+5: * @Author: LinkLeong link@icewhale.com
+9: * @FilePath: /CasaOS/route/periodical.go
+11: * @Website: https://www.casaos.io
+21:     "github.com/IceWhaleTech/CasaOS/model"
+22:     "github.com/IceWhaleTech/CasaOS/service"
+73:     service.MyService.Notify().SendNotify("casaos:system:utilization", body)
+
+CasaOS/model/notify/file.go
+2: * @Author: LinkLeong link@icewhale.com
+6: * @FilePath: /CasaOS/model/notify/file.go
+8: * @Website: https://www.casaos.io
+
+CasaOS/route/init.go
+2: * @Author: LinkLeong link@icewhale.org
+6: * @FilePath: /CasaOS/route/init.go
+8: * @Website: https://www.casaos.io
+20:     file1 "github.com/IceWhaleTech/CasaOS-Common/utils/file"
+21:     "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+22:     "github.com/IceWhaleTech/CasaOS/common"
+23:     "github.com/IceWhaleTech/CasaOS/model"
+24:     "github.com/IceWhaleTech/CasaOS/pkg/config"
+25:     "github.com/IceWhaleTech/CasaOS/pkg/samba"
+26:     "github.com/IceWhaleTech/CasaOS/pkg/utils/encryption"
+27:     "github.com/IceWhaleTech/CasaOS/pkg/utils/file"
+28:     v1 "github.com/IceWhaleTech/CasaOS/route/v1"
+29:     "github.com/IceWhaleTech/CasaOS/service"
+
+CasaOS/model/notify/result.go
+2: * @Author: LinkLeong link@icewhale.com
+6: * @FilePath: /CasaOS/model/notify/result.go
+8: * @Website: https://www.casaos.io
+
+CasaOS/model/notify/storage.go
+2: * @Author: LinkLeong link@icewhale.com
+6: * @FilePath: /CasaOS/model/notify/storage.go
+8: * @Website: https://www.casaos.io
+
+CasaOS/route/v1/ssh.go
+10:     "github.com/IceWhaleTech/CasaOS-Common/utils/common_err"
+11:     "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+12:     sshHelper "github.com/IceWhaleTech/CasaOS-Common/utils/ssh"
+13:     "github.com/IceWhaleTech/CasaOS/pkg/utils"
+20:     modelCommon "github.com/IceWhaleTech/CasaOS-Common/model"
+
+CasaOS/model/system_model/verify_information.go
+2: * @Author: LinkLeong link@icewhale.com
+6: * @FilePath: /CasaOS/model/system_model/verify_information.go
+8: * @Website: https://www.casaos.io
+
+CasaOS/route/v1/samba_test.go
+2: * @Author: LinkLeong link@icewhale.org
+6: * @FilePath: /CasaOS/route/v1/samba_test.go
+8: * @Website: https://www.casaos.io
+18:     v1 "github.com/IceWhaleTech/CasaOS/route/v1"
+
+CasaOS/route/v1/zerotier.go
+12:     "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+13:     "github.com/IceWhaleTech/CasaOS/common"
+14:     "github.com/IceWhaleTech/CasaOS/pkg/utils/httper"
+
+CasaOS/model/heart.go
+3:type CasaOSHeart struct {
+
+CasaOS/route/v1/samba.go
+2: * @Author: LinkLeong link@icewhale.com
+6: * @FilePath: /CasaOS/route/v1/samba.go
+8: * @Website: https://www.casaos.io
+21:     "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+22:     "github.com/IceWhaleTech/CasaOS-Common/utils/systemctl"
+26:     "github.com/IceWhaleTech/CasaOS/model"
+27:     "github.com/IceWhaleTech/CasaOS/pkg/samba"
+28:     "github.com/IceWhaleTech/CasaOS/pkg/utils/common_err"
+29:     "github.com/IceWhaleTech/CasaOS/pkg/utils/file"
+30:     "github.com/IceWhaleTech/CasaOS/service"
+31:     model2 "github.com/IceWhaleTech/CasaOS/service/model"
+47:             if strings.Contains(str, "# Copyright (c) 2021-2022 CasaOS Inc. All rights reserved.") {
+
+CasaOS/route/v1/notify_old.go
+7:      "github.com/IceWhaleTech/CasaOS/service"
+8:      "github.com/IceWhaleTech/CasaOS/types"
+
+CasaOS/route/v1/system.go
+17:     http2 "github.com/IceWhaleTech/CasaOS-Common/utils/http"
+18:     "github.com/IceWhaleTech/CasaOS-Common/utils/port"
+19:     "github.com/IceWhaleTech/CasaOS/common"
+20:     "github.com/IceWhaleTech/CasaOS/model"
+21:     "github.com/IceWhaleTech/CasaOS/pkg/config"
+22:     "github.com/IceWhaleTech/CasaOS/pkg/utils"
+23:     "github.com/IceWhaleTech/CasaOS/pkg/utils/common_err"
+24:     "github.com/IceWhaleTech/CasaOS/pkg/utils/version"
+25:     "github.com/IceWhaleTech/CasaOS/service"
+26:     model2 "github.com/IceWhaleTech/CasaOS/service/model"
+27:     "github.com/IceWhaleTech/CasaOS/types"
+48:             installLog.Name = "CasaOS System"
+80:func GetCasaOSErrorLogs(ctx echo.Context) error {
+82:     return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: service.MyService.System().GetCasaOSLogs(line)})
+93:      - CasaOS Version: %s
+107:// @Summary get casaos server port
+114:func GetCasaOSPort(ctx echo.Context) error {
+123:// @Summary edit casaos server port
+131:func PutCasaOSPort(ctx echo.Context) error {
+160:// @Summary active killing casaos
+167:func PostKillCasaOS(ctx echo.Context) error {
+
+CasaOS/model/zima.go
+2: * @Author: LinkLeong link@icewhale.org
+6: * @FilePath: /CasaOS/model/zima.go
+8: * @Website: https://www.casaos.io
+
+CasaOS/route/v1/notify.go
+6:      "github.com/IceWhaleTech/CasaOS/model"
+7:      "github.com/IceWhaleTech/CasaOS/pkg/utils/common_err"
+8:      "github.com/IceWhaleTech/CasaOS/service"
+
+CasaOS/route/v1/cloud.go
+6:      "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+7:      "github.com/IceWhaleTech/CasaOS/drivers/dropbox"
+8:      "github.com/IceWhaleTech/CasaOS/drivers/google_drive"
+9:      "github.com/IceWhaleTech/CasaOS/drivers/onedrive"
+10:     "github.com/IceWhaleTech/CasaOS/model"
+11:     "github.com/IceWhaleTech/CasaOS/pkg/utils/common_err"
+12:     "github.com/IceWhaleTech/CasaOS/pkg/utils/httper"
+13:     "github.com/IceWhaleTech/CasaOS/service"
+
+CasaOS/route/v1/driver.go
+4:      "github.com/IceWhaleTech/CasaOS-Common/utils/common_err"
+5:      "github.com/IceWhaleTech/CasaOS/drivers/dropbox"
+6:      "github.com/IceWhaleTech/CasaOS/drivers/google_drive"
+7:      "github.com/IceWhaleTech/CasaOS/drivers/onedrive"
+8:      "github.com/IceWhaleTech/CasaOS/model"
+
+CasaOS/model/file.go
+2: * @Author: LinkLeong link@icewhale.com
+6: * @FilePath: /CasaOS/model/file.go
+8: * @Website: https://www.casaos.io
+
+CasaOS/route/v1/file.go
+20:     "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+21:     "github.com/IceWhaleTech/CasaOS/model"
+27:     "github.com/IceWhaleTech/CasaOS/pkg/utils"
+28:     "github.com/IceWhaleTech/CasaOS/pkg/utils/common_err"
+29:     "github.com/IceWhaleTech/CasaOS/pkg/utils/file"
+30:     "github.com/IceWhaleTech/CasaOS/service"
+31:     model2 "github.com/IceWhaleTech/CasaOS/service/model"
+
+CasaOS/route/v1/other.go
+6:      "github.com/IceWhaleTech/CasaOS/model"
+7:      "github.com/IceWhaleTech/CasaOS/pkg/utils/common_err"
+8:      "github.com/IceWhaleTech/CasaOS/service"
+
+CasaOS-UI/CODE_OF_CONDUCT.md
+63:wiki@casaos.io.
+
+CasaOS/route/v1/recover.go
+10:     "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+11:     "github.com/IceWhaleTech/CasaOS/drivers/dropbox"
+12:     "github.com/IceWhaleTech/CasaOS/drivers/google_drive"
+13:     "github.com/IceWhaleTech/CasaOS/drivers/onedrive"
+14:     "github.com/IceWhaleTech/CasaOS/service"
+24:     event := "casaos:file:recover"
+32:                     service.MyService.Notify().SendNotify("casaos:file:recover", notify)
+
+CasaOS-UI/register-ui-events.sh
+7:runtime_file="/var/run/casaos/message-bus.url"
+8:ui_message_bus_file="/var/lib/casaos/ui-message-bus.json"
+11:    MESSAGE_BUS_URL=$(cat /var/run/casaos/message-bus.url)
+
+CasaOS/.git/logs/HEAD
+1:0000000000000000000000000000000000000000 0d3b2f444ec0193193cf03eef6d43c6e35b0183e root <root@pmpksamy-ThinkPad-L390-Yoga.(none)> 1762037590 +0530     clone: from https://github.com/IceWhaleTech/CasaOS
+
+CasaOS/route/v1.go
+8:      "github.com/IceWhaleTech/CasaOS-Common/external"
+9:      "github.com/IceWhaleTech/CasaOS-Common/utils/jwt"
+10:     "github.com/IceWhaleTech/CasaOS/common"
+11:     "github.com/IceWhaleTech/CasaOS/pkg/config"
+12:     v1 "github.com/IceWhaleTech/CasaOS/route/v1"
+82:                     v1SysGroup.GET("/logs", v1.GetCasaOSErrorLogs) // error/logs
+86:                     v1SysGroup.POST("/stop", v1.PostKillCasaOS)
+96:                     // v1SysGroup.GET("/port", v1.GetCasaOSPort)
+97:                     // v1SysGroup.PUT("/port", v1.PutCasaOSPort)
+
+CasaOS-UI/message_bus.build.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4: * @FilePath: /CasaOS-UI/message_bus.build.js
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+14:const outPath = './build/sysroot/var/lib/casaos/';
+16:const registerShellPath = './build/sysroot/etc/casaos/start.d/';
+
+CasaOS-UI/README.md
+1:[![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_CasaOS-UI&metric=vulnerabilities)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_CasaOS-UI)
+2:[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_CasaOS-UI&metric=bugs)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_CasaOS-UI)
+3:[![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_CasaOS-UI&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_CasaOS-UI)
+4:[![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_CasaOS-UI&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_CasaOS-UI)
+5:[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_CasaOS-UI&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_CasaOS-UI)
+14:If you want to connect dev UI version to your local CasaOS server, you will need to set up a couple of env variables:
+16:2. Set `VUE_APP_DEV_IP` to IP address of your local CasaOS server
+45:CasaOS is a community-driven open source project and the people involved are CasaOS users. That means CasaOS will always
+48:- See <https://wiki.casaos.io/en/contribute> for ways of contribution to CasaOS
+49:- See <https://wiki.casaos.io/en/contribute/development> if you want to be involved in code contribution specificially
+54:The word Casa comes from the Spanish word for "home". Project CasaOS originated as a pre-installed system for
+60:So, we set out to build this open source project to develop CasaOS with our own hands, everyone in the community, and
+
+CasaOS/main.go
+1://go:generate bash -c "mkdir -p codegen && go run github.com/deepmap/oapi-codegen/cmd/oapi-codegen@v1.12.4 -generate types,server,spec -package codegen api/casaos/openapi.yaml > codegen/casaos_api.go"
+2://go:generate bash -c "mkdir -p codegen/message_bus && go run github.com/deepmap/oapi-codegen/cmd/oapi-codegen@v1.12.4 -generate types,client -package message_bus https://raw.githubusercontent.com/IceWhaleTech/CasaOS-MessageBus/main/api/message_bus/openapi.yaml > codegen/message_bus/api.go"
+15:     "github.com/IceWhaleTech/CasaOS-Common/model"
+16:     "github.com/IceWhaleTech/CasaOS-Common/utils/command"
+17:     "github.com/IceWhaleTech/CasaOS-Common/utils/constants"
+18:     "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+20:     util_http "github.com/IceWhaleTech/CasaOS-Common/utils/http"
+22:     "github.com/IceWhaleTech/CasaOS/common"
+23:     "github.com/IceWhaleTech/CasaOS/pkg/cache"
+24:     "github.com/IceWhaleTech/CasaOS/pkg/config"
+25:     "github.com/IceWhaleTech/CasaOS/pkg/sqlite"
+26:     "github.com/IceWhaleTech/CasaOS/pkg/utils/file"
+27:     "github.com/IceWhaleTech/CasaOS/route"
+28:     "github.com/IceWhaleTech/CasaOS/service"
+47:     //go:embed api/casaos/openapi.yaml
+50:     //go:embed build/sysroot/etc/casaos/casaos.conf.sample
+96:// @contact.email lauren.pan@icewhale.org
+192:    urlFilePath := filepath.Join(config.CommonInfo.RuntimePath, "casaos.url")
+205:            logger.Error("Failed to notify systemd that casaos main service is ready", zap.Any("error", err))
+207:            logger.Info("Notified systemd that casaos main service is ready")
+223:    logger.Info("CasaOS main service is listening...", zap.Any("address", listener.Addr().String()))
+
+CasaOS/.goreleaser.yaml
+3:project_name: casaos
+12:  - id: casaos-amd64
+13:    binary: build/sysroot/usr/bin/casaos
+22:      - -X github.com/IceWhaleTech/CasaOS/drivers/google_drive.client_id={{.Env.GoogleID}}
+23:      - -X github.com/IceWhaleTech/CasaOS/drivers/google_drive.client_secret={{.Env.GoogleSecret}}
+24:      - -X github.com/IceWhaleTech/CasaOS/drivers/onedrive.client_id={{.Env.OneDriveID}}
+25:      - -X github.com/IceWhaleTech/CasaOS/drivers/onedrive.client_secret={{.Env.OneDriveSecret}}
+26:      - -X github.com/IceWhaleTech/CasaOS/drivers/dropbox.app_key={{.Env.DropboxKey}}
+27:      - -X github.com/IceWhaleTech/CasaOS/drivers/dropbox.app_secret={{.Env.DropboxSecret}}
+39:  - id: casaos-arm64
+40:    binary: build/sysroot/usr/bin/casaos
+49:      - -X github.com/IceWhaleTech/CasaOS/drivers/google_drive.client_id={{.Env.GoogleID}}
+50:      - -X github.com/IceWhaleTech/CasaOS/drivers/google_drive.client_secret={{.Env.GoogleSecret}}
+51:      - -X github.com/IceWhaleTech/CasaOS/drivers/onedrive.client_id={{.Env.OneDriveID}}
+52:      - -X github.com/IceWhaleTech/CasaOS/drivers/onedrive.client_secret={{.Env.OneDriveSecret}}
+53:      - -X github.com/IceWhaleTech/CasaOS/drivers/dropbox.app_key={{.Env.DropboxKey}}
+54:      - -X github.com/IceWhaleTech/CasaOS/drivers/dropbox.app_secret={{.Env.DropboxSecret}}
+66:  - id: casaos-arm-7
+67:    binary: build/sysroot/usr/bin/casaos
+76:      - -X github.com/IceWhaleTech/CasaOS/drivers/google_drive.client_id={{.Env.GoogleID}}
+77:      - -X github.com/IceWhaleTech/CasaOS/drivers/google_drive.client_secret={{.Env.GoogleSecret}}
+78:      - -X github.com/IceWhaleTech/CasaOS/drivers/onedrive.client_id={{.Env.OneDriveID}}
+79:      - -X github.com/IceWhaleTech/CasaOS/drivers/onedrive.client_secret={{.Env.OneDriveSecret}}
+80:      - -X github.com/IceWhaleTech/CasaOS/drivers/dropbox.app_key={{.Env.DropboxKey}}
+81:      - -X github.com/IceWhaleTech/CasaOS/drivers/dropbox.app_secret={{.Env.DropboxSecret}}
+95:  - id: casaos-riscv64
+96:    binary: build/sysroot/usr/bin/casaos
+102:      - -X github.com/IceWhaleTech/CasaOS/drivers/google_drive.client_id={{.Env.GoogleID}}
+103:      - -X github.com/IceWhaleTech/CasaOS/drivers/google_drive.client_secret={{.Env.GoogleSecret}}
+104:      - -X github.com/IceWhaleTech/CasaOS/drivers/onedrive.client_id={{.Env.OneDriveID}}
+105:      - -X github.com/IceWhaleTech/CasaOS/drivers/onedrive.client_secret={{.Env.OneDriveSecret}}
+106:      - -X github.com/IceWhaleTech/CasaOS/drivers/dropbox.app_key={{.Env.DropboxKey}}
+107:      - -X github.com/IceWhaleTech/CasaOS/drivers/dropbox.app_secret={{.Env.DropboxSecret}}
+119:  - id: casaos-migration-tool-amd64
+120:    binary: build/sysroot/usr/bin/casaos-migration-tool
+141:  - id: casaos-migration-tool-arm64
+142:    binary: build/sysroot/usr/bin/casaos-migration-tool
+163:  - id: casaos-migration-tool-arm-7
+164:    binary: build/sysroot/usr/bin/casaos-migration-tool
+187:  - id: casaos-migration-tool-riscv64
+188:    binary: build/sysroot/usr/bin/casaos-migration-tool
+209:    id: casaos
+211:      - casaos-amd64
+212:      - casaos-arm64
+213:      - casaos-arm-7
+214:      - casaos-riscv64
+219:    id: casaos-migration-tool
+221:      - casaos-migration-tool-amd64
+222:      - casaos-migration-tool-arm64
+223:      - casaos-migration-tool-arm-7
+224:      - casaos-migration-tool-riscv64
+239:#     owner: IceWhaleTech
+240:#     name: CasaOS
+247:    owner: IceWhaleTech
+248:    name: CasaOS
+
+CasaOS/route/v2/zerotier.go
+7:      "github.com/IceWhaleTech/CasaOS-Common/utils"
+8:      "github.com/IceWhaleTech/CasaOS/codegen"
+9:      "github.com/IceWhaleTech/CasaOS/common"
+10:     "github.com/IceWhaleTech/CasaOS/pkg/utils/httper"
+15:func (s *CasaOS) SetZerotierNetworkStatus(ctx echo.Context, networkId string) error {
+19:func (s *CasaOS) GetZerotierInfo(ctx echo.Context) error {
+
+CasaOS/DEVELOPING.md
+1:# CasaOS Development
+2:Here we will describe the steps required to setup a development environment with CasaOS.
+26:3. Clone down the repo with the following: `git clone --recurse-submodules --remote-submodules https://github.com/<your GitHub Username>/CasaOS.git`
+
+CasaOS/.git/logs/refs/remotes/origin/HEAD
+1:0000000000000000000000000000000000000000 0d3b2f444ec0193193cf03eef6d43c6e35b0183e root <root@pmpksamy-ThinkPad-L390-Yoga.(none)> 1762037590 +0530     clone: from https://github.com/IceWhaleTech/CasaOS
+
+CasaOS/route/v2/file.go
+7:      "github.com/IceWhaleTech/CasaOS/codegen"
+13:func (s *CasaOS) GetFileTest(ctx echo.Context) error {
+21:func (c *CasaOS) CheckUploadChunk(ctx echo.Context, params codegen.CheckUploadChunkParams) error {
+35:func (c *CasaOS) PostUploadFile(ctx echo.Context) error {
+
+CasaOS/Makefile
+7:      cd CasaOS-UI && yarn install && yarn build
+
+CasaOS-UI/.git/logs/HEAD
+1:0000000000000000000000000000000000000000 af29f2a5d0056790b8c81db1d93217bb94cc1aea root <root@pmpksamy-ThinkPad-L390-Yoga.(none)> 1762037607 +0530     clone: from https://github.com/IceWhaleTech/CasaOS-UI
+
+CasaOS/route/v2/health.go
+9:      "github.com/IceWhaleTech/CasaOS/codegen"
+10:     "github.com/IceWhaleTech/CasaOS/pkg/utils/file"
+11:     "github.com/IceWhaleTech/CasaOS/service"
+16:func (s *CasaOS) GetHealthServices(ctx echo.Context) error {
+33:func (s *CasaOS) GetHealthPorts(ctx echo.Context) error {
+49:func (c *CasaOS) GetHealthlogs(ctx echo.Context) error {
+53:     fileList, err := os.ReadDir("/var/log/casaos")
+78:     commonDir = "/var/log/casaos"
+90:             err := file.AddFile(ar, filepath.Join("/var/log/casaos", fname.Name()), commonDir)
+
+CasaOS/README.md
+1:# CasaOS - Your Personal Cloud
+6:    <!-- CasaOS Banner -->
+8:        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IceWhaleTech/logo/main/casaos/casaos_banner_dark_night_800x300.png">
+9:        <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/IceWhaleTech/logo/main/casaos/casaos_banner_twilight_blue_800x300.png">
+10:        <img alt="CasaOS" src="https://raw.githubusercontent.com/IceWhaleTech/logo/main/casaos/casaos_banner_twilight_blue_800x300.png">
+16:    <!-- CasaOS Badges -->
+17:    <a href="https://github.com/IceWhaleTech/CasaOS" target="_blank">
+18:        <img alt="CasaOS Version" src="https://img.shields.io/github/v/release/IceWhaleTech/CasaOS?color=162453&style=flat-square&label=CasaOS" />
+20:    <a href="https://github.com/IceWhaleTech/CasaOS/blob/main/LICENSE" target="_blank">
+21:        <img alt="CasaOS License" src="https://img.shields.io/github/license/IceWhaleTech/CasaOS?color=162453&style=flat-square&label=License" />
+23:    <a href="https://github.com/IceWhaleTech/CasaOS/pulls" target="_blank">
+24:        <img alt="CasaOS Pull Requests" src="https://img.shields.io/github/issues-pr/IceWhaleTech/CasaOS?color=162453&style=flat-square&label=PRs" />
+26:    <a href="https://github.com/IceWhaleTech/CasaOS/issues" target="_blank">
+27:        <img alt="CasaOS Issues" src="https://img.shields.io/github/issues/IceWhaleTech/CasaOS?color=162453&style=flat-square&label=Issues" />
+29:    <a href="https://codecov.io/gh/IceWhaleTech/CasaOS" >
+30:    <img src="https://codecov.io/gh/IceWhaleTech/CasaOS/branch/main/graph/badge.svg?token=l9uMKGlkxM"/>
+32:    <a href="https://github.com/IceWhaleTech/CasaOS/stargazers" target="_blank">
+33:        <img alt="CasaOS Stargazers" src="https://img.shields.io/github/stars/IceWhaleTech/CasaOS?color=162453&style=flat-square&label=Stars" />
+35:    <!-- <a href="https://github.com/IceWhaleTech/CasaOS/releases" target="_blank">
+36:    <img alt="CasaOS Downloads" src="https://img.shields.io/github/downloads/IceWhaleTech/CasaOS/total?color=162453&style=flat-square" />
+39:    <!-- CasaOS Community -->
+41:        <img alt="IceWhale Discord" src="https://img.shields.io/discord/884667213326463016?color=162453&style=flat-square&label=Discord&logo=discord&logoColor=fff" />
+43:    <a href="https://github.com/IceWhaleTech/CasaOS/discussions" target="_blank">
+44:        <img alt="CasaOS GitHub Discussions" src="https://img.shields.io/github/discussions/IceWhaleTech/CasaOS?color=162453&style=flat-square&label=Discussions&logo=github" />
+50:    <!-- CasaOS YouTube -->
+62:    <!-- CasaOS Links -->
+63:    <a href="https://www.casaos.io" target="_blank">Website</a> |
+64:    <a href="http://demo.casaos.io" target="_blank">Demo</a> |
+65:    <a href="https://github.com/IceWhaleTech/CasaOS" target="_blank">GitHub</a>
+68:    <!-- CasaOS Snapshots -->
+73:          <img alt="CasaOS Snapshot" src="snapshot-light.jpg">
+108:CasaOS fully supports ZimaBoard, Intel NUC, and Raspberry Pi. Also, more computers and development boards and fully compatible with Ubuntu, Debian, Raspberry Pi OS, and CentOS with one-liner installation.
+130:### Quick Setup CasaOS
+135:wget -qO- https://get.casaos.io | sudo bash
+141:curl -fsSL https://get.casaos.io | sudo bash
+144:### Update CasaOS
+146:CasaOS can be updated from the User Interface (UI), via `Settings ... Update`.
+148:Alternatively it can be updated from a terminal session.  To update from a terminal session, it must be done either from a secure shell (ssh) session to the device or from a directly attached terminal and keyboard to the device running CasaOS, this cannot be done from the terminal via the CasaOS User Interface (UI).  To update to the latest release of CasaOS from a terminal session run this command:
+151:wget -qO- https://get.casaos.io/update | sudo bash
+157:curl -fsSL https://get.casaos.io/update | sudo bash
+160:To determine version of CasaOS from a terminal session run this command:
+163:casaos -v
+168:### Uninstall CasaOS
+174:casaos-uninstall
+180:curl -fsSL https://get.icewhale.io/casaos-uninstall.sh | sudo bash
+185:The word Casa comes from the Spanish word for "home". Project CasaOS originated as a pre-installed system for the crowdfunded product [ZimaBoard](https://www.zimaboard.com) on Kickstarter.
+189:So, we set out to build this open-source project to develop CasaOS with our own hands, everyone in the community, and you.
+199:CasaOS is a community-driven open source project and the people involved are CasaOS users. That means CasaOS will always need contributions from community members just like you!
+201:- See <https://wiki.casaos.io/en/contribute> for ways of contributing to CasaOS
+202:- See <https://wiki.casaos.io/en/contribute/development> if you want to be involved in code contribution specifically
+207:Many thanks to everyone who has helped CasaOS so far!
+216:    <td align="center"><a href="https://github.com/jerrykuku"><img src="https://avatars.githubusercontent.com/u/9485680?v=4?s=100" width="100px;" alt=""/><br /><sub><b>老竭力</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=jerrykuku" title="Code">💻</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=jerrykuku" title="Documentation">📖</a> <a href="#ideas-jerrykuku" title="Ideas, Planning, & Feedback">🤔</a> <a href="#infra-jerrykuku" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#maintenance-jerrykuku" title="Maintenance">🚧</a> <a href="#platform-jerrykuku" title="Packaging/porting to new platform">📦</a> <a href="#question-jerrykuku" title="Answering Questions">💬</a> <a href="https://github.com/IceWhaleTech/CasaOS/pulls?q=is%3Apr+reviewed-by%3Ajerrykuku" title="Reviewed Pull Requests">👀</a></td>
+217:    <td align="center"><a href="https://github.com/LinkLeong"><img src="https://avatars.githubusercontent.com/u/13556972?v=4?s=100" width="100px;" alt=""/><br /><sub><b>link</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=LinkLeong" title="Code">💻</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=LinkLeong" title="Documentation">📖</a> <a href="#ideas-LinkLeong" title="Ideas, Planning, & Feedback">🤔</a> <a href="#infra-LinkLeong" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#maintenance-LinkLeong" title="Maintenance">🚧</a> <a href="#question-LinkLeong" title="Answering Questions">💬</a> <a href="https://github.com/IceWhaleTech/CasaOS/pulls?q=is%3Apr+reviewed-by%3ALinkLeong" title="Reviewed Pull Requests">👀</a></td>
+218:    <td align="center"><a href="https://github.com/tigerinus"><img src="https://avatars.githubusercontent.com/u/7172560?v=4?s=100" width="100px;" alt=""/><br /><sub><b>太戈</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=tigerinus" title="Code">💻</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=tigerinus" title="Documentation">📖</a> <a href="#ideas-tigerinus" title="Ideas, Planning, & Feedback">🤔</a> <a href="#infra-tigerinus" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#maintenance-tigerinus" title="Maintenance">🚧</a> <a href="#mentoring-tigerinus" title="Mentoring">🧑‍🏫</a> <a href="#security-tigerinus" title="Security">🛡️</a> <a href="#question-tigerinus" title="Answering Questions">💬</a> <a href="https://github.com/IceWhaleTech/CasaOS/pulls?q=is%3Apr+reviewed-by%3Atigerinus" title="Reviewed Pull Requests">👀</a></td>
+219:    <td align="center"><a href="https://github.com/Lauren-ED209"><img src="https://avatars.githubusercontent.com/u/8243355?v=4?s=100" width="100px;" alt=""/><br /><sub><b>Lauren</b></sub></a><br /><a href="#ideas-Lauren-ED209" title="Ideas, Planning, & Feedback">🤔</a> <a href="#fundingFinding-Lauren-ED209" title="Funding Finding">🔍</a> <a href="#projectManagement-Lauren-ED209" title="Project Management">📆</a> <a href="#question-Lauren-ED209" title="Answering Questions">💬</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=Lauren-ED209" title="Tests">⚠️</a></td>
+220:    <td align="center"><a href="https://JohnGuan.Cn"><img src="https://avatars.githubusercontent.com/u/3358477?v=4?s=100" width="100px;" alt=""/><br /><sub><b>John Guan</b></sub></a><br /><a href="#blog-JohnGuan" title="Blogposts">📝</a> <a href="#content-JohnGuan" title="Content">🖋</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=JohnGuan" title="Documentation">📖</a> <a href="#ideas-JohnGuan" title="Ideas, Planning, & Feedback">🤔</a> <a href="#eventOrganizing-JohnGuan" title="Event Organizing">📋</a> <a href="#mentoring-JohnGuan" title="Mentoring">🧑‍🏫</a> <a href="#question-JohnGuan" title="Answering Questions">💬</a> <a href="https://github.com/IceWhaleTech/CasaOS/pulls?q=is%3Apr+reviewed-by%3AJohnGuan" title="Reviewed Pull Requests">👀</a></td>
+221:    <td align="center"><a href="https://blog.tippybits.com"><img src="https://avatars.githubusercontent.com/u/17506770?v=4?s=100" width="100px;" alt=""/><br /><sub><b>David Tippett</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=dtaivpp" title="Documentation">📖</a> <a href="#ideas-dtaivpp" title="Ideas, Planning, & Feedback">🤔</a> <a href="#question-dtaivpp" title="Answering Questions">💬</a></td>
+225:    <td align="center"><a href="https://github.com/AuthorShin"><img src="https://avatars.githubusercontent.com/u/4959043?v=4?s=100" width="100px;" alt=""/><br /><sub><b>AuthorShin</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=AuthorShin" title="Tests">⚠️</a> <a href="https://github.com/IceWhaleTech/CasaOS/issues?q=author%3AAuthorShin" title="Bug reports">🐛</a> <a href="#question-AuthorShin" title="Answering Questions">💬</a> <a href="#ideas-AuthorShin" title="Ideas, Planning, & Feedback">🤔</a></td>
+227:    <td align="center"><a href="https://github.com/DrMxrcy"><img src="https://avatars.githubusercontent.com/u/58747968?v=4?s=100" width="100px;" alt=""/><br /><sub><b>DrMxrcy</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=DrMxrcy" title="Tests">⚠️</a> <a href="#ideas-DrMxrcy" title="Ideas, Planning, & Feedback">🤔</a> <a href="#question-DrMxrcy" title="Answering Questions">💬</a></td>
+231:    <td align="center"><a href="https://github.com/Protektor-Desura"><img src="https://avatars.githubusercontent.com/u/1195496?v=4?s=100" width="100px;" alt=""/><br /><sub><b>Protektor</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/issues?q=author%3AProtektor-Desura" title="Bug reports">🐛</a> <a href="#ideas-Protektor-Desura" title="Ideas, Planning, & Feedback">🤔</a> <a href="#question-Protektor-Desura" title="Answering Questions">💬</a></td>
+234:    <td align="center"><a href="https://github.com/llwaini"><img src="https://avatars.githubusercontent.com/u/59589857?v=4?s=100" width="100px;" alt=""/><br /><sub><b>llwaini</b></sub></a><br /><a href="#projectManagement-llwaini" title="Project Management">📆</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=llwaini" title="Tests">⚠️</a> <a href="#tutorial-llwaini" title="Tutorials">✅</a></td>
+235:    <td align="center"><a href="https://github.com/CorrectRoadH"><img src="https://avatars.githubusercontent.com/u/29306285?v=4?s=100" width="100px;" alt=""/><br /><sub><b>CorrectRoadH</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=correctroadh" title="Code">💻</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=correctroadh" title="Documentation">📖</a></td>
+236:    <td align="center"><a href="https://github.com/zhanghengxin"><img src="https://avatars.githubusercontent.com/u/24197448?v=4?s=100" width="100px;" alt=""/><br /><sub><b>zhanghengxin</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=zhanghengxin" title="Code">💻</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=zhanghengxin" title="Documentation">📖</a></td>
+249:Detailed changes for each release are documented in the [release notes](https://github.com/IceWhaleTech/CasaOS/releases).
+
+CasaOS/internal/op/hook.go
+7:      "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+8:      "github.com/IceWhaleTech/CasaOS/internal/conf"
+9:      "github.com/IceWhaleTech/CasaOS/internal/driver"
+10:     "github.com/IceWhaleTech/CasaOS/model"
+
+CasaOS-UI/.github/workflows/ci.yml
+8:        if: github.repository == 'IceWhaleTech/CasaOS-UI'
+
+CasaOS/go.sum
+3:github.com/IceWhaleTech/CasaOS-Common v0.4.11-alpha4 h1:W+kOJ3NcWCEAnZdjqmnjnhAG+aLbiVNXnOvV+1bHsB0=
+4:github.com/IceWhaleTech/CasaOS-Common v0.4.11-alpha4/go.mod h1:513p+6RXPBFr98GQZbY1TCyt6Q0jWiuK6vh+gBTmNwA=
+
+CasaOS-UI/.github/workflows/node-prerelease.js.yml
+79:          tar -zcvf linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz build
+89:          files: ./linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz
+98:          bucket: casaos
+100:            ./linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz:/IceWhaleTech/CasaOS-UI/releases/download/${{ steps.get_version.outputs.VERSION }}/linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz
+
+CasaOS/route/v2/route.go
+4:      "github.com/IceWhaleTech/CasaOS/codegen"
+5:      "github.com/IceWhaleTech/CasaOS/service"
+8:type CasaOS struct {
+12:func NewCasaOS() codegen.ServerInterface {
+13:     return &CasaOS{
+
+CasaOS-UI/.github/workflows/push_test_server.yml
+11:        if: github.repository == 'IceWhaleTech/CasaOS-UI'
+61:                  tar -zcvf linux-all-casaos-${{ env.VERSION }}.tar.gz build
+87:                  sshpass -p "${{ secrets.ssh_password }}" scp -r -o StrictHostKeyChecking=no -P 22 ./linux-all-casaos-v00.00.00.tar.gz root@10.147.18.11:/var/www/download
+92:                  curl -X POST -H "Content-Type: application/json" -d '{"msg_type":"text","content":{"text":"CasaOS-UI push error"}}' ${{ secrets.SSH_ROBOT_URL }}
+
+CasaOS/internal/driver/driver.go
+6:      "github.com/IceWhaleTech/CasaOS/model"
+
+CasaOS-UI/.github/workflows/build_new_lang.yml
+30:                  tar -zcvf linux-all-casaos-lang-build.tar.gz build
+36:                  path: ./linux-all-casaos-lang-build.tar.gz
+
+CasaOS/route/v2.go
+13:     "github.com/IceWhaleTech/CasaOS/codegen"
+14:     "github.com/IceWhaleTech/CasaOS/pkg/config"
+15:     "github.com/IceWhaleTech/CasaOS/pkg/utils/file"
+17:     "github.com/IceWhaleTech/CasaOS-Common/external"
+18:     "github.com/IceWhaleTech/CasaOS-Common/utils/jwt"
+19:     v2Route "github.com/IceWhaleTech/CasaOS/route/v2"
+54:     appManagement := v2Route.NewCasaOS()
+
+CasaOS/.github/sync_openapi.yml
+15:    uses: IceWhaleTech/github/.github/workflows/sync_openapi.yml@main
+17:      project-name: casaos
+
+CasaOS/internal/sign/sign.go
+7:      "github.com/IceWhaleTech/CasaOS/pkg/sign"
+
+CasaOS/.git/config
+7:      url = https://github.com/IceWhaleTech/CasaOS
+
+CasaOS/package.json
+2:  "name": "@icewhale/casaos-openapi",
+8:    "generate:local": "openapi-generator-cli generate -g typescript-axios -i ./api/casaos/openapi.yaml -o ./generate",
+9:    "generate:npx": "npx @openapitools/openapi-generator-cli generate -g typescript-axios -i ./api/casaos/openapi.yaml -o ./generate",
+10:    "generate:ts": "npx openapi-typescript-codegen --input ./api/casaos/openapi.yaml --output ./generate",
+13:  "homepage": "https://github.com/IceWhaleTech/CasaOS#readme",
+16:    "CasaOS",
+18:    "CasaOS Axios"
+37:  "author": "casaos",
+
+CasaOS/go.mod
+1:module github.com/IceWhaleTech/CasaOS
+7:      github.com/IceWhaleTech/CasaOS-Common v0.4.11-alpha4
+
+CasaOS-UI/.git/logs/refs/remotes/origin/HEAD
+1:0000000000000000000000000000000000000000 af29f2a5d0056790b8c81db1d93217bb94cc1aea root <root@pmpksamy-ThinkPad-L390-Yoga.(none)> 1762037607 +0530     clone: from https://github.com/IceWhaleTech/CasaOS-UI
+
+CasaOS-UI/mock/meta_data.js
+6: * @FilePath: /CasaOS-UI/mock/meta_data.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+60:                             "icon": "https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/Apps/Transmission/icon.png",
+
+CasaOS-UI/package.json
+2:  "name": "casaos-main",
+7:    "build": "node message_bus.build.js && vue-cli-service build --dest ./build/sysroot/var/lib/casaos/www/ --mode production",
+18:    "@icewhale/casaos-appmanagement-openapi": "latest",
+19:    "@icewhale/casaos-openapi": "latest",
+20:    "@icewhale/icewhale-files-openapi": "latest",
+55:    "iconfonts-casaos": "^1.0.4",
+
+CasaOS-UI/.git/logs/refs/heads/main
+1:0000000000000000000000000000000000000000 af29f2a5d0056790b8c81db1d93217bb94cc1aea root <root@pmpksamy-ThinkPad-L390-Yoga.(none)> 1762037607 +0530     clone: from https://github.com/IceWhaleTech/CasaOS-UI
+
+CasaOS-UI/src/router/route.js
+2: * @LastEditors: Jerryk jerry@icewhale.org
+4: * @FilePath: /CasaOS-UI/src/router/route.js
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS/.github/workflows/push_events_to_discord.yml
+30:          webhook: ${{ secrets.Discord_CasaOS_General_Webhook }}
+36:          webhook: ${{ secrets.Discord_CasaOS_App_Request_Webhook }}
+42:          webhook: ${{ secrets.Discord_CasaOS_Bug_Webhook }}
+
+CasaOS/internal/op/driver.go
+7:      "github.com/IceWhaleTech/CasaOS/internal/conf"
+9:      "github.com/IceWhaleTech/CasaOS/internal/driver"
+
+CasaOS/service/connections.go
+2: * @Author: LinkLeong link@icewhale.org
+6: * @FilePath: /CasaOS/service/connections.go
+8: * @Website: https://www.casaos.io
+16:     "github.com/IceWhaleTech/CasaOS/service/model"
+17:     model2 "github.com/IceWhaleTech/CasaOS/service/model"
+
+CasaOS/.github/workflows/sync_openapi.yml
+15:    uses: IceWhaleTech/github/.github/workflows/sync_openapi.yml@main
+17:      project-name: casaos
+
+CasaOS/.github/workflows/demo.yml
+11:# OLD_INSTANCE_SNAPSHOT_NAME=$(aws lightsail get-instance-snapshots | grep '"name": "CasaOS-Demo-Snapshot-[0-9]' | sed 's/ //g' | sed 's/"//g' | sed 's/,//g' | sed 's/name://g')
+12:# OLD_INSTANCE_NAME=$(aws lightsail get-instances | grep '"name": "CasaOS-Demo-[0-9]' | sed 's/ //g' | sed 's/"//g' | sed 's/,//g' | sed 's/name://g')
+13:# NEW_INSTANCE_NAME=CasaOS-Demo-$(date +%s)
+36:          echo "OLD_INSTANCE_SNAPSHOT_NAME=CasaOS-v0.4.4-3-Demo-1700132299" >> $GITHUB_ENV
+37:          echo "OLD_INSTANCE_NAME=$(aws lightsail get-instances | grep '"name": "CasaOS-Demo-[0-9]' | tail -1 | sed 's/ //g' | sed 's/"//g' | sed 's/,//g' | sed 's/name://g')" >> $GITHUB_ENV
+38:          # echo "OLD_INSTANCE_NAME=CasaOS-Demo-1687680295" >> $GITHUB_ENV
+39:          echo "NEW_INSTANCE_NAME= CasaOS-Demo-$(date +%s)" >> $GITHUB_ENV
+72:            --static-ip-name CasaOS-Demo-IP \
+
+CasaOS/.gitignore
+39:CasaOS
+
+CasaOS-UI/src/router/index.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4: * @FilePath: /CasaOS-UI/src/router/index.js
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS/service/shares.go
+2: * @Author: LinkLeong link@icewhale.org
+6: * @FilePath: /CasaOS/service/shares.go
+8: * @Website: https://www.casaos.io
+17:     "github.com/IceWhaleTech/CasaOS-Common/utils/command"
+18:     "github.com/IceWhaleTech/CasaOS/pkg/config"
+19:     "github.com/IceWhaleTech/CasaOS/pkg/utils/file"
+20:     "github.com/IceWhaleTech/CasaOS/service/model"
+21:     model2 "github.com/IceWhaleTech/CasaOS/service/model"
+81:comment = CasaOS share ` + dirName + `
+102:            if strings.Contains(str, "# Copyright (c) 2021-2022 CasaOS Inc. All rights reserved.") {
+107:            smbConf += `# Copyright (c) 2021-2022 CasaOS Inc. All rights reserved.
+138:# IMPORTANT: CasaOS will not provide technical support for any issues
+
+CasaOS/.github/workflows/move_alpha_bug_to_project.yml
+24:          project-url: https://github.com/orgs/IceWhaleTech/projects/5
+
+CasaOS/.github/workflows/add_issues_to_projects.yml
+23:          project-url: https://github.com/orgs/IceWhaleTech/projects/5
+31:          project-url: https://github.com/orgs/IceWhaleTech/projects/8
+
+CasaOS/service/peer.go
+2: * @Author: LinkLeong link@icewhale.org
+6: * @FilePath: /CasaOS/service/connections.go
+8: * @Website: https://www.casaos.io
+14:     "github.com/IceWhaleTech/CasaOS/service/model"
+15:     model2 "github.com/IceWhaleTech/CasaOS/service/model"
+
+CasaOS/service/model/o_shares.go
+2: * @Author: LinkLeong link@icewhale.org
+6: * @FilePath: /CasaOS/service/model/o_shares.go
+8: * @Website: https://www.casaos.io
+
+CasaOS-UI/src/views/AppLauncherCheck.vue
+2: * @LastEditors: Jerryk jerry@icewhale.org
+4: * @FilePath: /CasaOS-UI/src/views/AppLauncherCheck.vue
+7:  * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS/.github/workflows/casa.yml
+3:name: Build CasaOS
+21:  REPO_URL: https://github.com/IceWhaleTech/CasaOS.git
+126:            linux-amd64-casaos.tar.gz
+127:            linux-arm64-casaos.tar.gz
+128:            linux-arm-7-casaos.tar.gz
+136:#      - name: Upload linux-amd64-casaos.tar.gz
+141:#          asset_path: /workdir/casa/upload/linux-amd64-casaos.tar.gz
+143:#      - name: Upload linux-arm64-casaos.tar.gz
+148:#          asset_path: /workdir/casa/upload/linux-arm64-casaos.tar.gz
+
+CasaOS/common/constants.go
+4:      SERVICENAME = "casaos"
+7:      RANW_NAME   = "IceWhale-RemoteAccess"
+
+CasaOS/service/model/o_connections.go
+2: * @Author: LinkLeong link@icewhale.org
+6: * @FilePath: /CasaOS/service/model/o_connections.go
+8: * @Website: https://www.casaos.io
+
+CasaOS-UI/src/views/Welcome.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4:  * @FilePath: /CasaOS-UI/src/views/Welcome.vue
+7:  * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+20:                                             $t('Welcome to CasaOS')
+
+CasaOS/service/notify.go
+11:     "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+12:     "github.com/IceWhaleTech/CasaOS/common"
+13:     model2 "github.com/IceWhaleTech/CasaOS/model"
+14:     "github.com/IceWhaleTech/CasaOS/model/notify"
+15:     "github.com/IceWhaleTech/CasaOS/service/model"
+16:     "github.com/IceWhaleTech/CasaOS/types"
+91:                     response, err := MyService.MessageBus().PublishEventWithResponse(context.Background(), common.SERVICENAME, "casaos:file:operate", msg)
+150:            response, err := MyService.MessageBus().PublishEventWithResponse(context.Background(), common.SERVICENAME, "casaos:file:operate", msg)
+219:                    response, err := MyService.MessageBus().PublishEventWithResponse(context.Background(), common.SERVICENAME, "casaos:file:operate", msg)
+
+CasaOS/.github/workflows/push_test_server.yml
+92:          curl -X POST -H "Content-Type: application/json" -d '{"msg_type":"text","content":{"text":"CasaOS updated"}}'  ${{ secrets.SSH_ROBOT_URL }}
+
+CasaOS/cmd/migration-tool/main.go
+2: * @Author: LinkLeong link@icewhale.org
+6: * @FilePath: /CasaOS/cmd/migration-tool/main.go
+8: * @Website: https://www.casaos.io
+18:     interfaces "github.com/IceWhaleTech/CasaOS-Common"
+19:     "github.com/IceWhaleTech/CasaOS-Common/utils/systemctl"
+20:     "github.com/IceWhaleTech/CasaOS/common"
+21:     "github.com/IceWhaleTech/CasaOS/pkg/config"
+22:     "github.com/IceWhaleTech/CasaOS/pkg/sqlite"
+23:     "github.com/IceWhaleTech/CasaOS/service"
+28:     casaosServiceName = "casaos.service"
+69:             serviceEnabled, err := systemctl.IsServiceEnabled(casaosServiceName)
+75:                     _logger.Info("%s is already enabled. If migration is still needed, try with -f.", casaosServiceName)
+
+CasaOS/common/message.go
+4:      "github.com/IceWhaleTech/CasaOS/codegen/message_bus"
+9:      {Name: "casaos:system:utilization", SourceID: SERVICENAME, PropertyTypeList: []message_bus.PropertyType{}},
+10:     {Name: "casaos:file:recover", SourceID: SERVICENAME, PropertyTypeList: []message_bus.PropertyType{}},
+11:     {Name: "casaos:file:operate", SourceID: SERVICENAME, PropertyTypeList: []message_bus.PropertyType{}},
+
+CasaOS-UI/public/site.webmanifest
+2:    "name": "CasaOS",
+3:    "short_name": "CasaOS",
+
+CasaOS/service/other_test.go
+6:      "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+
+CasaOS-UI/src/views/Login.vue
+6:                                      <b-image :src-fallback="require('@/assets/img/account/default-avatar.svg')" src="/v1/users/image?path=/var/lib/casaos/1/avatar.png" class="is-128x128" rounded></b-image>
+
+CasaOS/service/storage.go
+6:      "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+7:      "github.com/IceWhaleTech/CasaOS/pkg/utils/file"
+8:      "github.com/IceWhaleTech/CasaOS/pkg/utils/httper"
+
+CasaOS/.github/workflows/release.yml
+12:    uses: IceWhaleTech/github/.github/workflows/go_release.yml@main
+14:      project-name: CasaOS
+15:      file-name: casaos
+
+CasaOS/service/rely.go
+2: * @Author: LinkLeong link@icewhale.com
+6: * @FilePath: /CasaOS/service/rely.go
+8: * @Website: https://www.casaos.io
+14:     model2 "github.com/IceWhaleTech/CasaOS/service/model"
+
+CasaOS/cmd/migration-tool/migration_dummy.go
+4:      interfaces "github.com/IceWhaleTech/CasaOS-Common"
+
+CasaOS/service/health_test.go
+6:      "github.com/IceWhaleTech/CasaOS/service"
+
+CasaOS-UI/public/favicon.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4:  - * @FilePath: /CasaOS-UI/public/img/icon/safari-pinned-tab.svg
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/.git/config
+7:      url = https://github.com/IceWhaleTech/CasaOS-UI
+
+CasaOS/drivers/onedrive/meta.go
+4:      "github.com/IceWhaleTech/CasaOS/internal/driver"
+
+CasaOS/cmd/message-bus-docgen/main.go
+4:      "github.com/IceWhaleTech/CasaOS-Common/external"
+5:      "github.com/IceWhaleTech/CasaOS/codegen/message_bus"
+6:      "github.com/IceWhaleTech/CasaOS/common"
+
+CasaOS/drivers/onedrive/drive.go
+9:      "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+11:     "github.com/IceWhaleTech/CasaOS/internal/driver"
+12:     "github.com/IceWhaleTech/CasaOS/model"
+
+CasaOS/SECURITY.md
+5:CasaOS is currently under active development. Support is limited before CasaOS reaches v1.0.
+9:If you see any vulnerabiility, email us at wiki@casaos.io
+
+CasaOS/drivers/onedrive/util.go
+7:      "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+8:      "github.com/IceWhaleTech/CasaOS/drivers/base"
+9:      "github.com/IceWhaleTech/CasaOS/pkg/utils"
+154:    config.AuthUrl = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=" + client_id + "&response_type=code&redirect_uri=https%3A%2F%2Fcloudoauth.files.casaos.app&scope=offline_access+files.readwrite.all&state=${HOST}%2Fv1%2Frecover%2FOnedrive"
+157:    config.RedirectUri = "https://cloudoauth.files.casaos.app"
+
+CasaOS-UI/public/index.html
+17:             CasaOS
+23:             <strong>We're sorry but CasaOS doesn't work properly without JavaScript enabled.
+
+CasaOS/drivers/all.go
+4:      _ "github.com/IceWhaleTech/CasaOS/drivers/dropbox"
+5:      _ "github.com/IceWhaleTech/CasaOS/drivers/google_drive"
+6:      _ "github.com/IceWhaleTech/CasaOS/drivers/onedrive"
+
+CasaOS/drivers/dropbox/meta.go
+4:      "github.com/IceWhaleTech/CasaOS/internal/driver"
+
+CasaOS/drivers/dropbox/drive.go
+8:      "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+9:      "github.com/IceWhaleTech/CasaOS/internal/driver"
+10:     "github.com/IceWhaleTech/CasaOS/model"
+11:     "github.com/IceWhaleTech/CasaOS/pkg/utils"
+
+CasaOS/drivers/dropbox/util.go
+7:      "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+8:      "github.com/IceWhaleTech/CasaOS/drivers/base"
+27:                     "redirect_uri": "https://cloudoauth.files.casaos.app",
+111:    dp.AuthUrl = "https://www.dropbox.com/oauth2/authorize?client_id=" + app_key + "&redirect_uri=https://cloudoauth.files.casaos.app&response_type=code&token_access_type=offline&state=${HOST}%2Fv1%2Frecover%2FDropbox&&force_reapprove=true&force_reauthentication=true"
+
+CasaOS/drivers/dropbox/types.go
+6:      "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+7:      "github.com/IceWhaleTech/CasaOS/model"
+
+CasaOS/.github/ISSUE_TEMPLATE/bug_report.md
+52:sudo journalctl -xef -u casaos-gateway
+53:sudo journalctl -xef -u casaos-user-service
+54:sudo journalctl -xef -u casaos-local-storage
+55:sudo journalctl -xef -u casaos-app-management
+56:sudo journalctl -xef -u casaos.service
+
+CasaOS/drivers/google_drive/meta.go
+4:      "github.com/IceWhaleTech/CasaOS/internal/driver"
+
+CasaOS-UI/src/components/TopBar.vue
+392:        title: this.$t('Show news feed from CasaOS Blog'),
+394:          'CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?',
+663:              {{ $t("Show news feed from CasaOS Blog") }}
+
+CasaOS/service/casa.go
+7:      "github.com/IceWhaleTech/CasaOS/model"
+8:      "github.com/IceWhaleTech/CasaOS/pkg/config"
+9:      "github.com/IceWhaleTech/CasaOS/pkg/utils/httper"
+
+CasaOS/pkg/sqlite/db.go
+2: * @Author: LinkLeong link@icewhale.com
+6: * @FilePath: /CasaOS/pkg/sqlite/db.go
+8: * @Website: https://www.casaos.io
+17:     "github.com/IceWhaleTech/CasaOS/pkg/utils/file"
+18:     model2 "github.com/IceWhaleTech/CasaOS/service/model"
+
+CasaOS-UI/src/views/Home.vue
+86:     * @description: Get CasaOS Configs
+208:        title: this.$t('Show news feed from CasaOS Blog'),
+209:        message: this.$t('CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?'),
+
+CasaOS/.github/ISSUE_TEMPLATE/alpha_bug_report.yml
+2:description: CasaOS Alpha Testing specific bug report form.
+10:        > If you haven't joined CasaOS Alpha Team yet.
+
+CasaOS/service/system.go
+16:     "github.com/IceWhaleTech/CasaOS-Common/utils/command"
+17:     exec2 "github.com/IceWhaleTech/CasaOS-Common/utils/exec"
+19:     "github.com/IceWhaleTech/CasaOS-Common/utils/file"
+20:     "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+21:     "github.com/IceWhaleTech/CasaOS/common"
+22:     "github.com/IceWhaleTech/CasaOS/model"
+23:     "github.com/IceWhaleTech/CasaOS/pkg/config"
+24:     "github.com/IceWhaleTech/CasaOS/pkg/utils/common_err"
+25:     "github.com/IceWhaleTech/CasaOS/pkg/utils/httper"
+26:     "github.com/IceWhaleTech/CasaOS/pkg/utils/ip_helper"
+40:     GetCasaOSLogs(lineNumber int) string
+125:    modelsPath := "/var/lib/casaos/www/modules"
+154:    modelsPath := "/var/lib/casaos/www/modules"
+288:                    path = "C:\\CasaOS\\DATA"
+291:                    path = "./CasaOS/DATA"
+380:    // go command2.OnlyExec("curl -fsSL https://raw.githubusercontent.com/LinkLeong/casaos-alpha/main/update.sh | bash")
+385:            go command.OnlyExec("curl -fsSL https://get.casaos.io/update?t=" + osRelease["MANUFACTURER"] + " | bash")
+428:func (s *systemService) GetCasaOSLogs(lineNumber int) string {
+
+CasaOS/drivers/google_drive/drive.go
+10:     "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+11:     "github.com/IceWhaleTech/CasaOS/drivers/base"
+12:     "github.com/IceWhaleTech/CasaOS/internal/driver"
+13:     "github.com/IceWhaleTech/CasaOS/model"
+14:     "github.com/IceWhaleTech/CasaOS/pkg/utils"
+
+CasaOS/.github/ISSUE_TEMPLATE/config.yml
+4:    url: https://github.com/IceWhaleTech/CasaOS-AppStore/issues/new?assignees=&labels=App+Request&template=app_request.yml&title=%5BApp+Request%5D+AppName
+7:    url: https://github.com/IceWhaleTech/CasaOS/discussions/164
+10:    url: https://github.com/IceWhaleTech/CasaOS/discussions
+11:    about: Ask questions, propose ideas, or discuss anything related to CasaOS
+
+CasaOS/service/socket.go
+8:      model2 "github.com/IceWhaleTech/CasaOS/service/model"
+
+CasaOS/drivers/google_drive/util.go
+10:     "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+11:     "github.com/IceWhaleTech/CasaOS/drivers/base"
+12:     "github.com/IceWhaleTech/CasaOS/model"
+13:     "github.com/IceWhaleTech/CasaOS/pkg/utils"
+36:                     "redirect_uri":  "https://cloudoauth.files.casaos.app",
+163:    config.AuthUrl = "https://accounts.google.com/o/oauth2/auth/oauthchooseaccount?response_type=code&client_id=" + client_id + "&redirect_uri=https%3A%2F%2Fcloudoauth.files.casaos.app&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdrive&access_type=offline&approval_prompt=force&state=${HOST}%2Fv1%2Frecover%2FGoogleDrive&service=lso&o2v=1&flowName=GeneralOAuthFlow"
+
+CasaOS-UI/src/components/Apps/AppStoreSourceManagement.vue
+92:     window.open("https://awesome.casaos.io/content/3rd-party-app-stores/list.html", "_blank", "noopener");
+110:                            if (pathnameList[1] === "IceWhaleTech") {
+
+CasaOS/service/service.go
+2: * @Author: LinkLeong link@icewhale.com
+6: * @FilePath: /CasaOS/service/service.go
+8: * @Website: https://www.casaos.io
+14:     "github.com/IceWhaleTech/CasaOS-Common/external"
+15:     "github.com/IceWhaleTech/CasaOS/codegen/message_bus"
+16:     "github.com/IceWhaleTech/CasaOS/pkg/config"
+
+CasaOS/drivers/google_drive/types.go
+7:      "github.com/IceWhaleTech/CasaOS/model"
+
+CasaOS/pkg/utils/udev_helper.go
+2: * @Author: LinkLeong link@icewhale.org
+6: * @FilePath: /CasaOS/pkg/utils/udev_helper.go
+8: * @Website: https://www.casaos.io
+
+CasaOS/CHANGELOG.md
+33:- [System] Fixed  not see wlan iface ([#909](https://github.com/IceWhaleTech/CasaOS/issues/909))
+34:- [System] Terminal font issue fix ([#929](https://github.com/IceWhaleTech/CasaOS/issues/929))
+57:- [Disk] Fix the problem of disk mount point plus 1 after upgrade ([#770](https://github.com/IceWhaleTech/CasaOS/issues/770))
+58:- [File] Fix the problem of file permission change caused by modifying files in casaos ([#829](https://github.com/IceWhaleTech/CasaOS/issues/829))
+59:- [Share] Fix the problem of files being deleted due to samba uninstallation failure ([#843](https://github.com/IceWhaleTech/CasaOS/issues/843))
+79:- [Developer] Included `casaos-cli` command tool for debugging
+80:- [Developer] Added message bus for events and actions - Use `casaos-cli message-bus` to manage.
+82:- [System] Restart/shutdown directly from CasaOS Dashboard
+85:- [General] CasaOS new logo!
+95:- [System] Re-instate default zone0 for CPU Temp ([#694](https://github.com/IceWhaleTech/CasaOS/issues/694))
+96:- [Disk] Fixed storage name with extra `-1` after rebooting ([#698](https://github.com/IceWhaleTech/CasaOS/issues/698))
+97:- [Disk] Fixed disk check so it does not impact disk going into idle ([#704](https://github.com/IceWhaleTech/CasaOS/issues/704))
+109:- [System] Fix CPU Temp for other platforms ([#661](https://github.com/IceWhaleTech/CasaOS/issues/661))
+115:- Fix memory leak issue ([#658](https://github.com/IceWhaleTech/CasaOS/issues/658)[#646](https://github.com/IceWhaleTech/CasaOS/issues/646))
+116:- Solve the problem of local application import failure ([#490](https://github.com/IceWhaleTech/CasaOS/issues/490))
+126:- [Engineering] Refactored Local Storage into a standalone service as part of CasaOS modularization.
+138:- [Engineering] Refactored Local Storage into a standalone service as part of CasaOS modularization.
+152:- [Apps] Fixed the problem of not being able to modify some App settings ([#510](https://github.com/IceWhaleTech/CasaOS/issues/510))
+163:- [System] You can share casaos on Twitter, facebook, reddit
+171:- [App] fixed uninstalling imported docker container apps results in wiping ALL your config data from them ([#360](https://github.com/IceWhaleTech/CasaOS/issues/360))
+177:- SSH adds port-side options and prompts for connection status. ([#286](https://github.com/IceWhaleTech/CasaOS/issues/286))
+182:- Application names now support spaces ([#211](https://github.com/IceWhaleTech/CasaOS/issues/211))
+186:- Removed  casaos connect
+194:- Fixed storage format and remove password error issues ([#344](https://github.com/IceWhaleTech/CasaOS/issues/344) [#357](https://github.com/IceWhaleTech/CasaOS/issues/357))
+201:- Adding Developing file ([#311](https://github.com/IceWhaleTech/CasaOS/pull/311))
+209:- [System] casaos master program adapted to FHS standards
+210:- [App] Update casaos icons.
+224:- [Disk] Fixed hard drive won't hibernate problem ([#202](https://github.com/IceWhaleTech/CasaOS/issues/202))
+225:- [File] Fixed the backspace key that causes the folder to rewind ([#252](https://github.com/IceWhaleTech/CasaOS/issues/252))
+226:- [App] Fixed app logo is not loading when imported. ([#320](https://github.com/IceWhaleTech/CasaOS/issues/320))
+237:- [App] Fix the problem of application opening failure on non-80 ports ([#283](https://github.com/IceWhaleTech/CasaOS/issues/283) [#280](https://github.com/IceWhaleTech/CasaOS/issues/280))
+238:- [System] Modify port failure problem ([#282](https://github.com/IceWhaleTech/CasaOS/issues/282))
+239:- [App]Modify environment variables disappearing problem([#284](https://github.com/IceWhaleTech/CasaOS/issues/284))
+240:- [System]Fix no update alert([#278](https://github.com/IceWhaleTech/CasaOS/issues/278))
+241:- [System] Fixed some bugs of application cpu usage and memory staging([#272](https://github.com/IceWhaleTech/CasaOS/issues/272))
+242:- [App] Fixed plex and HA network mode error issues ([#299](https://github.com/IceWhaleTech/CasaOS/issues/299))
+243:- [App] Fix application terminal not working ([#266](https://github.com/IceWhaleTech/CasaOS/issues/266))
+250:- [Apps] Support to modify the application opening address.([#204](https://github.com/IceWhaleTech/CasaOS/issues/204))
+254:- [Apps] Hide the display of non-essential environment variables in the application.([#196](https://github.com/IceWhaleTech/CasaOS/issues/196))
+256:- [System] Optimize opening speed.([#214](https://github.com/IceWhaleTech/CasaOS/issues/214))
+266:- [System] Fixed the problem that sync data cannot submit the device ID ([#68](https://github.com/IceWhaleTech/CasaOS/issues/68))
+267:- [Files] Fixed the code editor center alignment display problem.([#210](https://github.com/IceWhaleTech/CasaOS/issues/210))
+268:- [Files] Fixed the problem of wrong name when downloading files.([#240](https://github.com/IceWhaleTech/CasaOS/issues/240))
+269:- [System] Fixed the network display as a negative number problem.([#224](https://github.com/IceWhaleTech/CasaOS/issues/224))
+270:- [System] Fixed the problem of wireless network card traffic display.([#222](https://github.com/IceWhaleTech/CasaOS/issues/222))
+343:- Added CasaOS own file manager, now you can browse, upload, download files from the system, even edit code online, preview photos and videos through it. It will appear in the first position of Apps.
+
+CasaOS/service/file.go
+2: * @Author: LinkLeong link@icewhale.com
+6: * @FilePath: /CasaOS/service/file.go
+8: * @Website: https://www.casaos.io
+22:     "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+23:     "github.com/IceWhaleTech/CasaOS/model"
+24:     "github.com/IceWhaleTech/CasaOS/pkg/utils/file"
+
+CasaOS/interfaces/migrationTool.go
+2: * @Author: LinkLeong link@icewhale.org
+6: * @FilePath: /CasaOS/interfaces/migrationTool.go
+8: * @Website: https://www.casaos.io
+
+CasaOS/service/file_upload.go
+11:     "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+
+CasaOS-UI/src/components/Apps/AppPanel.vue
+168:        { count: 0, font: 'author', id: 2, name: 'by_casaos' },
+628:            if (composeJSON['x-casaos']?.tips?.before_install?.en_us) {
+697:        return `https://icon.casaos.io/main/all/${appIcon}.png`
+921:      let title = parse(this.dockerComposeCommands)?.['x-casaos']?.title
+1587:                  'From community contributors, not optimized for CasaOS, but provides a basic App nexperience.',
+
+CasaOS/build/sysroot/etc/casaos/casaos.conf.sample
+4:LogPath = /var/log/casaos/
+11:DBPath     = /var/lib/casaos
+12:ShellPath  = /usr/share/casaos/shell
+13:UserDataPath = /var/lib/casaos/conf
+17:ServerApi = https://api.casaos.io/casaos-api
+18:Handshake = socket.casaos.io
+
+CasaOS/pkg/utils/network_detection_test.go
+6: * @FilePath: /CasaOS/pkg/utils/network_detection_test.go
+
+CasaOS-UI/src/components/Apps/AppsInstallationLocation.vue
+13:                                                             <b-tag v-if="item.isSystem" class="ml-2">CasaOS</b-tag>
+19:                                                                     :label="$t('CasaOS reserves 1% of file space when creating storage in EXT4 format.')"
+
+CasaOS/pkg/utils/network_detection.go
+6: * @FilePath: /CasaOS/pkg/utils/network_detection.go
+
+CasaOS/build/sysroot/usr/share/casaos/cleanup/script.d/03-cleanup-casaos.sh
+3: # @Author: LinkLeong link@icewhale.org
+7: # @FilePath: /CasaOS/build/sysroot/usr/share/casaos/cleanup/script.d/03-cleanup-casaos.sh
+9: # @Website: https://www.casaos.io
+15:readonly APP_NAME_SHORT=casaos
+
+CasaOS-UI/src/components/Apps/ComposeConfig.vue
+132:        'x-casaos': {
+159:      return this.configData['x-casaos'].icon
+300:      // set this.configData['x-casaos'].icon
+301:      this.configData['x-casaos'].icon = this.getIconFromImage(image)
+315:        return `https://icon.casaos.io/main/all/${appIcon}.png`
+365:        // this.current_service = yaml["x-casaos"].main;
+369:        // set top level x-casaos data
+370:        this.configData['x-casaos'] = merge(this.configData['x-casaos'], yaml['x-casaos'])
+466:              source: this.volumeAutoCheck(ii[1], ii[0], lowerFirst(this.configData['x-casaos'].title.en_us)),
+473:              source: this.volumeAutoCheck(ii[0], '', lowerFirst(this.configData['x-casaos'].title.en_us)),
+522:      // relation issue: https://github.com/IceWhaleTech/CasaOS/issues/1264
+850:              <b-input :placeholder="$t('e.g.,Your App Name')" :value="ice_i18n(configData['x-casaos'].title)" @blur="(E) => (configData['x-casaos'].title.custom = E.target._value)" />
+860:            <b-input v-model="configData['x-casaos'].icon" :placeholder="$t('Your custom icon URL')" expanded />
+864:            <b-select v-model="configData['x-casaos'].scheme">
+872:            <b-input v-model="configData['x-casaos'].hostname" :placeholder="baseUrl" expanded />
+873:            <b-autocomplete v-model="configData['x-casaos'].port_map" :data="bridgePorts(configData.services)" :open-on-focus="true" :placeholder="$t('Port')" class="has-colon" field="hostname" @select="(option) => (portSelected = option)" />
+874:            <b-input v-model="configData['x-casaos'].index" :placeholder="`/index.html ${$t('[Optional]')}`" expanded />
+
+CasaOS/service/other.go
+9:      "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+10:     "github.com/IceWhaleTech/CasaOS/model"
+
+CasaOS/build/sysroot/usr/share/casaos/shell/delete-old-service.sh
+3: # @Author:  LinkLeong link@icewhale.com
+7: # @FilePath: /CasaOS/shell/delete-old-service.sh
+16:# CasaOS PATHS
+17:readonly CASA_REPO=IceWhaleTech/CasaOS
+18:readonly CASA_UNZIP_TEMP_FOLDER=/tmp/casaos
+19:readonly CASA_BIN=casaos
+20:readonly CASA_BIN_PATH=/usr/bin/casaos
+21:readonly CASA_CONF_PATH=/etc/casaos.conf
+22:readonly CASA_SERVICE_PATH=/etc/systemd/system/casaos.service
+23:readonly CASA_HELPER_PATH=/usr/share/casaos/shell/
+24:readonly CASA_USER_CONF_PATH=/var/lib/casaos/conf/
+25:readonly CASA_DB_PATH=/var/lib/casaos/db/
+26:readonly CASA_TEMP_PATH=/var/lib/casaos/temp/
+27:readonly CASA_LOGS_PATH=/var/log/casaos/
+30:readonly CASA_OPENWRT_DOCS="https://github.com/IceWhaleTech/CasaOS-OpenWrt"
+91:    ${sudo_cmd} rm -rf /usr/lib/systemd/system/casaos.service
+93:    ${sudo_cmd} rm -rf /lib/systemd/system/casaos.service
+
+CasaOS/pkg/utils/httper/drive.go
+10:     "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+
+CasaOS/build/sysroot/usr/share/casaos/shell/update.sh
+3: # @Author:  LinkLeong link@icewhale.com
+7: # @FilePath: /CasaOS/build/sysroot/usr/share/casaos/shell/update.sh
+12:curl -fsSL https://raw.githubusercontent.com/IceWhaleTech/get/main/update.sh | bash
+
+CasaOS/pkg/utils/httper/httper.go
+11:     "github.com/IceWhaleTech/CasaOS/pkg/config"
+
+CasaOS/pkg/utils/encryption/md5_helper.go
+2: * @Author: LinkLeong link@icewhale.com
+6: * @FilePath: /CasaOS/pkg/utils/encryption/md5_helper.go
+8: * @Website: https://www.casaos.io
+
+CasaOS/build/sysroot/usr/lib/systemd/system/casaos.service
+2:After=casaos-message-bus.service
+4:Description=CasaOS Main Service
+7:ExecStart=/usr/bin/casaos -c /etc/casaos/casaos.conf
+8:PIDFile=/var/run/casaos/casaos.pid
+
+CasaOS/pkg/utils/ip_helper/ip.go
+8:      httper2 "github.com/IceWhaleTech/CasaOS/pkg/utils/httper"
+
+CasaOS/build/sysroot/usr/share/casaos/cleanup/service.d/casaos/arch/cleanup-casaos.sh
+6:    "casaos.service"
+10:readonly CASA_EXEC=casaos
+11:readonly CASA_CONF=/etc/casaos/casaos.conf
+12:readonly CASA_URL=/var/run/casaos/casaos.url
+13:readonly CASA_SERVICE_USR=/usr/lib/systemd/system/casaos.service
+14:readonly CASA_SERVICE_LIB=/lib/systemd/system/casaos.service
+15:readonly CASA_SERVICE_ETC=/etc/systemd/system/casaos.service
+19:readonly CASA_CONF_PATH_OLD=/etc/casaos.conf
+55:Detecting_CasaOS() {
+57:        Show 2 "CasaOS is not detected, exit the script."
+60:        Show 0 "This script will delete the containers you no longer use, and the CasaOS configuration files."
+105:        rm -rvf ${CASA_PATH} || Show 1 "Failed to delete legacy CasaOS files."
+121:    rm -rvf /var/lib/casaos/app_category.json
+122:    rm -rvf /var/lib/casaos/app_list.json
+123:    rm -rvf /var/lib/casaos/docker_root
+126:Detecting_CasaOS
+166:        echo -n -e "         ${aCOLOUR[4]}Do you want delete all AppData of CasaOS? Y/n :${COLOUR_RESET}"
+
+CasaOS/build/sysroot/usr/share/casaos/cleanup/service.d/casaos/debian/cleanup-casaos.sh
+6:    "casaos.service"
+10:readonly CASA_EXEC=casaos
+11:readonly CASA_CONF=/etc/casaos/casaos.conf
+12:readonly CASA_URL=/var/run/casaos/casaos.url
+13:readonly CASA_SERVICE_USR=/usr/lib/systemd/system/casaos.service
+14:readonly CASA_SERVICE_LIB=/lib/systemd/system/casaos.service
+15:readonly CASA_SERVICE_ETC=/etc/systemd/system/casaos.service
+19:readonly CASA_CONF_PATH_OLD=/etc/casaos.conf
+55:Detecting_CasaOS() {
+57:        Show 2 "CasaOS is not detected, exit the script."
+60:        Show 0 "This script will delete the containers you no longer use, and the CasaOS configuration files."
+105:        rm -rvf ${CASA_PATH} || Show 1 "Failed to delete legacy CasaOS files."
+121:    rm -rvf /var/lib/casaos/app_category.json
+122:    rm -rvf /var/lib/casaos/app_list.json
+123:    rm -rvf /var/lib/casaos/docker_root
+126:Detecting_CasaOS
+166:        echo -n -e "         ${aCOLOUR[4]}Do you want delete all AppData of CasaOS? Y/n :${COLOUR_RESET}"
+
+CasaOS-UI/src/components/Apps/TipEditorModal.vue
+101:                            let getValueByPath = this.composeData['x-casaos']
+164:                            'x-casaos': {
+
+CasaOS/build/scripts/setup/service.d/casaos/debian/setup-casaos.sh
+3:# @Author: LinkLeong link@icewhale.org
+7: # @FilePath: /CasaOS/build/scripts/setup/service.d/casaos/debian/setup-casaos.sh
+10:# @Website: https://www.casaos.io
+16:APP_NAME="casaos"
+19:CONF_PATH=/etc/casaos
+20:OLD_CONF_PATH=/etc/casaos.conf
+34:rm -rf /etc/systemd/system/casaos.service # remove old service file
+
+CasaOS-UI/src/components/Apps/AppCard.vue
+47:        return this.$t('Import to CasaOS')
+
+CasaOS/build/scripts/setup/service.d/casaos/arch/setup-casaos.sh
+3:# @Author: LinkLeong link@icewhale.org
+7: # @FilePath: /CasaOS/build/scripts/setup/service.d/casaos/debian/setup-casaos.sh
+10:# @Website: https://www.casaos.io
+16:APP_NAME="casaos"
+19:CONF_PATH=/etc/casaos
+20:OLD_CONF_PATH=/etc/casaos.conf
+34:rm -rf /etc/systemd/system/casaos.service # remove old service file
+
+CasaOS-UI/src/assets/scss/app.scss
+9:// Import CasaOS IconFont
+10:@import '~iconfonts-casaos/casaos-iconfonts.css';
+22:// Import CasaOS Styles
+
+CasaOS/build/scripts/migration/service.d/casaos/migration.list
+1:LEGACY_WITHOUT_VERSION ${DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS/releases/download/v0.3.6/linux-${ARCH}-casaos-migration-tool-v0.3.6.tar.gz
+2:v0.3.5 ${DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS/releases/download/v0.3.6/linux-${ARCH}-casaos-migration-tool-v0.3.6.tar.gz
+3:v0.3.5.1 ${DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS/releases/download/v0.3.6/linux-${ARCH}-casaos-migration-tool-v0.3.6.tar.gz
+
+CasaOS-UI/src/components/logsAndTerminal/TerminalPanel.vue
+7:                              <h3 class="title is-header">CasaOS</h3>
+90:                     window.open(`/v2/casaos/health/logs?${qs.stringify(parameters)}`, '_self');
+
+CasaOS-UI/src/components/forms/ImportPanel.vue
+61:      if (yamlObj['x-casaos'] !== undefined)
+67:      yamlObj['x-casaos'] = {}
+68:      yamlObj['x-casaos'].title = {}
+69:      yamlObj['x-casaos'].title.en_us = serviceName
+70:      yamlObj['x-casaos'].icon = `https://icon.casaos.io/main/all/${serviceName}.png`
+
+CasaOS/build/scripts/migration/script.d/03-migrate-casaos.sh
+67:        echo "https://casaos.oss-cn-shanghai.aliyuncs.com/"
+78:APP_NAME="casaos"
+
+CasaOS/build/scripts/setup/script.d/03-setup-casaos.sh
+7:APP_NAME_SHORT=casaos
+
+CasaOS-UI/src/components/wallpaper/CasaWallpaper.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI-dev\src\components\wallpaper\CasaWallpaper.vue
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/App.vue
+113:-- Made by IceWhale with YOU --
+
+CasaOS-UI/src/assets/scss/common/_variables.scss
+174:// CasaOS Variables
+
+CasaOS-UI/src/components/basicComponents/tooltip/tooltip.vue
+2: * @LastEditors: Jerryk jerry@icewhale.org
+4: * @FilePath: \CasaOS-UI-0.4.2\src\components\basicComponents\tooltip\tooltip.vue
+7:  * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/Storage/StorageItem.vue
+17:                                             <b-tooltip :label="$t('CasaOS reserves 1% of file space when creating storage in EXT4 format.')"
+42:                             <a rel="noopener" href="https://wiki.casaos.io/zh/guides" target="_blank">{{ $t("Free up storage") }}</a>
+
+CasaOS-UI/src/components/BrandBar.vue
+6:              <span v-if="!rssShow || rss.length === 0" class="intro-text ml-4">Made with ❤️ by IceWhale and YOU!</span>
+57:                     let params = await this.$api.file.getContent('/var/lib/casaos/baseinfo.conf').then(res => {
+63:                     let feed = await parse('https://blog-casaos.zimaspace.com/feed/tag/dashboard/?key=' + stringify)
+
+CasaOS/service/health.go
+4:      "github.com/IceWhaleTech/CasaOS-Common/utils/port"
+5:      "github.com/IceWhaleTech/CasaOS-Common/utils/systemctl"
+16:     services, err := systemctl.ListServices("casaos*")
+
+CasaOS/pkg/utils/version/version.go
+2: * @Author: LinkLeong link@icewhale.com
+6: * @FilePath: /CasaOS/pkg/utils/version/version.go
+8: * @Website: https://www.casaos.io
+17:     "github.com/IceWhaleTech/CasaOS/common"
+18:     "github.com/IceWhaleTech/CasaOS/model"
+
+CasaOS-UI/src/components/fileList/CreatePanel.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: /CasaOS-UI/src/components/fileList/CreatePanel.vue
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/scss/common/_snackbar.scss
+36:                             font-family: "casaos", sans-serif !important;
+
+CasaOS-UI/src/components/Storage/MergeStorages.vue
+20:                             {{ $t('All the checked Storage will be merged into CasaOS HD.') }}
+38:                             <b-checkbox v-model="checkBoxGroup" :disabled="item.persistedIn !== 'casaos' || item.isSystem"
+
+CasaOS-UI/src/components/Storage/DriveItem.vue
+7: * @FilePath: /CasaOS-UI/src/components/Storage/DriveItem.vue
+
+CasaOS/pkg/samba/smaba.go
+2: * @Author: LinkLeong link@icewhale.org
+6: * @FilePath: /CasaOS/pkg/samba/smaba.go
+8: * @Website: https://www.casaos.io
+
+CasaOS-UI/src/components/filebrowser/uploader/common/file-events.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4: * @FilePath: /CasaOS-UI/src/components/filebrowser/uploader/common/file-events.js
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/mixins/app/Business_ShowNewAppTag.js
+2: * @LastEditors: Jerryk jerry@icewhale.org
+4: * @FilePath: \CasaOS-UI-0.4.2\src\mixins\app\Business_ShowNewAppTag.js
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/share/ShareModal.vue
+6:                              <h3 class="title is-3">{{ $t('Share CasaOS') }}</h3>
+19:                                             $t('Please invite more friends who are concerned about family and data privacy to join and use CasaOS.')
+57:                     githubUrl: `https://raw.githubusercontent.com/IceWhaleTech/logo/main/casaos/0.4/casaos_social_share.png`,
+58:                     shareTitle: `I'm using CasaOS, a simple, easy-to-use, elegant open-source home cloud system, try it like me.`,
+78:                     await this.$api.sys.updateCasaOS();
+88:                             this.$api.file.getContent(`/var/log/casaos/upgrade.log`).then(res => {
+91:                                     if (this.updateLogs.includes(`CasaOS upgrade successfully`)) {
+96:                                     } else if (this.updateLogs.includes(`CasaOS upgrade failed`)) {
+
+CasaOS-UI/src/components/Storage/StorageCombination.vue
+4:                      <div class="pr-4 pl-4 has-background-white">CasaOS HD</div>
+18:                                                             <b-tag v-if="item.isSystem" class="ml-2">CasaOS</b-tag>
+25:                                                             :label="$t('CasaOS reserves 1% of file space when creating storage in EXT4 format.')"
+49:                                     <a rel="noopener" href="https://wiki.casaos.io/zh/guides" target="_blank">{{ $t("Free up storage") }}</a>
+
+CasaOS-UI/src/components/filebrowser/uploader/common/utils.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4: * @FilePath: /CasaOS-UI/src/components/filebrowser/uploader/common/utils.js
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/lang/vi_VN.json
+30:  "Welcome to CasaOS": "Chào mừng đến với CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Hãy chia sẻ để bạn bè quan tâm đến quyền riêng tư dữ liệu cùng tham gia và sử dụng CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS đã được nâng cấp thành công.",
+69:  "CasaOS upgrade failed": "CasaOS nâng cấp thất bại.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Được đóng góp bởi cộng đồng tuyệt vời của chúng tôi.",
+162:  "Import to CasaOS": "Nhập vào CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS dành 1% không gian file khi tạo lưu trữ định dạng EXT4.",
+197:  "Share CasaOS": "Chia sẻ CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Hãy chia sẻ để bạn bè quan tâm đến quyền riêng tư dữ liệu cùng tham gia và sử dụng CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Việc thay đổi các tập tin bên trong có thể làm hỏng cấu trúc của CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD hoạt động tốt nhất khi bộ nhớ được chọn đều đã được định dạng.",
+318:  "Show news feed from CasaOS Blog": "Hiện thị nguồn cung cấp tin tức cho CasaOS blog",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "Bảng điều khiển CasaOS sẽ lấy tin tức mới nhất từ https://blog.casaos.io qua Internet, có thể để lại các bản ghi của bạn truy cập trang web đó. Bạn có chấp nhận không?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Để biết thêm các lựa chọn phản hồi, hãy truy cập dự án CasaOS trên GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Tất cả bộ nhớ đã kiểm tra sẽ được hợp nhất vào CasaOS HD.",
+395:  "About CasaOS System": "Về hệ điều hành CasaOs",
+401:  "Show news feed from CasaOS blog.": "Hiện thị nguồn cung cấp tin tức cho CasaOS blog.",
+402:  "Share {CasaOS}": "Chia sẻ CasaOS",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Việc thay đổi các tập tin bên trong có thể làm hỏng cấu trúc của {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Tất cả bộ nhớ đã kiểm tra sẽ được hợp nhất vào {CasaOS} HD.",
+
+CasaOS/pkg/gredis/redis.go
+6:      "github.com/IceWhaleTech/CasaOS/model"
+
+CasaOS-UI/src/mixins/app/Business_LinkApp.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4: * @FilePath: /CasaOS-UI/src/mixins/app/Business_LinkApp.js
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/pnpm-lock.yaml
+14:      '@icewhale/casaos-appmanagement-openapi':
+17:      '@icewhale/casaos-openapi':
+20:      '@icewhale/icewhale-files-openapi':
+125:      iconfonts-casaos:
+1133:  '@icewhale/casaos-appmanagement-openapi@0.4.10-alpha2':
+1136:  '@icewhale/casaos-openapi@0.4.13-2adb795':
+1139:  '@icewhale/icewhale-files-openapi@1.3.0-alpha133':
+4497:  iconfonts-casaos@1.0.10:
+8964:  '@icewhale/casaos-appmanagement-openapi@0.4.10-alpha2':
+8970:  '@icewhale/casaos-openapi@0.4.13-2adb795':
+8976:  '@icewhale/icewhale-files-openapi@1.3.0-alpha133':
+13043:  iconfonts-casaos@1.0.10: {}
+
+CasaOS/pkg/config/config.go
+2: * @Author: LinkLeong link@icewhale.com
+6: * @FilePath: /CasaOS/pkg/config/config.go
+8: * @Website: https://www.casaos.io
+16:     "github.com/IceWhaleTech/CasaOS-Common/utils/constants"
+19:var CasaOSConfigFilePath = filepath.Join(constants.DefaultConfigPath, "casaos.conf")
+
+CasaOS-UI/src/components/ContactBar.vue
+36:                     <a slot="reference" rel="noopener" href="https://github.com/IceWhaleTech/CasaOS" target="_blank"
+47:                             {{ $t('Share CasaOS') }}
+86:                     this.$messageBus('connect_sharecasaos');
+
+CasaOS/pkg/config/init.go
+2: * @Author: LinkLeong link@icewhale.com
+6: * @FilePath: /CasaOS/pkg/config/init.go
+8: * @Website: https://www.casaos.io
+19:     "github.com/IceWhaleTech/CasaOS-Common/utils/constants"
+20:     "github.com/IceWhaleTech/CasaOS/common"
+21:     "github.com/IceWhaleTech/CasaOS/model"
+32:             ShellPath:    "/usr/share/casaos/shell",
+48:     ConfigFilePath = CasaOSConfigFilePath
+
+CasaOS-UI/src/components/filebrowser/uploader/common/mixins.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4: * @FilePath: /CasaOS-UI/src/components/filebrowser/uploader/common/mixins.js
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/settings/UpdateModal.vue
+66:                     await this.$api.sys.updateCasaOS();
+77:                             this.$api.file.getContent(`/var/log/casaos/upgrade.log`).then(res => {
+80:                                     if (this.updateLogs.includes(`CasaOS upgrade successfully`)) {
+88:                                     } else if (this.updateLogs.includes(`CasaOS upgrade failed`)) {
+
+CasaOS-UI/src/assets/lang/fr_FR.json
+30:  "Welcome to CasaOS": "Bienvenue dans CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Invitez vos amis préoccupés par la confidentialité des données à rejoindre et utiliser CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS a été mis à jour avec succès.",
+69:  "CasaOS upgrade failed": "La mise à jour de CasaOS a échoué.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Contribution de notre impressionnante communauté.",
+162:  "Import to CasaOS": "Importer dans CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS réserve 1% d'espace fichier lors de la création d'un stockage au format EXT4.",
+197:  "Share CasaOS": "Partagez CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Invitez vos amis préoccupés par la confidentialité des données à rejoindre et utiliser CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "La modification des fichiers internes peut endommager la structure de la CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD fonctionne mieux lorsque les sources de stockage sélectionnées sont toutes formatées.",
+318:  "Show news feed from CasaOS Blog": "Afficher le flux d'actualités du blog CasaOS",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "Le tableau de bord de CasaOS recevra les dernières nouvelles de https://blog.casaos.io via Internet, ce qui pourrait laisser vos enregistrements de visite sur le site. Acceptez-vous ?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Pour plus d'options de commentaires, visitez le projet CasaOS sur GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "L'ensemble du stockage vérifié sera fusionné dans CasaOS HD.",
+395:  "About CasaOS System": "À propos du système CasaOS",
+401:  "Show news feed from CasaOS blog.": "Afficher le flux d'actualités du blog CasaOS.",
+402:  "Share {CasaOS}": "Partagez {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "La modification des fichiers internes peut rompre la structure de {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "L'ensemble du stockage vérifié sera fusionné dans {CasaOS} HD.",
+
+CasaOS-UI/src/mixins/app/Business_OpenThirdApp.js
+2: * @LastEditors: Jerryk jerry@icewhale.org
+4: * @FilePath: \CasaOS-UI-0.4.2\src\mixins\app\Business_OpenThirdApp.js
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/syncthing/SyncBlock.vue
+66:                     const systemApps = listRes.data ? listRes.data.data.casaos_apps : [];
+
+CasaOS-UI/src/components/filebrowser/components/ActionButton.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4:  * @FilePath: /CasaOS-UI/src/components/filebrowser/components/ActionButton.vue
+7:  * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+14: * @LastEditors: Jerryk jerry@icewhale.org
+17: * @FilePath: /CasaOS-UI/src/components/filebrowser/components/ActionButton.vue
+
+CasaOS-UI/src/components/filebrowser/components/IconContainer.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI\src\components\filebrowser\components\IconContainer.vue
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/ListIconContainer.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI\src\components\filebrowser\components\ListIconContainer.vue
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/uploader/components/unsupport.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4:  * @FilePath: /CasaOS-UI/src/components/filebrowser/uploader/components/unsupport.vue
+7:  * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/OperationStatusBar.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI\src\components\filebrowser\components\OperationStatusBar.vue
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+71:             "casaos:file:operate"(res) {
+
+CasaOS-UI/src/components/filebrowser/components/FileBreadcrumb.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4:  * @FilePath: /CasaOS-UI/src/components/filebrowser/components/FileBreadcrumb.vue
+7:  * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+14: * @LastEditors: Jerryk jerry@icewhale.org
+17: * @FilePath: \CasaOS-UI\src\components\filebrowser\components\FileBreadcrumb.vue
+
+CasaOS-UI/src/components/settings/UpdateCompleteModal.vue
+18:                                     <div class=" is-size-14px">{{ $t('Please share to friends who are concerned about family and data privacy to join and use CasaOS.') }}
+52:                     githubUrl: `https://github.com/IceWhaleTech/CasaOS`,
+53:                     shareTitle: `I'm using CasaOS, a simple, easy-to-use, elegant open-source home cloud system, try it like me.`,
+73:                     await this.$api.sys.updateCasaOS();
+84:                             this.$api.file.getContent(`/var/log/casaos/upgrade.log`).then(res => {
+87:                                     if (this.updateLogs.includes(`CasaOS upgrade successfully`)) {
+92:                                     } else if (this.updateLogs.includes(`CasaOS upgrade failed`)) {
+
+CasaOS-UI/src/components/filebrowser/components/SidebarMenuButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI-0.4.2\src\components\filebrowser\components\SidebarMenuButton.vue
+9: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/settings/PortPanel.vue
+83:                                     // this.$api.sys.stopCasaOS();
+
+CasaOS-UI/src/assets/lang/be_BY.json
+30:  "Welcome to CasaOS": "Вітаем у CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Падзяліцеся з сябрамі, якія клапоцяцца аб прыватнасці даных, каб далучыцца і выкарыстоўваць CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS паспяхова абноўлена.",
+69:  "CasaOS upgrade failed": "Не ўдалося абнавіць CasaOS.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Унёсак нашай цудоўнай супольнасці.",
+162:  "Import to CasaOS": "Імпартаваць у CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS рэзервуе 1% файлавай прасторы пры стварэнні сховішча ў фармаце EXT4.",
+197:  "Share CasaOS": "Расказаць аб CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Запрашайце сяброў, якія клапоцяцца аб прыватнасці даных, далучыцца і выкарыстоўваць CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Змена ўнутраных файлаў можа парушыць структуру CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD працуе лепш за ўсё тады, калі ўсе абраныя крыніцы захоўвання адфарматаваныя.",
+318:  "Show news feed from CasaOS Blog": "Паказваць навіны з блога CasaOS",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "Панэль кіравання CasaOS будзе атрымліваць апошнія навіны https://blog.casaos.io праз Інтэрнэт, што можа пакідаць запісы аб вашым наведванні сайта. Вы прымаеце?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Для атрымання дадатковых варыянтаў зваротнай сувязі наведайце праект CasaOS на GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Усе выбраныя сховішчы будуць аб'яднаны ў CasaOS HD.",
+395:  "About CasaOS System": "Аб сістэме CasaOS",
+401:  "Show news feed from CasaOS blog.": "Паказваць навіны з блога CasaOS.",
+402:  "Share {CasaOS}": "Падзяліцца {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Змена ўнутраных файлаў можа парушыць структуру {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Усе выбраныя сховішчы будуць аб'яднаны ў {CasaOS} HD.",
+
+CasaOS-UI/src/mixins/base/common-i18n.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4: * @FilePath: /CasaOS-UI/src/mixins/base/common-i18n.js
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/feedback/FeedbackPanel.vue
+32:                                href="https://github.com/IceWhaleTech/CasaOS/issues/new/choose"
+33:                                target="_blank">{{ $t('For more feedback options, visit CasaOS project on GitHub...') }}</a>
+82:                     let repoUrl = new URL(`https://github.com/IceWhaleTech/CasaOS/issues/new`);
+
+CasaOS-UI/src/components/filebrowser/drop/DropEntryButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: /CasaOS-UI/src/components/filebrowser/drop/DropEntryButton.vue
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/EmptyHolder.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4:  * @FilePath: /CasaOS-UI/src/components/filebrowser/components/EmptyHolder.vue
+7:  * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/uploader/components/btn.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI\src\components\filebrowser\uploader\components\btn.vue
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/GlobalActionButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: /CasaOS-UI/src/components/filebrowser/components/GlobalActionButton.vue
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/ErrorHolder.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: /CasaOS-UI/src/components/filebrowser/components/ErrorHolder.vue
+9: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/events/events.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI-0.4.2\src\events\events.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/OperationStatusItem.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI\src\components\filebrowser\components\OperationStatusItem.vue
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/events/index.js
+2: * @LastEditors: Jerryk jerry@icewhale.org
+4: * @FilePath: /CasaOS-UI/src/events/index.js
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+21:                     api.post(`/v2/message_bus/event/casaos-ui/${eventName}`, properties);
+
+CasaOS-UI/src/store/state.js
+52:  casaos_lang: 'zh',
+
+CasaOS-UI/src/components/filebrowser/FilePanel.vue
+727:                    return `${this.$protocol}//${this.$baseURL}/v2/casaos/file/upload`;
+1108:           "casaos:file:operate"(res) {
+1117:           "casaos:system:utilization"() {
+
+CasaOS-UI/src/components/filebrowser/drop/DropBg.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI-0.4.2\src\components\filebrowser\drop\DropBg.vue
+9: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/MountActionButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: /CasaOS-UI/src/components/filebrowser/components/MountActionButton.vue
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/events/message_bus.js
+2: * @LastEditors: Jerryk jerry@icewhale.org
+4: * @FilePath: /CasaOS-UI/src/events/message_bus.js
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+10:const sourceID = "casaos-ui";
+16:             "casaos_lang": "123456789",
+25:             "casaos_lang": store.casaos_lang.toString(),
+46:             return await intermediateProcessor("casaos-ui:topbar:account_setting")
+49:             return await intermediateProcessor("casaos-ui:topbar:dashboardsetting_showsearchbar")
+52:             return await intermediateProcessor("casaos-ui:topbar:dashboardsetting_setting")
+55:             return await intermediateProcessor("casaos-ui:topbar:dashboardsetting_showsearchbar", {value: isTrue})
+58:             return await intermediateProcessor("casaos-ui:topbar:dashboardsetting_searchengine", {value: whichSearchengine})
+61:             return await intermediateProcessor("casaos-ui:topbar:dashboardsetting_language", {value: whichLanguage})
+64:             return await intermediateProcessor("casaos-ui:topbar:dashboardsetting_webuiport", {value: num})
+67:             return await intermediateProcessor("casaos-ui:topbar:dashboardsetting_wallpaper", {value: wallpaper})
+70:             return await intermediateProcessor("casaos-ui:topbar:dashboardsetting_showexistingapp", {value: isShow})
+73:             return await intermediateProcessor("casaos-ui:topbar:dashboardsetting_news", {value: isShow})
+76:             return await intermediateProcessor("casaos-ui:topbar:dashboardsetting_automountusb", {value: isShow})
+79:             return await intermediateProcessor("casaos-ui:topbar:dashboardsetting_versionavailable_show", {value: isTrue})
+82:             return await intermediateProcessor("casaos-ui:topbar:dashboardsetting_versionupdate", {value: isTrue})
+85:             return await intermediateProcessor("casaos-ui:topbar:dashboardsetting_reboot")
+88:             return await intermediateProcessor("casaos-ui:topbar:dashboardsetting_shutdown")
+91:             return await intermediateProcessor("casaos-ui:topbar:terminallogs")
+94:             return await intermediateProcessor("casaos-ui:topbar:terminallogs_terminal")
+97:             return await intermediateProcessor("casaos-ui:topbar:terminallogs_connect")
+100:            return await intermediateProcessor("casaos-ui:topbar:terminallogs_logs")
+104:            return await intermediateProcessor("casaos-ui:topbar:widget_systemstatus", {value: status})
+107:            return await intermediateProcessor("casaos-ui:widget:widget_cpu")
+110:            return await intermediateProcessor("casaos-ui:widget:widget_ram")
+113:            return await intermediateProcessor("casaos-ui:widget:widget_storagemanager")
+116:            return await intermediateProcessor("casaos-ui:widget:storagemanager_storage")
+119:            return await intermediateProcessor("casaos-ui:widget:storagemanager_createstorage")
+122:            return await intermediateProcessor("casaos-ui:widget:storagemanager_mergestorage")
+125:            return await intermediateProcessor("casaos-ui:widget:storagemanager_drive")
+128:            return await intermediateProcessor("casaos-ui:widget:widget_widgetsetting")
+132:            return await intermediateProcessor("casaos-ui:searchbar:searchbar_show")
+135:            return await intermediateProcessor("casaos-ui:searchbar:searchbar_search")
+139:            return await intermediateProcessor("casaos-ui:youshouldknow:youshouldknow_show", {value: isShow})
+142:            return await intermediateProcessor("casaos-ui:youshouldknow:youshouldknow_slide")
+145:            return await intermediateProcessor("casaos-ui:youshouldknow:youshouldknow_cardclose")
+148:            return await intermediateProcessor("casaos-ui:youshouldknow:youshouldknow_cardaction")
+152:            return await intermediateProcessor("casaos-ui:app:apps_open", {value: name})
+155:            return await intermediateProcessor("casaos-ui:app:apps_setting", {value: name})
+158:            return await intermediateProcessor("casaos-ui:app:apps_checkupdate", {value: name})
+161:            return await intermediateProcessor("casaos-ui:app:apps_checkupdate", {value: name})
+164:            return await intermediateProcessor("casaos-ui:app:apps_uninstall", {value: name})
+167:            return await intermediateProcessor("casaos-ui:app:apps_restart", {value: name})
+170:            return await intermediateProcessor("casaos-ui:app:apps_stop", {value: name})
+173:            return await intermediateProcessor("casaos-ui:app:appsexsiting_open", {value: name})
+176:            return await intermediateProcessor("casaos-ui:app:appsexsiting_setting", {value: name})
+179:            return await intermediateProcessor("casaos-ui:app:appscustom_open", {value: name})
+182:            return await intermediateProcessor("casaos-ui:app:appscustom_setting", {value: name})
+185:            return await intermediateProcessor("casaos-ui:app:apps_custominstall")
+188:            return await intermediateProcessor("casaos-ui:app:apps_external")
+192:            return await intermediateProcessor("casaos-ui:connect:connect_news")
+195:            return await intermediateProcessor("casaos-ui:connect:connect_feedback")
+198:            return await intermediateProcessor("casaos-ui:connect:connect_discord")
+201:            return await intermediateProcessor("casaos-ui:connect:connect_github")
+203:    connect_sharecasaos: async () => {
+204:            return await intermediateProcessor("casaos-ui:connect:connect_sharecasaos")
+208:            return await intermediateProcessor("casaos-ui:appstore:appstore_install", {value: name})
+211:            return await intermediateProcessor("casaos-ui:appstore:appstore_detail", {value: name})
+214:            return await intermediateProcessor("casaos-ui:appstore:appstorecommunity_install", {value: name})
+217:            return await intermediateProcessor("casaos-ui:appstore:appstorecommunity_detail", {value: name})
+220:            return await intermediateProcessor("casaos-ui:appstore:appstore_slide")
+223:            return await intermediateProcessor("casaos-ui:appstore:appstore_type", {value: type})
+226:            return await intermediateProcessor("casaos-ui:appstore:appstore_sort", {value: type})
+229:            return await intermediateProcessor("casaos-ui:appstore:appstore_custominstall")
+232:            return await intermediateProcessor("casaos-ui:appstore:appstore_close")
+236:            return await intermediateProcessor("casaos-ui:app:apps_open:files", {value: peerid})
+240:            return await intermediateProcessor("casaos-ui:files:files_addlocation_googledrive")
+243:            return await intermediateProcessor("casaos-ui:files:files_addlocation_onedrive")
+246:            return await intermediateProcessor("casaos-ui:files:files_addlocation_dropbox")
+
+CasaOS-UI/src/components/filebrowser/shared/ShareDetial.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI\src\components\filebrowser\shared\ShareDetial.vue
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/lang/nl_NL.json
+30:  "Welcome to CasaOS": "Welkom bij CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Deel met vrienden die om gegevensprivacy geven, CasaOS te gebruiken.",
+68:  "CasaOS upgrade successfully": "CasaOS succesvol bijgewerkt.",
+69:  "CasaOS upgrade failed": "CasaOS kon niet worden bijgewerkt.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Bijgedragen door onze geweldige gemeenschap.",
+162:  "Import to CasaOS": "Naar CasaOS importeren",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS houdt 1% van de bestandsruimte voor bij het maken van opslag in EXT4-formaat.",
+197:  "Share CasaOS": "CasaOS delen",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Nodig alstublieft meer vrienden uit die zich zorgen maken over familie- en gegevensprivacy om mee te doen en CasaOS te gebruiken.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Het wijzigen van interne bestanden kan de structuur van de CasaOS HD verbreken.",
+318:  "Show news feed from CasaOS Blog": "Nieuwsfeed vanuit CasaOS-blog tonen",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "CasaOS dashboard zal de recentste nieuwsfeed van https://blog.casaos.io via Internet verkrijgen, wat je bezoekgeschiedenis naar die site kan achterlaten. Accepteren?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Bezoek het CasaOS-project op GitHub voor meer feedbackopties...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Alle aangevinkte opslag wordt samengevoegd in CasaOS HD.",
+395:  "About CasaOS System": "Over CasaOS systeem",
+401:  "Show news feed from CasaOS blog.": "Nieuwsfeed vanuit CasaOS blog tonen.",
+402:  "Share {CasaOS}": "Deel {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Het wijzigen van interne bestanden kan de structuur van de {CasaOS} HD beschadigen.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Alle gecontroleerde Opslag zal worden samengevoegd tot {CasaOS} HD.",
+
+CasaOS-UI/src/components/filebrowser/shared/EmptyHolder.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: /CasaOS-UI/src/components/filebrowser/shared/EmptyHolder.vue
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/store/actions.js
+2: * @Author: Jerryk jerry@icewhale.org
+6: * @FilePath: /CasaOS-UI/src/store/actions.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/drop/DropAddButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: /CasaOS-UI/src/components/filebrowser/drop/DropAddButton.vue
+9: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/shared/ActionButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: /CasaOS-UI/src/components/filebrowser/shared/ActionButton.vue
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/shared/SelectShareModal.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: /CasaOS-UI/src/components/filebrowser/shared/SelectShareModal.vue
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/store/getters.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI\src\store\getter.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/lang/sk_SK.json
+30:  "Welcome to CasaOS": "Vitajte v CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Pozvite ďalších priateľov, ktorým záleží na ochrane osobných údajov, aby sa pripojili a používali CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS sa úspešne aktualizovalo.",
+69:  "CasaOS upgrade failed": "CasaOS sa nepodarilo aktualizovať.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "\nPrispela naša úžasná komunita.",
+162:  "Import to CasaOS": "\nImportovať do CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "\nCasaOS si pri vytváraní úložiska vo formáte EXT4 vyhradzuje 1 % priestoru pre súbory.",
+197:  "Share CasaOS": "Zdieľať {CasaOS}",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Pozvite ďalších priateľov, ktorým záleží na ochrane osobných údajov, aby sa pripojili a používali CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "\nZmena interných súborov môže narušiť štruktúru {CasaOS} HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD funguje najlepšie, keď sú všetky vybraté zdroje úložiska naformátované.",
+318:  "Show news feed from CasaOS Blog": "Zobraziť novinky z blogu CasaOS",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "\nInformačný panel CasaOS získa najnovší informačný kanál https://blog.casaos.io cez internet, čo môže zanechať záznamy o vašej návšteve stránky. akceptujete?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Pre viac možností spätnej väzby navštívte projekt CasaOS na GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Všetky skontrolované úložiská budú zlúčené do {CasaOS} HD.",
+395:  "About CasaOS System": "\nO systéme CasaOS",
+401:  "Show news feed from CasaOS blog.": "Zobraziť novinky z blogu CasaOS.",
+402:  "Share {CasaOS}": "Zdieľať {CasaOS}",
+403:  "Please invite more friends who are concerned about family and data privacy to join and use {OS}.": "Pozvite ďalších priateľov, ktorým záleží na ochrane osobných údajov, aby sa pripojili a používali CasaOS.",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "\nZmena interných súborov môže narušiť štruktúru {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Všetky skontrolované úložiská budú zlúčené do {CasaOS} HD.",
+
+CasaOS-UI/src/store/mutations.js
+111:    state.casaos_lang = val
+
+CasaOS-UI/src/assets/lang/pl_PL.json
+30:  "Welcome to CasaOS": "Witamy w CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Podziel się z przyjaciółmi, którzy dbają o prywatność danych, aby dołączyć do CasaOS.",
+68:  "CasaOS upgrade successfully": "Aktualizacja CasaOS powiodła się.",
+69:  "CasaOS upgrade failed": "Aktualizacja CasaOS nieudana.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Przyczynił się do tego nasz niesamowita społeczność.",
+162:  "Import to CasaOS": "Importuj do CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS rezerwuje 1% przestrzeni na pliki podczas tworzenia przestrzeni dyskowej w formacie EXT4.",
+197:  "Share CasaOS": "Udostępnij CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Podziel się z przyjaciółmi, którzy dbają o prywatność danych, aby dołączyć do CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Zmiana plików wewnętrznych może naruszyć strukturę CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD działa najlepiej, gdy wybrane dyski są sformatowane.",
+318:  "Show news feed from CasaOS Blog": "Pokaż aktualności z bloga CasaOS",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "Panel CasaOS otrzyma najnowsze wiadomości https://blog.casaos.io przez Internet, które mogą pozostawić Twoje wpisy z wizyt na stronie. Czy akceptujesz?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Aby uzyskać więcej opinii, odwiedź projekt CasaOS na GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Wszystkie zaznaczone Dyski zostaną połączone w CasaOS HD.",
+395:  "About CasaOS System": "O systemie CasaOS",
+401:  "Show news feed from CasaOS blog.": "Pokaż aktualności z bloga CasaOS.",
+402:  "Share {CasaOS}": "Udostępnij {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Zmiana plików wewnętrznych może naruszyć strukturę {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Wszystkie zaznaczone miejsca zostaną połączone w {CasaOS} HD.",
+
+CasaOS-UI/src/components/filebrowser/drop/Network.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4: * @FilePath: /CasaOS-UI/src/components/filebrowser/drop/Network.js
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/shared/ContextMenu.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: /CasaOS-UI/src/components/filebrowser/shared/ContextMenu.vue
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/store/index.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI\src\store\index.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/lang/tr_TR.json
+30:  "Welcome to CasaOS": "CasaOS'a hoş geldiniz",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Lütfen veri gizliliğine önem veren arkadaşlarınızı CasaOS kullanmaya davet edin.",
+68:  "CasaOS upgrade successfully": "CasaOS başarıyla güncellendi.",
+69:  "CasaOS upgrade failed": "CasaOS güncellemeyi başaramadı.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Harika topluluğumuzun katkısıyla.",
+162:  "Import to CasaOS": "CasaOS'e Aktar",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "EXT4 formatı kullanılarak depolama oluşturulurken CasaOS %1'lik bir alan rezerve eder.",
+197:  "Share CasaOS": "CasaOS'i Paylaş",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Lütfen veri gizliliğine önem veren arkadaşlarınızı CasaOS kullanmaya davet edin.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Dahili dosyaları değiştirmek CasaOS HD'sinin yapısını bozabilir.",
+308:  "If the chosen storage is not empty, format better first.": "Seçili depolama kaynakları formatlandığı zaman CasaOS HD en iyi şekilde çalışır.",
+318:  "Show news feed from CasaOS Blog": "CasaOS blogundan haberleri göster",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "CasaOS paneli internet üzerinden size https://blog.casaos.io sitesinden yenilikleri gösterir, bu işlem geçimişinizde bu siteyi gösterebilir. Kabul ediyor musunuz?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Daha fazla geri bildirim seçeneği için CasaOS GitHub proje sayfasını ziyaret edin...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Seçilen bütün sürücüler CasaOS HD ile birleştirilecektir.",
+395:  "About CasaOS System": "CasaOS Sistemi Hakkında",
+401:  "Show news feed from CasaOS blog.": "CasaOS blogundan haberleri göster.",
+402:  "Share {CasaOS}": "{CasaOS}'i Paylaş",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Dahili dosyaları değiştirmek {CasaOS} HD'sinin yapısını bozabilir.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Seçilen bütün sürücüler {CasaOS} HD ile birleştirilecektir.",
+
+CasaOS-UI/src/widgets/Cpu.vue
+263:            "casaos:system:utilization"(res) {
+
+CasaOS-UI/src/assets/lang/en_US.json
+30:  "Welcome to CasaOS": "Welcome to CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Please share with friends who care about data privacy to join and use CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS successfully upgraded.",
+69:  "CasaOS upgrade failed": "CasaOS failed to upgrade.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Contributed by our awsome community.",
+162:  "Import to CasaOS": "Import to CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS reserves 1% of file space when creating storage in EXT4 format.",
+197:  "Share CasaOS": "Share CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Please invite more friends who care about data privacy to join and use CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Changing internal files may break the structure of the CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD works best when the selected storage sources are all formatted.",
+318:  "Show news feed from CasaOS Blog": "Show news feed from CasaOS blog",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "For more feedback options, visit CasaOS project on GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "All the checked Storage will be merged into CasaOS HD.",
+395:  "About CasaOS System": "About CasaOS System",
+401:  "Show news feed from CasaOS blog.": "Show news feed from CasaOS blog.",
+402:  "Share {CasaOS}": "Share {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Changing internal files may break the structure of the {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "All the checked Storage will be merged into {CasaOS} HD.",
+
+CasaOS-UI/src/assets/lang/sv_SE.json
+30:  "Welcome to CasaOS": "Välkommen till CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Vänligen dela till vänner som är oroade över Integritet online och som kanske vill gå med och använde CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS har uppgraderats.",
+69:  "CasaOS upgrade failed": "CasaOS misslyckades med att uppgradera.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Tillhandahållet av vår fantastiska community.",
+162:  "Import to CasaOS": "Importera till CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS reserverar 1 % av filutrymmet när du skapar lagring i EXT4-format.",
+197:  "Share CasaOS": "Dela CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Bjud in fler vänner som bryr sig om dataintegritet för att gå med och använda.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Ändring av interna filer kan bryta strukturen på CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD fungerar bäst när de valda lagringskällorna är formaterade.",
+318:  "Show news feed from CasaOS Blog": "Visa nyhetsflöde från CasaOS blogg",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "CasaOS dashboard hämtar automatiskt de senaste nyheterna från https://blog.casaos.io/ via internet. Detta kan lämna spår av ditt besök på hemsidan. Godkänner du detta?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "För fler återkopplingsalternativ, besök CasaOS projekt på GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "All markerad lagring slås samman till CasaOS HD.",
+395:  "About CasaOS System": "Om CasaOS System",
+401:  "Show news feed from CasaOS blog.": "Visa nyhetsflöde från CasaOS blogg.",
+402:  "Share {CasaOS}": "Dela {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Ändring av interna filer kan bryta strukturen på {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "All markerad lagring kommer att slås samman till {CasaOS} HD.",
+
+CasaOS-UI/src/components/filebrowser/drop/DropCenterIcon.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: /CasaOS-UI/src/components/filebrowser/drop/DropCenterIcon.vue
+9: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/folder.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI\src\service\folder.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/widgets/Network.vue
+234:            "casaos:system:utilization"(res) {
+
+CasaOS-UI/src/assets/img/loading/waiting.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4:  - * @FilePath: /CasaOS-UI/src/assets/img/loading/waiting.svg
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/lang/zh_TW.json
+30:  "Welcome to CasaOS": "歡迎來到 CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "請分享給注重資料隱私的朋友來一同使用 CasaOS。",
+68:  "CasaOS upgrade successfully": "CasaOS 成功升級了。",
+69:  "CasaOS upgrade failed": "CasaOS 升級失敗了。",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "由我們偉大的社群貢獻。",
+162:  "Import to CasaOS": "匯入到 CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "當以 EXT4 格式建立儲存空間時，CasaOS 將保留 1% 的檔案空間。",
+197:  "Share CasaOS": "分享 CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "敬請邀約更多注重資料隱私的朋友一同來使用 CasaOS。",
+306:  "Changing internal files may break the structure of the CasaOS HD": "變更內部文件或損壞 CasaOS 的 HD 結構。",
+308:  "If the chosen storage is not empty, format better first.": "當所選的儲存空間皆已格式化，此時 CasaOS HD 能以最佳狀態運作。",
+318:  "Show news feed from CasaOS Blog": "顯示來自 CasaOS 部落格的最新消息",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "CasaOS 控制面板將透過網際網路自 https://blog.casaos.io 取得最新消息，意即該行為可能在您的瀏覽紀錄中留下造訪紀錄。您是否同意？",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "更多意見回饋選項，詳見 CasaOS 在 GitHub 的專案...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "所有勾選的儲存空間將被合併到 CasaOS HD 之中。",
+395:  "About CasaOS System": "關於 CasaOS 系統",
+401:  "Show news feed from CasaOS blog.": "顯示來自 CasaOS 部落格的最新消息。",
+402:  "Share {CasaOS}": "分享 {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "變更內部文件或損壞 {CasaOS} HD 的結構。",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "所有勾選的儲存空間將被合併到 {CasaOS} HD 之中。",
+
+CasaOS-UI/src/assets/lang/el_GR.json
+30:  "Welcome to CasaOS": "Καλώς ήρθατε στο CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Μοιράσου με φίλους σου που ενδιαφέρονται για την προστασία των δεδομένων για να συμμετάσχουν και να χρησιμοποιήσουν το CasaOS.",
+68:  "CasaOS upgrade successfully": "Το CasaOS αναβαθμίστηκε επιτυχώς.",
+69:  "CasaOS upgrade failed": "Η αναβάθμιση του CasaOS απέτυχε.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Συνεισφορά της υπέροχης κοινότητάς μας.",
+162:  "Import to CasaOS": "Εισαγωγή στο CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "Το CasaOS διατηρεί το 1% του χώρου αποθήκευσης κατά τη δημιουργία αποθηκευτικού χώρου σε μορφή EXT4.",
+197:  "Share CasaOS": "Μοιραστείτε το CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Προσκάλεσε περισσότερους φίλους σου που ενδιαφέρονται για την προστασία των δεδομένων να συμμετάσχουν και να χρησιμοποιήσουν το CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Η αλλαγή των εσωτερικών αρχείων μπορεί να καταστρέψει τη δομή του CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "Το CasaOS HD λειτουργεί καλύτερα όταν όλες οι επιλεγμένες πηγές αποθήκευσης είναι επαναδιαμορφωμένες.",
+318:  "Show news feed from CasaOS Blog": "Εμφάνιση ειδήσεων από το blog του CasaOS",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "Ο πίνακας ελέγχου CasaOS θα πάρει τις τελευταίες ειδήσεις του https://blog.casaos.io μέσω Διαδικτύου, το οποίο μπορεί να αφήσει καταγραφές επισκέψεών σας στον ιστότοπο. Αποδέχεστε;",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Για περισσότερες επιλογές συνεισφοράς, επισκεφθείτε το CasaOS στο GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Όλοι οι επιλεγμένοι αποθ. χώροι θα συγχωνευτούν στο CasaOS HD.",
+395:  "About CasaOS System": "Σχετικά με το σύστημα CasaOS",
+401:  "Show news feed from CasaOS blog.": "Εμφάνιση ειδήσεων από το blog του CasaOS.",
+402:  "Share {CasaOS}": "Μοιραστείτε το {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Η αλλαγή των εσωτερικών αρχείων μπορεί να καταστρέψει τη δομή του {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Όλοι οι επιλεγμένοι αποθ. χώροι θα συγχωνευτούν στο {CasaOS} HD.",
+
+CasaOS-UI/src/assets/lang/id_ID.json
+30:  "Welcome to CasaOS": "Selamat datang di CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Ayo bagikan dengan teman yang peduli terkait privasi data untuk pakai CasaOS dan bergabung dengan komunitasnya.",
+68:  "CasaOS upgrade successfully": "Upgrade CasaOS telah berhasil.",
+69:  "CasaOS upgrade failed": "Upgrade CasaOS gagal.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Kontribusi dari Komunitas.",
+162:  "Import to CasaOS": "Import ke CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "1% dari tempat penyimpanan akan di cadangkan oleh CasaOS ketika menggunakan EXT4.",
+197:  "Share CasaOS": "Bagikan CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Mari kita undang teman-teman untuk pakai CasaOS yang peduli terhadap privasi data.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Mengganti file inti dapat merusak struktur dari HD CasaOS.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD bekerja paling baik ketika semua sumber penyimpanan yang dipilih sudah di format.",
+318:  "Show news feed from CasaOS Blog": "Tampilkan berita dari blog CasaOD",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "Dasbor CasaOS akan mendapatkan berita terbaru dari https://blog.casaos.io melalui Internet, yang mungkin akan meninggalkan catatan kunjungan Anda di situs tersebut. Apakah Anda setuju?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Untuk opsi umpan balik lainnya, kunjungi proyek CasaOS di GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Semua penyimpanan yang di centang akan digabungkan ke dalam CasaOS HD.",
+395:  "About CasaOS System": "Tentang Sistem CasaOS",
+401:  "Show news feed from CasaOS blog.": "Tampilkan berita dari blog CasaOS.",
+402:  "Share {CasaOS}": "Bagikan {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Mengubah file internal dapat merusak struktur {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Semua penyimpanan yang dicentang akan digabungkan ke {CasaOS} HD.",
+
+CasaOS-UI/src/service/port.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI\src\service\port.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/lang/de_DE.json
+30:  "Welcome to CasaOS": "Willkommen in CasaOS",
+66:  "Let more friends know": "Informieren Sie mehr Freunde über CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Bitte teilen Sie CasaOS mit Freunden und Bekannten, die sich um die Sicherheit ihrer Daten sorgen.",
+68:  "CasaOS upgrade successfully": "CasaOS erfolgreich aktualisiert.",
+69:  "CasaOS upgrade failed": "CasaOS konnte nicht aktualisiert werden.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Beigetragen von unserer tollen Community.",
+162:  "Import to CasaOS": "In CasaOS importieren",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS reserviert 1% des Speicherplatzes, wenn das EXT4-Format ausgewählt wird.",
+197:  "Share CasaOS": "CasaOS teilen",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Bitte teilen Sie CasaOS mit Freunden und Bekannten, denen der Datenschutz am Herzen liegt.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Das Verändern von internen Daten kann die Struktur von CasaOS HD beschädigen. ",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD funktioniert am besten, wenn die ausgewählten Speicherquellen alle formatiert sind.",
+318:  "Show news feed from CasaOS Blog": "Newsfeed vom CasaOS-Blog anzeigen",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "CasaOS Dashboard wird den neuesten Newsfeed von https://blog.casaos.io via Internet erhalten, was Aufzeichnungen über den Besuch der Webseite hinterlassen könnte. Akzeptieren?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Weitere Feedback-Optionen findest du für das CasaOS Projekt auf GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Der gesamte überprüfte Speicher wird in CasaOS HD zusammengeführt.",
+395:  "About CasaOS System": "Über das CasaOS-System",
+401:  "Show news feed from CasaOS blog.": "Newsfeed vom CasaOS-Blog anzeigen.",
+402:  "Share {CasaOS}": "{CasaOS} teilen",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Das Ändern von internen Dateien kann die Struktur des {CasaOS} HD beschädigen.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Der gesamte überprüfte Speicher wird in {CasaOS} HD zusammengeführt.",
+
+CasaOS-UI/src/service/container.js
+2: * @Author: Jerryk jerry@icewhale.org
+6: * @FilePath: /CasaOS-UI/src/service/container.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/appCategories.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI\src\service\appCategories.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/widgets/Disks.vue
+122:            "casaos:system:utilization"(res) {
+
+CasaOS-UI/src/assets/img/loading/waiting-white.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4:  - * @FilePath: /CasaOS-UI/src/assets/img/loading/waiting-white.svg
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/lang/zh_CN.json
+30:  "Welcome to CasaOS": "欢迎进入CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "请与关注数据隐私的朋友分享以加入并使用CasaOS。",
+68:  "CasaOS upgrade successfully": "CasaOS 升级成功",
+69:  "CasaOS upgrade failed": "CasaOS 升级失败.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "来自社区的贡献。",
+162:  "Import to CasaOS": "导入到 CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS在创建EXT4格式的存储空间时会预留 1% 的文件空间。",
+197:  "Share CasaOS": "分享 CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "请邀请更多关注数据隐私的朋友加入并使用CasaOS。",
+306:  "Changing internal files may break the structure of the CasaOS HD": "更改内部文件可能会破坏CasaOS HD的结构.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD 行在格式化后的存储空间上运行最佳。",
+318:  "Show news feed from CasaOS Blog": "显示来自 CasaOS 博客的新闻订阅",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "CasaOS 仪表板将会通过 https://blog.casaos.io 获取最新的新闻，这可能会将您的访问记录留到网站。您接受吗？",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "更多反馈选项请访问 GitHub上的 CasaOS 项目...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "所有选中的存储都将合并到 CasaOS HD。",
+395:  "About CasaOS System": "关于 CasaOS 系统",
+401:  "Show news feed from CasaOS blog.": "显示来自 CasaOS 博客的新闻订阅.",
+402:  "Share {CasaOS}": "分享 {CasaOS} ",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "更改内部文件可能会破坏{CasaOS} HD的结构.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "所有选中的存储都将合并到 {CasaOS} HD。",
+
+CasaOS-UI/src/components/filebrowser/drop/DropItem.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4:  * @FilePath: /CasaOS-UI/src/components/filebrowser/drop/DropItem.vue
+7:  * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/lang/bg_BG.json
+30:  "Welcome to CasaOS": "Добре дошли в CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Моля, споделете с приятели, които се интересуват от поверителността на данните, за да се присъединят и да използват CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS се обнови успешно.",
+69:  "CasaOS upgrade failed": "CasaOS не се обнови успешно.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "От създатели от общността, не са оптимизирани за CasaOS, но предлагат базово приложение.",
+162:  "Import to CasaOS": "Импортиране към CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS получава 1% от файл мястото когато създава съхранение в EXT4 формат.",
+197:  "Share CasaOS": "Споделете CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Моля, поканете повече приятели, които се интересуват от семейството и поверителността на данните, да се присъединят и да използват CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Промяната на вътрешни файлове може да наруши структурата на CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD работи най-добре, когато избраните източници на хранилище са всички форматирани.",
+318:  "Show news feed from CasaOS Blog": "Покажи новинарския поток от блога на CasaOS",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "Таблото за управление на CasaOS ще получи последните новини от https://blog.casaos.io през интернет, което може да остави запис за вашето посещение на сайта. Приемате ли това?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "За повече опции за обратна връзка, посетете проекта CasaOS в GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Всичко избрано хранилище ще бъде обединено в CasaOS HD.",
+395:  "About CasaOS System": "Сливане на хранилища",
+401:  "Show news feed from CasaOS blog.": "Покажи новинарския поток от блога на CasaOS.",
+402:  "Share {CasaOS}": "Сподели {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Промяната на вътрешни файлове може да наруши структурата на {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Всичко избрано хранилище ще бъде обединено в {CasaOS} HD.",
+
+CasaOS-UI/src/service/batch.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI\src\service\batch.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/lang/no_NO.json
+30:  "Welcome to CasaOS": "Velkommen til CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Del med venner som bryr seg om personvern for å delta i og bruke CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS ble oppgradert.",
+69:  "CasaOS upgrade failed": "CasaOS kunne ikke oppgraderes.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Bidratt av vårt fantastiske fellesskap.",
+162:  "Import to CasaOS": "Importer til CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS reserverer 1 % av filplassen ved oppretting av lagring i EXT4-formatet.",
+197:  "Share CasaOS": "Del CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Del med venner som bryr seg om personvern for å delta i og bruke CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Endring av interne filer kan ødelegge strukturen til CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD fungerer best når de valgte lagringsområder er formatert.",
+318:  "Show news feed from CasaOS Blog": "Vis nyhetsstrømmen fra CasaOS-bloggen",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "CasaOS-dashboardet vil hente den nyeste nyhetsstrømmen fra https://blog.casaos.io via Internett, noe som kan etterlate besøkslogger på nettstedet. Aksepterer du dette?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "For flere tilbakemeldingsalternativer, besøk CasaOS prosjektet på GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Alle de markerte lagringsenhetene vil bli slått sammen til CasaOS HD.",
+395:  "About CasaOS System": "Om CasaOS Systemet",
+401:  "Show news feed from CasaOS blog.": "Vis nyhetsstrømmen fra CasaOS-bloggen.",
+402:  "Share {CasaOS}": "Del {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Endring av interne filer kan ødelegge strukturen til {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Alle de markerte lagringsenhetene vil bli slått sammen til {CasaOS} HD.",
+
+CasaOS-UI/src/service/cloud.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI-0.4.2\src\service\cloud.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/samba.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: /CasaOS-UI/src/service/samba.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/img/app/default.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4:  - * @FilePath: /CasaOS-UI/src/assets/img/app/default.svg
+7:  - * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/sys.js
+67:     // get casaos server port
+72:     // edit casaos server port
+87:     // update CasaOS
+88:     updateCasaOS() {
+92:     // stop casaos
+93:     stopCasaOS() {
+
+CasaOS-UI/src/assets/lang/hu_HU.json
+30:  "Welcome to CasaOS": "Üdvözöl a CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Hívj meg több olyan barátot, akik számára kiemelt fontosságú az adatvédelem, hogy csatlakozzanak és használják a CasaOS-t.",
+68:  "CasaOS upgrade successfully": "A CasaOS sikeresen frissült.",
+69:  "CasaOS upgrade failed": "A CasaOS frissítése sikertelen.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Nagyszerű közösségünk közreműködésével.",
+162:  "Import to CasaOS": "Importálás",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "A CasaOS az EXT4 formátumú tárolók létrehozásakor a tárhely 1%-át lefoglalja.",
+197:  "Share CasaOS": "CasaOS megosztása",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Hívj meg több olyan barátot, akik számára kiemelt fontosságú az adatvédelem, hogy csatlakozzanak és használják a CasaOS-t.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "A rendszerfájlok módosítása a CasaOS meghajtójának meghibásodását eredményezheti.",
+308:  "If the chosen storage is not empty, format better first.": "A CasaOS legjobb működéséhez formázott meghajtók szükségesek.",
+318:  "Show news feed from CasaOS Blog": "CasaOS Blog hírfolyam megjelenítése",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "A CasaOS irányítópultja a https://blog.casaos.io legfrissebb híreit tölti le az interneten keresztül. A látogatási adatokat a webhely összegyűjtheti. Elfogadod ezt?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "További visszajelzési lehetőségekért látogass el a CasaOS projektre a GitHubon...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Minden ellenőrzött tároló a CasaOS meghajtó részét fogja képezni.",
+395:  "About CasaOS System": "CasaOS névjegye",
+401:  "Show news feed from CasaOS blog.": "CasaOS blog megjelenítése.",
+402:  "Share {CasaOS}": "{CasaOS} megosztása",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "A rendszerfájlok módosítása a {CasaOS} meghajtójának meghibásodását eredményezheti.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Minden ellenőrzött tároló a {CasaOS} meghajtó részét fogja képezni.",
+
+CasaOS-UI/src/components/filebrowser/sidebar/MountList.vue
+23:                                     <div class="is-flex-grow-1 one-line">CasaOS HD</div>
+369:                                    "Changing internal files may break the structure of the CasaOS HD"
+425:            "casaos:file:recover"(data) {
+
+CasaOS-UI/src/assets/lang/hr_HR.json
+30:  "Welcome to CasaOS": "Dobrodošli u CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Podijelite s prijateljima kojima je stalo do privatnosti podataka kako biste se pridružili i koristili CasaOS.",
+68:  "CasaOS upgrade successfully": "Nadogradnja CasaOS-a je uspješna.",
+69:  "CasaOS upgrade failed": "CasaOS nadogradnja je neuspiješna.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Doprinijela naša sjajna zajednica.",
+162:  "Import to CasaOS": "Uvezi u CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS rezervira 1% prostora za datoteke prilikom stvaranja pohrane u EXT4 formatu.",
+197:  "Share CasaOS": "Podijelite CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Pozovite još prijatelja kojima je stalo do privatnosti podataka da se pridruže i koriste CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Promjena internih datoteka može narušiti strukturu CasaOS diska.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS disk radi najbolje kada su sve odabrane memorije formatirane.",
+318:  "Show news feed from CasaOS Blog": "Prikaži feed vijesti s CasaOS bloga",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "Nadzorna ploča CasaOS-a dobit će najnovije vijesti o https://blog.casaos.io putem interneta, što može ostaviti evidenciju vaših posjeta web-mjestu. Prihvaćate li?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Za više opcija za povratne informacije posjetite CasaOS projekt na GitHubu...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Sva označena pohrana bit će spojena u CasaOS disk.",
+395:  "About CasaOS System": "O CasaOS sustavu",
+401:  "Show news feed from CasaOS blog.": "Prikaži feed vijesti s CasaOS bloga.",
+402:  "Share {CasaOS}": "Podijelite {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Promjena internih datoteka može narušiti strukturu {CasaOS} diska.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Sva označena pohrana bit će spojena u {CasaOS} disk.",
+
+CasaOS-UI/src/assets/lang/it_IT.json
+30:  "Welcome to CasaOS": "Benvenuto in CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Condividi CasaOS con amici che hanno a cuore la privacy dei dati.",
+68:  "CasaOS upgrade successfully": "CasaOS aggiornato con successo.",
+69:  "CasaOS upgrade failed": "Aggiornamento di CasaOS non riuscito.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Con il contributo della nostra fantastica community.",
+162:  "Import to CasaOS": "Importa in CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS riserva l'1% di spazio di archiviazione quando viene creata una partizione in formato EXT4.",
+197:  "Share CasaOS": "Condividi CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Condividi CasaOS con amici che hanno a cuore la privacy dei dati.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Cambiare i file interni può rompere la struttura del CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD funziona al meglio quando gli archivi selezionati sono tutti formattati.",
+318:  "Show news feed from CasaOS Blog": "Mostra notizie dal blog di CasaOS",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "La dashboard di CasaOS otterrà le ultime notizie da https://blog.casaos.io, ciò potrebbe lasciare tracce della visita al sito. Accetti?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Per ulteriori opzioni di feedback, visita il progetto CasaOS su GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Tutto lo spazio di archiviazione selezionato verrà unito in un CasaOS HD.",
+395:  "About CasaOS System": "Informazioni sul sistema CasaOS",
+401:  "Show news feed from CasaOS blog.": "Mostra notizie dal blog di CasaOS.",
+402:  "Share {CasaOS}": "Condividi {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Cambiare i file interni può rompere la struttura di {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Tutto lo spazio di archiviazione selezionato verrà unito in {CasaOS} HD.",
+
+CasaOS-UI/src/assets/lang/sl_SI.json
+30:  "Welcome to CasaOS": "Dobrodošli pri CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Prosim deli s prijatelji, ki se zavzemajo za pravice, jih povabi k uporabi CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS posodablanje uspešno.",
+69:  "CasaOS upgrade failed": "CasaOS, napaka pri posodabljanju.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Dodano od naše svetovne ekipe.",
+162:  "Import to CasaOS": "Uvozi v CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS rezervira 1% prostorja na disku, ko naredi EXT4 format.",
+197:  "Share CasaOS": "Deli CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Prosim deli s prijatelji, ki se zavzemajo za pravice, jih povabi k uporabi CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Spreminjanje datotek lahko uniči integriteto CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD deluje najboljše, ko so izbrane shrambe formatirane.",
+318:  "Show news feed from CasaOS Blog": "Pokaži novice iz CasaOS bloga",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "CasaOS vmesnik prenaša novice iz https://blog.casaos.io, in s tem bo lahko zapisano na strani, da ste to stran že obiskali. \nSe strinjate?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Za več reklamacijskih možnosti, se obrnite na CasaOS projekt na GitHub-u...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Vse izbrane shrambe bojo združene v CasaOS HD.",
+395:  "About CasaOS System": "O CasaOS sistemu",
+401:  "Show news feed from CasaOS blog.": "Pokaži novice iz CasaOS bloga.",
+402:  "Share {CasaOS}": "Deli {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Spreminjanje datotek lahko uniči integriteto {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Vse izbrane shrambe bojo združene v {CasaOS} HD.",
+
+CasaOS-UI/src/service/index.js
+10:} from "@icewhale/casaos-appmanagement-openapi";
+
+CasaOS-UI/src/assets/lang/pt_PT.json
+30:  "Welcome to CasaOS": "Bem-vindo ao CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Por favor, partilhe com os amigos que se preocupam com a privacidade de dados para usarem o CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS atualizado com sucesso.",
+69:  "CasaOS upgrade failed": "A atualização do CasaOS falhou.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Contribuição da nossa incrível comunidade.",
+162:  "Import to CasaOS": "Importar para o CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "O CasaOS separa 1% do espaço do disco quando cria o armazenamento no formato EXT4.",
+197:  "Share CasaOS": "Partilhar CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Por favor, convide mais amigos que se preocupam com a privacidade de dados para se juntarem e usarem o CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Alterar os ficheiros internos pode danificar a estrutura do CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD funciona melhor quando as fontes de armazenamento estão todos formatados.",
+318:  "Show news feed from CasaOS Blog": "Mostrar feed de notícias do blog CasaOS",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "O dashboard CasaOS receberá as últimas notícias de https://blog.casaos.io pela Internet, que podem deixar seus registos de visita para o site. Você aceita?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Para mais opções de feedback, visite o projeto CasaOS no GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Todos os Armazenamento selecionados serão combinados no CasaOS HD.",
+395:  "About CasaOS System": "Sobre o Sistema CasaOS",
+401:  "Show news feed from CasaOS blog.": "Exibir o feed de notícias do blog CasaOS.",
+402:  "Share {CasaOS}": "Partilhar {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Alterar os ficheiros internos podem danificar a estrutura do {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Todos os armazenamentos selecionados serão combinados no {CasaOS} HD.",
+
+CasaOS-UI/src/assets/lang/es_ES.json
+30:  "Welcome to CasaOS": "Bienvenido a CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Por favor, comparta con amigos que se preocupan por la privacidad de los datos para que se unan y usen CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS ha sido actualizado correctamente.",
+69:  "CasaOS upgrade failed": "CasaOS falló al actualizarse.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Contribuido por nuestra maravillosa comunidad.",
+162:  "Import to CasaOS": "Importar a CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS reserva el 1% del espacio de los archivos al crear el almacenamiento en formato EXT4.",
+197:  "Share CasaOS": "Comparte CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Por favor, invite a más amigos preocupados por la privacidad de los datos a unirse y utilizar CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Cambiar archivos internos puede romper la estructura de CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD funciona mejor cuando todas las fuentes de almacenamiento seleccionadas están formateadas.",
+318:  "Show news feed from CasaOS Blog": "Mostrar noticias del blog de CasaOS",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "El tablero de CasaOS recibirá los últimos feeds de noticias de https://blog.casaos.io a través de Internet, el cual puede dejar registros de su visita al sitio. ¿Aceptar?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Para más opciones, visita el proyecto CasaOS en GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Todo el almacenamiento verificado se fusionará en CasaOS HD.",
+395:  "About CasaOS System": "Sobre el sistema CasaOS",
+401:  "Show news feed from CasaOS blog.": "Mostrar noticias del blog de CasaOS.",
+402:  "Share {CasaOS}": "Comparte {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Cambiar archivos internos puede romper la estructura de {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Todo el almacenamiento verificado se fusionará en {CasaOS} HD.",
+
+CasaOS-UI/src/service/disks.js
+4: * @LastEditors: Jerryk jerry@icewhale.org
+7: * @FilePath: \CasaOS-UI\src\service\disks.js
+
+CasaOS-UI/src/assets/lang/ca_ES.json
+30:  "Welcome to CasaOS": "Us donem la benvinguda a CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Compartiu amb amics que es preocupen per la privacitat de dades per a unir-se i utilitzar CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS s'ha actualitzat correctament.",
+69:  "CasaOS upgrade failed": "L'actualització de CasaOS ha fallat.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Contribuït per la nostra comunitat increïble.",
+162:  "Import to CasaOS": "Importa a CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS reserva l'1% d'espai dels fitxers en crear l'emmagatzematge en format EXT4.",
+197:  "Share CasaOS": "Compartiu CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Convideu amics que es preocupen per la privacitat de dades per a unir-se i utilitzar CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Canviar fitxers interns pot trencar l'estructura del disc dur de CasaOS.",
+308:  "If the chosen storage is not empty, format better first.": "El disc dur de CasaOS funciona millor quan totes les fonts d'emmagatzematge seleccionades estan formatades.",
+318:  "Show news feed from CasaOS Blog": "Mostra les notícies del blog de CasaOS",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "El tauler de CasaOS rebrà les notícies més recents de https://blog.casaos.io a través d'Internet, cosa que pot deixar els registres de visites al lloc. Ho accepteu?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Per a obtenir més opcions de comentaris, visiteu el projecte CasaOS a GitHub…",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Tot l'emmagatzematge seleccionat es fusionarà amb el disc dur {CasaOS}.",
+395:  "About CasaOS System": "Quant al sistema CasaOS",
+401:  "Show news feed from CasaOS blog.": "Mostra notícies del blog de CasaOS.",
+402:  "Share {CasaOS}": "Comparteix {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "El canvi de fitxers interns pot trencar l'estructura del disc dur de {CasaOS}.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Tot l'emmagatzematge seleccionat es fusionarà amb el disc dur {CasaOS}.",
+
+CasaOS-UI/src/service/apps.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI\src\service\apps.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+49:             return api.get(`/v2/casaos/health/ports`);
+
+CasaOS-UI/src/service/storage.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+6: * @FilePath: \CasaOS-UI\src\service\storage.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/lang/pt_BR.json
+30:  "Welcome to CasaOS": "Boas-vindas ao CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Por favor, compartilhe com os amigos que se preocupam com a privacidade de dados para usarem o CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS atualizado com sucesso.",
+69:  "CasaOS upgrade failed": "A atualização do CasaOS falhou.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Contribuição da nossa comunidade incrível.",
+162:  "Import to CasaOS": "Importar para o CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "O CasaOS separa 1% do espaço de arquivos quando cria o armazenamento no formato EXT4.",
+197:  "Share CasaOS": "Compartilhar CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Convide mais amigos que se preocupam com a privacidade de dados para participar e usar o CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Alterar arquivos internos pode quebrar a estrutura do CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "O CasaOS HD funciona melhor quando os armazenamentos selecionados estão todos formatados.",
+318:  "Show news feed from CasaOS Blog": "Mostrar feed de notícias do blog CasaOS",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "O dashboard CasaOS receberá as últimas notícias de https://blog.casaos.io pela Internet, que podem deixar seus registros de visita para o site. Você aceita?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Para mais opções de feedback, visite o projeto CasaOS no GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Todo armazenamento selecionado será mesclado no CasaOS HD.",
+395:  "About CasaOS System": "Sobre o sistema CasaOS",
+401:  "Show news feed from CasaOS blog.": "Mostrar feed de notícias do blog CasaOS.",
+402:  "Share {CasaOS}": "Compartilhar {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Alterar arquivos internos pode quebrar a estrutura do {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Todo armazenamento selecionado será mesclado no {CasaOS} HD.",
+
+CasaOS-UI/src/assets/lang/ja_JP.json
+30:  "Welcome to CasaOS": "CasaOSへようこそ",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "データプライバシーに関心のある友達と共有し、CasaOSを利用してください。",
+68:  "CasaOS upgrade successfully": "CasaOSのアップグレードが成功しました。",
+69:  "CasaOS upgrade failed": "CasaOS のアップグレードに失敗しました。",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "私たちの素晴らしいコミュニティから提供されました。",
+162:  "Import to CasaOS": "CasaOSにインポート",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "EXT4形式でストレージを作成する場合、CasaOSはファイルスペースの1%を予約します。",
+197:  "Share CasaOS": "CasaOSを共有",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "データプライバシーに関心のある友達を招待して、CasaOSを利用してください。",
+306:  "Changing internal files may break the structure of the CasaOS HD": "内部ファイルを変更すると、CasaOS HDの構造が破損する可能性があります。",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HDは、選択したストレージソースがすべてフォーマットされている場合に最適に動作します。",
+318:  "Show news feed from CasaOS Blog": "CasaOSブログからのニュースフィードを表示",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "CasaOSダッシュボードは、インターネット経由でhttps://blog.casaos.ioの最新ニュースフィードを取得します。サイトに訪問記録が残る可能性があります。同意しますか?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "他のフィードバックオプションについては、GitHubのCasaOSプロジェクトを参照してください...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "確認されたストレージはすべてCasaOS HDに統合されます。",
+395:  "About CasaOS System": "CasaOSシステムについて",
+401:  "Show news feed from CasaOS blog.": "CasaOSブログからニュースフィードを表示します。",
+402:  "Share {CasaOS}": "{CasaOS} を共有",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "内部ファイルを変更すると、{CasaOS} HDの構造が破損する可能性があります。",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "確認されたストレージはすべて {CasaOS} HDに統合されます。",
+
+CasaOS-UI/src/service/local_storage.js
+2: * @Author: Jerryk jerry@icewhale.org
+6: * @FilePath: /CasaOS-UI/src/service/local_storage.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/lang/uk_UA.json
+30:  "Welcome to CasaOS": "Ласкаво просимо до CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Будь ласка, поділіться з друзями, які турбуються про сім'ю та конфіденційність своїх даних, інформацією про CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS оновлено успішно.",
+69:  "CasaOS upgrade failed": "Не вдалося оновити CasaOS.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Зроблено нашою чудовою спільнотою.",
+162:  "Import to CasaOS": "Імпорт у CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS резервує 1% місця при створенні сховища в форматі EXT4.",
+197:  "Share CasaOS": "Поділитися CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Будь ласка, запросіть більше друзів, які турбуються про конфіденційність даних, приєднатися та використовувати CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Зміна внутрішніх файлів може зламати CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD працює найкраще, коли всі обрані сховища відформатовано.",
+318:  "Show news feed from CasaOS Blog": "Показувати стрічку новин з блогу CasaOS",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "Робочий стіл CasaOS отримуватиме новини з сайту https://blog.casaos.io через Інтернет від вашого імені. Ви згодні?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Для ширших можливостей зворотного зв'язку, відвідайте CasaOS на GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Всі вибрані сховища будуть об'єднані в CasaOS HD.",
+395:  "About CasaOS System": "Про CasaOS",
+401:  "Show news feed from CasaOS blog.": "Показати стрічку новин з блогу CasaOS.",
+402:  "Share {CasaOS}": "Поділитися {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Зміна внутрішніх файлів може зламати {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Всі вибрані сховища будуть об'єднані в {CasaOS} HD.",
+
+CasaOS-UI/src/assets/img/learn/diskLearnMore-2.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4:  - * @FilePath: /CasaOS-UI/src/assets/img/learn/diskLearnMore-2.svg
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/lang/cs_CZ.json
+30:  "Welcome to CasaOS": "Vítejte v CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Sdílejte prosím s přáteli, kterým záleží na ochraně osobních údajů, aby se připojili a používali CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS úspěšně upgradován.",
+69:  "CasaOS upgrade failed": "Upgrade CasaOS se nezdařil.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "S přispěním naší úžasné komunity.",
+162:  "Import to CasaOS": "Importovat do CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "Při vytváření úložiště ve formátu EXT4 si CasaOS rezervuje 1 % místa.",
+197:  "Share CasaOS": "Sdílet CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Pozvěte prosím další přátele, kterým záleží na ochraně osobních údajů, aby se připojili a používali CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Změna vnitřních souborů může poškodit strukturu CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD funguje nejlépe, když jsou všechny vybrané zdrojové úložiště naformátovány.",
+318:  "Show news feed from CasaOS Blog": "Zobrazit novinky z CasaOS blogu",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "CasaOS dashboard dostane novinky z blogu https://blog.casaos.io přes internet, což může zanechat záznamy o vaší návštěvě na webu. Souhlasíte?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Pro další možnosti zpětné vazby navštivte projekt CasaOS na GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Všechny zkontrolované úložiště budou sloučeny do CasaOS HD.",
+395:  "About CasaOS System": "O systému CasaOS",
+401:  "Show news feed from CasaOS blog.": "Zobrazit novinky z CasaOS blogu.",
+402:  "Share {CasaOS}": "Sdílet {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Změna vnitřních souborů může poškodit strukturu {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Všechny zkontrolované úložiště budou sloučeny do {CasaOS} HD.",
+
+CasaOS-UI/src/assets/lang/ar_SA.json
+30:  "Welcome to CasaOS": "مرحبا بك إلى CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "دعوة الأصدقاء الذين يهتمون بخصوصية البيانات للانضمام إلى CasaOS واستخدامه.",
+68:  "CasaOS upgrade successfully": "تم ترقية CasaOS بنجاح.",
+69:  "CasaOS upgrade failed": "فشل في ترقية CasaOS.",
+157:  "Community Apps": "تطبيقات من مجتمع CasaOS",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "ساهم بها مجتمعنا الرائع.",
+162:  "Import to CasaOS": "استيراد الى CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS يقوم يحجز ١% من مساحة التخزين عند إنشاء مساحة تخزين بصيغة EXT4.",
+197:  "Share CasaOS": "شارك CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "دعوة الأصدقاء الذين يهتمون بخصوصية البيانات للانضمام إلى CasaOS واستخدامه.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "قد يؤدي تغيير الملفات الداخلية إلى كسر بنية نظام CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "يعمل CasaOS HD أفضل عندما تكون كل مساحات التخزين المحددة مهيئة.",
+318:  "Show news feed from CasaOS Blog": "إظهار موجز الأخبار من مدونة CasaOS",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "لوحة تحكم casaOS ستحصل على آخر الأخبار من https://blog.casaos.io عبر الإنترنت، والتي قد تترك سجلات زيارتك للموقع. هل تقبل بذلك؟",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "لمزيد من الخيارات المساعدة، قم بزيارة مشروع CasaOS على GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "سيتم دمج مساحة التخزين الذي تم التحقق منها بالكامل في نظام CasaOS HD.",
+395:  "About CasaOS System": "حول نظام CasaOS",
+401:  "Show news feed from CasaOS blog.": "إظهار موجز الأخبار من مدونة CasaOS.",
+402:  "Share {CasaOS}": "شارك {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "تغيير الملفات الداخلية قد يعطل بنية {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "سيتم دمج كل التخزين الذي تم التحقق منه في {CasaOS} HD.",
+
+CasaOS-UI/src/plugins/vee-validate.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4: * @FilePath: /CasaOS-UI/src/plugins/vee-validate.js
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/lang/ko_KR.json
+30:  "Welcome to CasaOS": "CasaOS에 오신것을 환영합니다",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "개인정보를 소중히 생각하는 친구들에게 CasaOS를 알리고 사용하게 도와주세요.",
+68:  "CasaOS upgrade successfully": "CasaOS가 성공적으로 업그레이드 되었습니다.",
+69:  "CasaOS upgrade failed": "CasaOS가 업그레이드에 실패하였습니다.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "우리의 멋진 커뮤니티가 기여했습니다.",
+162:  "Import to CasaOS": "CasaOS로 불러오기",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS는 EXT4 형식의 저장소를 생성할 때 1%의 저장 공간을 예약합니다.",
+197:  "Share CasaOS": "CasaOS 공유",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "개인정보를 소중히 생각하는 친구들에게 CasaOS를 알리고 사용하게 도와주세요.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "내부 파일을 수정하는 것은 CasaOS 저장소의 구조를 손상시킬 수 있습니다.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS는 선택한 저장소가 완전히 포맷되었을 때 가장 잘 동작합니다.",
+318:  "Show news feed from CasaOS Blog": "CasaOS 블로그에서 뉴스 피드 확인하기",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "CasaOS 대시보드는 인터넷을 통해 https://blog.casaos.io 에서 최신 뉴스 피드를 불러오며, 인터넷 접속 기록이 발생할 수 있습니다. 동의하십니까?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "더 많은 피드백 옵션은 GitHub의 CasaOS 프로젝트를 방문해 주세요...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "선택한 저장소가 CasaOS 저장소로 병합됩니다.",
+395:  "About CasaOS System": "CasaOS에 대하여",
+401:  "Show news feed from CasaOS blog.": "CasaOS 블로그에서 뉴스 피드 확인하기.",
+402:  "Share {CasaOS}": "{CasaOS} 공유",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "내부 파일을 수정하는 것은 {CasaOS} 저장소의 구조를 손상시킬 수 있습니다.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "선택한 저장소가 {CasaOS} 저장소로 병합됩니다.",
+
+CasaOS-UI/src/assets/lang/ro_RO.json
+30:  "Welcome to CasaOS": "Bine ați venit în CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Vă rugăm să împărtășiți cu prietenii cărora le pasă de confidențialitatea datelor pentru a se alătura și utiliza CasaOS.",
+68:  "CasaOS upgrade successfully": "CasaOS actualizat cu succes.",
+69:  "CasaOS upgrade failed": "Actualizarea CasaOS a eșuat.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Contribuit de minunata noastră comunitate.",
+162:  "Import to CasaOS": "Importați în CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS rezervă 1% din spațiul de fișiere la crearea stocării în format EXT4.",
+197:  "Share CasaOS": "Distribuie CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Vă rugăm să împărtășiți cu prietenii cărora le pasă de confidențialitatea datelor pentru a se alătura și utiliza CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Schimbarea fișierelor interne poate rupe structura CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD funcționează cel mai bine atunci când sursele de stocare selectate sunt formatate.",
+318:  "Show news feed from CasaOS Blog": "Arată știri de pe blogul CasaOS",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "Panoul de control CasaOS va primi cele mai recente știri de la https://blog.casaos.io prin Internet, ceea ce ar putea lăsa înregistrările de vizită pe site. Acceptați?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Pentru mai multe opțiuni de feedback, vizitați proiectul CasaOS pe GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Toată stocarea verificată va fi îmbinată în CasaOS HD.",
+395:  "About CasaOS System": "Despre sistemul CasaOS",
+401:  "Show news feed from CasaOS blog.": "Arată știri de pe blogul CasaOS.",
+402:  "Share {CasaOS}": "Distribuie {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Schimbarea fișierelor interne poate rupe structura {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Toată stocarea verificată va fi îmbinată în {CasaOS} HD.",
+
+CasaOS-UI/src/assets/lang/ru_RU.json
+30:  "Welcome to CasaOS": "Добро пожаловать в CasaOS",
+67:  "Please share to friends who are concerned about family and data privacy to join and use CasaOS.": "Пожалуйста, поделитесь с друзьями, которые заботятся о конфиденциальности данных, чтобы они присоединились и использовали CasaOS.",
+68:  "CasaOS upgrade successfully": "Обновление CasaOS успешно завершено.",
+69:  "CasaOS upgrade failed": "Обновление CasaOS завершилось ошибкой.",
+158:  "From community contributors, not optimized for CasaOS, but provides a basic App experience.": "Вклад нашего замечательного сообщества.",
+162:  "Import to CasaOS": "Импортировать в CasaOS",
+186:  "CasaOS reserves 1% of file space when creating storage in EXT4 format.": "CasaOS резервирует 1% файлового пространства когда создаёт хранилище в формате EXT4.",
+197:  "Share CasaOS": "Рассказать о CasaOS",
+198:  "Please invite more friends who are concerned about family and data privacy to join and use CasaOS.": "Пожалуйста, поделитесь с друзьями, которые заботятся о конфиденциальности данных, чтобы они присоединились к CasaOS.",
+306:  "Changing internal files may break the structure of the CasaOS HD": "Изменение внутренних файлов может нарушить структуру системы CasaOS HD.",
+308:  "If the chosen storage is not empty, format better first.": "CasaOS HD работает лучше всего тогда, когда все выбранные источники хранения отформатированы.",
+318:  "Show news feed from CasaOS Blog": "Показывать новости блога CasaOS",
+319:  "CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?": "Панель управления CasaOS будет получать последние новости https://blog.casaos.io через Интернет, что может оставить записи о ваших посещениях сайта. Вы принимаете?",
+324:  "For more feedback options, visit CasaOS project on GitHub...": "Для получения более подробной информации посетите проект CasaOS на GitHub...",
+336:  "All the checked Storage will be merged into CasaOS HD.": "Все выбранные хранилища будут объединены в CasaOS HD.",
+395:  "About CasaOS System": "О системе CasaOS",
+401:  "Show news feed from CasaOS blog.": "Показывать ленту новостей блога CasaOS.",
+402:  "Share {CasaOS}": "Рассказать о {CasaOS}",
+404:  "Changing internal files may break the structure of the {CasaOS} HD": "Изменение внутренних файлов может нарушить структуру системы {CasaOS} HD.",
+405:  "All the checked Storage will be merged into {CasaOS} HD.": "Все выбранные хранилища будут объединены в {CasaOS} HD.",
+
+CasaOS-UI/src/assets/img/logo/casa-dark.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4:  - * @FilePath: /CasaOS-UI/src/assets/img/logo/casa-dark.svg
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/img/logo/logo.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+4:  - * @FilePath: /CasaOS-UI/src/assets/img/logo/logo.svg
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS#

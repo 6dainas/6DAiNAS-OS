@@ -1,0 +1,155 @@
+root@pmpksamy-ThinkPad-L390-Yoga:~# cd /home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway# sudo ./output/gateway
+git commit: private build
+build date: private build
+[Fx] PROVIDE    *service.State <= main.main.func4()
+[Fx] PROVIDE    *service.Management <= github.com/IceWhaleTech/CasaOS-Gateway/service.NewManagementService()
+[Fx] PROVIDE    *route.ManagementRoute <= github.com/IceWhaleTech/CasaOS-Gateway/route.NewManagementRoute()
+[Fx] PROVIDE    *route.GatewayRoute <= github.com/IceWhaleTech/CasaOS-Gateway/route.NewGatewayRoute()
+[Fx] PROVIDE    *route.StaticRoute <= github.com/IceWhaleTech/CasaOS-Gateway/route.NewStaticRoute()
+[Fx] PROVIDE    fx.Lifecycle <= go.uber.org/fx.New.func1()
+[Fx] PROVIDE    fx.Shutdowner <= go.uber.org/fx.(*App).shutdowner-fm()
+[Fx] PROVIDE    fx.DotGraph <= go.uber.org/fx.(*App).dotGraph-fm()
+[Fx] INVOKE             main.run()
+[Fx] RUN        provide: go.uber.org/fx.New.func1()
+[Fx] RUN        provide: main.main.func4()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/service.NewManagementService()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/route.NewManagementRoute()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/route.NewGatewayRoute()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/route.NewStaticRoute()
+[Fx] HOOK OnStart               main.run.func1() executing (caller: main.run)
+[Fx] HOOK OnStart               main.run.func1() called by main.run ran successfully in 208.474µs
+[Fx] HOOK OnStart               main.run.func2() executing (caller: main.run)
+2025-11-04T01:49:20.658+0530    info    Management service is listening...      {"address": "127.0.0.1:33833", "filepath": "/var/run/casaos/management.url", "func": "main.run.func1.1", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 206}
+2025-11-04T01:49:20.658+0530    info    Checking if service at URL is running...        {"url": "http://[::]:80/ping", "retry": 10, "func": "main.checkURLWithRetry", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 382}
+2025-11-04T01:49:20.659+0530    info    New gateway is listening...     {"address": "[::]:80", "func": "main.reloadGateway", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 358}
+[Fx] HOOK OnStart               main.run.func2() called by main.run ran successfully in 1.473615ms
+[Fx] HOOK OnStart               main.run.func3() executing (caller: main.run)
+2025-11-04T01:49:20.659+0530    info    This process is not running as a systemd service.       {"func": "main.main.func3", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 159}
+2025-11-04T01:49:20.659+0530    info    Static web service is listening...      {"address": "127.0.0.1:36621", "filepath": "/var/run/casaos/static.url", "func": "main.run.func3", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 311}
+2025/11/04 01:49:20 http: proxy error: dial tcp 127.0.0.1:35755: connect: connection refused
+2025/11/04 01:49:29 http: proxy error: dial tcp 127.0.0.1:35755: connect: connection refused
+2025/11/04 01:49:34 http: proxy error: dial tcp 127.0.0.1:35755: connect: connection refused
+2025/11/04 01:50:38 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:50:38 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:50:38 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:50:40 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:50:42 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:50:43 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:50:44 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:50:45 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:50:46 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:50:47 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:50:48 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:50:53 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:50:58 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:51:03 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:51:08 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:51:13 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:51:18 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:51:23 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:51:28 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:51:33 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:51:38 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:51:43 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:51:48 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:51:53 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:51:58 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:52:03 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:52:08 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 01:52:13 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+Killed
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway# go build -o output/gateway .
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway# sudo chmod +x output/gateway
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway# sudo ./output/gateway
+git commit: private build
+build date: private build
+[Fx] PROVIDE    *service.State <= main.main.func4()
+[Fx] PROVIDE    *service.Management <= github.com/IceWhaleTech/CasaOS-Gateway/service.NewManagementService()
+[Fx] PROVIDE    *route.ManagementRoute <= github.com/IceWhaleTech/CasaOS-Gateway/route.NewManagementRoute()
+[Fx] PROVIDE    *route.GatewayRoute <= github.com/IceWhaleTech/CasaOS-Gateway/route.NewGatewayRoute()
+[Fx] PROVIDE    *route.StaticRoute <= github.com/IceWhaleTech/CasaOS-Gateway/route.NewStaticRoute()
+[Fx] PROVIDE    fx.Lifecycle <= go.uber.org/fx.New.func1()
+[Fx] PROVIDE    fx.Shutdowner <= go.uber.org/fx.(*App).shutdowner-fm()
+[Fx] PROVIDE    fx.DotGraph <= go.uber.org/fx.(*App).dotGraph-fm()
+[Fx] INVOKE             main.run()
+[Fx] RUN        provide: go.uber.org/fx.New.func1()
+[Fx] RUN        provide: main.main.func4()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/service.NewManagementService()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/route.NewManagementRoute()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/route.NewGatewayRoute()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/route.NewStaticRoute()
+[Fx] HOOK OnStart               main.run.func1() executing (caller: main.run)
+[Fx] HOOK OnStart               main.run.func1() called by main.run ran successfully in 827.597µs
+[Fx] HOOK OnStart               main.run.func2() executing (caller: main.run)
+2025-11-04T02:01:34.327+0530    info    Management service is listening...      {"address": "127.0.0.1:35835", "filepath": "/var/run/casaos/management.url", "func": "main.run.func1.1", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 206}
+2025-11-04T02:01:34.327+0530    info    Checking if service at URL is running...        {"url": "http://[::]:80/ping", "retry": 10, "func": "main.checkURLWithRetry", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 382}
+2025-11-04T02:01:34.328+0530    info    New gateway is listening...     {"address": "[::]:80", "func": "main.reloadGateway", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 358}
+[Fx] HOOK OnStart               main.run.func2() called by main.run ran successfully in 702.271µs
+[Fx] HOOK OnStart               main.run.func3() executing (caller: main.run)
+2025-11-04T02:01:34.328+0530    info    This process is not running as a systemd service.       {"func": "main.main.func3", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 159}
+2025-11-04T02:01:34.328+0530    info    Static web service is listening...      {"address": "127.0.0.1:36037", "filepath": "/var/run/casaos/static.url", "func": "main.run.func3", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 311}
+2025/11/04 02:01:34 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:01:38 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:01:43 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:01:48 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:01:53 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:01:58 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:02:03 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:02:08 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:02:13 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:02:18 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:02:23 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:02:28 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:02:33 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:02:38 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:02:41 http: proxy error: dial tcp 127.0.0.1:33859: connect: connection refused
+2025/11/04 02:02:43 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:02:44 http: proxy error: dial tcp 127.0.0.1:33859: connect: connection refused
+2025/11/04 02:02:48 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:02:48 http: proxy error: dial tcp 127.0.0.1:33859: connect: connection refused
+2025/11/04 02:02:53 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:02:53 http: proxy error: dial tcp 127.0.0.1:33859: connect: connection refused
+2025/11/04 02:02:58 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:02:59 http: proxy error: dial tcp 127.0.0.1:33859: connect: connection refused
+2025/11/04 02:03:03 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:03:04 http: proxy error: dial tcp 127.0.0.1:33859: connect: connection refused
+2025/11/04 02:03:08 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:03:09 http: proxy error: dial tcp 127.0.0.1:33859: connect: connection refused
+2025/11/04 02:03:13 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:03:18 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:03:23 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:03:28 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:03:33 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:03:38 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:03:43 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:03:48 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:03:53 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:03:58 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:04:03 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:04:08 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:04:13 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:04:18 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:04:23 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:04:28 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:04:33 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:04:38 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:04:43 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:04:48 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:04:53 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:04:58 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:05:06 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:05:06 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:05:06 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:05:08 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:05:08 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:05:10 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:05:11 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:05:12 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:05:13 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:05:14 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:05:15 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+2025/11/04 02:05:16 http: proxy error: dial tcp 127.0.0.1:39851: connect: connection refused
+^C[Fx] ERROR            Failed to start: context canceled
+2025-11-04T02:05:18.115+0530    info    A gateway is stopped    {"address": "[::]:80", "func": "main.reloadGateway.func1", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 345}
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway# 

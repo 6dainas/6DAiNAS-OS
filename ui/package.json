@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "vue-cli-service serve --mode dev",
-    "build": "node message_bus.build.js && vue-cli-service build --dest ./build/sysroot/var/lib/casaos/www/ --mode production",
+    "build": "vue-cli-service build --dest ./dist --mode production",
     "lint": "vue-cli-service lint",
     "build:messagebus": "node message_bus.build.js",
     "test": "vitest"
@@ -15,9 +15,6 @@
   "packageManager": "pnpm@9.0.6",
   "dependencies": {
     "@fontsource/roboto": "^5.0.5",
-    "@icewhale/casaos-appmanagement-openapi": "latest",
-    "@icewhale/casaos-openapi": "latest",
-    "@icewhale/icewhale-files-openapi": "latest",
     "@kangc/v-md-editor": "^1.7.11",
     "@mdi/font": "^6.9.96",
     "@tiptap/core": "^2.0.4",

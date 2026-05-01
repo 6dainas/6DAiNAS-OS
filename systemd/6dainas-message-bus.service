@@ -1,0 +1,29 @@
+[Unit]
+Description=6DAiNAS-OS Message Bus
+Documentation=https://github.com/6dainas/6dainas-os
+# First service to start — only needs the network stack
+After=network.target
+Wants=network.target
+
+[Service]
+Type=notify
+ExecStartPre=/usr/bin/6dainas-message-bus -v
+ExecStart=/usr/bin/6dainas-message-bus -c /etc/6dainas/message-bus.conf
+WorkingDirectory=/var/lib/6dainas
+PIDFile=/var/run/6dainas/message-bus.pid
+
+# Runtime directories (created by systemd before start)
+RuntimeDirectory=6dainas
+RuntimeDirectoryMode=0755
+
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=30s
+TimeoutStopSec=30s
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=6dainas-message-bus
+
+[Install]
+WantedBy=multi-user.target

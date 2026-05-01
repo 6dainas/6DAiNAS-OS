@@ -1,0 +1,118 @@
+root@pmpksamy-ThinkPad-L390-Yoga:~# python3 - <<'PY'
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json, re
+
+routes = {}
+
+class H(BaseHTTPRequestHandler):
+    def _send(self, code=200, body=b"", ctype="application/json"):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.end_headers()
+        if not isinstance(body, (bytes, bytearray)):
+            body = (body if isinstance(body, str) else json.dumps(body)).encode()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path == "/ping":
+            return self._send(200, "pong", "text/plain")
+        if self.path.startswith("/v2/message_bus"):
+            return self._send(200, {"ok": True})
+        return self._send(404, {"error": "not found"})
+
+    def do_POST(self):
+        # Gateway route register (already worked)
+        if self.path == "/v1/gateway/routes":
+            rid = f"route-{len(routes)+1}"
+            routes[rid] = True
+            return self._send(201, {"id": rid, "status": "created"})
+
+        # --- Message bus accepts ---
+
+        # Handle both normal and duplicated base:
+        # /v2/message_bus/event_type  OR  /v2/message_bus/v2/message_bus/event_type
+        if re.search(r"/v2/message_bus(?:/v2/message_bus)?/event_type$", self.path):
+            return self._send(201, {"status": "ok"})
+
+        # Events publish:
+        # /v2/message_bus/event/<topic>
+        if re.search(r"/v2/message_bus(?:/v2/message_bus)?/event/", self.path):
+            return self._send(201, {"status": "published"})
+
+        return self._send(404, {"error": "not found"})
+
+    def do_DELETE(self):
+        m = re.fullmatch(r"/v1/gateway/routes/([^/]+)", self.path)
+        if m:
+            routes.pop(m.group(1), None)
+            return self._send(204, b"")
+        return self._send(404, {"error": "not found"})
+
+HTTPServer(("127.0.0.1", 8081), H).serve_forever()
+PY
+127.0.0.1 - - [03/Nov/2025 02:47:10] "GET /ping HTTP/1.1" 200 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v1/gateway/routes HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:10] "POST /v2/message_bus/v2/message_bus/event_type HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:11] "POST /v2/message_bus/v2/message_bus/event_type HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:12] "POST /v2/message_bus/v2/message_bus/event_type HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:13] "POST /v2/message_bus/v2/message_bus/event_type HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:14] "POST /v2/message_bus/v2/message_bus/event_type HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:15] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:15] "POST /v2/message_bus/v2/message_bus/event_type HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:16] "POST /v2/message_bus/v2/message_bus/event_type HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:17] "POST /v2/message_bus/v2/message_bus/event_type HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:18] "POST /v2/message_bus/v2/message_bus/event_type HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:19] "POST /v2/message_bus/v2/message_bus/event_type HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:20] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:25] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:30] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:35] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:40] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:45] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:50] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:47:55] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:48:00] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:48:05] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:48:10] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:48:15] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:48:20] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:48:25] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:48:30] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:48:35] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:48:35] code 501, message Unsupported method ('HEAD')
+127.0.0.1 - - [03/Nov/2025 02:48:35] "HEAD / HTTP/1.1" 501 -
+127.0.0.1 - - [03/Nov/2025 02:48:40] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:48:45] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:48:50] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:48:55] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:49:00] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:49:05] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:49:10] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:49:15] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:49:20] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:49:25] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:49:30] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:49:35] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:49:40] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:49:45] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:49:50] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:49:55] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:50:00] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:50:05] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -
+127.0.0.1 - - [03/Nov/2025 02:50:10] "POST /v2/message_bus/v2/message_bus/event/casaos/casaos:system:utilization HTTP/1.1" 201 -

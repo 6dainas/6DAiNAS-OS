@@ -1,0 +1,246 @@
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway# sudo ./output/gateway
+git commit: private build
+build date: private build
+[Fx] PROVIDE    *service.State <= main.main.func4()
+[Fx] PROVIDE    *service.Management <= github.com/IceWhaleTech/CasaOS-Gateway/service.NewManagementService()
+[Fx] PROVIDE    *route.ManagementRoute <= github.com/IceWhaleTech/CasaOS-Gateway/route.NewManagementRoute()
+[Fx] PROVIDE    *route.GatewayRoute <= github.com/IceWhaleTech/CasaOS-Gateway/route.NewGatewayRoute()
+[Fx] PROVIDE    *route.StaticRoute <= github.com/IceWhaleTech/CasaOS-Gateway/route.NewStaticRoute()
+[Fx] PROVIDE    fx.Lifecycle <= go.uber.org/fx.New.func1()
+[Fx] PROVIDE    fx.Shutdowner <= go.uber.org/fx.(*App).shutdowner-fm()
+[Fx] PROVIDE    fx.DotGraph <= go.uber.org/fx.(*App).dotGraph-fm()
+[Fx] INVOKE             main.run()
+[Fx] RUN        provide: go.uber.org/fx.New.func1()
+[Fx] RUN        provide: main.main.func4()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/service.NewManagementService()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/route.NewManagementRoute()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/route.NewGatewayRoute()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/route.NewStaticRoute()
+[Fx] HOOK OnStart               main.run.func1() executing (caller: main.run)
+[Fx] HOOK OnStart               main.run.func1() called by main.run ran successfully in 940.079µs
+[Fx] HOOK OnStart               main.run.func2() executing (caller: main.run)
+[Fx] HOOK OnStart               main.run.func2() called by main.run failed in 69.255µs: listen tcp :80: bind: address already in use
+[Fx] ERROR              Start failed, rolling back: listen tcp :80: bind: address already in use
+2025-11-03T03:15:59.669+0530    info    Management service is listening...      {"address": "127.0.0.1:37047", "filepath": "/var/run/casaos/management.url", "func": "main.run.func1.1", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 206}
+[Fx] ERROR              Failed to start: listen tcp :80: bind: address already in use
+2025-11-03T03:15:59.669+0530    error   Failed to start gateway {"error": "listen tcp :80: bind: address already in use", "func": "main.main", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 174}
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway# echo -n 'http://127.0.0.1/v2/message_bus' | sudo tee /var/run/casaos/message-bus.url > /dev/null
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway# sudo ./output/gateway
+git commit: private build
+build date: private build
+[Fx] PROVIDE    *service.State <= main.main.func4()
+[Fx] PROVIDE    *service.Management <= github.com/IceWhaleTech/CasaOS-Gateway/service.NewManagementService()
+[Fx] PROVIDE    *route.ManagementRoute <= github.com/IceWhaleTech/CasaOS-Gateway/route.NewManagementRoute()
+[Fx] PROVIDE    *route.GatewayRoute <= github.com/IceWhaleTech/CasaOS-Gateway/route.NewGatewayRoute()
+[Fx] PROVIDE    *route.StaticRoute <= github.com/IceWhaleTech/CasaOS-Gateway/route.NewStaticRoute()
+[Fx] PROVIDE    fx.Lifecycle <= go.uber.org/fx.New.func1()
+[Fx] PROVIDE    fx.Shutdowner <= go.uber.org/fx.(*App).shutdowner-fm()
+[Fx] PROVIDE    fx.DotGraph <= go.uber.org/fx.(*App).dotGraph-fm()
+[Fx] INVOKE             main.run()
+[Fx] RUN        provide: go.uber.org/fx.New.func1()
+[Fx] RUN        provide: main.main.func4()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/service.NewManagementService()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/route.NewManagementRoute()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/route.NewGatewayRoute()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/route.NewStaticRoute()
+[Fx] HOOK OnStart               main.run.func1() executing (caller: main.run)
+[Fx] HOOK OnStart               main.run.func1() called by main.run ran successfully in 474.589µs
+[Fx] HOOK OnStart               main.run.func2() executing (caller: main.run)
+[Fx] HOOK OnStart               main.run.func2() called by main.run failed in 164.166µs: listen tcp :80: bind: address already in use
+[Fx] ERROR              Start failed, rolling back: listen tcp :80: bind: address already in use
+[Fx] ERROR              Failed to start: listen tcp :80: bind: address already in use
+2025-11-03T03:16:49.305+0530    error   Failed to start gateway {"error": "listen tcp :80: bind: address already in use", "func": "main.main", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 174}
+2025-11-03T03:16:49.305+0530    info    Management service is listening...      {"address": "127.0.0.1:41663", "filepath": "/var/run/casaos/management.url", "func": "main.run.func1.1", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 206}
+2025-11-03T03:16:49.306+0530    error   Failed to cleanup file  {"error": "remove /var/run/casaos/static.url: no such file or directory", "filename": "static.url", "func": "main.clearoot@pmpksamy-ThinkPad-L390-Yoga:/homeroot@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway# sudo lsof -i :80
+COMMAND   PID USER FD   TYPE DEVICE SIZE/OFF NODE NAME
+gateway 35454 root 7u  IPv6 228979      0t0  TCP *:http (LISTEN)
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway# sudo fuser -k 80/tcp
+80/tcp:              35454
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway# sudo ./output/gateway
+git commit: private build
+build date: private build
+[Fx] PROVIDE    *service.State <= main.main.func4()
+[Fx] PROVIDE    *service.Management <= github.com/IceWhaleTech/CasaOS-Gateway/service.NewManagementService()
+[Fx] PROVIDE    *route.ManagementRoute <= github.com/IceWhaleTech/CasaOS-Gateway/route.NewManagementRoute()
+[Fx] PROVIDE    *route.GatewayRoute <= github.com/IceWhaleTech/CasaOS-Gateway/route.NewGatewayRoute()
+[Fx] PROVIDE    *route.StaticRoute <= github.com/IceWhaleTech/CasaOS-Gateway/route.NewStaticRoute()
+[Fx] PROVIDE    fx.Lifecycle <= go.uber.org/fx.New.func1()
+[Fx] PROVIDE    fx.Shutdowner <= go.uber.org/fx.(*App).shutdowner-fm()
+[Fx] PROVIDE    fx.DotGraph <= go.uber.org/fx.(*App).dotGraph-fm()
+[Fx] INVOKE             main.run()
+[Fx] RUN        provide: go.uber.org/fx.New.func1()
+[Fx] RUN        provide: main.main.func4()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/service.NewManagementService()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/route.NewManagementRoute()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/route.NewGatewayRoute()
+[Fx] RUN        provide: github.com/IceWhaleTech/CasaOS-Gateway/route.NewStaticRoute()
+[Fx] HOOK OnStart               main.run.func1() executing (caller: main.run)
+[Fx] HOOK OnStart               main.run.func1() called by main.run ran successfully in 215.219µs
+[Fx] HOOK OnStart               main.run.func2() executing (caller: main.run)
+2025-11-03T03:20:40.461+0530    info    Checking if service at URL is running...    {"url": "http://[::]:80/ping", "retry": 10, "func": "main.checkURLWithRetry", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 382}
+2025-11-03T03:20:40.461+0530    info    Management service is listening...  {"address": "127.0.0.1:36431", "filepath": "/var/run/casaos/management.url", "func": "main.run.func1.1", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 206}
+2025-11-03T03:20:40.462+0530    info    New gateway is listening... {"address": "[::]:80", "func": "main.reloadGateway", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 358}
+[Fx] HOOK OnStart               main.run.func2() called by main.run ran successfully in 1.417702ms
+2025-11-03T03:20:40.462+0530    info    This process is not running as a systemd service.       {"func": "main.main.func3", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 159}
+[Fx] HOOK OnStart               main.run.func3() executing (caller: main.run)
+2025-11-03T03:20:40.463+0530    info    Static web service is listening...  {"address": "127.0.0.1:40961", "filepath": "/var/run/casaos/static.url", "func": "main.run.func3", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-Gateway/main.go", "line": 311}
+
+
+
+
+
+root@pmpksamy-ThinkPad-L390-Yoga:/var/lib/casaos# cd /home/pmpksamy/work/6DAiNAS-OS/CasaOS-MessageBus
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-MessageBus# sudo ./output/message-bus
+git commit: private build
+build date: private build
+{0 message-bus message-bus:heartbeat map[] 1762119953 }
+{0 message-bus message-bus:heartbeat map[] 1762119953 }
+{0 message-bus message-bus:heartbeat map[] 1762119963 }
+{0 message-bus message-bus:heartbeat map[] 1762119963 }
+{0 message-bus message-bus:heartbeat map[] 1762119973 }
+{0 message-bus message-bus:heartbeat map[] 1762119973 }
+panic: Get "http://127.0.0.1:35605/ping": context deadline exceeded
+
+goroutine 1 [running]:
+main.main()
+        /home/pmpksamy/work/6DAiNAS-OS/CasaOS-MessageBus/main.go:141 +0x14b4
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-MessageBus# sudo ./output/message-bus
+git commit: private build
+build date: private build
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(10)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(9)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(8)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(7)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(6)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(5)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(4)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(3)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(2)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(1)
+{0 message-bus message-bus:heartbeat map[] 1762120015 }
+{0 message-bus message-bus:heartbeat map[] 1762120015 }
+panic: open /var/run/casaos/management.url: no such file or directory
+
+goroutine 1 [running]:
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpkroot@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-MessageBus# sudo ./output/message-bus
+git commit: private build
+build date: private build
+2025-11-03T03:21:10.557+0530    info    This process is not running as a systemd service.     {"func": "main.main", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-MessageBus/main.go", "line": 167}
+2025-11-03T03:21:10.557+0530    info    MessageBus service is listening... {"address": "127.0.0.1:42805", "filepath": "/var/run/casaos/message-bus.url", "func": "main.main", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-MessageBus/main.go", "line": 171}
+{0 message-bus message-bus:heartbeat map[] 1762120280 }
+{0 message-bus message-bus:heartbeat map[] 1762120280 }
+{0 message-bus message-bus:heartbeat map[] 1762120290 }
+{0 message-bus message-bus:heartbeat map[] 1762120290 }
+{"time":"2025-11-03T03:21:36.713451585+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event_type","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":1034157,"latency_human":"1.034157ms","bytes_in":226,"bytes_out":3}
+{0 message-bus message-bus:heartbeat map[] 1762120300 }
+{0 message-bus message-bus:heartbeat map[] 1762120300 }
+{"time":"2025-11-03T03:21:41.005072912+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":816271,"latency_human":"816.271µs","bytes_in":284,"bytes_out":441}
+{"time":"2025-11-03T03:21:46.008842756+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":110475,"latency_human":"110.475µs","bytes_in":284,"bytes_out":441}
+{0 message-bus message-bus:heartbeat map[] 1762120310 }
+{0 message-bus message-bus:heartbeat map[] 1762120310 }
+{"time":"2025-11-03T03:21:51.008120114+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":436691,"latency_human":"436.691µs","bytes_in":284,"bytes_out":441}
+{"time":"2025-11-03T03:21:56.008251017+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":101693,"latency_human":"101.693µs","bytes_in":284,"bytes_out":441}
+{0 message-bus message-bus:heartbeat map[] 1762120320 }
+{0 message-bus message-bus:heartbeat map[] 1762120320 }
+{"time":"2025-11-03T03:22:01.007685453+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":417597,"latency_human":"417.597µs","bytes_in":284,"bytes_out":441}
+{"time":"2025-11-03T03:22:06.007616134+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":413404,"latency_human":"413.404µs","bytes_in":284,"bytes_out":441}
+{0 message-bus message-bus:heartbeat map[] 1762120330 }
+{0 message-bus message-bus:heartbeat map[] 1762120330 }
+{"time":"2025-11-03T03:22:11.01017782+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":184195,"latency_human":"184.195µs","bytes_in":284,"bytes_out":441}
+{"time":"2025-11-03T03:22:16.011722401+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":90211,"latency_human":"90.211µs","bytes_in":284,"bytes_out":441}
+2025-11-03T03:22:16.257+0530    info    a socketio connection has started  {"remote_addr": "127.0.0.1:32868", "func": "service.buildServer.func3", "file": "/home/pmpksamy/work/6DAiNAS-OS/CasaOS-MessageBus/service/socketio_service.go", "line": 72}
+{0 message-bus message-bus:heartbeat map[] 1762120340 }
+{0 message-bus message-bus:heartbeat map[] 1762120340 }
+{"time":"2025-11-03T03:22:21.013197988+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":426182,"latency_human":"426.182µs","bytes_in":284,"bytes_out":441}
+{"time":"2025-11-03T03:22:26.010551279+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":377594,"latency_human":"377.594µs","bytes_in":284,"bytes_out":441}
+{0 message-bus message-bus:heartbeat map[] 1762120350 }
+{0 message-bus message-bus:heartbeat map[] 1762120350 }
+{"time":"2025-11-03T03:22:31.004192744+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":97909,"latency_human":"97.909µs","bytes_in":284,"bytes_out":441}
+{"time":"2025-11-03T03:22:36.008191231+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":455254,"latency_human":"455.254µs","bytes_in":284,"bytes_out":441}
+{0 message-bus message-bus:heartbeat map[] 1762120360 }
+{0 message-bus message-bus:heartbeat map[] 1762120360 }
+{"time":"2025-11-03T03:22:41.011426037+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":114730,"latency_human":"114.73µs","bytes_in":284,"bytes_out":441}
+{"time":"2025-11-03T03:22:46.012439998+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":703237,"latency_human":"703.237µs","bytes_in":284,"bytes_out":441}
+{0 message-bus message-bus:heartbeat map[] 1762120370 }
+{0 message-bus message-bus:heartbeat map[] 1762120370 }
+{"time":"2025-11-03T03:22:51.013121405+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":185408,"latency_human":"185.408µs","bytes_in":282,"bytes_out":439}
+{"time":"2025-11-03T03:22:56.008491847+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":146587,"latency_human":"146.587µs","bytes_in":284,"bytes_out":441}
+{0 message-bus message-bus:heartbeat map[] 1762120380 }
+{0 message-bus message-bus:heartbeat map[] 1762120380 }
+{"time":"2025-11-03T03:23:01.004273169+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":157462,"latency_human":"157.462µs","bytes_in":284,"bytes_out":441}
+{"time":"2025-11-03T03:23:06.004046123+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":508049,"latency_human":"508.049µs","bytes_in":284,"bytes_out":441}
+{0 message-bus message-bus:heartbeat map[] 1762120390 }
+{0 message-bus message-bus:heartbeat map[] 1762120390 }
+{"time":"2025-11-03T03:23:11.006176322+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":93985,"latency_human":"93.985µs","bytes_in":284,"bytes_out":441}
+{"time":"2025-11-03T03:23:16.009959329+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":114864,"latency_human":"114.864µs","bytes_in":284,"bytes_out":441}
+{0 message-bus message-bus:heartbeat map[] 1762120400 }
+{0 message-bus message-bus:heartbeat map[] 1762120400 }
+{"time":"2025-11-03T03:23:21.011554118+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":101356,"latency_human":"101.356µs","bytes_in":284,"bytes_out":441}
+{"time":"2025-11-03T03:23:26.007365095+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":438868,"latency_human":"438.868µs","bytes_in":282,"bytes_out":439}
+{0 message-bus message-bus:heartbeat map[] 1762120410 }
+{0 message-bus message-bus:heartbeat map[] 1762120410 }
+{"time":"2025-11-03T03:23:31.003431231+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":101984,"latency_human":"101.984µs","bytes_in":282,"bytes_out":439}
+{"time":"2025-11-03T03:23:36.008317307+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":101523,"latency_human":"101.523µs","bytes_in":282,"bytes_out":439}
+{0 message-bus message-bus:heartbeat map[] 1762120420 }
+{0 message-bus message-bus:heartbeat map[] 1762120420 }
+{"time":"2025-11-03T03:23:41.011339466+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":100836,"latency_human":"100.836µs","bytes_in":282,"bytes_out":439}
+{"time":"2025-11-03T03:23:46.009225296+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":83681,"latency_human":"83.681µs","bytes_in":284,"bytes_out":441}
+{0 message-bus message-bus:heartbeat map[] 1762120430 }
+{0 message-bus message-bus:heartbeat map[] 1762120430 }
+{"time":"2025-11-03T03:23:51.010750674+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":86031,"latency_human":"86.031µs","bytes_in":284,"bytes_out":441}
+{"time":"2025-11-03T03:23:56.008055711+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":96251,"latency_human":"96.251µs","bytes_in":284,"bytes_out":441}
+{0 message-bus message-bus:heartbeat map[] 1762120440 }
+{0 message-bus message-bus:heartbeat map[] 1762120440 }
+{"time":"2025-11-03T03:24:01.004359481+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":127029,"latency_human":"127.029µs","bytes_in":284,"bytes_out":441}
+{"time":"2025-11-03T03:24:06.008234502+05:30","id":"","remote_ip":"127.0.0.1","host":"127.0.0.1:42805","method":"POST","uri":"/v2/message_bus/event/casaos/casaos:system:utilization","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":80130,"latency_human":"80.13µs","bytes_in":284,"bytes_out":441}
+
+
+
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS# sudo ./output/linux_amd64/casaos
+git commit: private build
+build date: private build
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(10)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(9)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(8)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(7)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(6)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(5)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(4)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(3)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(2)
+gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(1)
+panic: open /var/run/casaos/management.url: no such file or directory
+
+goroutine 1 [running]:
+github.com/IceWhaleTech/CasaOS/service.NewService(0xc00048e240, {0x10c1e9f?, 0xf})
+        github.com/IceWhaleTech/CasaOS/service/service.go:51 +0x2cb
+main.init.0()
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS# sudo ./output/message-bus
+sudo: ./output/message-bus: command not found
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS# sudo ./output/linux_amd64/casaos
+git commit: private build
+build date: private build
+2025-11-03T03:21:36.708+0530    error   GetMacAddress   {"error": "not found", "func": "route.InitInfo", "file": "github.com/IceWhaleTech/CasaOS/route/init.go", "line": 53}
+No post-start scripts at /etc/casaos/start.d
+2025-11-03T03:21:36.713+0530    info    This process is not running as a systemd service. {"func": "main.main", "file": "github.com/IceWhaleTech/CasaOS/main.go", "line": 209}
+2025-11-03T03:21:36.713+0530    info    CasaOS main service is listening...     {"address": "127.0.0.1:42637", "func": "main.main", "file": "github.com/IceWhaleTech/CasaOS/main.go", "line": 223}
+2025/11/03 03:21:46.707039 ERROR RESTY Post "http://localhost/mount/listmounts": dial unix /var/run/rclone/rclone.sock: connect: no such file or directory, Attempt 1
+2025/11/03 03:21:51.707415 ERROR RESTY Post "http://localhost/mount/listmounts": dial unix /var/run/rclone/rclone.sock: connect: no such file or directory, Attempt 2
+2025/11/03 03:21:56.707659 ERROR RESTY Post "http://localhost/mount/listmounts": dial unix /var/run/rclone/rclone.sock: connect: no such file or directory, Attempt 3
+消息来了，message：{"type":"ping"}
+2025/11/03 03:22:01.707995 ERROR RESTY Post "http://localhost/mount/listmounts": dial unix /var/run/rclone/rclone.sock: connect: no such file or directory, Attempt 4
+2025-11-03T03:22:01.708+0530    error   mount storage err       {"err": "Post \"http://localhost/mount/listmounts\": dial unix /var/run/rclone/rclone.sock: connect: no such file or directory", "func": "route.InitNetworkMount", "file": "github.com/IceWhaleTech/CasaOS/route/init.go", "line": 107}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,97 @@
+root@pmpksamy-ThinkPad-L390-Yoga:~# cd /home/pmpksamy/work/
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work# ls -l
+total 4
+drwxr-xr-x 8 root root 4096 Nov  4 00:36 6DAiNAS-OS
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work# cd 6DAiNAS-OS/
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS# ls -l
+total 28
+drwxr-xr-x 20 root root 4096 Nov  3 03:02 6DAiNAS-OS
+-rw-r--r--  1 root root   70 Nov  2 05:09 6DAiNAS-OS.code-workspace
+drwxr-xr-x  9 root root 4096 Nov  3 04:46 6DAiNAS-OS-UI
+drwxr-xr-x 14 root root 4096 Nov  4 01:19 CasaOS-AppManagement
+drwxr-xr-x 12 root root 4096 Nov  3 03:06 CasaOS-Gateway
+drwxr-xr-x 18 root root 4096 Nov  3 03:04 CasaOS-MessageBus
+drwxr-xr-x 14 root root 4096 Nov  3 04:08 CasaOS-UserService
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS# cd CasaOS-AppManagement/
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# sudo ./output/app-management 
+git commit: private build
+build date: private build
+2025/11/04 01:53:44 open global env file error: open /etc/casaos/env: no such file or directory
+panic: Get "http://127.0.0.1:33833/ping": dial tcp 127.0.0.1:33833: connect: connection refused
+
+goroutine 1 [running]:
+github.com/IceWhaleTech/CasaOS-AppManagement/service.NewService({0xc000c02469, 0xf})
+        /home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement/service/service.go:46 +0x1ab
+main.main()
+        /home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement/main.go:76 +0x285
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# go clean -cache
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# go mod tidy
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# go build -o output/app-management .
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# ls -lh output/app-management
+-rwxr-xr-x 1 root root 93M Nov  4 01:55 output/app-management
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# file output/app-management 
+output/app-management: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=aeeb0ed1065e6c55bce01ae2bcfb044cc5d81a4e, with debug_info, not stripped
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# chmod +x output/app-management
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# export DOCKER_HOST=unix:///var/run/docker.sock
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# export CASAOS_MANAGEMENT_ADDRESS="$(cat /var/run/casaos/management.url)"
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# export CASAOS_MESSAGE_BUS_ADDRESS="$(cat /var/run/casaos/message-bus.url)"
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# sudo -E ./output/app-management
+git commit: private build
+build date: private build
+2025/11/04 01:56:09 open global env file error: open /etc/casaos/env: no such file or directory
+panic: Get "http://127.0.0.1:33833/ping": dial tcp 127.0.0.1:33833: connect: connection refused
+
+goroutine 1 [running]:
+github.com/IceWhaleTech/CasaOS-AppManagement/service.NewService({0xc0008a9459, 0xf})
+        /home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement/service/service.go:46 +0x1ab
+main.main()
+        /home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement/main.go:76 +0x285
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# sudo install -d -m 0755 /etc/casaos
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# echo '' | sudo tee /etc/casaos/env >/dev/null
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# sudo ls -l /var/run/casaos
+total 76
+-rw-r--r-- 1 root root    22 Nov  4 01:20 app-management.url
+-rw-r--r-- 1 root root    22 Nov  4 01:50 casaos.url
+-rw------- 1 root root     6 Nov  4 01:49 gateway.pid
+-rw------- 1 root root    22 Nov  4 01:49 management.url
+-rw-r--r-- 1 root root 45056 Nov  4 01:50 message-bus.db
+-rw------- 1 root root    22 Nov  4 01:49 message-bus.url
+-rw------- 1 root root  1231 Nov  4 01:50 routes.json
+-rw------- 1 root root    22 Nov  4 01:49 static.url
+-rw------- 1 root root    22 Nov  4 01:49 user-service.url
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# MGMT=$(cat /var/run/casaos/management.url)
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# curl -s "$MGMT/ping"
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# sudo cat /var/run/casaos/message-bus.url
+http://127.0.0.1:33859root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# sudo systemctl enable --now docker
+Synchronizing state of docker.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable docker
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# export DOCKER_HOST=unix:///var/run/docker.sock
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# sudo -E ./output/app-management
+git commit: private build
+build date: private build
+panic: runtime error: index out of range [1] with length 1
+
+goroutine 1 [running]:
+github.com/IceWhaleTech/CasaOS-AppManagement/pkg/config.InitGlobal({0x0?, 0xc000050200?})
+        /home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement/pkg/config/init.go:126 +0x2b5
+main.main()
+        /home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement/main.go:72 +0x245
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# MGMT=$(cat /var/run/casaos/management.url)
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# curl -s "$MGMT/v1/gateway/routes" | jq .
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# curl -i http://127.0.0.1/v1/users/status
+curl: (7) Failed to connect to 127.0.0.1 port 80 after 0 ms: Could not connect to server
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# sudo systemctl enable --now docker
+Synchronizing state of docker.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable docker
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# export DOCKER_HOST=unix:///var/run/docker.sock
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# sudo -E ./output/app-management
+git commit: private build
+build date: private build
+panic: runtime error: index out of range [1] with length 1
+
+goroutine 1 [running]:
+github.com/IceWhaleTech/CasaOS-AppManagement/pkg/config.InitGlobal({0x0?, 0xc000050200?})
+        /home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement/pkg/config/init.go:126 +0x2b5
+main.main()
+        /home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement/main.go:72 +0x245
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/CasaOS-AppManagement# 

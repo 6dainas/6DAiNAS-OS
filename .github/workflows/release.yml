@@ -25,38 +25,79 @@ jobs:
       - name: Install pnpm
         run: npm install -g pnpm@9
 
+      # ── UI ──────────────────────────────────────────────────────────────────
       - name: Build UI
         run: |
           cd ui
           pnpm install
           pnpm build
 
+      - name: Stage UI
+        run: |
+          mkdir -p release/usr/share/6dainas/www
+          cp -r ui/dist/* release/usr/share/6dainas/www/
+
+      # ── Go services ─────────────────────────────────────────────────────────
       - name: Build Services
         run: |
           mkdir -p release/usr/bin
-
           for svc in gateway message-bus user-service app-management main; do
+            echo "Building 6dainas-$svc..."
             cd services/$svc
             go mod tidy
-            go build -o ../../release/usr/bin/6dainas-$svc
+            go build -trimpath -ldflags="-s -w \
+              -X main.commit=$(git rev-parse --short HEAD 2>/dev/null || echo unknown) \
+              -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              -o ../../release/usr/bin/6dainas-$svc .
             cd ../../
+            echo "  → release/usr/bin/6dainas-$svc"
           done
 
-      - name: Copy UI
+      # ── systemd units ───────────────────────────────────────────────────────
+      # Place at etc/systemd/system/ so the installer's flat copy lands correctly
+      - name: Stage systemd units
         run: |
-          mkdir -p release/usr/share/6dainas/www
-          cp -r ui/dist/* release/usr/share/6dainas/www/ || cp -r ui/build/* release/usr/share/6dainas/www/
+          mkdir -p release/etc/systemd/system
+          cp systemd/*.service release/etc/systemd/system/
+          echo "Staged systemd units:"
+          ls -1 release/etc/systemd/system/
 
-      - name: Copy systemd
+      # ── Config samples ──────────────────────────────────────────────────────
+      # Ship .sample files so the installer can seed /etc/6dainas/ on first run
+      - name: Stage config samples
         run: |
-          mkdir -p release/systemd
-          cp systemd/*.service release/systemd/
+          mkdir -p release/etc/6dainas
+          for svc in gateway message-bus user-service app-management main; do
+            find services/$svc/build/sysroot/etc -name "*.sample" \
+              -exec cp {} release/etc/6dainas/ \; 2>/dev/null || true
+          done
+          # App-management env file
+          if [ -f services/app-management/build/sysroot/etc/6dainas/env ]; then
+            cp services/app-management/build/sysroot/etc/6dainas/env \
+               release/etc/6dainas/env
+          fi
+          echo "Staged config samples:"
+          ls -1 release/etc/6dainas/
 
-      - name: Create tar
+      # ── Shell helpers ────────────────────────────────────────────────────────
+      - name: Stage shell helpers
         run: |
-          tar -czf 6dainas-${{ github.ref_name }}.tar.gz release/
+          mkdir -p release/usr/share/6dainas/shell
+          if ls services/main/build/sysroot/usr/share/6dainas/shell/*.sh 2>/dev/null; then
+            cp services/main/build/sysroot/usr/share/6dainas/shell/*.sh \
+               release/usr/share/6dainas/shell/
+          fi
 
-      - name: Upload Release
+      # ── Release archive ─────────────────────────────────────────────────────
+      - name: Show release layout
+        run: find release/ -type f | sort
+
+      - name: Create release archive
+        run: |
+          tar -czf 6dainas-${{ github.ref_name }}.tar.gz -C release .
+
+      - name: Upload release
         uses: softprops/action-gh-release@v2
         with:
           files: 6dainas-${{ github.ref_name }}.tar.gz
+          generate_release_notes: true

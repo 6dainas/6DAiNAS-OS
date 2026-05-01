@@ -1,0 +1,72 @@
+root@pmpksamy-ThinkPad-L390-Yoga:~# sudo mkdir -p /etc/casaos /var/log/casaos /var/lib/casaos /var/run/casaos
+root@pmpksamy-ThinkPad-L390-Yoga:~# cd /home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS/output/linux_amd64
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS/output/linux_amd64# sudo ./casaos
+git commit: private build
+build date: private build
+2025-11-04T01:50:02.444+0530    error   GetMacAddress   {"error": "not found", "func": "route.InitInfo", "file": "github.com/IceWhaleTech/CasaOS/route/init.go", "line": 53}
+No post-start scripts at /etc/casaos/start.d
+2025-11-04T01:50:02.449+0530    info    This process is not running as a systemd service.       {"func": "main.main", "file": "github.com/IceWhaleTech/CasaOS/main.go", "line": 209}
+2025-11-04T01:50:02.449+0530    info    CasaOS main service is listening...     {"address": "127.0.0.1:44027", "func": "main.main", "file": "github.com/IceWhaleTech/CasaOS/main.go", "line": 223}
+2025/11/04 01:50:12.451970 ERROR RESTY Post "http://localhost/mount/listmounts": dial unix /var/run/rclone/rclone.sock: connect: no such file or directory, Attempt 1
+2025/11/04 01:50:17.452495 ERROR RESTY Post "http://localhost/mount/listmounts": dial unix /var/run/rclone/rclone.sock: connect: no such file or directory, Attempt 2
+2025/11/04 01:50:22.453669 ERROR RESTY Post "http://localhost/mount/listmounts": dial unix /var/run/rclone/rclone.sock: connect: no such file or directory, Attempt 3
+2025/11/04 01:50:27.455067 ERROR RESTY Post "http://localhost/mount/listmounts": dial unix /var/run/rclone/rclone.sock: connect: no such file or directory, Attempt 4
+2025-11-04T01:50:27.455+0530    error   mount storage err       {"err": "Post \"http://localhost/mount/listmounts\": dial unix /var/run/rclone/rclone.sock: connect: no such file or directory", "func": "route.InitNetworkMount", "file": "github.com/IceWhaleTech/CasaOS/route/init.go", "line": 107}
+消息来了，message：{"type":"ping"}
+Get "/token": unsupported protocol scheme ""
+Get "/v1/sys/version": unsupported protocol scheme ""
+{"time":"2025-11-04T01:50:38.077806349+05:30","id":"","remote_ip":"10.0.0.11","host":"10.0.0.13","method":"GET","uri":"/v1/sys/version","user_agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36","status":200,"error":"","latency":10407578,"latency_human":"10.407578ms","bytes_in":0,"bytes_out":207}
+{"time":"2025-11-04T01:50:38.453188705+05:30","id":"","remote_ip":"10.0.0.11","host":"10.0.0.13","method":"GET","uri":"/v1/sys/utilization","user_agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36","status":200,"error":"","latency":3459695,"latency_human":"3.459695ms","bytes_in":0,"bytes_out":275}
+{"time":"2025-11-04T01:50:38.535664548+05:30","id":"","remote_ip":"10.0.0.11","host":"10.0.0.13","method":"GET","uri":"/v1/file/content?path=%2Fvar%2Flib%2Fcasaos%2Fbaseinfo.conf&timestamp=1762201237330","user_agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36","status":200,"error":"","latency":316007,"latency_human":"316.007µs","bytes_in":0,"bytes_out":117}
+Get "/token": unsupported protocol scheme ""
+Get "/v1/sys/version": unsupported protocol scheme ""
+{"time":"2025-11-04T01:50:38.560336055+05:30","id":"","remote_ip":"10.0.0.11","host":"10.0.0.13","method":"GET","uri":"/v1/sys/version","user_agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36","status":200,"error":"","latency":1391419,"latency_human":"1.391419ms","bytes_in":0,"bytes_out":207}
+{"time":"2025-11-04T01:50:38.56273214+05:30","id":"","remote_ip":"10.0.0.11","host":"10.0.0.13","method":"GET","uri":"/v1/sys/hardware","user_agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36","status":200,"error":"","latency":2544493,"latency_human":"2.544493ms","bytes_in":0,"bytes_out":72}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+2025-11-04T02:02:42.009+0530    error   failed to publish event to message bus  {"error": "Post \"http://127.0.0.1:33859/v2/message_bus/event/casaos/casaos:system:utilization\": dial tcp 127.0.0.1:33859: connect: connection refused", "event": {"sys_cpu":"{\"model\":\"intel\",\"num\":4,\"percent\":1,\"power\":{\"timestamp\":\"1762201962\",\"value\":\"57651246150\"},\"temperature\":50}","sys_mem":"{\"available\":8402210816,\"free\":2338992128,\"total\":15667638272,\"used\":6017224704,\"usedPercent\":38.4}","sys_net":"[]"}, "func": "service.(*notifyServer).SendNotify", "file": "github.com/IceWhaleTech/CasaOS/service/notify.go", "line": 63}
+2025-11-04T02:02:47.005+0530    error   failed to publish event to message bus  {"error": "Post \"http://127.0.0.1:33859/v2/message_bus/event/casaos/casaos:system:utilization\": dial tcp 127.0.0.1:33859: connect: connection refused", "event": {"sys_cpu":"{\"model\":\"intel\",\"num\":4,\"percent\":1.1,\"power\":{\"timestamp\":\"1762201967\",\"value\":\"57663087306\"},\"temperature\":49}","sys_mem":"{\"available\":8406654976,\"free\":2343403520,\"total\":15667638272,\"used\":6012780544,\"usedPercent\":38.4}","sys_net":"[]"}, "func": "service.(*notifyServer).SendNotify", "file": "github.com/IceWhaleTech/CasaOS/service/notify.go", "line": 63}
+2025-11-04T02:02:52.018+0530    error   failed to publish event to message bus  {"error": "Post \"http://127.0.0.1:33859/v2/message_bus/event/casaos/casaos:system:utilization\": dial tcp 127.0.0.1:33859: connect: connection refused", "event": {"sys_cpu":"{\"model\":\"intel\",\"num\":4,\"percent\":18.7,\"power\":{\"timestamp\":\"1762201972\",\"value\":\"57698342953\"},\"temperature\":78}","sys_mem":"{\"available\":8009191424,\"free\":1938268160,\"total\":15667638272,\"used\":6402801664,\"usedPercent\":40.9}","sys_net":"[]"}, "func": "service.(*notifyServer).SendNotify", "file": "github.com/IceWhaleTech/CasaOS/service/notify.go", "line": 63}
+2025-11-04T02:02:57.014+0530    error   failed to publish event to message bus  {"error": "Post \"http://127.0.0.1:33859/v2/message_bus/event/casaos/casaos:system:utilization\": dial tcp 127.0.0.1:33859: connect: connection refused", "event": {"sys_cpu":"{\"model\":\"intel\",\"num\":4,\"percent\":89.7,\"power\":{\"timestamp\":\"1762201977\",\"value\":\"57827316134\"},\"temperature\":88}","sys_mem":"{\"available\":7763492864,\"free\":1609129984,\"total\":15667638272,\"used\":6571061248,\"usedPercent\":41.9}","sys_net":"[]"}, "func": "service.(*notifyServer).SendNotify", "file": "github.com/IceWhaleTech/CasaOS/service/notify.go", "line": 63}
+消息来了，message：{"type":"ping"}
+2025-11-04T02:03:02.008+0530    error   failed to publish event to message bus  {"error": "Post \"http://127.0.0.1:33859/v2/message_bus/event/casaos/casaos:system:utilization\": dial tcp 127.0.0.1:33859: connect: connection refused", "event": {"sys_cpu":"{\"model\":\"intel\",\"num\":4,\"percent\":37.9,\"power\":{\"timestamp\":\"1762201982\",\"value\":\"57912812069\"},\"temperature\":88}","sys_mem":"{\"available\":7681875968,\"free\":1527488512,\"total\":15667638272,\"used\":6652674048,\"usedPercent\":42.5}","sys_net":"[]"}, "func": "service.(*notifyServer).SendNotify", "file": "github.com/IceWhaleTech/CasaOS/service/notify.go", "line": 63}
+2025-11-04T02:03:07.008+0530    error   failed to publish event to message bus  {"error": "Post \"http://127.0.0.1:33859/v2/message_bus/event/casaos/casaos:system:utilization\": dial tcp 127.0.0.1:33859: connect: connection refused", "event": {"sys_cpu":"{\"model\":\"intel\",\"num\":4,\"percent\":6.1,\"power\":{\"timestamp\":\"1762201987\",\"value\":\"57939795521\"},\"temperature\":59}","sys_mem":"{\"available\":8316194816,\"free\":2133889024,\"total\":15667638272,\"used\":6103240704,\"usedPercent\":39}","sys_net":"[]"}, "func": "service.(*notifyServer).SendNotify", "file": "github.com/IceWhaleTech/CasaOS/service/notify.go", "line": 63}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+消息来了，message：{"type":"ping"}
+{"time":"2025-11-04T02:05:00.171737277+05:30","id":"","remote_ip":"10.0.0.11","host":"10.0.0.13","method":"GET","uri":"/v1/sys/utilization","user_agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36","status":401,"error":"code=401, message=invalid or expired jwt, internal=code=401, message=Unauthorized","latency":1203570,"latency_human":"1.20357ms","bytes_in":0,"bytes_out":27}
+Get "/token": unsupported protocol scheme ""
+Get "/v1/sys/version": unsupported protocol scheme ""
+{"time":"2025-11-04T02:05:05.993019167+05:30","id":"","remote_ip":"10.0.0.11","host":"10.0.0.13","method":"GET","uri":"/v1/sys/version","user_agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36","status":200,"error":"","latency":723099,"latency_human":"723.099µs","bytes_in":0,"bytes_out":207}
+{"time":"2025-11-04T02:05:06.025419845+05:30","id":"","remote_ip":"10.0.0.11","host":"10.0.0.13","method":"GET","uri":"/v1/sys/utilization","user_agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36","status":200,"error":"","latency":2533815,"latency_human":"2.533815ms","bytes_in":0,"bytes_out":275}
+{"time":"2025-11-04T02:05:06.133570718+05:30","id":"","remote_ip":"10.0.0.11","host":"10.0.0.13","method":"GET","uri":"/v1/file/content?path=%2Fvar%2Flib%2Fcasaos%2Fbaseinfo.conf&timestamp=1762202105072","user_agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36","status":200,"error":"","latency":396692,"latency_human":"396.692µs","bytes_in":0,"bytes_out":117}
+Get "/token": unsupported protocol scheme ""
+Get "/v1/sys/version": unsupported protocol scheme ""
+{"time":"2025-11-04T02:05:06.142697574+05:30","id":"","remote_ip":"10.0.0.11","host":"10.0.0.13","method":"GET","uri":"/v1/sys/version","user_agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36","status":200,"error":"","latency":602913,"latency_human":"602.913µs","bytes_in":0,"bytes_out":207}
+{"time":"2025-11-04T02:05:06.145055119+05:30","id":"","remote_ip":"10.0.0.11","host":"10.0.0.13","method":"GET","uri":"/v1/sys/hardware","user_agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36","status":200,"error":"","latency":2391276,"latency_human":"2.391276ms","bytes_in":0,"bytes_out":72}
+2025-11-04T02:05:22.008+0530    error   failed to publish event to message bus  {"error": "Post \"http://127.0.0.1:34391/v2/message_bus/event/casaos/casaos:system:utilization\": dial tcp 127.0.0.1:34391: connect: connection refused", "event": {"sys_cpu":"{\"model\":\"intel\",\"num\":4,\"percent\":1.1,\"power\":{\"timestamp\":\"1762202122\",\"value\":\"58442444136\"},\"temperature\":52}","sys_mem":"{\"available\":8453328896,\"free\":2210697216,\"total\":15667638272,\"used\":5977759744,\"usedPercent\":38.2}","sys_net":"[]"}, "func": "service.(*notifyServer).SendNotify", "file": "github.com/IceWhaleTech/CasaOS/service/notify.go", "line": 63}
+^C
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS/output/linux_amd64# 

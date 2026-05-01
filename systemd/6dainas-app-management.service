@@ -1,0 +1,32 @@
+[Unit]
+Description=6DAiNAS-OS App Management Service
+Documentation=https://github.com/6dainas/6dainas-os
+After=network.target 6dainas-message-bus.service docker.service
+Requires=6dainas-message-bus.service
+# docker is wanted but not required — service can start without it and retry
+Wants=docker.service
+
+[Service]
+Type=notify
+ExecStartPre=/usr/bin/6dainas-app-management -v
+ExecStart=/usr/bin/6dainas-app-management -c /etc/6dainas/app-management.conf
+WorkingDirectory=/var/lib/6dainas
+PIDFile=/var/run/6dainas/app-management.pid
+
+# App management needs the 6dainas env file (docker socket path, etc.)
+EnvironmentFile=-/etc/6dainas/env
+
+RuntimeDirectory=6dainas
+RuntimeDirectoryMode=0755
+
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=60s
+TimeoutStopSec=60s
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=6dainas-app-management
+
+[Install]
+WantedBy=multi-user.target

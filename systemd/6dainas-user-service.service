@@ -1,0 +1,27 @@
+[Unit]
+Description=6DAiNAS-OS User Service
+Documentation=https://github.com/6dainas/6dainas-os
+After=network.target 6dainas-message-bus.service
+Requires=6dainas-message-bus.service
+
+[Service]
+Type=notify
+ExecStartPre=/usr/bin/6dainas-user-service -v
+ExecStart=/usr/bin/6dainas-user-service -c /etc/6dainas/user-service.conf
+WorkingDirectory=/var/lib/6dainas
+PIDFile=/var/run/6dainas/user-service.pid
+
+RuntimeDirectory=6dainas
+RuntimeDirectoryMode=0755
+
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=30s
+TimeoutStopSec=30s
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=6dainas-user-service
+
+[Install]
+WantedBy=multi-user.target

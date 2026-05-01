@@ -2,7 +2,7 @@ const webpack = require("webpack");
 const path = require("path");
 const NodePolyfillPlugin = require("node-polyfill-webpack-plugin");
 const dotenv = require("dotenv");
-const isProd = process.env.NODE_ENV === "prod";
+const isProd = process.env.NODE_ENV === "production" || process.env.NODE_ENV === "prod";
 const TerserPlugin = require("terser-webpack-plugin");
 
 module.exports = {
@@ -68,9 +68,13 @@ module.exports = {
 					{ minimizerOptions: { preset: ["default", { discardComments: { removeAll: true } }] } },
 				]);
 		} else {
-			// Development only
-			config.plugin('webpack-bundle-analyzer')
-				.use(require('webpack-bundle-analyzer').BundleAnalyzerPlugin)
+			// Development only — bundle analyzer is optional; skip if not installed
+			try {
+				const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');
+				config.plugin('webpack-bundle-analyzer').use(BundleAnalyzerPlugin);
+			} catch (_) {
+				// webpack-bundle-analyzer not installed — dev build continues without it
+			}
 		}
 	},
 	devServer: {

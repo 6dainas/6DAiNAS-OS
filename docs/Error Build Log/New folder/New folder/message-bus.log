@@ -1,0 +1,9 @@
+root@pmpksamy-ThinkPad-L390-Yoga:~# tail -n 80 /var/log/casaos/message-bus.log
+git commit: private build
+build date: private build
+panic: parse "http://127.0.0.1:80\n/ping": net/url: invalid control character in URL
+
+goroutine 1 [running]:
+main.main()
+        /home/pmpksamy/work/6DAiNAS-OS/CasaOS-MessageBus/main.go:141 +0x14b4
+root@pmpksamy-ThinkPad-L390-Yoga:~# 

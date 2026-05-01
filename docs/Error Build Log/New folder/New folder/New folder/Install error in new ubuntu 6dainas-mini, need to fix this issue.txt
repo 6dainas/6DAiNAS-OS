@@ -1,0 +1,48 @@
+root@6dainas-mini:~# sudo systemctl c
+cancel       cat          condreload   condrestart  condstop
+root@6dainas-mini:~# curl -fsSL https://raw.githubusercontent.com/pmpksamy/6DAiNAS-OS/main/install.sh | sudo bash
+curl: (22) The requested URL returned error: 404
+root@6dainas-mini:~# curl -fsSL https://raw.githubusercontent.com/pmpksamy/6DAiNAS-OS/main/install.sh | sudo bash
+curl: (22) The requested URL returned error: 404
+root@6dainas-mini:~# curl -fsSL -H "Accept: application/vnd.github.v3.raw" \
+  -L "https://api.github.com/repos/pmpksamy/6DAiNAS-OS/contents/install.sh?ref=main" | sudo -E bash
+Installing 6DAiNAS OS ...
+Get:1 http://security.ubuntu.com/ubuntu plucky-security InRelease [126 kB]
+Hit:2 http://in.archive.ubuntu.com/ubuntu plucky InRelease
+Get:3 http://security.ubuntu.com/ubuntu plucky-security/main amd64 Packages [291 kB]
+Get:4 http://in.archive.ubuntu.com/ubuntu plucky-updates InRelease [126 kB]
+Get:5 http://security.ubuntu.com/ubuntu plucky-security/main Translation-en [71.9 kB]
+Get:6 http://security.ubuntu.com/ubuntu plucky-security/main amd64 Components [16.5 kB]
+Get:7 http://security.ubuntu.com/ubuntu plucky-security/restricted amd64 Components [212 B]
+Get:8 http://security.ubuntu.com/ubuntu plucky-security/universe amd64 Packages [191 kB]
+Get:9 http://security.ubuntu.com/ubuntu plucky-security/universe amd64 Components [3,680 B]
+Get:10 http://security.ubuntu.com/ubuntu plucky-security/universe amd64 c-n-f Metadata [4,980 B]
+Get:11 http://security.ubuntu.com/ubuntu plucky-security/multiverse amd64 Components [212 B]
+Get:12 http://in.archive.ubuntu.com/ubuntu plucky-backports InRelease [126 kB]
+Get:13 http://in.archive.ubuntu.com/ubuntu plucky-updates/main amd64 Packages [409 kB]
+Get:14 http://in.archive.ubuntu.com/ubuntu plucky-updates/main amd64 Components [58.5 kB]
+Get:15 http://in.archive.ubuntu.com/ubuntu plucky-updates/restricted amd64 Components [212 B]
+Get:16 http://in.archive.ubuntu.com/ubuntu plucky-updates/universe amd64 Packages [249 kB]
+Get:17 http://in.archive.ubuntu.com/ubuntu plucky-updates/universe amd64 Components [26.6 kB]
+Get:18 http://in.archive.ubuntu.com/ubuntu plucky-updates/multiverse amd64 Components [212 B]
+Get:19 http://in.archive.ubuntu.com/ubuntu plucky-backports/main amd64 Components [212 B]
+Get:20 http://in.archive.ubuntu.com/ubuntu plucky-backports/restricted amd64 Components [216 B]
+Get:21 http://in.archive.ubuntu.com/ubuntu plucky-backports/universe amd64 Components [3,124 B]
+Get:22 http://in.archive.ubuntu.com/ubuntu plucky-backports/multiverse amd64 Components [216 B]
+Fetched 1,705 kB in 4s (468 kB/s)
+Reading package lists... Done
+Reading package lists... Done
+Building dependency tree... Done
+Reading state information... Done
+curl is already the newest version (8.12.1-3ubuntu1).
+ca-certificates is already the newest version (20241223).
+jq is already the newest version (1.7.1-3ubuntu1.1).
+unzip is already the newest version (6.0-28ubuntu6).
+tar is already the newest version (1.35+dfsg-3.1).
+lsb-release is already the newest version (12.1-1).
+gnupg is already the newest version (2.4.4-2ubuntu23.1).
+Solving dependencies... Done
+0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.
+Downloading 6DAiNAS services...
+curl: (22) The requested URL returned error: 404
+root@6dainas-mini:~#

@@ -1,0 +1,178 @@
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS# cd /home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI# pnpm install
+ WARN  deprecated babel-eslint@10.1.0: babel-eslint is now @babel/eslint-parser. This package will no longer receive updates.
+ WARN  deprecated eslint@8.57.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+ WARN  deprecated browser-info@1.3.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+ WARN  deprecated intersection-observer@0.12.2: The Intersection Observer polyfill is no longer needed and can safely be removed. Intersection Observer has been Baseline since 2019.
+ WARN  deprecated music-metadata-browser@2.5.11: No longer support, superseded by music-metadata
+ WARN  deprecated vue@2.7.16: Vue 2 has reached EOL and is no longer actively maintained. See https://v2.vuejs.org/eol/ for more details.
+ WARN  deprecated vue-i18n@8.28.2: Vue I18n v8.x has reached EOL and is no longer actively maintained. About maintenance status, see https://vue-i18n.intlify.dev/guide/maintenance.html
+ WARN  deprecated xterm-addon-attach@0.6.0: This package is now deprecated. Move to @xterm/addon-attach instead.
+ WARN  deprecated xterm-addon-fit@0.5.0: This package is now deprecated. Move to @xterm/addon-fit instead.
+ WARN  deprecated xterm@4.19.0: This package is now deprecated. Move to @xterm/xterm instead.
+ WARN  24 deprecated subdependencies found: @babel/plugin-proposal-class-properties@7.18.6, @braintree/sanitize-url@3.1.0, @humanwhocodes/config-array@0.13.0, @humanwhocodes/object-schema@2.0.3, @npmcli/move-file@1.1.2, @types/minimatch@6.0.0, abab@2.0.6, consolidate@0.15.1, core-js@2.6.12, domexception@4.0.0, eslint-plugin-markdown@5.1.0, glob@7.2.3, inflight@1.0.6, popper.js@1.16.1, resolve-url@0.2.1, rimraf@2.7.1, rimraf@3.0.2, source-map-resolve@0.5.3, source-map-url@0.4.1, stable@0.1.8, urix@0.1.0, w3c-hr-time@1.0.2, webpack-chain@4.12.1, webpack-chain@6.5.1
+Packages: +1
++
+Progress: resolved 1832, reused 1814, downloaded 0, added 1, done
+ WARN  Issues with peer dependencies found
+.
+└─┬ tailwindcss 3.4.18
+  └─┬ postcss-load-config 6.0.1
+    └── ✕ unmet peer yaml@^2.4.2: found 1.10.2
+
+Done in 8.7s
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI# pnpm dlx @vue/cli-service -v
+ WARN  6 deprecated subdependencies found: consolidate@0.15.1, glob@7.2.3, inflight@1.0.6, rimraf@3.0.2, stable@0.1.8, webpack-chain@6.5.1
+Packages: +613
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 614, reused 15, downloaded 598, added 613, done
+ ERROR  Error: Cannot find module '@babel/preset-env'
+        Require stack:
+        - /home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/files/plugins.js
+        - /home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/files/index.js
+        - /home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/index.js
+        - /home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@vue+cli-plugin-babel@5.0.8_@vue+cli-service@5.0.8_@vue+compiler-sfc@3.5.22_ejs@3.1.10_lodash_jhkdpgphm76wavm6czdn4rlxnm/node_modules/@vue/cli-plugin-babel/index.js
+        - /root/.cache/pnpm/dlx/52b899e31f7368a40fdbd98a051b6d5f28a18d23f915aca78f19e07db5b8b49b/19a4bb13e3b-2c20/node_modules/.pnpm/@vue+cli-service@5.0.9_lodash@4.17.21_webpack-sources@3.3.3/node_modules/@vue/cli-service/lib/Service.js
+        - /root/.cache/pnpm/dlx/52b899e31f7368a40fdbd98a051b6d5f28a18d23f915aca78f19e07db5b8b49b/19a4bb13e3b-2c20/node_modules/.pnpm/@vue+cli-service@5.0.9_lodash@4.17.21_webpack-sources@3.3.3/node_modules/@vue/cli-service/bin/vue-cli-service.js
+        
+        Make sure that all the Babel plugins and presets you are using
+        are defined as dependencies or devDependencies in your package.json
+        file. It's possible that the missing plugin is loaded by a preset
+        you are using that forgot to add the plugin to its dependencies: you
+        can workaround this problem by explicitly adding the missing package
+        to your top-level package.json.
+        
+Error: Cannot find module '@babel/preset-env'
+Require stack:
+- /home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/files/plugins.js
+- /home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/files/index.js
+- /home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/index.js
+- /home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@vue+cli-plugin-babel@5.0.8_@vue+cli-service@5.0.8_@vue+compiler-sfc@3.5.22_ejs@3.1.10_lodash_jhkdpgphm76wavm6czdn4rlxnm/node_modules/@vue/cli-plugin-babel/index.js
+- /root/.cache/pnpm/dlx/52b899e31f7368a40fdbd98a051b6d5f28a18d23f915aca78f19e07db5b8b49b/19a4bb13e3b-2c20/node_modules/.pnpm/@vue+cli-service@5.0.9_lodash@4.17.21_webpack-sources@3.3.3/node_modules/@vue/cli-service/lib/Service.js
+- /root/.cache/pnpm/dlx/52b899e31f7368a40fdbd98a051b6d5f28a18d23f915aca78f19e07db5b8b49b/19a4bb13e3b-2c20/node_modules/.pnpm/@vue+cli-service@5.0.9_lodash@4.17.21_webpack-sources@3.3.3/node_modules/@vue/cli-service/bin/vue-cli-service.js
+
+Make sure that all the Babel plugins and presets you are using
+are defined as dependencies or devDependencies in your package.json
+file. It's possible that the missing plugin is loaded by a preset
+you are using that forgot to add the plugin to its dependencies: you
+can workaround this problem by explicitly adding the missing package
+to your top-level package.json.
+
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1207:15)
+    at resolve (node:internal/modules/helpers:193:19)
+    at tryRequireResolve (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/files/plugins.js:128:11)
+    at resolveStandardizedNameForRequire (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/files/plugins.js:162:19)
+    at resolveStandardizedName (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/files/plugins.js:183:12)
+    at loadPreset (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/files/plugins.js:68:7)
+    at loadPreset.next (<anonymous>)
+    at createDescriptor (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/config-descriptors.js:140:16)
+    at createDescriptor.next (<anonymous>)
+    at evaluateSync (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/gensync@1.0.0-beta.2/node_modules/gensync/index.js:251:28)
+    at /home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/gensync@1.0.0-beta.2/node_modules/gensync/index.js:31:34
+    at Array.map (<anonymous>)
+    at Function.sync (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/gensync@1.0.0-beta.2/node_modules/gensync/index.js:31:22)
+    at Function.all (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/gensync@1.0.0-beta.2/node_modules/gensync/index.js:210:24)
+    at Generator.next (<anonymous>)
+    at createDescriptors (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/config-descriptors.js:102:41)
+    at createDescriptors.next (<anonymous>)
+    at createPresetDescriptors (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/config-descriptors.js:96:17)
+    at createPresetDescriptors.next (<anonymous>)
+    at /home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/gensync-utils/functional.js:22:27
+    at Generator.next (<anonymous>)
+    at mergeChainOpts (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/config-chain.js:350:34)
+    at mergeChainOpts.next (<anonymous>)
+    at chainWalker (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/config-chain.js:316:14)
+    at chainWalker.next (<anonymous>)
+    at loadFileChain (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/config-chain.js:191:24)
+    at loadFileChain.next (<anonymous>)
+    at buildRootChain (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/config-chain.js:77:27)
+    at buildRootChain.next (<anonymous>)
+    at loadPrivatePartialConfig (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/partial.js:72:62)
+    at loadPrivatePartialConfig.next (<anonymous>)
+    at loadPartialConfig (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/partial.js:115:25)
+    at loadPartialConfig.next (<anonymous>)
+    at evaluateSync (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/gensync@1.0.0-beta.2/node_modules/gensync/index.js:251:28)
+    at sync (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/gensync@1.0.0-beta.2/node_modules/gensync/index.js:89:14)
+    at stopHiding - secret - don't use this - v1 (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/errors/rewrite-stack-trace.js:47:12)
+    at Object.loadPartialConfigSync (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@babel+core@7.28.5/node_modules/@babel/core/lib/config/index.js:37:84)
+    at module.exports (/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI/node_modules/.pnpm/@vue+cli-plugin-babel@5.0.8_@vue+cli-service@5.0.8_@vue+compiler-sfc@3.5.22_ejs@3.1.10_lodash_jhkdpgphm76wavm6czdn4rlxnm/node_modules/@vue/cli-plugin-babel/index.js:31:9)
+    at /root/.cache/pnpm/dlx/52b899e31f7368a40fdbd98a051b6d5f28a18d23f915aca78f19e07db5b8b49b/19a4bb13e3b-2c20/node_modules/.pnpm/@vue+cli-service@5.0.9_lodash@4.17.21_webpack-sources@3.3.3/node_modules/@vue/cli-service/lib/Service.js:82:9
+    at Array.forEach (<anonymous>)
+    at loadedCallback (/root/.cache/pnpm/dlx/52b899e31f7368a40fdbd98a051b6d5f28a18d23f915aca78f19e07db5b8b49b/19a4bb13e3b-2c20/node_modules/.pnpm/@vue+cli-service@5.0.9_lodash@4.17.21_webpack-sources@3.3.3/node_modules/@vue/cli-service/lib/Service.js:80:20)
+    at Service.init (/root/.cache/pnpm/dlx/52b899e31f7368a40fdbd98a051b6d5f28a18d23f915aca78f19e07db5b8b49b/19a4bb13e3b-2c20/node_modules/.pnpm/@vue+cli-service@5.0.9_lodash@4.17.21_webpack-sources@3.3.3/node_modules/@vue/cli-service/lib/Service.js:97:14)
+    at Service.run (/root/.cache/pnpm/dlx/52b899e31f7368a40fdbd98a051b6d5f28a18d23f915aca78f19e07db5b8b49b/19a4bb13e3b-2c20/node_modules/.pnpm/@vue+cli-service@5.0.9_lodash@4.17.21_webpack-sources@3.3.3/node_modules/@vue/cli-service/lib/Service.js:247:16)
+    at Object.<anonymous> (/root/.cache/pnpm/dlx/52b899e31f7368a40fdbd98a051b6d5f28a18d23f915aca78f19e07db5b8b49b/19a4bb13e3b-2c20/node_modules/.pnpm/@vue+cli-service@5.0.9_lodash@4.17.21_webpack-sources@3.3.3/node_modules/@vue/cli-service/bin/vue-cli-service.js:37:9)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)
+    at Module.load (node:internal/modules/cjs/loader:1266:32)
+    at Module._load (node:internal/modules/cjs/loader:1091:12)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:164:12)
+    at node:internal/main/run_main_module:28:49
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI# pnpm build
+
+> casaos-main@v0.4.5 build /home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI
+> node message_bus.build.js && vue-cli-service build --dest ./build/sysroot/var/lib/casaos/www/ --mode production
+
+The shell file has been saved!
+The json file has been saved!
+All browser targets in the browserslist configuration have supported ES module.
+Therefore we don't build two separate bundles for differential loading.
+
+
+⠧  Building for production...
+
+ DONE  Compiled successfully in 47188ms                                                                                                                                                                                                                                                                                                                                                                                                          3:19:31 AM
+
+  File                                                                                                                                                 Size                                                                                                                                             Gzipped
+
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_kangc_v-md-editor_1_7_12_vue-template-compiler_2_7_16_vue_2_7_16_no-44295d.45474dcc.js    3763.70 KiB                                                                                                                                      897.50 KiB
+  build/sysroot/var/lib/casaos/www/src_views_Home_vue.42f2e2bf.js                                                                                      3748.44 KiB                                                                                                                                      194.51 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_codemirror_5_65_20_node_modules_codemirror_addon_comment_comment_js-01b032.8448f11d.js    3359.91 KiB                                                                                                                                      742.46 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_icewhale_casaos-appmanagement-openapi_0_4_17-alpha1_node_modules_ic-98b40a.570d6b52.js    3317.89 KiB                                                                                                                                      612.50 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_artplayer_4_6_2_node_modules_artplayer_dist_artplayer_js-node_modul-c8f5d8.ef05281e.js    2546.27 KiB                                                                                                                                      542.88 KiB
+  build/sysroot/var/lib/casaos/www/app.f674c820.js                                                                                                     2103.02 KiB                                                                                                                                      303.94 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_vue-office_pdf_1_6_5_vue-demi_0_14_6_vue_2_7_16__vue_2_7_16_node_mo-0a89e6.44d85400.js    2006.52 KiB                                                                                                                                      495.60 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_kangc_v-md-editor_1_7_12_vue-template-compiler_2_7_16_vue_2_7_16_no-ec0f20.81d22f6e.js    1961.27 KiB                                                                                                                                      492.11 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_vue-office_excel_1_7_14_vue-demi_0_14_6_vue_2_7_16__vue_2_7_16_node-9dc895.2fcf29d2.js    1662.64 KiB                                                                                                                                      475.80 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_tiptap_extension-highlight_2_27_1__tiptap_core_2_27_1__tiptap_pm_2_-882c87.9da41984.js    1279.62 KiB                                                                                                                                      241.56 KiB
+  build/sysroot/var/lib/casaos/www/src_components_Apps_AppPanel_vue.afe499a4.js                                                                        931.44 KiB                                                                                                                                       60.51 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_lottie-web-vue_1_2_1_node_modules_lottie-web-vue_dist_lottie-web-vu-5e7819.fced228f.js    635.48 KiB                                                                                                                                       116.66 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_vue-apexcharts_1_7_0_apexcharts_5_3_6_vue_2_7_16_node_modules_vue-a-44c0f5.8127fb43.js    578.43 KiB                                                                                                                                       153.99 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_uuid-validate_0_0_3_node_modules_uuid-validate_index_js-node_module-11448c.b993d9b8.js    452.02 KiB                                                                                                                                       90.74 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_hitbox-js_1_0_2_node_modules_hitbox-js_index_js-node_modules_pnpm_l-3ff5da.425b62e9.js    448.66 KiB                                                                                                                                       96.67 KiB
+  build/sysroot/var/lib/casaos/www/src_components_Apps_TipEditorModal_vue-data_application_vnd_ms-fontobject_base64_lBkAAOAYAAAB-75fc7b.1a32d86a.js    268.29 KiB                                                                                                                                       25.31 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_gsap_3_13_0_node_modules_gsap_index_js.23e1fa48.js                                        250.99 KiB                                                                                                                                       69.03 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_vue-office_docx_1_6_3_vue-demi_0_14_6_vue_2_7_16__vue_2_7_16_node_m-d28139.8bd752b0.js    181.79 KiB                                                                                                                                       52.63 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_gsap_3_13_0_node_modules_gsap_CustomEase_js-node_modules_pnpm_vue-e-029661.744566be.js    162.72 KiB                                                                                                                                       48.91 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_v-viewer_1_7_4_viewerjs_1_11_7_vue_2_7_16_node_modules_v-viewer_dis-c45701.25e5321f.js    155.79 KiB                                                                                                                                       32.12 KiB
+  build/sysroot/var/lib/casaos/www/src_components_filebrowser_drop_DropPage_vue.8501dc4c.js                                                            76.31 KiB                                                                                                                                        10.54 KiB
+  build/sysroot/var/lib/casaos/www/src_views_Welcome_vue.bdc30b22.js                                                                                   71.35 KiB                                                                                                                                        8.41 KiB
+  build/sysroot/var/lib/casaos/www/src_components_filebrowser_viewers_ImageViewer_vue-data_image_svg_xml_3Csvg_xmlns_3D_22http_3-2b13a3.1bbd5e36.js    67.15 KiB                                                                                                                                        6.43 KiB
+  build/sysroot/var/lib/casaos/www/src_components_filebrowser_drop_DropItem_vue.37bd307b.js                                                            61.50 KiB                                                                                                                                        6.69 KiB
+  build/sysroot/var/lib/casaos/www/src_components_wallpaper_WallpaperModal_vue.1755a953.js                                                             59.10 KiB                                                                                                                                        6.45 KiB
+  build/sysroot/var/lib/casaos/www/src_views_Login_vue.6853acb9.js                                                                                     57.34 KiB                                                                                                                                        5.91 KiB
+  build/sysroot/var/lib/casaos/www/src_components_filebrowser_viewers_CodeEditor_vue-data_image_png_base64_iVBORw0KGgoAAAANSUhEU-4467b8.9d29a0c4.js    55.94 KiB                                                                                                                                        6.23 KiB
+  build/sysroot/var/lib/casaos/www/src_components_filebrowser_drop_DropAddButton_vue.5201849f.js                                                       54.52 KiB                                                                                                                                        4.67 KiB
+  build/sysroot/var/lib/casaos/www/src_views_AppLauncherCheck_vue.42372392.js                                                                          53.63 KiB                                                                                                                                        4.96 KiB
+  build/sysroot/var/lib/casaos/www/src_components_filebrowser_viewers_VideoPlayer_vue.2bbe6aee.js                                                      53.26 KiB                                                                                                                                        4.78 KiB
+  build/sysroot/var/lib/casaos/www/src_components_filebrowser_viewers_MarkdownEditor_vue.493b5502.js                                                   53.21 KiB                                                                                                                                        4.85 KiB
+  build/sysroot/var/lib/casaos/www/src_components_filebrowser_drop_DropContextMenu_vue.0ded7a88.js                                                     50.45 KiB                                                                                                                                        3.98 KiB
+  build/sysroot/var/lib/casaos/www/src_components_filebrowser_viewers_ExcelViewer_vue.91803d72.js                                                      50.25 KiB                                                                                                                                        3.77 KiB
+  build/sysroot/var/lib/casaos/www/src_components_filebrowser_viewers_DocViewer_vue.45d67fcb.js                                                        50.09 KiB                                                                                                                                        3.77 KiB
+  build/sysroot/var/lib/casaos/www/src_components_filebrowser_viewers_PdfViewer_vue.46bde47b.js                                                        49.62 KiB                                                                                                                                        3.74 KiB
+  build/sysroot/var/lib/casaos/www/src_components_filebrowser_drop_DropBg_vue.f0f33ea6.js                                                              48.46 KiB                                                                                                                                        3.37 KiB
+  build/sysroot/var/lib/casaos/www/src_components_filebrowser_drop_DropCenterIcon_vue.12d1c3f0.js                                                      47.88 KiB                                                                                                                                        3.25 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_simple-uploader_js_0_6_0_node_modules_simple-uploader_js_dist_uploader_js.e115acd8.js     46.33 KiB                                                                                                                                        11.65 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_vue-smooth-reflow_0_1_12_vue_2_7_16_node_modules_vue-smooth-reflow_-a4ac84.b9fe13d5.js    27.68 KiB                                                                                                                                        9.57 KiB
+  build/sysroot/var/lib/casaos/www/vendors-node_modules_pnpm_events_3_3_0_node_modules_events_events_js.36b1c559.js                                    15.61 KiB                                                                                                                                        4.47 KiB
+  build/sysroot/var/lib/casaos/www/js/custom.js                                                                                                        0.03 KiB                                                                                                                                         0.05 KiB
+  build/sysroot/var/lib/casaos/www/css/animate.min.css                                                                                                 51.55 KiB                                                                                                                                        3.88 KiB
+  build/sysroot/var/lib/casaos/www/css/custom.css                                                                                                      0.04 KiB                                                                                                                                         0.06 KiB
+
+  Images and other types of assets omitted.
+  Build at: 2025-11-03T21:49:32.391Z - Hash: 32ec345fcc3891dd - Time: 47188ms
+
+ DONE  Build complete. The build/sysroot/var/lib/casaos/www directory is ready to be deployed.
+ INFO  Check out deployment instructions at https://cli.vuejs.org/guide/deployment.html
+       
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI# 

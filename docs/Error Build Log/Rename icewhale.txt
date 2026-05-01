@@ -1,0 +1,955 @@
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS# rg -n "CasaOS|casaos|IceWhale|@icewhale|casaos\.service|casaos-" --hidden
+CasaOS/.gitmodules
+3:      url = https://github.com/IceWhaleTech/6DAiNAS-OS-UI.git
+
+CasaOS/model/connections.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/api/casaos/openapi.yaml
+8:        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IceWhaleTech/logo/main/6dainas-os/6dainas-os_banner_dark_night_800px.png">
+9:        <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/IceWhaleTech/logo/main/6dainas-os/6dainas-os_banner_twilight_blue_800px.png">
+10:        <img alt="6DAiNAS-OS" src="https://raw.githubusercontent.com/IceWhaleTech/logo/main/6dainas-os/6dainas-os_banner_twilight_blue_800px.png">
+15:    For issues and discussions, please visit the [GitHub repository](https://github.com/IceWhaleTech/6DAiNAS-OS) or join [our Discord](https://discord.gg/knqAbbBbeX).
+
+CasaOS/model/share.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/.goreleaser.debug.yaml
+181:#     owner: IceWhaleTech
+189:    owner: IceWhaleTech
+
+CasaOS/pkg/sqlite/db.go
+2: * @Author: LinkLeong link@icewhale.com
+17:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/file"
+18:     model2 "github.com/IceWhaleTech/6DAiNAS-OS/service/model"
+
+CasaOS/model/sys_common.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/route/periodical.go
+5: * @Author: LinkLeong link@icewhale.com
+21:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+22:     "github.com/IceWhaleTech/6DAiNAS-OS/service"
+
+CasaOS/model/notify/file.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/go.sum
+3:github.com/IceWhaleTech/6DAiNAS-OS-Common v0.4.11-alpha4 h1:W+kOJ3NcWCEAnZdjqmnjnhAG+aLbiVNXnOvV+1bHsB0=
+4:github.com/IceWhaleTech/6DAiNAS-OS-Common v0.4.11-alpha4/go.mod h1:513p+6RXPBFr98GQZbY1TCyt6Q0jWiuK6vh+gBTmNwA=
+
+CasaOS/model/notify/result.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/route/init.go
+2: * @Author: LinkLeong link@icewhale.org
+20:     file1 "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/file"
+21:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+22:     "github.com/IceWhaleTech/6DAiNAS-OS/common"
+23:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+24:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/config"
+25:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/samba"
+26:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/encryption"
+27:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/file"
+28:     v1 "github.com/IceWhaleTech/6DAiNAS-OS/route/v1"
+29:     "github.com/IceWhaleTech/6DAiNAS-OS/service"
+
+CasaOS/model/notify/storage.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/go.mod
+1:module github.com/IceWhaleTech/6DAiNAS-OS
+7:      github.com/IceWhaleTech/6DAiNAS-OS-Common v0.4.11-alpha4
+
+CasaOS/pkg/utils/udev_helper.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/model/system_model/verify_information.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/README.md
+8:        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IceWhaleTech/logo/main/6dainas-os/6dainas-os_banner_dark_night_800x300.png">
+9:        <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/IceWhaleTech/logo/main/6dainas-os/6dainas-os_banner_twilight_blue_800x300.png">
+10:        <img alt="6DAiNAS-OS" src="https://raw.githubusercontent.com/IceWhaleTech/logo/main/6dainas-os/6dainas-os_banner_twilight_blue_800x300.png">
+17:    <a href="https://github.com/IceWhaleTech/6DAiNAS-OS" target="_blank">
+18:        <img alt="6DAiNAS-OS Version" src="https://img.shields.io/github/v/release/IceWhaleTech/6DAiNAS-OS?color=162453&style=flat-square&label=6DAiNAS-OS" />
+20:    <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/blob/main/LICENSE" target="_blank">
+21:        <img alt="6DAiNAS-OS License" src="https://img.shields.io/github/license/IceWhaleTech/6DAiNAS-OS?color=162453&style=flat-square&label=License" />
+23:    <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/pulls" target="_blank">
+24:        <img alt="6DAiNAS-OS Pull Requests" src="https://img.shields.io/github/issues-pr/IceWhaleTech/6DAiNAS-OS?color=162453&style=flat-square&label=PRs" />
+26:    <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/issues" target="_blank">
+27:        <img alt="6DAiNAS-OS Issues" src="https://img.shields.io/github/issues/IceWhaleTech/6DAiNAS-OS?color=162453&style=flat-square&label=Issues" />
+29:    <a href="https://codecov.io/gh/IceWhaleTech/6DAiNAS-OS" >
+30:    <img src="https://codecov.io/gh/IceWhaleTech/6DAiNAS-OS/branch/main/graph/badge.svg?token=l9uMKGlkxM"/>
+32:    <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/stargazers" target="_blank">
+33:        <img alt="6DAiNAS-OS Stargazers" src="https://img.shields.io/github/stars/IceWhaleTech/6DAiNAS-OS?color=162453&style=flat-square&label=Stars" />
+35:    <!-- <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/releases" target="_blank">
+36:    <img alt="6DAiNAS-OS Downloads" src="https://img.shields.io/github/downloads/IceWhaleTech/6DAiNAS-OS/total?color=162453&style=flat-square" />
+41:        <img alt="IceWhale Discord" src="https://img.shields.io/discord/884667213326463016?color=162453&style=flat-square&label=Discord&logo=discord&logoColor=fff" />
+43:    <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/discussions" target="_blank">
+44:        <img alt="6DAiNAS-OS GitHub Discussions" src="https://img.shields.io/github/discussions/IceWhaleTech/6DAiNAS-OS?color=162453&style=flat-square&label=Discussions&logo=github" />
+65:    <a href="https://github.com/IceWhaleTech/6DAiNAS-OS" target="_blank">GitHub</a>
+216:    <td align="center"><a href="https://github.com/jerrykuku"><img src="https://avatars.githubusercontent.com/u/9485680?v=4?s=100" width="100px;" alt=""/><br /><sub><b>老竭力</b></sub></a><br /><a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=jerrykuku" title="Code">💻</a> <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=jerrykuku" title="Documentation">📖</a> <a href="#ideas-jerrykuku" title="Ideas, Planning, & Feedback">🤔</a> <a href="#infra-jerrykuku" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#maintenance-jerrykuku" title="Maintenance">🚧</a> <a href="#platform-jerrykuku" title="Packaging/porting to new platform">📦</a> <a href="#question-jerrykuku" title="Answering Questions">💬</a> <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/pulls?q=is%3Apr+reviewed-by%3Ajerrykuku" title="Reviewed Pull Requests">👀</a></td>
+217:    <td align="center"><a href="https://github.com/LinkLeong"><img src="https://avatars.githubusercontent.com/u/13556972?v=4?s=100" width="100px;" alt=""/><br /><sub><b>link</b></sub></a><br /><a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=LinkLeong" title="Code">💻</a> <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=LinkLeong" title="Documentation">📖</a> <a href="#ideas-LinkLeong" title="Ideas, Planning, & Feedback">🤔</a> <a href="#infra-LinkLeong" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#maintenance-LinkLeong" title="Maintenance">🚧</a> <a href="#question-LinkLeong" title="Answering Questions">💬</a> <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/pulls?q=is%3Apr+reviewed-by%3ALinkLeong" title="Reviewed Pull Requests">👀</a></td>
+218:    <td align="center"><a href="https://github.com/tigerinus"><img src="https://avatars.githubusercontent.com/u/7172560?v=4?s=100" width="100px;" alt=""/><br /><sub><b>太戈</b></sub></a><br /><a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=tigerinus" title="Code">💻</a> <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=tigerinus" title="Documentation">📖</a> <a href="#ideas-tigerinus" title="Ideas, Planning, & Feedback">🤔</a> <a href="#infra-tigerinus" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#maintenance-tigerinus" title="Maintenance">🚧</a> <a href="#mentoring-tigerinus" title="Mentoring">🧑‍🏫</a> <a href="#security-tigerinus" title="Security">🛡️</a> <a href="#question-tigerinus" title="Answering Questions">💬</a> <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/pulls?q=is%3Apr+reviewed-by%3Atigerinus" title="Reviewed Pull Requests">👀</a></td>
+219:    <td align="center"><a href="https://github.com/Lauren-ED209"><img src="https://avatars.githubusercontent.com/u/8243355?v=4?s=100" width="100px;" alt=""/><br /><sub><b>Lauren</b></sub></a><br /><a href="#ideas-Lauren-ED209" title="Ideas, Planning, & Feedback">🤔</a> <a href="#fundingFinding-Lauren-ED209" title="Funding Finding">🔍</a> <a href="#projectManagement-Lauren-ED209" title="Project Management">📆</a> <a href="#question-Lauren-ED209" title="Answering Questions">💬</a> <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=Lauren-ED209" title="Tests">⚠️</a></td>
+220:    <td align="center"><a href="https://JohnGuan.Cn"><img src="https://avatars.githubusercontent.com/u/3358477?v=4?s=100" width="100px;" alt=""/><br /><sub><b>John Guan</b></sub></a><br /><a href="#blog-JohnGuan" title="Blogposts">📝</a> <a href="#content-JohnGuan" title="Content">🖋</a> <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=JohnGuan" title="Documentation">📖</a> <a href="#ideas-JohnGuan" title="Ideas, Planning, & Feedback">🤔</a> <a href="#eventOrganizing-JohnGuan" title="Event Organizing">📋</a> <a href="#mentoring-JohnGuan" title="Mentoring">🧑‍🏫</a> <a href="#question-JohnGuan" title="Answering Questions">💬</a> <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/pulls?q=is%3Apr+reviewed-by%3AJohnGuan" title="Reviewed Pull Requests">👀</a></td>
+221:    <td align="center"><a href="https://blog.tippybits.com"><img src="https://avatars.githubusercontent.com/u/17506770?v=4?s=100" width="100px;" alt=""/><br /><sub><b>David Tippett</b></sub></a><br /><a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=dtaivpp" title="Documentation">📖</a> <a href="#ideas-dtaivpp" title="Ideas, Planning, & Feedback">🤔</a> <a href="#question-dtaivpp" title="Answering Questions">💬</a></td>
+225:    <td align="center"><a href="https://github.com/AuthorShin"><img src="https://avatars.githubusercontent.com/u/4959043?v=4?s=100" width="100px;" alt=""/><br /><sub><b>AuthorShin</b></sub></a><br /><a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=AuthorShin" title="Tests">⚠️</a> <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/issues?q=author%3AAuthorShin" title="Bug reports">🐛</a> <a href="#question-AuthorShin" title="Answering Questions">💬</a> <a href="#ideas-AuthorShin" title="Ideas, Planning, & Feedback">🤔</a></td>
+227:    <td align="center"><a href="https://github.com/DrMxrcy"><img src="https://avatars.githubusercontent.com/u/58747968?v=4?s=100" width="100px;" alt=""/><br /><sub><b>DrMxrcy</b></sub></a><br /><a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=DrMxrcy" title="Tests">⚠️</a> <a href="#ideas-DrMxrcy" title="Ideas, Planning, & Feedback">🤔</a> <a href="#question-DrMxrcy" title="Answering Questions">💬</a></td>
+231:    <td align="center"><a href="https://github.com/Protektor-Desura"><img src="https://avatars.githubusercontent.com/u/1195496?v=4?s=100" width="100px;" alt=""/><br /><sub><b>Protektor</b></sub></a><br /><a href="https://github.com/IceWhaleTech/6DAiNAS-OS/issues?q=author%3AProtektor-Desura" title="Bug reports">🐛</a> <a href="#ideas-Protektor-Desura" title="Ideas, Planning, & Feedback">🤔</a> <a href="#question-Protektor-Desura" title="Answering Questions">💬</a></td>
+234:    <td align="center"><a href="https://github.com/llwaini"><img src="https://avatars.githubusercontent.com/u/59589857?v=4?s=100" width="100px;" alt=""/><br /><sub><b>llwaini</b></sub></a><br /><a href="#projectManagement-llwaini" title="Project Management">📆</a> <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=llwaini" title="Tests">⚠️</a> <a href="#tutorial-llwaini" title="Tutorials">✅</a></td>
+235:    <td align="center"><a href="https://github.com/CorrectRoadH"><img src="https://avatars.githubusercontent.com/u/29306285?v=4?s=100" width="100px;" alt=""/><br /><sub><b>CorrectRoadH</b></sub></a><br /><a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=correctroadh" title="Code">💻</a> <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=correctroadh" title="Documentation">📖</a></td>
+236:    <td align="center"><a href="https://github.com/zhanghengxin"><img src="https://avatars.githubusercontent.com/u/24197448?v=4?s=100" width="100px;" alt=""/><br /><sub><b>zhanghengxin</b></sub></a><br /><a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=zhanghengxin" title="Code">💻</a> <a href="https://github.com/IceWhaleTech/6DAiNAS-OS/commits?author=zhanghengxin" title="Documentation">📖</a></td>
+249:Detailed changes for each release are documented in the [release notes](https://github.com/IceWhaleTech/6DAiNAS-OS/releases).
+
+CasaOS/pkg/utils/httper/drive.go
+10:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+
+CasaOS/route/v1/ssh.go
+10:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/common_err"
+11:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+12:     sshHelper "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/ssh"
+13:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils"
+20:     modelCommon "github.com/IceWhaleTech/6DAiNAS-OS-Common/model"
+
+CasaOS/model/zima.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/pkg/utils/httper/httper.go
+11:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/config"
+
+CasaOS/route/v1/samba_test.go
+2: * @Author: LinkLeong link@icewhale.org
+18:     v1 "github.com/IceWhaleTech/6DAiNAS-OS/route/v1"
+
+CasaOS/model/file.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/.github/sync_openapi.yml
+15:    uses: IceWhaleTech/github/.github/workflows/sync_openapi.yml@main
+
+CasaOS/route/v1/zerotier.go
+12:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+13:     "github.com/IceWhaleTech/6DAiNAS-OS/common"
+14:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/httper"
+
+CasaOS/route/v1/system.go
+17:     http2 "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/http"
+18:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/port"
+19:     "github.com/IceWhaleTech/6DAiNAS-OS/common"
+20:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+21:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/config"
+22:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils"
+23:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/common_err"
+24:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/version"
+25:     "github.com/IceWhaleTech/6DAiNAS-OS/service"
+26:     model2 "github.com/IceWhaleTech/6DAiNAS-OS/service/model"
+27:     "github.com/IceWhaleTech/6DAiNAS-OS/types"
+
+CasaOS/.github/workflows/sync_openapi.yml
+15:    uses: IceWhaleTech/github/.github/workflows/sync_openapi.yml@main
+
+CasaOS/pkg/utils/encryption/md5_helper.go
+2: * @Author: LinkLeong link@icewhale.com
+
+CasaOS/route/v1/file.go
+20:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+21:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+27:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils"
+28:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/common_err"
+29:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/file"
+30:     "github.com/IceWhaleTech/6DAiNAS-OS/service"
+31:     model2 "github.com/IceWhaleTech/6DAiNAS-OS/service/model"
+
+CasaOS-UI/message_bus.build.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS/.github/workflows/move_alpha_bug_to_project.yml
+24:          project-url: https://github.com/orgs/IceWhaleTech/projects/5
+
+CasaOS/route/v1/recover.go
+10:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+11:     "github.com/IceWhaleTech/6DAiNAS-OS/drivers/dropbox"
+12:     "github.com/IceWhaleTech/6DAiNAS-OS/drivers/google_drive"
+13:     "github.com/IceWhaleTech/6DAiNAS-OS/drivers/onedrive"
+14:     "github.com/IceWhaleTech/6DAiNAS-OS/service"
+
+CasaOS/.github/workflows/add_issues_to_projects.yml
+23:          project-url: https://github.com/orgs/IceWhaleTech/projects/5
+31:          project-url: https://github.com/orgs/IceWhaleTech/projects/8
+
+CasaOS/route/v1/notify_old.go
+7:      "github.com/IceWhaleTech/6DAiNAS-OS/service"
+8:      "github.com/IceWhaleTech/6DAiNAS-OS/types"
+
+CasaOS/.github/workflows/casa.yml
+21:  REPO_URL: https://github.com/IceWhaleTech/6DAiNAS-OS.git
+
+CasaOS-UI/pnpm-lock.yaml
+14:      '@icewhale/6dainas-os-appmanagement-openapi':
+17:      '@icewhale/6dainas-os-openapi':
+20:      '@icewhale/icewhale-files-openapi':
+1133:  '@icewhale/6dainas-os-appmanagement-openapi@0.4.10-alpha2':
+1136:  '@icewhale/6dainas-os-openapi@0.4.13-2adb795':
+1139:  '@icewhale/icewhale-files-openapi@1.3.0-alpha133':
+8964:  '@icewhale/6dainas-os-appmanagement-openapi@0.4.10-alpha2':
+8970:  '@icewhale/6dainas-os-openapi@0.4.13-2adb795':
+8976:  '@icewhale/icewhale-files-openapi@1.3.0-alpha133':
+
+CasaOS/pkg/utils/ip_helper/ip.go
+8:      httper2 "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/httper"
+
+CasaOS/common/constants.go
+7:      RANW_NAME   = "IceWhale-RemoteAccess"
+
+CasaOS-UI/.git/logs/HEAD
+1:0000000000000000000000000000000000000000 af29f2a5d0056790b8c81db1d93217bb94cc1aea root <root@pmpksamy-ThinkPad-L390-Yoga.(none)> 1762037607 +0530     clone: from https://github.com/IceWhaleTech/CasaOS-UI
+
+CasaOS-UI/README.md
+1:[![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_6DAiNAS-OS-UI&metric=vulnerabilities)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_6DAiNAS-OS-UI)
+2:[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_6DAiNAS-OS-UI&metric=bugs)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_6DAiNAS-OS-UI)
+3:[![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_6DAiNAS-OS-UI&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_6DAiNAS-OS-UI)
+4:[![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_6DAiNAS-OS-UI&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_6DAiNAS-OS-UI)
+5:[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=IceWhaleTech_6DAiNAS-OS-UI&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=IceWhaleTech_6DAiNAS-OS-UI)
+
+CasaOS/.github/workflows/release.yml
+12:    uses: IceWhaleTech/github/.github/workflows/go_release.yml@main
+
+CasaOS/pkg/utils/version/version.go
+2: * @Author: LinkLeong link@icewhale.com
+17:     "github.com/IceWhaleTech/6DAiNAS-OS/common"
+18:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+
+CasaOS-UI/.git/config
+7:      url = https://github.com/IceWhaleTech/CasaOS-UI
+
+CasaOS/route/v1/cloud.go
+6:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+7:      "github.com/IceWhaleTech/6DAiNAS-OS/drivers/dropbox"
+8:      "github.com/IceWhaleTech/6DAiNAS-OS/drivers/google_drive"
+9:      "github.com/IceWhaleTech/6DAiNAS-OS/drivers/onedrive"
+10:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+11:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/common_err"
+12:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/httper"
+13:     "github.com/IceWhaleTech/6DAiNAS-OS/service"
+
+CasaOS/.github/ISSUE_TEMPLATE/config.yml
+4:    url: https://github.com/IceWhaleTech/6DAiNAS-OS-AppStore/issues/new?assignees=&labels=App+Request&template=app_request.yml&title=%5BApp+Request%5D+AppName
+7:    url: https://github.com/IceWhaleTech/6DAiNAS-OS/discussions/164
+10:    url: https://github.com/IceWhaleTech/6DAiNAS-OS/discussions
+
+CasaOS/common/message.go
+4:      "github.com/IceWhaleTech/6DAiNAS-OS/codegen/message_bus"
+
+CasaOS-UI/.github/workflows/ci.yml
+8:        if: github.repository == 'IceWhaleTech/6DAiNAS-OS-UI'
+
+CasaOS/route/v1/other.go
+6:      "github.com/IceWhaleTech/6DAiNAS-OS/model"
+7:      "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/common_err"
+8:      "github.com/IceWhaleTech/6DAiNAS-OS/service"
+
+CasaOS-UI/.git/logs/refs/remotes/origin/HEAD
+1:0000000000000000000000000000000000000000 af29f2a5d0056790b8c81db1d93217bb94cc1aea root <root@pmpksamy-ThinkPad-L390-Yoga.(none)> 1762037607 +0530     clone: from https://github.com/IceWhaleTech/CasaOS-UI
+
+CasaOS-UI/.github/workflows/node-prerelease.js.yml
+100:            ./linux-all-6dainas-os-${{ steps.get_version.outputs.VERSION }}.tar.gz:/IceWhaleTech/6DAiNAS-OS-UI/releases/download/${{ steps.get_version.outputs.VERSION }}/linux-all-6dainas-os-${{ steps.get_version.outputs.VERSION }}.tar.gz
+
+CasaOS/cmd/migration-tool/main.go
+2: * @Author: LinkLeong link@icewhale.org
+18:     interfaces "github.com/IceWhaleTech/6DAiNAS-OS-Common"
+19:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/systemctl"
+20:     "github.com/IceWhaleTech/6DAiNAS-OS/common"
+21:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/config"
+22:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/sqlite"
+23:     "github.com/IceWhaleTech/6DAiNAS-OS/service"
+
+CasaOS/route/v1/samba.go
+2: * @Author: LinkLeong link@icewhale.com
+21:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+22:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/systemctl"
+26:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+27:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/samba"
+28:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/common_err"
+29:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/file"
+30:     "github.com/IceWhaleTech/6DAiNAS-OS/service"
+31:     model2 "github.com/IceWhaleTech/6DAiNAS-OS/service/model"
+
+CasaOS-UI/.github/workflows/push_test_server.yml
+11:        if: github.repository == 'IceWhaleTech/6DAiNAS-OS-UI'
+
+CasaOS/drivers/onedrive/meta.go
+4:      "github.com/IceWhaleTech/6DAiNAS-OS/internal/driver"
+
+CasaOS/route/v1/notify.go
+6:      "github.com/IceWhaleTech/6DAiNAS-OS/model"
+7:      "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/common_err"
+8:      "github.com/IceWhaleTech/6DAiNAS-OS/service"
+
+CasaOS-UI/.git/logs/refs/heads/main
+1:0000000000000000000000000000000000000000 af29f2a5d0056790b8c81db1d93217bb94cc1aea root <root@pmpksamy-ThinkPad-L390-Yoga.(none)> 1762037607 +0530     clone: from https://github.com/IceWhaleTech/CasaOS-UI
+
+CasaOS/cmd/migration-tool/migration_dummy.go
+4:      interfaces "github.com/IceWhaleTech/6DAiNAS-OS-Common"
+
+CasaOS-UI/src/router/route.js
+2: * @LastEditors: Jerryk jerry@icewhale.org
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/mock/meta_data.js
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+60:                             "icon": "https://cdn.jsdelivr.net/gh/IceWhaleTech/6DAiNAS-OS-AppStore@main/Apps/Transmission/icon.png",
+
+CasaOS-UI/src/router/index.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS/drivers/onedrive/drive.go
+9:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+11:     "github.com/IceWhaleTech/6DAiNAS-OS/internal/driver"
+12:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+
+CasaOS-UI/package.json
+18:    "@icewhale/6dainas-os-appmanagement-openapi": "latest",
+19:    "@icewhale/6dainas-os-openapi": "latest",
+20:    "@icewhale/icewhale-files-openapi": "latest",
+
+CasaOS/cmd/message-bus-docgen/main.go
+4:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/external"
+5:      "github.com/IceWhaleTech/6DAiNAS-OS/codegen/message_bus"
+6:      "github.com/IceWhaleTech/6DAiNAS-OS/common"
+
+CasaOS/drivers/onedrive/util.go
+7:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+8:      "github.com/IceWhaleTech/6DAiNAS-OS/drivers/base"
+9:      "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils"
+
+CasaOS-UI/src/views/AppLauncherCheck.vue
+2: * @LastEditors: Jerryk jerry@icewhale.org
+7:  * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS/drivers/all.go
+4:      _ "github.com/IceWhaleTech/6DAiNAS-OS/drivers/dropbox"
+5:      _ "github.com/IceWhaleTech/6DAiNAS-OS/drivers/google_drive"
+6:      _ "github.com/IceWhaleTech/6DAiNAS-OS/drivers/onedrive"
+
+CasaOS-UI/src/views/Welcome.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS/drivers/dropbox/meta.go
+4:      "github.com/IceWhaleTech/6DAiNAS-OS/internal/driver"
+
+CasaOS/drivers/dropbox/drive.go
+8:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+9:      "github.com/IceWhaleTech/6DAiNAS-OS/internal/driver"
+10:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+11:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils"
+
+CasaOS/drivers/dropbox/util.go
+7:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+8:      "github.com/IceWhaleTech/6DAiNAS-OS/drivers/base"
+
+CasaOS/drivers/dropbox/types.go
+6:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+7:      "github.com/IceWhaleTech/6DAiNAS-OS/model"
+
+CasaOS-UI/public/favicon.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS/service/connections.go
+2: * @Author: LinkLeong link@icewhale.org
+16:     "github.com/IceWhaleTech/6DAiNAS-OS/service/model"
+17:     model2 "github.com/IceWhaleTech/6DAiNAS-OS/service/model"
+
+CasaOS/service/other.go
+9:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+10:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+
+CasaOS/CHANGELOG.md
+33:- [System] Fixed  not see wlan iface ([#909](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/909))
+34:- [System] Terminal font issue fix ([#929](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/929))
+57:- [Disk] Fix the problem of disk mount point plus 1 after upgrade ([#770](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/770))
+58:- [File] Fix the problem of file permission change caused by modifying files in 6dainas-os ([#829](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/829))
+59:- [Share] Fix the problem of files being deleted due to samba uninstallation failure ([#843](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/843))
+95:- [System] Re-instate default zone0 for CPU Temp ([#694](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/694))
+96:- [Disk] Fixed storage name with extra `-1` after rebooting ([#698](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/698))
+97:- [Disk] Fixed disk check so it does not impact disk going into idle ([#704](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/704))
+109:- [System] Fix CPU Temp for other platforms ([#661](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/661))
+115:- Fix memory leak issue ([#658](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/658)[#646](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/646))
+116:- Solve the problem of local application import failure ([#490](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/490))
+152:- [Apps] Fixed the problem of not being able to modify some App settings ([#510](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/510))
+171:- [App] fixed uninstalling imported docker container apps results in wiping ALL your config data from them ([#360](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/360))
+177:- SSH adds port-side options and prompts for connection status. ([#286](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/286))
+182:- Application names now support spaces ([#211](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/211))
+194:- Fixed storage format and remove password error issues ([#344](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/344) [#357](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/357))
+201:- Adding Developing file ([#311](https://github.com/IceWhaleTech/6DAiNAS-OS/pull/311))
+224:- [Disk] Fixed hard drive won't hibernate problem ([#202](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/202))
+225:- [File] Fixed the backspace key that causes the folder to rewind ([#252](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/252))
+226:- [App] Fixed app logo is not loading when imported. ([#320](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/320))
+237:- [App] Fix the problem of application opening failure on non-80 ports ([#283](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/283) [#280](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/280))
+238:- [System] Modify port failure problem ([#282](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/282))
+239:- [App]Modify environment variables disappearing problem([#284](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/284))
+240:- [System]Fix no update alert([#278](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/278))
+241:- [System] Fixed some bugs of application cpu usage and memory staging([#272](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/272))
+242:- [App] Fixed plex and HA network mode error issues ([#299](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/299))
+243:- [App] Fix application terminal not working ([#266](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/266))
+250:- [Apps] Support to modify the application opening address.([#204](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/204))
+254:- [Apps] Hide the display of non-essential environment variables in the application.([#196](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/196))
+256:- [System] Optimize opening speed.([#214](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/214))
+266:- [System] Fixed the problem that sync data cannot submit the device ID ([#68](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/68))
+267:- [Files] Fixed the code editor center alignment display problem.([#210](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/210))
+268:- [Files] Fixed the problem of wrong name when downloading files.([#240](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/240))
+269:- [System] Fixed the network display as a negative number problem.([#224](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/224))
+270:- [System] Fixed the problem of wireless network card traffic display.([#222](https://github.com/IceWhaleTech/6DAiNAS-OS/issues/222))
+
+CasaOS/pkg/samba/smaba.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/drivers/google_drive/meta.go
+4:      "github.com/IceWhaleTech/6DAiNAS-OS/internal/driver"
+
+CasaOS/service/health.go
+4:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/port"
+5:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/systemctl"
+
+CasaOS/interfaces/migrationTool.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/drivers/google_drive/drive.go
+10:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+11:     "github.com/IceWhaleTech/6DAiNAS-OS/drivers/base"
+12:     "github.com/IceWhaleTech/6DAiNAS-OS/internal/driver"
+13:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+14:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils"
+
+CasaOS/service/shares.go
+2: * @Author: LinkLeong link@icewhale.org
+17:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/command"
+18:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/config"
+19:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/file"
+20:     "github.com/IceWhaleTech/6DAiNAS-OS/service/model"
+21:     model2 "github.com/IceWhaleTech/6DAiNAS-OS/service/model"
+
+CasaOS/pkg/config/config.go
+2: * @Author: LinkLeong link@icewhale.com
+16:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/constants"
+
+CasaOS/route/v1/driver.go
+4:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/common_err"
+5:      "github.com/IceWhaleTech/6DAiNAS-OS/drivers/dropbox"
+6:      "github.com/IceWhaleTech/6DAiNAS-OS/drivers/google_drive"
+7:      "github.com/IceWhaleTech/6DAiNAS-OS/drivers/onedrive"
+8:      "github.com/IceWhaleTech/6DAiNAS-OS/model"
+
+CasaOS/service/peer.go
+2: * @Author: LinkLeong link@icewhale.org
+14:     "github.com/IceWhaleTech/6DAiNAS-OS/service/model"
+15:     model2 "github.com/IceWhaleTech/6DAiNAS-OS/service/model"
+
+CasaOS/drivers/google_drive/types.go
+7:      "github.com/IceWhaleTech/6DAiNAS-OS/model"
+
+CasaOS/route/v1.go
+8:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/external"
+9:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/jwt"
+10:     "github.com/IceWhaleTech/6DAiNAS-OS/common"
+11:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/config"
+12:     v1 "github.com/IceWhaleTech/6DAiNAS-OS/route/v1"
+
+CasaOS/pkg/config/init.go
+2: * @Author: LinkLeong link@icewhale.com
+19:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/constants"
+20:     "github.com/IceWhaleTech/6DAiNAS-OS/common"
+21:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+
+CasaOS/drivers/google_drive/util.go
+10:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+11:     "github.com/IceWhaleTech/6DAiNAS-OS/drivers/base"
+12:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+13:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils"
+
+CasaOS/route/v2/zerotier.go
+7:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils"
+8:      "github.com/IceWhaleTech/6DAiNAS-OS/codegen"
+9:      "github.com/IceWhaleTech/6DAiNAS-OS/common"
+10:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/httper"
+
+CasaOS/service/rely.go
+2: * @Author: LinkLeong link@icewhale.com
+14:     model2 "github.com/IceWhaleTech/6DAiNAS-OS/service/model"
+
+CasaOS/route/v2/file.go
+7:      "github.com/IceWhaleTech/6DAiNAS-OS/codegen"
+
+CasaOS/service/storage.go
+6:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+7:      "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/file"
+8:      "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/httper"
+
+CasaOS/route/v2/health.go
+9:      "github.com/IceWhaleTech/6DAiNAS-OS/codegen"
+10:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/file"
+11:     "github.com/IceWhaleTech/6DAiNAS-OS/service"
+
+CasaOS/pkg/gredis/redis.go
+6:      "github.com/IceWhaleTech/6DAiNAS-OS/model"
+
+CasaOS/service/health_test.go
+6:      "github.com/IceWhaleTech/6DAiNAS-OS/service"
+
+CasaOS/route/v2/route.go
+4:      "github.com/IceWhaleTech/6DAiNAS-OS/codegen"
+5:      "github.com/IceWhaleTech/6DAiNAS-OS/service"
+
+CasaOS/route/v2.go
+13:     "github.com/IceWhaleTech/6DAiNAS-OS/codegen"
+14:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/config"
+15:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/file"
+17:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/external"
+18:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/jwt"
+19:     v2Route "github.com/IceWhaleTech/6DAiNAS-OS/route/v2"
+
+CasaOS/service/notify.go
+11:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+12:     "github.com/IceWhaleTech/6DAiNAS-OS/common"
+13:     model2 "github.com/IceWhaleTech/6DAiNAS-OS/model"
+14:     "github.com/IceWhaleTech/6DAiNAS-OS/model/notify"
+15:     "github.com/IceWhaleTech/6DAiNAS-OS/service/model"
+16:     "github.com/IceWhaleTech/6DAiNAS-OS/types"
+
+CasaOS/service/casa.go
+7:      "github.com/IceWhaleTech/6DAiNAS-OS/model"
+8:      "github.com/IceWhaleTech/6DAiNAS-OS/pkg/config"
+9:      "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/httper"
+
+CasaOS/.goreleaser.yaml
+22:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/google_drive.client_id={{.Env.GoogleID}}
+23:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/google_drive.client_secret={{.Env.GoogleSecret}}
+24:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/onedrive.client_id={{.Env.OneDriveID}}
+25:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/onedrive.client_secret={{.Env.OneDriveSecret}}
+26:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/dropbox.app_key={{.Env.DropboxKey}}
+27:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/dropbox.app_secret={{.Env.DropboxSecret}}
+49:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/google_drive.client_id={{.Env.GoogleID}}
+50:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/google_drive.client_secret={{.Env.GoogleSecret}}
+51:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/onedrive.client_id={{.Env.OneDriveID}}
+52:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/onedrive.client_secret={{.Env.OneDriveSecret}}
+53:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/dropbox.app_key={{.Env.DropboxKey}}
+54:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/dropbox.app_secret={{.Env.DropboxSecret}}
+76:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/google_drive.client_id={{.Env.GoogleID}}
+77:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/google_drive.client_secret={{.Env.GoogleSecret}}
+78:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/onedrive.client_id={{.Env.OneDriveID}}
+79:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/onedrive.client_secret={{.Env.OneDriveSecret}}
+80:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/dropbox.app_key={{.Env.DropboxKey}}
+81:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/dropbox.app_secret={{.Env.DropboxSecret}}
+102:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/google_drive.client_id={{.Env.GoogleID}}
+103:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/google_drive.client_secret={{.Env.GoogleSecret}}
+104:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/onedrive.client_id={{.Env.OneDriveID}}
+105:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/onedrive.client_secret={{.Env.OneDriveSecret}}
+106:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/dropbox.app_key={{.Env.DropboxKey}}
+107:      - -X github.com/IceWhaleTech/6DAiNAS-OS/drivers/dropbox.app_secret={{.Env.DropboxSecret}}
+239:#     owner: IceWhaleTech
+247:    owner: IceWhaleTech
+
+CasaOS/service/model/o_shares.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/service/other_test.go
+6:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+
+CasaOS/service/model/o_connections.go
+2: * @Author: LinkLeong link@icewhale.org
+
+CasaOS/.git/logs/HEAD
+1:0000000000000000000000000000000000000000 0d3b2f444ec0193193cf03eef6d43c6e35b0183e root <root@pmpksamy-ThinkPad-L390-Yoga.(none)> 1762037590 +0530     clone: from https://github.com/IceWhaleTech/CasaOS
+
+CasaOS/service/system.go
+16:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/command"
+17:     exec2 "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/exec"
+19:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/file"
+20:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+21:     "github.com/IceWhaleTech/6DAiNAS-OS/common"
+22:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+23:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/config"
+24:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/common_err"
+25:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/httper"
+26:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/ip_helper"
+
+CasaOS/.git/logs/refs/remotes/origin/HEAD
+1:0000000000000000000000000000000000000000 0d3b2f444ec0193193cf03eef6d43c6e35b0183e root <root@pmpksamy-ThinkPad-L390-Yoga.(none)> 1762037590 +0530     clone: from https://github.com/IceWhaleTech/CasaOS
+
+CasaOS/service/socket.go
+8:      model2 "github.com/IceWhaleTech/6DAiNAS-OS/service/model"
+
+CasaOS/build/scripts/setup/service.d/casaos/debian/setup-casaos.sh
+3:# @Author: LinkLeong link@icewhale.org
+
+CasaOS/service/service.go
+2: * @Author: LinkLeong link@icewhale.com
+14:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/external"
+15:     "github.com/IceWhaleTech/6DAiNAS-OS/codegen/message_bus"
+16:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/config"
+
+CasaOS/internal/op/hook.go
+7:      "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+8:      "github.com/IceWhaleTech/6DAiNAS-OS/internal/conf"
+9:      "github.com/IceWhaleTech/6DAiNAS-OS/internal/driver"
+10:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+
+CasaOS/build/scripts/setup/service.d/casaos/arch/setup-casaos.sh
+3:# @Author: LinkLeong link@icewhale.org
+
+CasaOS/.git/config
+7:      url = https://github.com/IceWhaleTech/CasaOS
+
+CasaOS/internal/op/driver.go
+7:      "github.com/IceWhaleTech/6DAiNAS-OS/internal/conf"
+9:      "github.com/IceWhaleTech/6DAiNAS-OS/internal/driver"
+
+CasaOS/package.json
+2:  "name": "@icewhale/6dainas-os-openapi",
+13:  "homepage": "https://github.com/IceWhaleTech/6DAiNAS-OS#readme",
+
+CasaOS/main.go
+2://go:generate bash -c "mkdir -p codegen/message_bus && go run github.com/deepmap/oapi-codegen/cmd/oapi-codegen@v1.12.4 -generate types,client -package message_bus https://raw.githubusercontent.com/IceWhaleTech/6DAiNAS-OS-MessageBus/main/api/message_bus/openapi.yaml > codegen/message_bus/api.go"
+15:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/model"
+16:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/command"
+17:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/constants"
+18:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+20:     util_http "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/http"
+22:     "github.com/IceWhaleTech/6DAiNAS-OS/common"
+23:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/cache"
+24:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/config"
+25:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/sqlite"
+26:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/file"
+27:     "github.com/IceWhaleTech/6DAiNAS-OS/route"
+28:     "github.com/IceWhaleTech/6DAiNAS-OS/service"
+96:// @contact.email lauren.pan@icewhale.org
+
+CasaOS/service/file.go
+2: * @Author: LinkLeong link@icewhale.com
+22:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+23:     "github.com/IceWhaleTech/6DAiNAS-OS/model"
+24:     "github.com/IceWhaleTech/6DAiNAS-OS/pkg/utils/file"
+
+CasaOS/internal/sign/sign.go
+7:      "github.com/IceWhaleTech/6DAiNAS-OS/pkg/sign"
+
+CasaOS/internal/driver/driver.go
+6:      "github.com/IceWhaleTech/6DAiNAS-OS/model"
+
+CasaOS/service/file_upload.go
+11:     "github.com/IceWhaleTech/6DAiNAS-OS-Common/utils/logger"
+
+CasaOS/build/sysroot/usr/share/casaos/cleanup/script.d/03-cleanup-casaos.sh
+3: # @Author: LinkLeong link@icewhale.org
+
+CasaOS-UI/src/App.vue
+113:-- Made by IceWhale with YOU --
+
+CasaOS/build/scripts/migration/service.d/casaos/migration.list
+1:LEGACY_WITHOUT_VERSION ${DOWNLOAD_DOMAIN}IceWhaleTech/6DAiNAS-OS/releases/download/v0.3.6/linux-${ARCH}-6dainas-os-migration-tool-v0.3.6.tar.gz
+2:v0.3.5 ${DOWNLOAD_DOMAIN}IceWhaleTech/6DAiNAS-OS/releases/download/v0.3.6/linux-${ARCH}-6dainas-os-migration-tool-v0.3.6.tar.gz
+3:v0.3.5.1 ${DOWNLOAD_DOMAIN}IceWhaleTech/6DAiNAS-OS/releases/download/v0.3.6/linux-${ARCH}-6dainas-os-migration-tool-v0.3.6.tar.gz
+
+CasaOS-UI/src/service/folder.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/store/actions.js
+2: * @Author: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/mixins/app/Business_ShowNewAppTag.js
+2: * @LastEditors: Jerryk jerry@icewhale.org
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/store/getters.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/appCategories.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/store/index.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/samba.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS/build/sysroot/usr/share/casaos/shell/delete-old-service.sh
+3: # @Author:  LinkLeong link@icewhale.com
+17:readonly CASA_REPO=IceWhaleTech/6DAiNAS-OS
+30:readonly CASA_OPENWRT_DOCS="https://github.com/IceWhaleTech/6DAiNAS-OS-OpenWrt"
+
+CasaOS-UI/src/mixins/app/Business_LinkApp.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/index.js
+10:} from "@icewhale/6dainas-os-appmanagement-openapi";
+
+CasaOS/build/sysroot/usr/share/casaos/shell/update.sh
+3: # @Author:  LinkLeong link@icewhale.com
+12:curl -fsSL https://raw.githubusercontent.com/IceWhaleTech/get/main/update.sh | bash
+
+CasaOS-UI/src/mixins/app/Business_OpenThirdApp.js
+2: * @LastEditors: Jerryk jerry@icewhale.org
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/storage.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/apps.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/mixins/base/common-i18n.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/disks.js
+4: * @LastEditors: Jerryk jerry@icewhale.org
+
+CasaOS-UI/src/components/basicComponents/tooltip/tooltip.vue
+2: * @LastEditors: Jerryk jerry@icewhale.org
+7:  * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/Apps/AppStoreSourceManagement.vue
+110:                            if (pathnameList[1] === "IceWhaleTech") {
+
+CasaOS-UI/src/components/ContactBar.vue
+36:                     <a slot="reference" rel="noopener" href="https://github.com/IceWhaleTech/6DAiNAS-OS" target="_blank"
+
+CasaOS-UI/src/service/port.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/container.js
+2: * @Author: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/fileList/CreatePanel.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/events/events.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/batch.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/events/index.js
+2: * @LastEditors: Jerryk jerry@icewhale.org
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/settings/UpdateCompleteModal.vue
+52:                     githubUrl: `https://github.com/IceWhaleTech/6DAiNAS-OS`,
+
+CasaOS-UI/src/service/cloud.js
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/events/message_bus.js
+2: * @LastEditors: Jerryk jerry@icewhale.org
+7: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/share/ShareModal.vue
+57:                     githubUrl: `https://raw.githubusercontent.com/IceWhaleTech/logo/main/6dainas-os/0.4/6dainas-os_social_share.png`,
+
+CasaOS-UI/src/components/filebrowser/uploader/common/file-events.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/service/local_storage.js
+2: * @Author: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/Apps/ComposeConfig.vue
+522:      // relation issue: https://github.com/IceWhaleTech/6DAiNAS-OS/issues/1264
+
+CasaOS-UI/src/components/feedback/FeedbackPanel.vue
+32:                                href="https://github.com/IceWhaleTech/6DAiNAS-OS/issues/new/choose"
+82:                     let repoUrl = new URL(`https://github.com/IceWhaleTech/6DAiNAS-OS/issues/new`);
+
+CasaOS-UI/src/components/filebrowser/uploader/common/utils.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/uploader/common/mixins.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/plugins/vee-validate.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/uploader/components/unsupport.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/wallpaper/CasaWallpaper.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/uploader/components/btn.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/img/loading/waiting.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/img/loading/waiting-white.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/EmptyHolder.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/shared/ShareDetial.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/ActionButton.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+14: * @LastEditors: Jerryk jerry@icewhale.org
+
+CasaOS-UI/src/components/filebrowser/components/FileBreadcrumb.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+14: * @LastEditors: Jerryk jerry@icewhale.org
+
+CasaOS-UI/src/components/filebrowser/shared/SelectShareModal.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/SidebarMenuButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/shared/ContextMenu.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/img/logo/logo.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/drop/DropEntryButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/shared/EmptyHolder.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/img/logo/casa-dark.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/img/learn/diskLearnMore-2.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  - * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/shared/ActionButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/drop/DropBg.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/assets/img/app/default.svg
+2:  - * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  - * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/drop/DropAddButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/drop/Network.js
+2: * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/drop/DropCenterIcon.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/drop/DropItem.vue
+2:  * @LastEditors: zhanghengxin ezreal.zhang@icewhale.org
+7:  * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/GlobalActionButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/OperationStatusBar.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/MountActionButton.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/IconContainer.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/OperationStatusItem.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/BrandBar.vue
+6:              <span v-if="!rssShow || rss.length === 0" class="intro-text ml-4">Made with ❤️ by IceWhale and YOU!</span>
+
+CasaOS-UI/src/components/filebrowser/components/ListIconContainer.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2022 by IceWhale, All Rights Reserved.
+
+CasaOS-UI/src/components/filebrowser/components/ErrorHolder.vue
+2: * @Author: Jerryk jerry@icewhale.org
+4: * @LastEditors: Jerryk jerry@icewhale.org
+9: * Copyright (c) 2023 by IceWhale, All Rights Reserved.
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS#

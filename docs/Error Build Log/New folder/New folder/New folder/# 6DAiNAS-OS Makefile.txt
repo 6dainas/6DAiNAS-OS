@@ -1,0 +1,95 @@
+# 6DAiNAS-OS Makefile
+# =====================================
+
+APP_NAME := 6DAiNAS-OS
+BUILD_DIR := output
+GO := go
+
+# ✅ All subprojects are one folder above
+GATEWAY_DIR := ../6DAiNAS-OS-Gateway
+MESSAGEBUS_DIR := ../6DAiNAS-OS-MessageBus
+USER_DIR := ../6DAiNAS-OS-UserService
+APP_DIR := ../6DAiNAS-OS-AppManagement
+MAIN_DIR := .
+
+# Default build target
+all: clean build
+
+# =====================================
+# 🧹 Clean
+# =====================================
+clean:
+	@echo "🧹 Cleaning old builds..."
+	@find $(GATEWAY_DIR) $(MESSAGEBUS_DIR) $(USER_DIR) $(APP_DIR) $(MAIN_DIR) -type f -name '*.o' -delete
+	@find $(GATEWAY_DIR) $(MESSAGEBUS_DIR) $(USER_DIR) $(APP_DIR) $(MAIN_DIR)/output -type f -perm -111 -delete
+	@rm -rf $(BUILD_DIR)
+
+# =====================================
+# ⚙️ Build All
+# =====================================
+build: build-gateway build-messagebus build-user build-app build-main
+	@echo "✅ All components built successfully!"
+
+build-gateway:
+	@echo "🚧 Building Gateway..."
+	cd $(GATEWAY_DIR) && $(GO) clean -cache && $(GO) mod tidy && $(GO) build -o output/management .
+
+build-messagebus:
+	@echo "🚧 Building MessageBus..."
+	cd $(MESSAGEBUS_DIR) && $(GO) clean -cache && $(GO) mod tidy && $(GO) build -o output/message-bus .
+
+build-user:
+	@echo "🚧 Building UserService..."
+	cd $(USER_DIR) && $(GO) clean -cache && $(GO) mod tidy && $(GO) build -o output/user-service .
+
+build-app:
+	@echo "🚧 Building AppManagement..."
+	cd $(APP_DIR) && $(GO) clean -cache && $(GO) mod tidy && $(GO) build -o output/app-management .
+
+build-main:
+	@echo "🚧 Building Main 6DAiNAS..."
+	cd $(MAIN_DIR) && $(GO) clean -cache && $(GO) mod tidy && $(GO) build -o output/linux_amd64/6dainas .
+
+# =====================================
+# ▶️ Run
+# =====================================
+run:
+	@echo "🚀 Starting all 6DAiNAS services..."
+	sudo ./start-6dainas.sh
+
+# =====================================
+# 🧰 Package (optional)
+# =====================================
+package:
+	@echo "📦 Packaging all outputs..."
+	mkdir -p $(BUILD_DIR)/linux_amd64
+	cp $(GATEWAY_DIR)/output/management $(BUILD_DIR)/linux_amd64/
+	cp $(MESSAGEBUS_DIR)/output/message-bus $(BUILD_DIR)/linux_amd64/
+	cp $(USER_DIR)/output/user-service $(BUILD_DIR)/linux_amd64/
+	cp $(APP_DIR)/output/app-management $(BUILD_DIR)/linux_amd64/
+	@echo "✅ Package created at $(BUILD_DIR)/linux_amd64"
+
+# =====================================
+# 🌐 Build & Package UI
+# =====================================
+
+UI_DIR := ../6DAiNAS-OS-UI
+
+ui-build:
+	@echo "🌐 Building 6DAiNAS UI..."
+	cd $(UI_DIR) && pnpm install && pnpm build
+	@echo "✅ UI build complete! Output at $(UI_DIR)/build/sysroot/var/lib/6DAiNAS-OS/www"
+
+ui-package: ui-build
+	@echo "📦 Packaging 6DAiNAS UI for install.sh..."
+	tar -czf $(BUILD_DIR)/ui-static.tar.gz -C $(UI_DIR)/build/sysroot/var/lib/6DAiNAS-OS/www .
+	@echo "✅ UI package created: $(BUILD_DIR)/ui-static.tar.gz"
+
+
+# =====================================
+# 🚀 Full Release (all-in-one)
+# =====================================
+release: clean build ui-package package
+	@echo "🎉 6DAiNAS-OS Release package ready at $(BUILD_DIR)/linux_amd64"
+	@ls -lh $(BUILD_DIR)/linux_amd64
+

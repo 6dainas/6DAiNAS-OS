@@ -1,0 +1,155 @@
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI# git status
+On branch branding
+Your branch is up to date with 'origin/branding'.
+
+nothing to commit, working tree clean
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI# find ./src ./public ./README.md ./package.json -type f \
+  ! -path "*/node_modules/*" \
+  ! -path "*/.git/*" \
+  ! -path "*/pnpm-lock.yaml" \
+  -exec sed -i 's/CasaOS/6DAiNAS-OS/g' {} +
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI# find ./src ./public -type f \
+  -exec sed -i 's/casaos/6dainas/g' {} +
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI# grep -Rni "CasaOS" ./src ./public | wc -l
+4
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI# grep -Rni --exclude-dir=node_modules "CasaOS" .
+./pnpm-lock.yaml:14:      '@icewhale/casaos-appmanagement-openapi':
+./pnpm-lock.yaml:17:      '@icewhale/casaos-openapi':
+./pnpm-lock.yaml:125:      iconfonts-casaos:
+./pnpm-lock.yaml:1133:  '@icewhale/casaos-appmanagement-openapi@0.4.10-alpha2':
+./pnpm-lock.yaml:1136:  '@icewhale/casaos-openapi@0.4.13-2adb795':
+./pnpm-lock.yaml:4497:  iconfonts-casaos@1.0.10:
+./pnpm-lock.yaml:8964:  '@icewhale/casaos-appmanagement-openapi@0.4.10-alpha2':
+./pnpm-lock.yaml:8970:  '@icewhale/casaos-openapi@0.4.13-2adb795':
+./pnpm-lock.yaml:13043:  iconfonts-casaos@1.0.10: {}
+./src/components/TopBar.vue:155:     * @description: Save CasaOs Configs
+./src/components/TopBar.vue:213:     * @description: Get CasaOs WebUI port
+./src/assets/lang/ar_SA.json:319:  "6DAiNAS-OS dashboard will get the the latest news feed of https://blog.6dainas.io via Internet, which might leave your visit records to the site. Do you accept?": "لوحة تحكم casaOS ستحصل على آخر الأخبار من https://blog.6dainas.io عبر الإنترنت، والتي قد تترك سجلات زيارتك للموقع. هل تقبل بذلك؟",
+./src/assets/lang/vi_VN.json:395:  "About 6DAiNAS-OS System": "Về hệ điều hành CasaOs",
+grep: ./.git/objects/pack/pack-93c425abfb4471c91f41d5946d4cac56df4b29de.pack: binary file matches
+./.git/config:13:       url = https://github.com/IceWhaleTech/CasaOS-UI.git
+grep: ./.git/index: binary file matches
+./register-ui-events.sh:7:runtime_file="/var/run/casaos/message-bus.url"
+./register-ui-events.sh:8:ui_message_bus_file="/var/lib/casaos/ui-message-bus.json"
+./register-ui-events.sh:11:    MESSAGE_BUS_URL=$(cat /var/run/casaos/message-bus.url)
+./package.json:2:  "name": "casaos-main",
+./package.json:7:    "build": "node message_bus.build.js && vue-cli-service build --dest ./build/sysroot/var/lib/casaos/www/ --mode production",
+./package.json:18:    "@icewhale/casaos-appmanagement-openapi": "latest",
+./package.json:19:    "@icewhale/casaos-openapi": "latest",
+./package.json:55:    "iconfonts-casaos": "^1.0.4",
+./mock/meta_data.js:6: * @FilePath: /CasaOS-UI/mock/meta_data.js
+./mock/meta_data.js:60:                         "icon": "https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/Apps/Transmission/icon.png",
+./.github/workflows/build_new_lang.yml:30:                  tar -zcvf linux-all-casaos-lang-build.tar.gz build
+./.github/workflows/build_new_lang.yml:36:                  path: ./linux-all-casaos-lang-build.tar.gz
+./.github/workflows/push_test_server.yml:11:        if: github.repository == 'IceWhaleTech/CasaOS-UI'
+./.github/workflows/push_test_server.yml:61:                  tar -zcvf linux-all-casaos-${{ env.VERSION }}.tar.gz build
+./.github/workflows/push_test_server.yml:87:                  sshpass -p "${{ secrets.ssh_password }}" scp -r -o StrictHostKeyChecking=no -P 22 ./linux-all-casaos-v00.00.00.tar.gz root@10.147.18.11:/var/www/download
+./.github/workflows/push_test_server.yml:92:                  curl -X POST -H "Content-Type: application/json" -d '{"msg_type":"text","content":{"text":"CasaOS-UI push error"}}' ${{ secrets.SSH_ROBOT_URL }}
+./.github/workflows/node-prerelease.js.yml:79:          tar -zcvf linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz build
+./.github/workflows/node-prerelease.js.yml:89:          files: ./linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz
+./.github/workflows/node-prerelease.js.yml:98:          bucket: casaos
+./.github/workflows/node-prerelease.js.yml:100:            ./linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz:/IceWhaleTech/CasaOS-UI/releases/download/${{ steps.get_version.outputs.VERSION }}/linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz
+./.github/workflows/ci.yml:8:        if: github.repository == 'IceWhaleTech/CasaOS-UI'
+./README.md:48:- See <https://wiki.casaos.io/en/contribute> for ways of contribution to 6DAiNAS-OS
+./README.md:49:- See <https://wiki.casaos.io/en/contribute/development> if you want to be involved in code contribution specificially
+./message_bus.build.js:4: * @FilePath: /CasaOS-UI/message_bus.build.js
+./message_bus.build.js:14:const outPath = './build/sysroot/var/lib/casaos/';
+./message_bus.build.js:16:const registerShellPath = './build/sysroot/etc/casaos/start.d/';
+./CODE_OF_CONDUCT.md:63:wiki@casaos.io.
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI# find ./src ./public -type f \
+  -exec sed -i 's/casaos/6dainas/g' {} +
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI# grep -Rni --exclude-dir=node_modules "CasaOS" .
+./pnpm-lock.yaml:14:      '@icewhale/casaos-appmanagement-openapi':
+./pnpm-lock.yaml:17:      '@icewhale/casaos-openapi':
+./pnpm-lock.yaml:125:      iconfonts-casaos:
+./pnpm-lock.yaml:1133:  '@icewhale/casaos-appmanagement-openapi@0.4.10-alpha2':
+./pnpm-lock.yaml:1136:  '@icewhale/casaos-openapi@0.4.13-2adb795':
+./pnpm-lock.yaml:4497:  iconfonts-casaos@1.0.10:
+./pnpm-lock.yaml:8964:  '@icewhale/casaos-appmanagement-openapi@0.4.10-alpha2':
+./pnpm-lock.yaml:8970:  '@icewhale/casaos-openapi@0.4.13-2adb795':
+./pnpm-lock.yaml:13043:  iconfonts-casaos@1.0.10: {}
+./src/components/TopBar.vue:155:     * @description: Save CasaOs Configs
+./src/components/TopBar.vue:213:     * @description: Get CasaOs WebUI port
+./src/assets/lang/ar_SA.json:319:  "6DAiNAS-OS dashboard will get the the latest news feed of https://blog.6dainas.io via Internet, which might leave your visit records to the site. Do you accept?": "لوحة تحكم casaOS ستحصل على آخر الأخبار من https://blog.6dainas.io عبر الإنترنت، والتي قد تترك سجلات زيارتك للموقع. هل تقبل بذلك؟",
+./src/assets/lang/vi_VN.json:395:  "About 6DAiNAS-OS System": "Về hệ điều hành CasaOs",
+grep: ./.git/objects/pack/pack-93c425abfb4471c91f41d5946d4cac56df4b29de.pack: binary file matches
+./.git/config:13:       url = https://github.com/IceWhaleTech/CasaOS-UI.git
+grep: ./.git/index: binary file matches
+./register-ui-events.sh:7:runtime_file="/var/run/casaos/message-bus.url"
+./register-ui-events.sh:8:ui_message_bus_file="/var/lib/casaos/ui-message-bus.json"
+./register-ui-events.sh:11:    MESSAGE_BUS_URL=$(cat /var/run/casaos/message-bus.url)
+./package.json:2:  "name": "casaos-main",
+./package.json:7:    "build": "node message_bus.build.js && vue-cli-service build --dest ./build/sysroot/var/lib/casaos/www/ --mode production",
+./package.json:18:    "@icewhale/casaos-appmanagement-openapi": "latest",
+./package.json:19:    "@icewhale/casaos-openapi": "latest",
+./package.json:55:    "iconfonts-casaos": "^1.0.4",
+./mock/meta_data.js:6: * @FilePath: /CasaOS-UI/mock/meta_data.js
+./mock/meta_data.js:60:                         "icon": "https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/Apps/Transmission/icon.png",
+./.github/workflows/build_new_lang.yml:30:                  tar -zcvf linux-all-casaos-lang-build.tar.gz build
+./.github/workflows/build_new_lang.yml:36:                  path: ./linux-all-casaos-lang-build.tar.gz
+./.github/workflows/push_test_server.yml:11:        if: github.repository == 'IceWhaleTech/CasaOS-UI'
+./.github/workflows/push_test_server.yml:61:                  tar -zcvf linux-all-casaos-${{ env.VERSION }}.tar.gz build
+./.github/workflows/push_test_server.yml:87:                  sshpass -p "${{ secrets.ssh_password }}" scp -r -o StrictHostKeyChecking=no -P 22 ./linux-all-casaos-v00.00.00.tar.gz root@10.147.18.11:/var/www/download
+./.github/workflows/push_test_server.yml:92:                  curl -X POST -H "Content-Type: application/json" -d '{"msg_type":"text","content":{"text":"CasaOS-UI push error"}}' ${{ secrets.SSH_ROBOT_URL }}
+./.github/workflows/node-prerelease.js.yml:79:          tar -zcvf linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz build
+./.github/workflows/node-prerelease.js.yml:89:          files: ./linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz
+./.github/workflows/node-prerelease.js.yml:98:          bucket: casaos
+./.github/workflows/node-prerelease.js.yml:100:            ./linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz:/IceWhaleTech/CasaOS-UI/releases/download/${{ steps.get_version.outputs.VERSION }}/linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz
+./.github/workflows/ci.yml:8:        if: github.repository == 'IceWhaleTech/CasaOS-UI'
+./README.md:48:- See <https://wiki.casaos.io/en/contribute> for ways of contribution to 6DAiNAS-OS
+./README.md:49:- See <https://wiki.casaos.io/en/contribute/development> if you want to be involved in code contribution specificially
+./message_bus.build.js:4: * @FilePath: /CasaOS-UI/message_bus.build.js
+./message_bus.build.js:14:const outPath = './build/sysroot/var/lib/casaos/';
+./message_bus.build.js:16:const registerShellPath = './build/sysroot/etc/casaos/start.d/';
+./CODE_OF_CONDUCT.md:63:wiki@casaos.io.
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI# find ./src ./public ./README.md ./package.json -type f \
+  ! -path "*/node_modules/*" \
+  ! -path "*/.git/*" \
+  ! -path "*/pnpm-lock.yaml" \
+  -exec sed -i 's/CasaOs/6DAiNAS-OS/g' {} +
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI# grep -Rni --exclude-dir=node_modules "CasaOS" .
+./pnpm-lock.yaml:14:      '@icewhale/casaos-appmanagement-openapi':
+./pnpm-lock.yaml:17:      '@icewhale/casaos-openapi':
+./pnpm-lock.yaml:125:      iconfonts-casaos:
+./pnpm-lock.yaml:1133:  '@icewhale/casaos-appmanagement-openapi@0.4.10-alpha2':
+./pnpm-lock.yaml:1136:  '@icewhale/casaos-openapi@0.4.13-2adb795':
+./pnpm-lock.yaml:4497:  iconfonts-casaos@1.0.10:
+./pnpm-lock.yaml:8964:  '@icewhale/casaos-appmanagement-openapi@0.4.10-alpha2':
+./pnpm-lock.yaml:8970:  '@icewhale/casaos-openapi@0.4.13-2adb795':
+./pnpm-lock.yaml:13043:  iconfonts-casaos@1.0.10: {}
+./src/assets/lang/ar_SA.json:319:  "6DAiNAS-OS dashboard will get the the latest news feed of https://blog.6dainas.io via Internet, which might leave your visit records to the site. Do you accept?": "لوحة تحكم casaOS ستحصل على آخر الأخبار من https://blog.6dainas.io عبر الإنترنت، والتي قد تترك سجلات زيارتك للموقع. هل تقبل بذلك؟",
+grep: ./.git/objects/pack/pack-93c425abfb4471c91f41d5946d4cac56df4b29de.pack: binary file matches
+./.git/config:13:       url = https://github.com/IceWhaleTech/CasaOS-UI.git
+grep: ./.git/index: binary file matches
+./register-ui-events.sh:7:runtime_file="/var/run/casaos/message-bus.url"
+./register-ui-events.sh:8:ui_message_bus_file="/var/lib/casaos/ui-message-bus.json"
+./register-ui-events.sh:11:    MESSAGE_BUS_URL=$(cat /var/run/casaos/message-bus.url)
+./package.json:2:  "name": "casaos-main",
+./package.json:7:    "build": "node message_bus.build.js && vue-cli-service build --dest ./build/sysroot/var/lib/casaos/www/ --mode production",
+./package.json:18:    "@icewhale/casaos-appmanagement-openapi": "latest",
+./package.json:19:    "@icewhale/casaos-openapi": "latest",
+./package.json:55:    "iconfonts-casaos": "^1.0.4",
+./mock/meta_data.js:6: * @FilePath: /CasaOS-UI/mock/meta_data.js
+./mock/meta_data.js:60:                         "icon": "https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/Apps/Transmission/icon.png",
+./.github/workflows/build_new_lang.yml:30:                  tar -zcvf linux-all-casaos-lang-build.tar.gz build
+./.github/workflows/build_new_lang.yml:36:                  path: ./linux-all-casaos-lang-build.tar.gz
+./.github/workflows/push_test_server.yml:11:        if: github.repository == 'IceWhaleTech/CasaOS-UI'
+./.github/workflows/push_test_server.yml:61:                  tar -zcvf linux-all-casaos-${{ env.VERSION }}.tar.gz build
+./.github/workflows/push_test_server.yml:87:                  sshpass -p "${{ secrets.ssh_password }}" scp -r -o StrictHostKeyChecking=no -P 22 ./linux-all-casaos-v00.00.00.tar.gz root@10.147.18.11:/var/www/download
+./.github/workflows/push_test_server.yml:92:                  curl -X POST -H "Content-Type: application/json" -d '{"msg_type":"text","content":{"text":"CasaOS-UI push error"}}' ${{ secrets.SSH_ROBOT_URL }}
+./.github/workflows/node-prerelease.js.yml:79:          tar -zcvf linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz build
+./.github/workflows/node-prerelease.js.yml:89:          files: ./linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz
+./.github/workflows/node-prerelease.js.yml:98:          bucket: casaos
+./.github/workflows/node-prerelease.js.yml:100:            ./linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz:/IceWhaleTech/CasaOS-UI/releases/download/${{ steps.get_version.outputs.VERSION }}/linux-all-casaos-${{ steps.get_version.outputs.VERSION }}.tar.gz
+./.github/workflows/ci.yml:8:        if: github.repository == 'IceWhaleTech/CasaOS-UI'
+./README.md:48:- See <https://wiki.casaos.io/en/contribute> for ways of contribution to 6DAiNAS-OS
+./README.md:49:- See <https://wiki.casaos.io/en/contribute/development> if you want to be involved in code contribution specificially
+./message_bus.build.js:4: * @FilePath: /CasaOS-UI/message_bus.build.js
+./message_bus.build.js:14:const outPath = './build/sysroot/var/lib/casaos/';
+./message_bus.build.js:16:const registerShellPath = './build/sysroot/etc/casaos/start.d/';
+./CODE_OF_CONDUCT.md:63:wiki@casaos.io.
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI# find src public package.json README.md \
+  -type f -exec sed -i 's/CasaOS/6DAiNAS-OS/g' {} +
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI# find src/assets/lang public -type f -name "*.json" -o -name "*.html" -o -name "*.vue" \
+  -exec sed -i 's/CasaOS/6DAiNAS-OS/g' {} +
+root@pmpksamy-ThinkPad-L390-Yoga:/home/pmpksamy/work/6DAiNAS-OS/6DAiNAS-OS-UI#
