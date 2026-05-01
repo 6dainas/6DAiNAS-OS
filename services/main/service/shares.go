@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/6dainas/6dainas-os-Common/utils/command"
+	"github.com/iampmpksamy/6dainas-os-common/utils/command"
 	"github.com/6dainas/6dainas-os/pkg/config"
 	"github.com/6dainas/6dainas-os/pkg/utils/file"
 	"github.com/6dainas/6dainas-os/service/model"

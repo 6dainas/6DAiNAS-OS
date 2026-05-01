@@ -5,8 +5,8 @@ import (
 	"os"
 
 	"github.com/6dainas/6dainas-app-management/cmd/validator/pkg"
-	"github.com/6dainas/6dainas-os-Common/utils/file"
-	utils_logger "github.com/6dainas/6dainas-os-Common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os-common/utils/file"
+	utils_logger "github.com/iampmpksamy/6dainas-os-common/utils/logger"
 )
 
 var logger = NewLogger()

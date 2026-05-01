@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/6dainas/6dainas-os-Common/utils/jwt"
+	"github.com/iampmpksamy/6dainas-os-common/utils/jwt"
 	codegen "github.com/6dainas/6dainas-user-service/codegen/user_service"
 	v2 "github.com/6dainas/6dainas-user-service/route/v2"
 	"github.com/6dainas/6dainas-user-service/service"

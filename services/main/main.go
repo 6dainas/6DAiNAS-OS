@@ -12,12 +12,12 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/6dainas/6dainas-os-Common/model"
-	"github.com/6dainas/6dainas-os-Common/utils/command"
-	"github.com/6dainas/6dainas-os-Common/utils/constants"
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os-common/model"
+	"github.com/iampmpksamy/6dainas-os-common/utils/command"
+	"github.com/iampmpksamy/6dainas-os-common/utils/constants"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
 
-	util_http "github.com/6dainas/6dainas-os-Common/utils/http"
+	util_http "github.com/iampmpksamy/6dainas-os-common/utils/http"
 
 	"github.com/6dainas/6dainas-os/common"
 	"github.com/6dainas/6dainas-os/pkg/cache"

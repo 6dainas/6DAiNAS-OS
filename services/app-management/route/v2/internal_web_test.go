@@ -10,8 +10,8 @@ import (
 	"github.com/6dainas/6dainas-app-management/pkg/docker"
 	v2 "github.com/6dainas/6dainas-app-management/route/v2"
 	"github.com/6dainas/6dainas-app-management/service"
-	"github.com/6dainas/6dainas-os-Common/utils"
-	"github.com/6dainas/6dainas-os-Common/utils/file"
+	"github.com/iampmpksamy/6dainas-os-common/utils"
+	"github.com/iampmpksamy/6dainas-os-common/utils/file"
 	"go.uber.org/goleak"
 	"gotest.tools/v3/assert"
 )

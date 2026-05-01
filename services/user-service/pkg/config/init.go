@@ -5,7 +5,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/6dainas/6dainas-os-Common/utils/constants"
+	"github.com/iampmpksamy/6dainas-os-common/utils/constants"
 	"github.com/6dainas/6dainas-user-service/model"
 	"gopkg.in/ini.v1"
 )

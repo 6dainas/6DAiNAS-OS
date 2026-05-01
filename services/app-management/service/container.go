@@ -22,10 +22,10 @@ import (
 	"github.com/6dainas/6dainas-app-management/pkg/docker"
 	"github.com/6dainas/6dainas-app-management/pkg/utils/envHelper"
 	v1 "github.com/6dainas/6dainas-app-management/service/v1"
-	"github.com/6dainas/6dainas-os-Common/utils/file"
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
-	"github.com/6dainas/6dainas-os-Common/utils/random"
-	timeutils "github.com/6dainas/6dainas-os-Common/utils/time"
+	"github.com/iampmpksamy/6dainas-os-common/utils/file"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os-common/utils/random"
+	timeutils "github.com/iampmpksamy/6dainas-os-common/utils/time"
 
 	//"github.com/containerd/containerd/oci"
 

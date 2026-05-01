@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/6dainas/6dainas-app-management/cmd/validator/pkg"
-	utils_logger "github.com/6dainas/6dainas-os-Common/utils/logger"
+	utils_logger "github.com/iampmpksamy/6dainas-os-common/utils/logger"
 	"github.com/stretchr/testify/assert"
 )
 

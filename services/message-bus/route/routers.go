@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/6dainas/6dainas-os-Common/external"
-	"github.com/6dainas/6dainas-os-Common/utils/jwt"
+	"github.com/iampmpksamy/6dainas-os-common/external"
+	"github.com/iampmpksamy/6dainas-os-common/utils/jwt"
 	"github.com/6dainas/6dainas-message-bus/codegen"
 	"github.com/6dainas/6dainas-message-bus/config"
 	"github.com/6dainas/6dainas-message-bus/service"

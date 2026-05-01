@@ -1,8 +1,8 @@
 package service
 
 import (
-	"github.com/6dainas/6dainas-os-Common/utils/port"
-	"github.com/6dainas/6dainas-os-Common/utils/systemctl"
+	"github.com/iampmpksamy/6dainas-os-common/utils/port"
+	"github.com/iampmpksamy/6dainas-os-common/utils/systemctl"
 )
 
 type HealthService interface {

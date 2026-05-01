@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/6dainas/6dainas-app-management/pkg/docker"
-	"github.com/6dainas/6dainas-os-Common/utils/random"
+	"github.com/iampmpksamy/6dainas-os-common/utils/random"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/network"

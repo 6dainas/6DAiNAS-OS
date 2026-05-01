@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/6dainas/6dainas-os-Common/utils/jwt"
+	"github.com/iampmpksamy/6dainas-os-common/utils/jwt"
 	v1 "github.com/6dainas/6dainas-user-service/route/v1"
 	"github.com/6dainas/6dainas-user-service/service"
 	"github.com/labstack/echo/v4"

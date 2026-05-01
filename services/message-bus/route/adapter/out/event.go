@@ -3,7 +3,7 @@ package out
 import (
 	"time"
 
-	"github.com/6dainas/6dainas-os-Common/utils"
+	"github.com/iampmpksamy/6dainas-os-common/utils"
 	"github.com/6dainas/6dainas-message-bus/codegen"
 	"github.com/6dainas/6dainas-message-bus/model"
 )

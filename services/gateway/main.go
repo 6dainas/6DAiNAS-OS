@@ -14,11 +14,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/6dainas/6dainas-os-Common/external"
-	"github.com/6dainas/6dainas-os-Common/model"
-	"github.com/6dainas/6dainas-os-Common/utils/constants"
-	http2 "github.com/6dainas/6dainas-os-Common/utils/http"
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os-common/external"
+	"github.com/iampmpksamy/6dainas-os-common/model"
+	"github.com/iampmpksamy/6dainas-os-common/utils/constants"
+	http2 "github.com/iampmpksamy/6dainas-os-common/utils/http"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
 	"github.com/coreos/go-systemd/daemon"
 
 	"github.com/6dainas/6dainas-gateway/common"

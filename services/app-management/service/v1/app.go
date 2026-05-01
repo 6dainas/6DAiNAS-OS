@@ -10,7 +10,7 @@ import (
 
 	"github.com/6dainas/6dainas-app-management/common"
 	"github.com/6dainas/6dainas-app-management/model"
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
 )
 
 const (

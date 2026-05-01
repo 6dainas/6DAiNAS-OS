@@ -2,7 +2,7 @@ package common
 
 import (
 	"github.com/6dainas/6dainas-app-management/codegen/message_bus"
-	"github.com/6dainas/6dainas-os-Common/utils"
+	"github.com/iampmpksamy/6dainas-os-common/utils"
 )
 
 // common properties

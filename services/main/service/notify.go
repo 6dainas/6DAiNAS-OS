@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
 	"github.com/6dainas/6dainas-os/common"
 	model2 "github.com/6dainas/6dainas-os/model"
 	"github.com/6dainas/6dainas-os/model/notify"

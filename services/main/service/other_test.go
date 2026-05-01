@@ -3,7 +3,7 @@ package service
 import (
 	"testing"
 
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
 	"go.uber.org/goleak"
 )
 

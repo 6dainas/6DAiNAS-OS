@@ -16,7 +16,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/6dainas/6dainas-os-Common/utils/constants"
+	"github.com/iampmpksamy/6dainas-os-common/utils/constants"
 	"github.com/6dainas/6dainas-os/common"
 	"github.com/6dainas/6dainas-os/model"
 	"github.com/go-ini/ini"

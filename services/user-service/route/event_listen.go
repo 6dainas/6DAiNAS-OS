@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/6dainas/6dainas-os-Common/external"
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os-common/external"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
 	message_bus "github.com/6dainas/6dainas-user-service/codegen/message_bus"
 	"github.com/6dainas/6dainas-user-service/model"
 	"github.com/6dainas/6dainas-user-service/pkg/config"

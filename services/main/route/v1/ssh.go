@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/6dainas/6dainas-os-Common/utils/common_err"
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
-	sshHelper "github.com/6dainas/6dainas-os-Common/utils/ssh"
+	"github.com/iampmpksamy/6dainas-os-common/utils/common_err"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
+	sshHelper "github.com/iampmpksamy/6dainas-os-common/utils/ssh"
 	"github.com/6dainas/6dainas-os/pkg/utils"
 	"github.com/labstack/echo/v4"
 
@@ -17,7 +17,7 @@ import (
 	"go.uber.org/zap"
 	"golang.org/x/crypto/ssh"
 
-	modelCommon "github.com/6dainas/6dainas-os-Common/model"
+	modelCommon "github.com/iampmpksamy/6dainas-os-common/model"
 )
 
 var upgrader = websocket.Upgrader{

@@ -3,7 +3,7 @@ package config
 import (
 	"path/filepath"
 
-	"github.com/6dainas/6dainas-os-Common/utils/constants"
+	"github.com/iampmpksamy/6dainas-os-common/utils/constants"
 )
 
 var (

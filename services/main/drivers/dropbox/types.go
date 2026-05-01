@@ -3,7 +3,7 @@ package dropbox
 import (
 	"time"
 
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
 	"github.com/6dainas/6dainas-os/model"
 	"go.uber.org/zap"
 )

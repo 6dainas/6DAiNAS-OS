@@ -11,8 +11,8 @@ import (
 	"github.com/6dainas/6dainas-app-management/pkg/config"
 
 	v2Route "github.com/6dainas/6dainas-app-management/route/v2"
-	"github.com/6dainas/6dainas-os-Common/external"
-	"github.com/6dainas/6dainas-os-Common/utils/jwt"
+	"github.com/iampmpksamy/6dainas-os-common/external"
+	"github.com/iampmpksamy/6dainas-os-common/utils/jwt"
 	"github.com/deepmap/oapi-codegen/pkg/middleware"
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3filter"

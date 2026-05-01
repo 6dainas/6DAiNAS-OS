@@ -13,11 +13,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/6dainas/6dainas-os-Common/utils/command"
-	exec2 "github.com/6dainas/6dainas-os-Common/utils/exec"
+	"github.com/iampmpksamy/6dainas-os-common/utils/command"
+	exec2 "github.com/iampmpksamy/6dainas-os-common/utils/exec"
 
-	"github.com/6dainas/6dainas-os-Common/utils/file"
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os-common/utils/file"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
 	"github.com/6dainas/6dainas-os/common"
 	"github.com/6dainas/6dainas-os/model"
 	"github.com/6dainas/6dainas-os/pkg/config"

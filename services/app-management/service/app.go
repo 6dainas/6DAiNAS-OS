@@ -3,7 +3,7 @@ package service
 import (
 	"github.com/6dainas/6dainas-app-management/codegen"
 	"github.com/6dainas/6dainas-app-management/common"
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
 	"github.com/compose-spec/compose-go/loader"
 	"github.com/compose-spec/compose-go/types"
 )

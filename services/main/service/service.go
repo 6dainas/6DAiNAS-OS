@@ -11,7 +11,7 @@
 package service
 
 import (
-	"github.com/6dainas/6dainas-os-Common/external"
+	"github.com/iampmpksamy/6dainas-os-common/external"
 	"github.com/6dainas/6dainas-os/codegen/message_bus"
 	"github.com/6dainas/6dainas-os/pkg/config"
 	"github.com/gorilla/websocket"

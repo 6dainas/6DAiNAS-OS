@@ -14,8 +14,8 @@ import (
 	"time"
 	"unsafe"
 
-	http2 "github.com/6dainas/6dainas-os-Common/utils/http"
-	"github.com/6dainas/6dainas-os-Common/utils/port"
+	http2 "github.com/iampmpksamy/6dainas-os-common/utils/http"
+	"github.com/iampmpksamy/6dainas-os-common/utils/port"
 	"github.com/6dainas/6dainas-os/common"
 	"github.com/6dainas/6dainas-os/model"
 	"github.com/6dainas/6dainas-os/pkg/config"

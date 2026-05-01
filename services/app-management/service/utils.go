@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/6dainas/6dainas-os-Common/utils"
+	"github.com/iampmpksamy/6dainas-os-common/utils"
 	"gopkg.in/yaml.v3"
 )
 

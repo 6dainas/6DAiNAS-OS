@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
 	"github.com/6dainas/6dainas-os/common"
 	"github.com/6dainas/6dainas-os/pkg/utils/httper"
 	"github.com/labstack/echo/v4"

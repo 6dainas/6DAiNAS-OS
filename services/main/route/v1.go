@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/6dainas/6dainas-os-Common/external"
-	"github.com/6dainas/6dainas-os-Common/utils/jwt"
+	"github.com/iampmpksamy/6dainas-os-common/external"
+	"github.com/iampmpksamy/6dainas-os-common/utils/jwt"
 	"github.com/6dainas/6dainas-os/common"
 	"github.com/6dainas/6dainas-os/pkg/config"
 	v1 "github.com/6dainas/6dainas-os/route/v1"

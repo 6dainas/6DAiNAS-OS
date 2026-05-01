@@ -8,9 +8,9 @@ import (
 
 	"github.com/6dainas/6dainas-app-management/common"
 	"github.com/6dainas/6dainas-app-management/pkg/config"
-	"github.com/6dainas/6dainas-os-Common/utils/file"
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
-	timeutils "github.com/6dainas/6dainas-os-Common/utils/time"
+	"github.com/iampmpksamy/6dainas-os-common/utils/file"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
+	timeutils "github.com/iampmpksamy/6dainas-os-common/utils/time"
 	"gopkg.in/yaml.v3"
 
 	"github.com/docker/cli/cli/command"

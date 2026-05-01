@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
 
 	"github.com/6dainas/6dainas-message-bus/common"
 	"github.com/6dainas/6dainas-message-bus/model"

@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	file1 "github.com/6dainas/6dainas-os-Common/utils/file"
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
+	file1 "github.com/iampmpksamy/6dainas-os-common/utils/file"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
 	"github.com/6dainas/6dainas-os/common"
 	"github.com/6dainas/6dainas-os/model"
 	"github.com/6dainas/6dainas-os/pkg/config"

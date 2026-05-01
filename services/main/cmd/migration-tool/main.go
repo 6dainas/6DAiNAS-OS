@@ -15,8 +15,8 @@ import (
 	"fmt"
 	"os"
 
-	interfaces "github.com/6dainas/6dainas-os-Common"
-	"github.com/6dainas/6dainas-os-Common/utils/systemctl"
+	interfaces "github.com/iampmpksamy/6dainas-os-common"
+	"github.com/iampmpksamy/6dainas-os-common/utils/systemctl"
 	"github.com/6dainas/6dainas-os/common"
 	"github.com/6dainas/6dainas-os/pkg/config"
 	"github.com/6dainas/6dainas-os/pkg/sqlite"

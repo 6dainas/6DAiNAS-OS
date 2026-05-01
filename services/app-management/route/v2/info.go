@@ -5,7 +5,7 @@ import (
 
 	"github.com/6dainas/6dainas-app-management/codegen"
 	"github.com/6dainas/6dainas-app-management/pkg/docker"
-	"github.com/6dainas/6dainas-os-Common/utils"
+	"github.com/iampmpksamy/6dainas-os-common/utils"
 	"github.com/labstack/echo/v4"
 )
 

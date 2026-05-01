@@ -10,8 +10,8 @@ import (
 	"github.com/6dainas/6dainas-app-management/pkg/docker"
 	"github.com/6dainas/6dainas-app-management/service"
 	v1 "github.com/6dainas/6dainas-app-management/service/v1"
-	"github.com/6dainas/6dainas-os-Common/utils"
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os-common/utils"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
 	"github.com/labstack/echo/v4"
 	"go.uber.org/zap"
 )

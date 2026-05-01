@@ -3,7 +3,7 @@ package v1
 import (
 	"strings"
 
-	"github.com/6dainas/6dainas-os-Common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
 	"github.com/6dainas/6dainas-os/drivers/dropbox"
 	"github.com/6dainas/6dainas-os/drivers/google_drive"
 	"github.com/6dainas/6dainas-os/drivers/onedrive"

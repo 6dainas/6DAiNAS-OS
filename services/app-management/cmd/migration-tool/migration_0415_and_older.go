@@ -5,7 +5,7 @@ import (
 	"os"
 	"strings"
 
-	interfaces "github.com/6dainas/6dainas-os-Common"
+	interfaces "github.com/iampmpksamy/6dainas-os-common"
 
 	"github.com/6dainas/6dainas-app-management/pkg/config"
 )
