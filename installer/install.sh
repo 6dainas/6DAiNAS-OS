@@ -6,12 +6,14 @@
 #   OR
 #   sudo bash install.sh [version]
 # Example:
-#   sudo bash install.sh v1.0.0
-
-set -euo pipefail
+```bash
+#!/usr/bin/env bash
+# 6DAiNAS-OS Installer (Clean Stable)
 
 # ── Branding ────────────────────────────────────────────────────────────────
-echo -e "\n🔥 Installing 6DAiNAS OS (by IAMPMPKSAMY)\n"
+echo -e "\n🔥 Installing 6DAiNAS OS (by PMPKSAMY)\n"
+
+set -euo pipefail
 
 # ── Colors ──────────────────────────────────────────────────────────────────
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; NC='\033[0m'
@@ -29,7 +31,7 @@ REPO="iampmpksamy/6dainas-os"
 BASE_URL="https://github.com/${REPO}/releases"
 TMP_DIR="/tmp/6dainas-install"
 
-# ── Services (order matters) ─────────────────────────────────────────────────
+# ── Services (startup order) ─────────────────────────────────────────────────
 SERVICES=(
   "6dainas-message-bus"
   "6dainas-gateway"
@@ -52,7 +54,7 @@ step "Resolving version"
 
 if [ "$VERSION" = "latest" ]; then
   LATEST_TAG=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" \
-    | grep '"tag_name"' | sed -E 's/.*"([^"]+)".*/\1/')
+    | grep '"tag_name"' | sed -E 's/.*"([^"]+)".*/\1/' || echo "")
   [ -z "$LATEST_TAG" ] && error "Failed to fetch latest version"
   VERSION="$LATEST_TAG"
 fi
@@ -60,6 +62,11 @@ fi
 DOWNLOAD_URL="${BASE_URL}/download/${VERSION}/6dainas-${VERSION}.tar.gz"
 info "Using version: ${VERSION}"
 info "Download: ${DOWNLOAD_URL}"
+
+# ── Reinstall detection ─────────────────────────────────────────────────────
+if [ -f "/usr/bin/6dainas-main" ]; then
+  warn "6DAiNAS already installed. Reinstalling..."
+fi
 
 # ── Download ────────────────────────────────────────────────────────────────
 step "Downloading package"
@@ -76,14 +83,14 @@ tar -xzf "$TMP_DIR/pkg.tar.gz" -C "$TMP_DIR"
 [ -d "$TMP_DIR/usr" ] || error "Invalid package: missing usr/"
 [ -d "$TMP_DIR/etc" ] || warn "No etc/ found in package"
 
-# ── Directories ─────────────────────────────────────────────────────────────
+# ── Prepare directories ─────────────────────────────────────────────────────
 step "Preparing system directories"
 install -d -m 0755 "$CONF_DIR"
 install -d -m 0755 "$DATA_DIR"/{db,apps,appstore}
 install -d -m 0755 "$LOG_DIR"
 install -d -m 0755 "$RUN_DIR"
 
-# ── Install Binaries ────────────────────────────────────────────────────────
+# ── Install binaries ────────────────────────────────────────────────────────
 step "Installing binaries"
 if [ -d "$TMP_DIR/usr/bin" ]; then
   install -m 0755 "$TMP_DIR"/usr/bin/6dainas-* "$BIN_DIR/" || warn "No binaries"
@@ -97,8 +104,8 @@ else
   warn "No systemd files found"
 fi
 
-# ── Configs ─────────────────────────────────────────────────────────────────
-step "Installing configs (safe mode)"
+# ── Configs (safe mode) ─────────────────────────────────────────────────────
+step "Installing configs"
 
 for sample in "$TMP_DIR"/etc/6dainas/*.sample; do
   [ -f "$sample" ] || continue
@@ -127,7 +134,7 @@ if [ -d "$TMP_DIR/usr/share/6dainas" ]; then
   find /usr/share/6dainas/shell -name "*.sh" -exec chmod +x {} \; 2>/dev/null || true
 fi
 
-# ── Systemd reload ──────────────────────────────────────────────────────────
+# ── Reload systemd ──────────────────────────────────────────────────────────
 step "Reloading systemd"
 systemctl daemon-reexec
 systemctl daemon-reload
@@ -141,7 +148,7 @@ for svc in "${SERVICES[@]}"; do
   fi
 done
 
-# ── Start services (safe order) ─────────────────────────────────────────────
+# ── Start services (ordered + stable) ───────────────────────────────────────
 step "Starting services"
 
 for svc in "${SERVICES[@]}"; do
@@ -161,7 +168,7 @@ done
 step "Cleaning up"
 rm -rf "$TMP_DIR"
 
-# ── Status ──────────────────────────────────────────────────────────────────
+# ── Final status ────────────────────────────────────────────────────────────
 step "Installation complete"
 
 echo ""
@@ -180,4 +187,6 @@ IP=$(hostname -I 2>/dev/null | awk '{print $1}')
 echo ""
 info "Access UI → http://$IP"
 info "Logs → journalctl -u 6dainas-* -f"
+
+echo -e "\n🎉 6DAiNAS OS installed successfully!\n"
 ```
