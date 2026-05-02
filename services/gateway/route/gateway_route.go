@@ -66,10 +66,28 @@ func rewriteRequestSourceIP(r *http.Request) {
 func (g *GatewayRoute) GetRoute() *http.ServeMux {
 	gatewayMux := http.NewServeMux()
 	gatewayMux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/ping" {
+		switch r.URL.Path {
+		case "/ping":
+			w.Header().Set("Content-Type", "text/plain")
 			w.WriteHeader(http.StatusOK)
 			if _, err := w.Write([]byte("pong from gateway service")); err != nil {
-				logger.Error("Failed to `pong` in resposne to `ping`", zap.Any("error", err))
+				logger.Error("Failed to `pong` in response to `ping`", zap.Any("error", err))
+			}
+			return
+		case "/health":
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			if _, err := w.Write([]byte(`{"status":"ok","service":"6dainas-gateway"}`)); err != nil {
+				logger.Error("Failed to write health response", zap.Any("error", err))
+			}
+			return
+		case "/ready":
+			if g.management.State.IsReady() {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusOK)
+				w.Write([]byte(`{"ready":true}`)) //nolint:errcheck
+			} else {
+				w.WriteHeader(http.StatusServiceUnavailable)
 			}
 			return
 		}

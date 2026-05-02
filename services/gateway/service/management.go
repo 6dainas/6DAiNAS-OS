@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/iampmpksamy/6dainas-os/common/model"
 	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
@@ -17,6 +18,7 @@ import (
 const RoutesFile = "routes.json"
 
 type Management struct {
+	mu                  sync.RWMutex
 	pathTargetMap       map[string]string
 	pathReverseProxyMap map[string]*httputil.ReverseProxy
 
@@ -26,10 +28,10 @@ type Management struct {
 func NewManagementService(state *State) *Management {
 	routesFilepath := filepath.Join(state.GetRuntimePath(), RoutesFile)
 
-	// try to load routes from routes.json
+	// try to load routes from routes.json; missing on first run is expected
 	pathTargetMap, err := loadPathTargetMapFrom(routesFilepath)
 	if err != nil {
-		logger.Error("Failed to load routes", zap.Any("error", err), zap.Any("filepath", routesFilepath))
+		logger.Info("No existing routes file; starting with empty route table", zap.Any("filepath", routesFilepath))
 		pathTargetMap = make(map[string]string)
 	}
 
@@ -52,44 +54,49 @@ func NewManagementService(state *State) *Management {
 }
 
 func (g *Management) CreateRoute(route *model.Route) error {
-	url, err := url.Parse(route.Target)
+	targetURL, err := url.Parse(route.Target)
 	if err != nil {
 		return err
 	}
 
+	g.mu.Lock()
 	g.pathTargetMap[route.Path] = route.Target
-	g.pathReverseProxyMap[route.Path] = httputil.NewSingleHostReverseProxy(url)
+	g.pathReverseProxyMap[route.Path] = httputil.NewSingleHostReverseProxy(targetURL)
+	snapshot := make(map[string]string, len(g.pathTargetMap))
+	for k, v := range g.pathTargetMap {
+		snapshot[k] = v
+	}
+	g.mu.Unlock()
 
 	routesFilePath := filepath.Join(g.State.GetRuntimePath(), RoutesFile)
-
-	err = savePathTargetMapTo(routesFilePath, g.pathTargetMap)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return savePathTargetMapTo(routesFilePath, snapshot)
 }
 
 func (g *Management) GetRoutes() []*model.Route {
-	routes := make([]*model.Route, 0)
+	g.mu.RLock()
+	defer g.mu.RUnlock()
 
+	routes := make([]*model.Route, 0, len(g.pathTargetMap))
 	for path, target := range g.pathTargetMap {
 		routes = append(routes, &model.Route{
 			Path:   path,
 			Target: target,
 		})
 	}
-
 	return routes
 }
 
 func (g *Management) GetProxy(path string) *httputil.ReverseProxy {
-	// sort paths by length in descending order
-	// (without this step, a path like "/abcd" can potentially be matched with "/ab")
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+
+	// sort paths by length in descending order so more-specific routes match first
 	paths := getSortedKeys(g.pathReverseProxyMap)
 
 	for _, p := range paths {
-		if strings.HasPrefix(path, p) {
+		// strip trailing wildcard before prefix comparison ("/*" → "/" matches everything)
+		prefix := strings.TrimSuffix(p, "*")
+		if strings.HasPrefix(path, prefix) {
 			return g.pathReverseProxyMap[p]
 		}
 	}

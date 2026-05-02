@@ -37,8 +37,8 @@ var (
 	_state   *service.State
 	_gateway *http.Server
 
-	_managementServiceReady = make(chan struct{})
-	_gatewayServiceReady    = make(chan struct{})
+	_managementServiceReady = make(chan struct{}, 1)
+	_gatewayServiceReady    = make(chan struct{}, 1)
 
 	ErrCheckURLNotOK = errors.New("check url did not return 200 OK")
 
@@ -48,7 +48,7 @@ var (
 
 func init() {
 	versionFlag := flag.Bool("v", false, "version")
-	wwwPathFlag := flag.String("w", filepath.Join(constants.DefaultDataPath, "www"), "www path")
+	wwwPathFlag := flag.String("w", "/usr/share/6dainas/www", "www path")
 	flag.Parse()
 
 	if *versionFlag {
@@ -151,6 +151,8 @@ func main() {
 		<-_managementServiceReady
 		<-_gatewayServiceReady
 
+		_state.SetReady()
+
 		if supported, err := daemon.SdNotify(false, daemon.SdNotifyReady); err != nil {
 			logger.Error("Failed to notify systemd that gateway is ready", zap.Any("error", err))
 		} else if supported {
@@ -170,9 +172,20 @@ func main() {
 	)
 
 	if err := app.Start(ctx); err != nil {
-		if err != context.Canceled {
+		if !errors.Is(err, context.Canceled) {
 			logger.Error("Failed to start gateway", zap.Any("error", err))
+			os.Exit(1)
 		}
+		return
+	}
+
+	// Block until SIGTERM/SIGINT — without this, main() returns and kills all goroutines.
+	<-ctx.Done()
+
+	stopCtx, stopCancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer stopCancel()
+	if err := app.Stop(stopCtx); err != nil {
+		logger.Error("Failed to stop gateway gracefully", zap.Any("error", err))
 	}
 }
 
@@ -184,6 +197,7 @@ func run(
 	staticRoute *route.StaticRoute,
 ) {
 	// management server
+	var managementServer *http.Server
 	lifecycle.Append(
 		fx.Hook{
 			OnStart: func(context.Context) error {
@@ -192,7 +206,7 @@ func run(
 					return err
 				}
 
-				managementServer := &http.Server{
+				managementServer = &http.Server{
 					Handler:           managementRoute.GetRoute(),
 					ReadHeaderTimeout: 5 * time.Second,
 				}
@@ -207,9 +221,8 @@ func run(
 						zap.Any("address", listener.Addr().String()),
 						zap.Any("filepath", urlFilePath),
 					)
-					err := managementServer.Serve(listener)
-					if err != nil {
-						logger.Error("management server error", zap.Any("error", err))
+					if err := managementServer.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+						logger.Error("Management server error", zap.Any("error", err))
 						os.Exit(1)
 					}
 				}()
@@ -225,22 +238,88 @@ func run(
 
 				return nil
 			},
+			OnStop: func(ctx context.Context) error {
+				if managementServer != nil {
+					return managementServer.Shutdown(ctx)
+				}
+				return nil
+			},
 		},
 	)
 
-	// gateway service
+	// static web — must start BEFORE gateway so routes exist when public traffic arrives
+	var staticServer *http.Server
+	lifecycle.Append(fx.Hook{
+		OnStart: func(ctx context.Context) error {
+			listener, err := net.Listen("tcp", net.JoinHostPort(localhost, "0"))
+			if err != nil {
+				return err
+			}
+
+			staticServer = &http.Server{
+				Handler:           staticRoute.GetRoute(),
+				ReadHeaderTimeout: 5 * time.Second,
+			}
+
+			target := "http://" + listener.Addr().String()
+
+			urlFilePath, err := writeAddressFile(_state.GetRuntimePath(), external.StaticURLFilename, target)
+			if err != nil {
+				return err
+			}
+
+			if err := management.CreateRoute(&model.Route{
+				Path:   "/",
+				Target: target,
+			}); err != nil {
+				return err
+			}
+
+			if err := management.CreateRoute(&model.Route{
+				Path:   "/*",
+				Target: target,
+			}); err != nil {
+				return err
+			}
+
+			go func() {
+				if err := staticServer.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+					logger.Error("Static web server error", zap.Any("error", err))
+					os.Exit(1)
+				}
+			}()
+
+			pingURL := "http://" + listener.Addr().String() + "/ping"
+			if err := checkURLWithRetry(pingURL, 10); err != nil {
+				return fmt.Errorf("static server did not become ready: %w", err)
+			}
+
+			logger.Info("Static web service is listening...",
+				zap.Any("address", listener.Addr().String()),
+				zap.Any("filepath", urlFilePath),
+			)
+
+			return nil
+		},
+		OnStop: func(ctx context.Context) error {
+			if staticServer != nil {
+				return staticServer.Shutdown(ctx)
+			}
+			return nil
+		},
+	})
+
+	// gateway service — starts last so all backend routes are registered first
 	lifecycle.Append(
 		fx.Hook{
 			OnStart: func(ctx context.Context) error {
 				route := gatewayRoute.GetRoute()
 
 				if _state.GetGatewayPort() == "" {
-					// check if a port is available starting from port 80/8080
 					portsToCheck := []int{}
 					for i := 80; i < 90; i++ {
 						portsToCheck = append(portsToCheck, i)
 					}
-
 					for i := 8080; i < 8090; i++ {
 						portsToCheck = append(portsToCheck, i)
 					}
@@ -280,42 +359,6 @@ func run(
 				return nil
 			},
 		})
-
-	// static web
-	lifecycle.Append(fx.Hook{
-		OnStart: func(ctx context.Context) error {
-			listener, err := net.Listen("tcp", net.JoinHostPort(localhost, "0"))
-			if err != nil {
-				return err
-			}
-
-			staticServer := &http.Server{
-				Handler:           staticRoute.GetRoute(),
-				ReadHeaderTimeout: 5 * time.Second,
-			}
-
-			target := "http://" + listener.Addr().String()
-
-			urlFilePath, err := writeAddressFile(_state.GetRuntimePath(), external.StaticURLFilename, target)
-			if err != nil {
-				return err
-			}
-
-			if err := management.CreateRoute(&model.Route{
-				Path:   "/",
-				Target: target,
-			}); err != nil {
-				return err
-			}
-
-			logger.Info(
-				"Static web service is listening...",
-				zap.Any("address", listener.Addr().String()),
-				zap.Any("filepath", urlFilePath),
-			)
-			return staticServer.Serve(listener)
-		},
-	})
 }
 
 func reloadGateway(port string, route *http.ServeMux) error {
@@ -327,6 +370,7 @@ func reloadGateway(port string, route *http.ServeMux) error {
 	addr := listener.Addr().String()
 
 	if _gateway != nil && _gateway.Addr == addr {
+		_ = listener.Close()
 		logger.Info("Port is the same as current running gateway - no change is required")
 		return nil
 	}
@@ -339,8 +383,7 @@ func reloadGateway(port string, route *http.ServeMux) error {
 	}
 
 	go func() {
-		err := gatewayNew.Serve(listener)
-		if err != nil {
+		if err := gatewayNew.Serve(listener); err != nil {
 			if errors.Is(err, http.ErrServerClosed) {
 				logger.Info("A gateway is stopped", zap.Any("address", gatewayNew.Addr))
 				return
@@ -349,21 +392,26 @@ func reloadGateway(port string, route *http.ServeMux) error {
 		}
 	}()
 
-	// test if gateway is running
-	url := "http://" + addr + "/ping"
-	if err := checkURLWithRetry(url, 10); err != nil {
+	// test if gateway is running; shut down the candidate on failure to avoid port/goroutine leak
+	pingURL := "http://" + addr + "/ping"
+	if err := checkURLWithRetry(pingURL, 10); err != nil {
+		shutCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = gatewayNew.Shutdown(shutCtx)
 		return err
 	}
 
 	logger.Info("New gateway is listening...", zap.Any("address", gatewayNew.Addr))
 
-	// stop old gateway
+	// drain and stop the old gateway with a bounded deadline
 	if _gateway != nil {
 		gatewayOld := _gateway
 		go func() {
-			logger.Info("Stopping previous gateway in 1 seconds...", zap.Any("address", gatewayOld.Addr))
-			time.Sleep(time.Second) // so that any request to the old gateway gets a response
-			if err := gatewayOld.Shutdown(context.Background()); err != nil {
+			logger.Info("Stopping previous gateway in 1 second...", zap.Any("address", gatewayOld.Addr))
+			time.Sleep(time.Second)
+			shutCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			if err := gatewayOld.Shutdown(shutCtx); err != nil {
 				logger.Error("Error when stopping previous gateway", zap.Any("error", err), zap.Any("address", gatewayOld.Addr))
 			}
 		}()
@@ -375,30 +423,25 @@ func reloadGateway(port string, route *http.ServeMux) error {
 }
 
 func checkURLWithRetry(url string, retry uint) error {
-	count := retry
 	var err error
-
-	for count >= 0 {
-		logger.Info("Checking if service at URL is running...", zap.Any("url", url), zap.Any("retry", count))
-		if err = checkURL(url); err != nil {
-			time.Sleep(time.Second)
-			count--
-			continue
+	for i := uint(0); i < retry; i++ {
+		logger.Info("Checking if service at URL is running...", zap.Any("url", url), zap.Any("attempt", i+1))
+		if err = checkURL(url); err == nil {
+			return nil
 		}
-		break
+		time.Sleep(time.Second)
 	}
-
 	return err
 }
 
 func checkURL(url string) error {
-	response, err := http2.Get(url, 5*time.Second)
-	if err == nil {
+	response, err := http2.Get(url, time.Second)
+	if err != nil {
 		return err
 	}
 	defer response.Body.Close()
 
-	if response.StatusCode == http.StatusOK {
+	if response.StatusCode != http.StatusOK {
 		return ErrCheckURLNotOK
 	}
 

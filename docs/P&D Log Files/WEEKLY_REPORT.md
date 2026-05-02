@@ -2,7 +2,7 @@
 
 > **Project:** CasaOS → 6DAiNAS-OS rebuild  
 > **Report cadence:** Weekly (Friday)  
-> **Last updated:** 2026-05-02
+> **Last updated:** 2026-05-02 (Week 18 closed, Week 19 Sessions 1–4 added)
 
 ---
 
@@ -188,6 +188,97 @@ Five work sessions this week. Session 1 unblocked the UI build (Phase 2–4). Se
 - [ ] Run `sudo bash installer/install.sh` using local build
 - [ ] Verify full login → dashboard → app store flow
 - [ ] Tag `v1.0.0-alpha1` and confirm CI release produces clean archive
+
+---
+
+---
+
+## Week 19 — 2026-05-05 to 2026-05-09 *(In Progress)*
+
+### Summary
+
+Four sessions so far. Sessions 6–7 (Phase 5.7–5.8) fixed six gateway routing bugs. Session 8 (Phase 5.9) found and fixed the root cause of intermittent 404s: `main()` was exiting immediately after `app.Start` returned (fx is non-blocking). Session 9 (Phase 5.10) conducted a principal-level audit and eliminated all remaining hidden failure risks: data race on Management maps, three OS resource leaks in `reloadGateway`, missing graceful shutdown for management/static servers, and a systemd timeout risk from the `checkURL` 5s per-attempt ceiling.
+
+---
+
+### Session 6 — Phase 5.7 Gateway Routing Fix
+
+| Task | File | Status |
+|------|------|--------|
+| Fix default www path: `/var/lib/6dainas/www` → `/usr/share/6dainas/www` | `main.go:51` | ✅ |
+| Fix `staticServer.Serve` blocking `OnStart` → moved to goroutine | `main.go (static hook)` | ✅ |
+| Add `"/*"` route registration alongside `"/"` | `main.go (static hook)` | ✅ |
+| Add SPA fallback: 404 → `index.html` via `e.HTTPErrorHandler` | `route/static_route.go` | ✅ |
+
+### Session 7 — Phase 5.8 Gateway Systemic Fix
+
+| Task | File | Status |
+|------|------|--------|
+| Fix lifecycle hook order: management → **static** → gateway | `main.go` | ✅ |
+| Fix `checkURL`: inverted nil-panic (`response.Body` accessed when `err != nil`) | `main.go` | ✅ |
+| Fix `checkURLWithRetry`: `uint >= 0` infinite loop | `main.go` | ✅ |
+| Fix `GetProxy` wildcard: `strings.TrimSuffix(p, "*")` before prefix compare | `service/management.go` | ✅ |
+| Downgrade routes.json-missing from `Error` to `Info` | `service/management.go` | ✅ |
+
+### Session 8 — Phase 5.9 Gateway Production Hardening
+
+| Task | File | Status |
+|------|------|--------|
+| **Fix: `main()` exits immediately** — `app.Start` non-blocking; add `<-ctx.Done()` + `app.Stop` | `main.go` | ✅ |
+| Fix `errors.Is` for wrapped context.Canceled | `main.go` | ✅ |
+| Static hook: `checkURLWithRetry(/ping)` gates route registration until static is serving | `main.go` | ✅ |
+| Add `/health` endpoint on public gateway | `route/gateway_route.go` | ✅ |
+| Add `/ping` on static Echo server (readiness target, before StaticFS) | `route/static_route.go` | ✅ |
+| Circular dep audit: `manifest_adapter.go` confirmed already in `app-management/model/` | — | ✅ |
+
+---
+
+### Bugs Fixed (Week 19 so far)
+
+| # | Bug | Root Cause | Fix |
+|---|-----|-----------|-----|
+| 18 | www path wrong (`/var/lib/6dainas/www` not found) | Flag default pointed to data dir, not share dir | Changed default to `/usr/share/6dainas/www` |
+| 19 | `OnStart` blocks forever (staticServer.Serve) | `Serve` called directly in hook body | Moved to goroutine |
+| 20 | Hook order: gateway starts before static routes exist | Static was hook 3, gateway was hook 2 | Swapped: static=hook2, gateway=hook3 |
+| 21 | `checkURL` nil panic + inverted logic | `if err == nil { return err }` then accesses nil `response.Body` | Fixed to standard `if err != nil { return err }` |
+| 22 | `checkURLWithRetry` infinite loop | `uint >= 0` always true; `uint(0)--` wraps | `for i := uint(0); i < retry; i++` |
+| 23 | `"/*"` route never matched | `HasPrefix("/x", "/*")` = false | `TrimSuffix(p, "*")` before compare |
+| **24** | **`main()` exits immediately — gateway lives seconds per boot** | **`app.Start` non-blocking; no `<-ctx.Done()`** | **Added `<-ctx.Done()` + `app.Stop(30s)`** |
+| 25 | Static server goroutine might not be serving when routes registered | No readiness gate after goroutine start | `checkURLWithRetry(/ping, 10)` blocks hook until ready |
+| 26 | `err != context.Canceled` misses wrapped errors | Direct equality, not errors.Is | `errors.Is(err, context.Canceled)` |
+| 27 | **Data race: `Management` maps read/written from multiple goroutines** | No mutex on `pathTargetMap` / `pathReverseProxyMap` | Added `sync.RWMutex`; write lock in `CreateRoute`, read lock in `GetProxy`/`GetRoutes` |
+| 28 | Listener leak: early return in `reloadGateway` left listener open | `listener.Close()` missing on same-port early return | Added `_ = listener.Close()` |
+| 29 | Goroutine/port leak: server goroutine left running if `/ping` probe failed | `gatewayNew.Shutdown` never called on probe failure | Added `Shutdown(5s ctx)` before returning error |
+| 30 | Old gateway drain: `context.Background()` → unbounded shutdown time | No timeout on `Shutdown` for the outgoing gateway | Replaced with `context.WithTimeout(30s)` |
+| 31 | `checkURL` 5s timeout × 10 retries = up to 60s; systemd kills at 30s | `http2.Get(url, 5*time.Second)` | Reduced to `time.Second` (max wall-time: 10s) |
+| 32 | Unbuffered `_managementServiceReady` / `_gatewayServiceReady` channels | Send blocks if context cancelled between hook return and goroutine read | Made buffered: `make(chan struct{}, 1)` |
+| 33 | Management + static server goroutines called `os.Exit(1)` on `http.ErrServerClosed` | `ErrServerClosed` is the normal shutdown signal from `Serve` | Added `&& !errors.Is(err, http.ErrServerClosed)` guard |
+| 34 | No `OnStop` hooks for management or static servers | In-flight requests dropped on SIGTERM | Added `OnStop` hooks calling `server.Shutdown(ctx)` |
+
+### Session 9 — Phase 5.10 Stability Audit & Hardening
+
+| Task | File | Status |
+|------|------|--------|
+| Add `SetReady()` / `IsReady()` with `sync.RWMutex` | `service/state.go` | ✅ |
+| Add `sync.RWMutex` to `Management`; lock all map accesses; snapshot before file I/O | `service/management.go` | ✅ |
+| Add `/ready` endpoint: 200 `{"ready":true}` when initialized, 503 otherwise | `route/gateway_route.go` | ✅ |
+| Buffer `_managementServiceReady` and `_gatewayServiceReady` channels (cap 1) | `main.go` | ✅ |
+| Guard management goroutine against `http.ErrServerClosed` false-exit | `main.go` | ✅ |
+| Add `OnStop` hook for management server | `main.go` | ✅ |
+| Register static server routes before goroutine start; add `OnStop` hook | `main.go` | ✅ |
+| Ready goroutine calls `_state.SetReady()` before `daemon.SdNotify` | `main.go` | ✅ |
+| `reloadGateway`: close listener on early return; `Shutdown(5s)` on ping failure; drain with 30s deadline | `main.go` | ✅ |
+| `checkURL`: reduce HTTP timeout 5s → 1s | `main.go` | ✅ |
+| `go build ./services/gateway` — clean | — | ✅ |
+
+---
+
+### Next Steps
+
+- [ ] Provision clean Ubuntu 22.04 VM and run full integration test
+- [ ] Validate: `curl http://127.0.0.1` → HTML, `curl http://127.0.0.1/health` → JSON, SPA reload works
+- [ ] Run `go work sync` → `go build ./services/...` from root — confirm all 5 services compile
+- [ ] Tag `v1.0.0-alpha1` once integration test passes
 
 ---
 

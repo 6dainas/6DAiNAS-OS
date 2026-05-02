@@ -1,11 +1,16 @@
 package service
 
+import "sync"
+
 type State struct {
 	gatewayPort         string
 	onGatewayPortChange []func(string) error
 
 	runtimePath string
 	wwwPath     string
+
+	readyMu sync.RWMutex
+	ready   bool
 }
 
 func NewState() *State {
@@ -62,4 +67,16 @@ func (c *State) SetWWWPath(path string) error {
 
 func (c *State) GetWWWPath() string {
 	return c.wwwPath
+}
+
+func (c *State) SetReady() {
+	c.readyMu.Lock()
+	c.ready = true
+	c.readyMu.Unlock()
+}
+
+func (c *State) IsReady() bool {
+	c.readyMu.RLock()
+	defer c.readyMu.RUnlock()
+	return c.ready
 }

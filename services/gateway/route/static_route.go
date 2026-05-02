@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"path/filepath"
 	"regexp"
 	"time"
 
@@ -100,6 +101,7 @@ var indexRE = regexp.MustCompile(`/($|modules/[^\/]*/($|(index\.(html?|aspx?|cgi
 
 func (s *StaticRoute) GetRoute() http.Handler {
 	e := echo.New()
+	wwwPath := s.state.GetWWWPath()
 
 	e.Use(echo_middleware.Gzip())
 	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
@@ -111,7 +113,23 @@ func (s *StaticRoute) GetRoute() http.Handler {
 		}
 	})
 
+	e.GET("/ping", func(c echo.Context) error {
+		return c.String(http.StatusOK, "pong")
+	})
+
 	// sovle 304 cache problem by 'If-Modified-Since: Wed, 21 Oct 2015 07:28:00 GMT' from web browser
-	e.StaticFS("/", NewCustomFS(s.state.GetWWWPath()))
+	e.StaticFS("/", NewCustomFS(wwwPath))
+
+	// SPA fallback: serve index.html for unknown routes so Vue/React routing works
+	e.HTTPErrorHandler = func(err error, c echo.Context) {
+		if he, ok := err.(*echo.HTTPError); ok && he.Code == http.StatusNotFound {
+			if ferr := c.File(filepath.Join(wwwPath, "index.html")); ferr != nil {
+				e.DefaultHTTPErrorHandler(err, c)
+			}
+			return
+		}
+		e.DefaultHTTPErrorHandler(err, c)
+	}
+
 	return e
 }
