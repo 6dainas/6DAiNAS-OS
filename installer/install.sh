@@ -1,4 +1,4 @@
-```bash
+bash
 #!/usr/bin/env bash
 # 6DAiNAS-OS Installer (Stable)
 # Usage:
@@ -6,7 +6,6 @@
 #   OR
 #   sudo bash install.sh [version]
 # Example:
-```bash
 #!/usr/bin/env bash
 # 6DAiNAS-OS Installer (Clean Stable)
 
