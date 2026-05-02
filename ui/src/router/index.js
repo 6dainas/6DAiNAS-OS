@@ -34,7 +34,9 @@ const needInit = async () => {
 	}
 	try {
 		let userStatusRes = await api.users.getUserStatus();
-		if (userStatusRes.data.success === 200 && !userStatusRes.data.data.initialized) {
+		// data.success is the app-level code (0 = SUCCESS), not the HTTP status.
+		// Axios only reaches here on 2xx, so just check the initialized flag.
+		if (userStatusRes.data.data && !userStatusRes.data.data.initialized) {
 			store.commit('SET_NEED_INITIALIZATION', true)
 			store.commit('SET_INIT_KEY', userStatusRes.data.data.key)
 			localStorage.removeItem("access_token");

@@ -185,6 +185,30 @@ done
 IP=$(hostname -I 2>/dev/null | awk '{print $1}')
 [ -z "$IP" ] && IP="localhost"
 
+# ── First-time setup check ──────────────────────────────────────────────────
+echo ""
+step "Checking system initialization"
+sleep 5  # Allow services to fully start before querying
+
+STATUS_HTTP=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1/v1/users/status" 2>/dev/null || echo "000")
+if [ "$STATUS_HTTP" = "200" ]; then
+  STATUS_BODY=$(curl -s "http://127.0.0.1/v1/users/status" 2>/dev/null || echo "")
+  if echo "$STATUS_BODY" | grep -q '"initialized":false'; then
+    echo ""
+    warn "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    warn "  No users found. First-time setup required."
+    warn "  Open your browser and navigate to:"
+    warn "    http://$IP"
+    warn "  You will be redirected to the setup page."
+    warn "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  else
+    info "System already initialized — users exist."
+  fi
+else
+  warn "Could not reach /v1/users/status (HTTP $STATUS_HTTP) — services may still be starting."
+  warn "Open http://$IP after services are ready."
+fi
+
 echo ""
 info "Access UI → http://$IP"
 info "Logs → journalctl -u 6dainas-* -f"

@@ -30,6 +30,7 @@ func InitRouter() http.Handler {
 
 	e.POST("/v1/users/register", v1.PostUserRegister)
 	e.POST("/v1/users/login", v1.PostUserLogin)
+	e.POST("/v1/users/init", v1.PostUserInit)    // first-time setup: no auth, no key, returns JWT
 	e.GET("/v1/users/name", v1.GetUserAllUsername) // all/name
 	e.POST("/v1/users/refresh", v1.PostUserRefreshToken)
 	// No short-term modifications

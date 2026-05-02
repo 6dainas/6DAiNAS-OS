@@ -88,7 +88,16 @@ const users = {
 	},
 
 
-	// register [OK]
+	// init — first-time setup; creates the first admin user and returns JWT tokens.
+	// Only succeeds when no users exist (409 Conflict otherwise).
+	init(username, password) {
+		return api.post(`${PREFIX}/init`, {
+			username: username,
+			password: password,
+		});
+	},
+
+	// register [OK] — legacy key-based flow (key obtained from /status)
 	register(username, password, key) {
 		return api.post(`${PREFIX}/register`, {
 			username: username,

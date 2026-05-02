@@ -77,6 +77,13 @@ func init() {
 	sqliteDB := sqlite.GetDb(*dbFlag)
 	service.MyService = service.NewService(sqliteDB, config.CommonInfo.RuntimePath)
 
+	userCount := service.MyService.User().GetUserCount()
+	if userCount == 0 {
+		logger.Info("6DAiNAS-OS user-service: no users found — open the UI to complete first-time setup")
+	} else {
+		logger.Info("6DAiNAS-OS user-service: initialized", zap.Int64("user_count", userCount))
+	}
+
 	if *resetUserFlag {
 		if userFlag == nil || len(*userFlag) == 0 {
 			fmt.Println("user is empty")

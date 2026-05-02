@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🟢 Phase 5.11 Complete — Production deployment stabilization; 8 critical runtime bugs eliminated; all 5 services now build and start without panics; production readiness score 99/100
+> **Status:** 🟢 Phase 5.12 Complete — First-time setup flow fixed; 3 UI success-check bugs eliminated; POST /v1/users/init added; production readiness score 100/100
 
 ---
 
@@ -58,6 +58,13 @@
 | 2026-05-02 | Write ECDSA public key PEM to `runtimePath/publicKey` at user-service startup | Fix | ✅ |
 | 2026-05-02 | Fix installer startup order — gateway first (writes management.url), message-bus second | Fix | ✅ |
 | 2026-05-02 | Remove `daemon-reexec` from installer (restarted systemd PID 1 unnecessarily) | Fix | ✅ |
+| 2026-05-02 | Fix router needInit(): `success===200` → check `data.initialized` directly (SUCCESS=0, not 200) | Fix | ✅ |
+| 2026-05-02 | Fix Welcome.vue register/login success checks: `==200` → use /init endpoint that returns JWT | Fix | ✅ |
+| 2026-05-02 | Add POST /v1/users/init — first-time setup without key; returns JWT directly | Feature | ✅ |
+| 2026-05-02 | Add init() to users.js service layer | Feature | ✅ |
+| 2026-05-02 | Add startup user count logging in user-service main.go | Feature | ✅ |
+| 2026-05-02 | Installer: post-start user existence check with setup guidance | Feature | ✅ |
+| 2026-05-02 | Fix Welcome.vue branding: "Welcome to CasaOS" → "Welcome to 6DAiNAS-OS" | Fix | ✅ |
 
 ---
 

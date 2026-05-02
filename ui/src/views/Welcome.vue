@@ -17,7 +17,7 @@
 				</div>
 
 				<h2 v-animate-css="s2Ani" class="title is-2 mb-5 has-text-centered __attached_title">{{
-						$t('Welcome to CasaOS')
+						$t('Welcome to 6DAiNAS-OS')
 					}}</h2>
 				<h2 v-animate-css="s3Ani" class="subtitle  has-text-centered __attached_sub_title">{{
 						$t(`Let's create your initial account`)
@@ -141,60 +141,45 @@ export default {
 	},
 
 	methods: {
-		/**
-		 * @description: register
-		 * @return {*}
-		 */
-		register() {
-			const initKey = this.$store.state.initKey;
-			this.$api.users.register(this.username, this.password, initKey).then(res => {
-				if (res.data.success == 200) {
-					this.login().then(() => {
-						// First login set default app order
-						this.$api.users.setCustomStorage("app_order", {data: ["App Store", "Files"]})
-					});
-					this.goToStep(3);
-				}
-			}).catch(err => {
+		async register() {
+			try {
+				const res = await this.$api.users.init(this.username, this.password)
+				// data.success === 0 means SUCCESS (app-level code, not HTTP status)
+				const { token, user } = res.data.data
+
+				localStorage.setItem("access_token", token.access_token)
+				localStorage.setItem("refresh_token", token.refresh_token)
+				localStorage.setItem("expires_at", token.expires_at)
+				localStorage.setItem("user", JSON.stringify(user))
+
+				this.$store.commit("SET_NEED_INITIALIZATION", false)
+				this.$store.commit("SET_INIT_KEY", "")
+				this.$store.commit("SET_USER", user)
+				this.$store.commit("SET_ACCESS_TOKEN", token.access_token)
+				this.$store.commit("SET_REFRESH_TOKEN", token.refresh_token)
+
+				// Set default app order for new user
+				this.$api.users.setCustomStorage("app_order", { data: ["App Store", "Files"] })
+
+				try {
+					const versionRes = await this.$api.sys.getVersion()
+					if (versionRes.data.data && versionRes.data.data.current_version) {
+						localStorage.setItem("version", versionRes.data.data.current_version)
+					}
+				} catch (_) { /* version check is non-critical */ }
+
+				sessionStorage.setItem("fromWelcome", "true")
+				this.isLogin = true
+				this.goToStep(3)
+			} catch (err) {
+				const msg = err.response?.data?.message || this.$t("Registration failed")
 				this.$buefy.toast.open({
-					message: err.response.data.message,
+					message: msg,
 					type: 'is-danger',
 					position: 'is-top',
 					duration: 5000,
 					queue: false
 				})
-			})
-		},
-
-		/**
-		 * @description: login
-		 * @return {*}
-		 */
-		async login() {
-			const userRes = await this.$api.users.login(this.username, this.password)
-			if (userRes.data.success == 200) {
-				localStorage.setItem("access_token", userRes.data.data.token.access_token);
-				localStorage.setItem("refresh_token", userRes.data.data.token.refresh_token);
-				localStorage.setItem("expires_at", userRes.data.data.token.expires_at);
-				localStorage.setItem("user", JSON.stringify(userRes.data.data.user));
-
-				this.$store.commit("SET_NEED_INITIALIZATION", false);
-				this.$store.commit("SET_INIT_KEY", "");
-				this.$store.commit("SET_USER", userRes.data.data.user);
-				this.$store.commit("SET_ACCESS_TOKEN", userRes.data.data.token.access_token);
-				this.$store.commit("SET_REFRESH_TOKEN", userRes.data.data.token.refresh_token);
-
-				const versionRes = await this.$api.sys.getVersion();
-				if (versionRes.data.success == 200) {
-					localStorage.setItem("version", versionRes.data.data.current_version);
-				}
-				sessionStorage.setItem("fromWelcome", true);
-				this.isLogin = true
-
-			} else {
-				this.isLogin = false
-				this.message = this.$t("Username or Password error!")
-				this.notificationShow = true
 			}
 		},
 		goToStep(step) {
@@ -202,9 +187,9 @@ export default {
 		},
 		complete() {
 			if (this.isLogin) {
-				this.$router.push("/");
+				this.$router.push("/")
 			} else {
-				this.$router.push("/login");
+				this.$router.push("/login")
 			}
 		}
 	}

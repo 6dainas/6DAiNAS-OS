@@ -746,6 +746,71 @@ func DeleteUserAll(ctx echo.Context) error {
 // @Summary 检查是否进入引导状态
 // @Produce  application/json
 // @Accept application/json
+// PostUserInit creates the first admin user. Succeeds only when no users exist.
+// No authentication required — the zero-user check is the guard.
+func PostUserInit(ctx echo.Context) error {
+	if service.MyService.User().GetUserCount() > 0 {
+		return ctx.JSON(http.StatusConflict,
+			model.Result{Success: common_err.USER_EXIST, Message: "System is already initialized"})
+	}
+
+	var req struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
+	if err := ctx.Bind(&req); err != nil {
+		return ctx.JSON(http.StatusBadRequest,
+			model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
+	}
+	if len(req.Username) == 0 || len(req.Password) == 0 {
+		return ctx.JSON(http.StatusBadRequest,
+			model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
+	}
+	if len(req.Password) < 6 {
+		return ctx.JSON(http.StatusBadRequest,
+			model.Result{Success: common_err.PWD_IS_TOO_SIMPLE, Message: common_err.GetMsg(common_err.PWD_IS_TOO_SIMPLE)})
+	}
+
+	user := model2.UserDBModel{
+		Username: req.Username,
+		Password: encryption.GetMD5ByStr(req.Password),
+		Role:     "admin",
+	}
+	user = service.MyService.User().CreateUser(user)
+	if user.Id == 0 {
+		return ctx.JSON(http.StatusInternalServerError,
+			model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
+	}
+	file.MkDir(config.AppInfo.UserDataPath + "/" + strconv.Itoa(user.Id))
+
+	privateKey, _ := service.MyService.User().GetKeyPair()
+	accessToken, err := jwt.GetAccessToken(user.Username, privateKey, user.Id)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError,
+			model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
+	}
+	refreshToken, err := jwt.GetRefreshToken(user.Username, privateKey, user.Id)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError,
+			model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
+	}
+
+	user.Password = ""
+	logger.Info("first user created via /init", zap.String("username", user.Username))
+	return ctx.JSON(http.StatusOK, model.Result{
+		Success: common_err.SUCCESS,
+		Message: common_err.GetMsg(common_err.SUCCESS),
+		Data: map[string]interface{}{
+			"user": user,
+			"token": system_model.VerifyInformation{
+				AccessToken:  accessToken,
+				RefreshToken: refreshToken,
+				ExpiresAt:    time.Now().Add(3 * time.Hour).Unix(),
+			},
+		},
+	})
+}
+
 // @Tags sys
 // @Security ApiKeyAuth
 // @Success 200 {string} string "ok"
