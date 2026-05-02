@@ -5,18 +5,26 @@ on:
     tags:
       - 'v*'
 
+# 🔥 REQUIRED for release upload
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
+      # ── Checkout ───────────────────────────────────────────────
       - name: Checkout
         uses: actions/checkout@v4
 
+      # ── Setup Go ───────────────────────────────────────────────
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
           go-version: '1.22'
 
+      # ── Setup Node ─────────────────────────────────────────────
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -25,7 +33,7 @@ jobs:
       - name: Install pnpm
         run: npm install -g pnpm@9
 
-      # ── UI ──────────────────────────────────────────────────────────────────
+      # ── UI Build ───────────────────────────────────────────────
       - name: Build UI
         run: |
           cd ui
@@ -37,7 +45,7 @@ jobs:
           mkdir -p release/usr/share/6dainas/www
           cp -r ui/dist/* release/usr/share/6dainas/www/
 
-      # ── Go workspace sync (resolves all internal modules via go.work) ───────
+      # ── Go Workspace Sync ──────────────────────────────────────
       - name: Go workspace sync
         run: go work sync
         env:
@@ -45,33 +53,34 @@ jobs:
           GONOSUMDB: "github.com/iampmpksamy/6dainas-os/*"
           GOFLAGS: "-mod=mod"
 
-      # ── Go services ─────────────────────────────────────────────────────────
+      # ── Build Go Services ──────────────────────────────────────
       - name: Build Services
         run: |
           mkdir -p release/usr/bin
           COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
           DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+
           for svc in gateway message-bus user-service app-management main; do
             echo "Building 6dainas-$svc..."
             go build -trimpath \
               -ldflags="-s -w -X main.commit=${COMMIT} -X main.date=${DATE}" \
               -o release/usr/bin/6dainas-$svc \
               ./services/$svc
+
             echo "  → release/usr/bin/6dainas-$svc"
           done
         env:
           GONOSUMCHECK: "github.com/iampmpksamy/6dainas-os/*"
           GONOSUMDB: "github.com/iampmpksamy/6dainas-os/*"
 
-      # ── systemd units ───────────────────────────────────────────────────────
+      # ── systemd units ──────────────────────────────────────────
       - name: Stage systemd units
         run: |
           mkdir -p release/etc/systemd/system
           cp systemd/*.service release/etc/systemd/system/
-          echo "Staged systemd units:"
           ls -1 release/etc/systemd/system/
 
-      # ── Config samples ──────────────────────────────────────────────────────
+      # ── Config samples ─────────────────────────────────────────
       - name: Stage config samples
         run: |
           mkdir -p release/etc/6dainas
@@ -79,14 +88,15 @@ jobs:
             find services/$svc/build/sysroot/etc -name "*.sample" \
               -exec cp {} release/etc/6dainas/ \; 2>/dev/null || true
           done
+
           if [ -f services/app-management/build/sysroot/etc/6dainas/env ]; then
             cp services/app-management/build/sysroot/etc/6dainas/env \
                release/etc/6dainas/env
           fi
-          echo "Staged config samples:"
+
           ls -1 release/etc/6dainas/
 
-      # ── Shell helpers ────────────────────────────────────────────────────────
+      # ── Shell helpers ──────────────────────────────────────────
       - name: Stage shell helpers
         run: |
           mkdir -p release/usr/share/6dainas/shell
@@ -95,16 +105,21 @@ jobs:
                release/usr/share/6dainas/shell/
           fi
 
-      # ── Release archive ─────────────────────────────────────────────────────
+      # ── Debug Layout ───────────────────────────────────────────
       - name: Show release layout
         run: find release/ -type f | sort
 
+      # ── Create Archive ─────────────────────────────────────────
       - name: Create release archive
         run: |
           tar -czf 6dainas-${{ github.ref_name }}.tar.gz -C release .
 
+      # ── Upload Release (FIXED) ─────────────────────────────────
       - name: Upload release
         uses: softprops/action-gh-release@v2
         with:
           files: 6dainas-${{ github.ref_name }}.tar.gz
           generate_release_notes: true
+          overwrite_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
