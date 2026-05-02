@@ -1,7 +1,7 @@
 package common
 
 import (
-	"github.com/6dainas/6dainas-os/codegen/message_bus"
+	"github.com/iampmpksamy/6dainas-os/services/main/codegen/message_bus"
 )
 
 // devtype -> action -> event

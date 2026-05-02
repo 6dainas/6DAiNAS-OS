@@ -7,12 +7,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/iampmpksamy/6dainas-os-common/external"
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
-	message_bus "github.com/6dainas/6dainas-user-service/codegen/message_bus"
-	"github.com/6dainas/6dainas-user-service/model"
-	"github.com/6dainas/6dainas-user-service/pkg/config"
-	"github.com/6dainas/6dainas-user-service/service"
+	"github.com/iampmpksamy/6dainas-os/common/external"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
+	message_bus "github.com/iampmpksamy/6dainas-os/services/user-service/codegen/message_bus"
+	"github.com/iampmpksamy/6dainas-os/services/user-service/model"
+	"github.com/iampmpksamy/6dainas-os/services/user-service/pkg/config"
+	"github.com/iampmpksamy/6dainas-os/services/user-service/service"
 	"go.uber.org/zap"
 	"golang.org/x/net/websocket"
 )

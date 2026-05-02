@@ -9,11 +9,11 @@ import (
 	"os"
 	"testing"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
 	"github.com/labstack/echo/v4"
 
-	"github.com/iampmpksamy/6dainas-os-common/model"
-	"github.com/6dainas/6dainas-gateway/service"
+	"github.com/iampmpksamy/6dainas-os/common/model"
+	"github.com/iampmpksamy/6dainas-os/services/gateway/service"
 	"gotest.tools/v3/assert"
 )
 

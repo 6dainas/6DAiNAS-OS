@@ -1,19 +1,19 @@
 package model
 
 type CommonModel struct {
-	RuntimePath string
+	RuntimePath string `ini:"RuntimePath"`
 }
 
 type APPModel struct {
-	LogPath      string
-	LogSaveName  string
-	LogFileExt   string
-	AppStorePath string
-	AppsPath     string
+	LogPath      string `ini:"LogPath"`
+	LogSaveName  string `ini:"LogSaveName"`
+	LogFileExt   string `ini:"LogFileExt"`
+	AppStorePath string `ini:"AppStorePath"`
+	AppsPath     string `ini:"AppsPath"`
 }
 
 type ServerModel struct {
-	AppStoreList []string `ini:"appstore,,allowshadow"`
+	AppStoreList []string `ini:"AppStoreList,,allowshadow"`
 }
 
 type GlobalModel struct {

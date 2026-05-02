@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
-	"github.com/6dainas/6dainas-message-bus/model"
-	"github.com/6dainas/6dainas-message-bus/pkg/ysk"
-	"github.com/6dainas/6dainas-message-bus/repository"
-	"github.com/6dainas/6dainas-message-bus/service"
-	"github.com/6dainas/6dainas-message-bus/utils"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/model"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/pkg/ysk"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/repository"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/service"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/utils"
 	"gotest.tools/assert"
 )
 

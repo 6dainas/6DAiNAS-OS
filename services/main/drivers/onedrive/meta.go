@@ -1,7 +1,7 @@
 package onedrive
 
 import (
-	"github.com/6dainas/6dainas-os/internal/driver"
+	"github.com/iampmpksamy/6dainas-os/services/main/internal/driver"
 )
 
 const ICONURL = "./img/driver/OneDrive.svg"

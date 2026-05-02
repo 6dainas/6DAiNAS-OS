@@ -5,11 +5,11 @@ import (
 
 	"gotest.tools/v3/assert"
 
-	"github.com/6dainas/6dainas-app-management/codegen"
-	"github.com/6dainas/6dainas-app-management/common"
-	v2 "github.com/6dainas/6dainas-app-management/route/v2"
-	"github.com/6dainas/6dainas-app-management/service"
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/codegen"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/common"
+	v2 "github.com/iampmpksamy/6dainas-os/services/app-management/route/v2"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/service"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
 	"github.com/compose-spec/compose-go/types"
 )
 

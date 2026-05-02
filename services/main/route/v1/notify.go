@@ -3,9 +3,9 @@ package v1
 import (
 	"net/http"
 
-	"github.com/6dainas/6dainas-os/model"
-	"github.com/6dainas/6dainas-os/pkg/utils/common_err"
-	"github.com/6dainas/6dainas-os/service"
+	"github.com/iampmpksamy/6dainas-os/services/main/model"
+	"github.com/iampmpksamy/6dainas-os/services/main/pkg/utils/common_err"
+	"github.com/iampmpksamy/6dainas-os/services/main/service"
 	"github.com/labstack/echo/v4"
 )
 

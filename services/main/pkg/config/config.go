@@ -13,7 +13,7 @@ package config
 import (
 	"path/filepath"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils/constants"
+	"github.com/iampmpksamy/6dainas-os/common/utils/constants"
 )
 
 var CasaOSConfigFilePath = filepath.Join(constants.DefaultConfigPath, "6dainas.conf")

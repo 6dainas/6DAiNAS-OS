@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/6dainas/6dainas-os/pkg/config"
+	"github.com/iampmpksamy/6dainas-os/services/main/pkg/config"
 	"github.com/tidwall/gjson"
 )
 

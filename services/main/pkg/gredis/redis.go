@@ -3,7 +3,7 @@ package gredis
 import (
 	"time"
 
-	"github.com/6dainas/6dainas-os/model"
+	"github.com/iampmpksamy/6dainas-os/services/main/model"
 	"github.com/gomodule/redigo/redis"
 )
 

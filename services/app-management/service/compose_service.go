@@ -6,11 +6,11 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/6dainas/6dainas-app-management/common"
-	"github.com/6dainas/6dainas-app-management/pkg/config"
-	"github.com/iampmpksamy/6dainas-os-common/utils/file"
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
-	timeutils "github.com/iampmpksamy/6dainas-os-common/utils/time"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/common"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/pkg/config"
+	"github.com/iampmpksamy/6dainas-os/common/utils/file"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
+	timeutils "github.com/iampmpksamy/6dainas-os/common/utils/time"
 	"gopkg.in/yaml.v3"
 
 	"github.com/docker/cli/cli/command"

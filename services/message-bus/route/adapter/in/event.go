@@ -1,8 +1,8 @@
 package in
 
 import (
-	"github.com/6dainas/6dainas-message-bus/codegen"
-	"github.com/6dainas/6dainas-message-bus/model"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/codegen"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/model"
 )
 
 func EventAdapter(event codegen.Event) model.Event {

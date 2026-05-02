@@ -7,12 +7,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/6dainas/6dainas-app-management/codegen"
-	"github.com/6dainas/6dainas-app-management/pkg/config"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/codegen"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/pkg/config"
 
-	v2Route "github.com/6dainas/6dainas-app-management/route/v2"
-	"github.com/iampmpksamy/6dainas-os-common/external"
-	"github.com/iampmpksamy/6dainas-os-common/utils/jwt"
+	v2Route "github.com/iampmpksamy/6dainas-os/services/app-management/route/v2"
+	"github.com/iampmpksamy/6dainas-os/common/external"
+	"github.com/iampmpksamy/6dainas-os/common/utils/jwt"
 	"github.com/deepmap/oapi-codegen/pkg/middleware"
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3filter"

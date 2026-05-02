@@ -2,4 +2,6 @@
 runtimepath=/var/run/6dainas
 
 [gateway]
+# Leave blank for auto-detection (tries 80-89 then 8080-8089)
+# Set to a specific port to skip auto-detection: port=80
 port=

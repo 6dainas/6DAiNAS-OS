@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"os"
 
-	interfaces "github.com/iampmpksamy/6dainas-os-common"
-	"github.com/iampmpksamy/6dainas-os-common/utils/systemctl"
-	"github.com/6dainas/6dainas-user-service/common"
+	interfaces "github.com/iampmpksamy/6dainas-os/common"
+	"github.com/iampmpksamy/6dainas-os/common/utils/systemctl"
+	"github.com/iampmpksamy/6dainas-os/services/user-service/common"
 )
 
 const (

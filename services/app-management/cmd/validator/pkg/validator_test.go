@@ -3,8 +3,8 @@ package pkg_test
 import (
 	"testing"
 
-	"github.com/6dainas/6dainas-app-management/cmd/validator/pkg"
-	utils_logger "github.com/iampmpksamy/6dainas-os-common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/cmd/validator/pkg"
+	utils_logger "github.com/iampmpksamy/6dainas-os/common/utils/logger"
 	"github.com/stretchr/testify/assert"
 )
 

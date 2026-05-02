@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/6dainas/6dainas-gateway/service"
+	"github.com/iampmpksamy/6dainas-os/services/gateway/service"
 	"github.com/labstack/echo/v4"
 	echo_middleware "github.com/labstack/echo/v4/middleware"
 )

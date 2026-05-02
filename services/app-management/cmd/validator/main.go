@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/6dainas/6dainas-app-management/cmd/validator/pkg"
-	"github.com/iampmpksamy/6dainas-os-common/utils/file"
-	utils_logger "github.com/iampmpksamy/6dainas-os-common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/cmd/validator/pkg"
+	"github.com/iampmpksamy/6dainas-os/common/utils/file"
+	utils_logger "github.com/iampmpksamy/6dainas-os/common/utils/logger"
 )
 
 var logger = NewLogger()

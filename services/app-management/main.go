@@ -14,18 +14,18 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/6dainas/6dainas-app-management/common"
-	"github.com/6dainas/6dainas-app-management/pkg/config"
-	"github.com/6dainas/6dainas-app-management/route"
-	"github.com/6dainas/6dainas-app-management/service"
-	"github.com/iampmpksamy/6dainas-os-common/model"
-	"github.com/iampmpksamy/6dainas-os-common/utils/file"
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/common"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/pkg/config"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/route"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/service"
+	"github.com/iampmpksamy/6dainas-os/common/model"
+	"github.com/iampmpksamy/6dainas-os/common/utils/file"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
 	"github.com/coreos/go-systemd/daemon"
 	"github.com/robfig/cron/v3"
 	"go.uber.org/zap"
 
-	util_http "github.com/iampmpksamy/6dainas-os-common/utils/http"
+	util_http "github.com/iampmpksamy/6dainas-os/common/utils/http"
 )
 
 var (

@@ -5,11 +5,11 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/iampmpksamy/6dainas-os-common/external"
-	"github.com/iampmpksamy/6dainas-os-common/utils/jwt"
-	"github.com/6dainas/6dainas-os/common"
-	"github.com/6dainas/6dainas-os/pkg/config"
-	v1 "github.com/6dainas/6dainas-os/route/v1"
+	"github.com/iampmpksamy/6dainas-os/common/external"
+	"github.com/iampmpksamy/6dainas-os/common/utils/jwt"
+	"github.com/iampmpksamy/6dainas-os/services/main/common"
+	"github.com/iampmpksamy/6dainas-os/services/main/pkg/config"
+	v1 "github.com/iampmpksamy/6dainas-os/services/main/route/v1"
 	"github.com/labstack/echo/v4"
 	echo_middleware "github.com/labstack/echo/v4/middleware"
 )

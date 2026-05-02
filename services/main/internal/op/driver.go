@@ -4,9 +4,9 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/6dainas/6dainas-os/internal/conf"
+	"github.com/iampmpksamy/6dainas-os/services/main/internal/conf"
 
-	"github.com/6dainas/6dainas-os/internal/driver"
+	"github.com/iampmpksamy/6dainas-os/services/main/internal/driver"
 	"github.com/pkg/errors"
 )
 

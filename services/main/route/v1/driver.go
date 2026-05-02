@@ -1,11 +1,11 @@
 package v1
 
 import (
-	"github.com/iampmpksamy/6dainas-os-common/utils/common_err"
-	"github.com/6dainas/6dainas-os/drivers/dropbox"
-	"github.com/6dainas/6dainas-os/drivers/google_drive"
-	"github.com/6dainas/6dainas-os/drivers/onedrive"
-	"github.com/6dainas/6dainas-os/model"
+	"github.com/iampmpksamy/6dainas-os/common/utils/common_err"
+	"github.com/iampmpksamy/6dainas-os/services/main/drivers/dropbox"
+	"github.com/iampmpksamy/6dainas-os/services/main/drivers/google_drive"
+	"github.com/iampmpksamy/6dainas-os/services/main/drivers/onedrive"
+	"github.com/iampmpksamy/6dainas-os/services/main/model"
 	"github.com/labstack/echo/v4"
 )
 

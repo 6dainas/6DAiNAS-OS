@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/6dainas/6dainas-message-bus/common"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/common"
 )
 
 func DefineCard(ctx context.Context, cardID string) YSKCard {

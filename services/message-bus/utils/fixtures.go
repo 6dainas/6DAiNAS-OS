@@ -1,7 +1,7 @@
 package utils
 
 import (
-	"github.com/6dainas/6dainas-message-bus/pkg/ysk"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/pkg/ysk"
 )
 
 var (

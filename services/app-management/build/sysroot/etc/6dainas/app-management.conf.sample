@@ -9,5 +9,5 @@ AppStorePath = /var/lib/6dainas/appstore
 AppsPath = /var/lib/6dainas/apps
 
 [server]
-appstore = https://cdn.jsdelivr.net/gh/IceWhaleTech/6DAiNAS-AppStore@gh-pages/store/main.zip
+# Default app store — replace with your own hosted store index
 appstore = https://github.com/bigbeartechworld/big-bear-6dainas/archive/refs/heads/master.zip

@@ -15,9 +15,9 @@ import (
 	"mime/multipart"
 	"os"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils/jwt"
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
-	"github.com/6dainas/6dainas-user-service/service/model"
+	"github.com/iampmpksamy/6dainas-os/common/utils/jwt"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/user-service/service/model"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 )

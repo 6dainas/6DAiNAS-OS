@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/6dainas/6dainas-app-management/codegen"
-	"github.com/6dainas/6dainas-app-management/common"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/codegen"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/common"
 	"github.com/compose-spec/compose-go/types"
 	"github.com/samber/lo"
 )

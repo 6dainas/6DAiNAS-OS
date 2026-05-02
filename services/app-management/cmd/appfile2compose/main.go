@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"os"
 
-	"github.com/6dainas/6dainas-app-management/model"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/model"
 	"gopkg.in/yaml.v3"
 )
 

@@ -3,8 +3,8 @@ package v2
 import (
 	"net/http"
 
-	codegen "github.com/6dainas/6dainas-user-service/codegen/user_service"
-	"github.com/6dainas/6dainas-user-service/service"
+	codegen "github.com/iampmpksamy/6dainas-os/services/user-service/codegen/user_service"
+	"github.com/iampmpksamy/6dainas-os/services/user-service/service"
 	"github.com/labstack/echo/v4"
 )
 

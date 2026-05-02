@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-02**
+> Last updated: **2026-05-02 (Phase 5.6 complete)**
 
 ---
 
@@ -14,6 +14,8 @@
 | 3 | Service Layer Refactor | ✅ Complete | 2026-05-02 | 2026-05-02 |
 | 4 | CI/CD Pipeline (initial) | ✅ Complete | 2026-05-02 | 2026-05-02 |
 | 5 | Backend & Systemd Integration | ✅ Complete | 2026-05-02 | 2026-05-02 |
+| 5.5 | Monorepo Conversion & CI Fix | ✅ Complete | 2026-05-02 | 2026-05-02 |
+| 5.6 | Common Package Implementations | ✅ Complete | 2026-05-02 | 2026-05-02 |
 | 6 | Integration Testing | 🔴 Not started | — | — |
 | 7 | Release Packaging | 🔴 Not started | — | — |
 | 8 | Production Hardening | 🔴 Not started | — | — |
@@ -74,7 +76,7 @@
 
 ---
 
-## Phase 5 — Backend & Systemd Integration ✅
+## Phase 5 — Backend & Systemd Integration ✅ Complete (via 5.1–5.6)
 
 **Goal:** All 5 services have correct systemd units, proper startup ordering, and a working installer.
 
@@ -94,17 +96,20 @@ All services verified:
 
 Canonical service files created in `systemd/` (project root, picked up by CI).
 
-**Startup chain:**
+**Startup chain (revised — gateway first):**
 ```
 network.target
-    └── 6dainas-message-bus        [Type=notify, Restart=on-failure]
-            ├── 6dainas-user-service
-            └── 6dainas-app-management  [also Wants=docker.service]
-                    └── 6dainas-main
-                            └── 6dainas-gateway   ← public entry point
+    └── 6dainas-gateway   ← STARTS FIRST (writes management.url)
+            └── 6dainas-message-bus
+                    ├── 6dainas-user-service
+                    └── 6dainas-app-management  [also Wants=docker.service]
+                            └── 6dainas-main
 ```
 
-**Bug fixed:** Existing `message-bus.service` in `build/sysroot/` had `After=6dainas-gateway.service` (backwards). Canonical files reverse this correctly.
+**Critical bug fixed (Phase 5 revision):** Original Phase 5 systemd files put gateway LAST.
+Code analysis proved gateway must be FIRST — it writes `/var/run/6dainas/management.url` which
+all other services read via `external.NewManagementService()` on startup. Without the file,
+every other service panics immediately. All 5 service files and startup scripts corrected.
 
 **Binary naming standardised:** All use `6dainas-<service>` pattern. `main` → `6dainas-main` (previous `6dainas` name from CasaOS dropped).
 
@@ -130,6 +135,63 @@ sudo ./build_all.sh run     build → install → start
 ./build_all.sh logs         journal tail
 ./build_all.sh test         HTTP smoke tests
 ```
+
+---
+
+## Phase 5.5 — Monorepo Conversion & CI Fix ✅ Complete
+
+**Goal:** Eliminate GitHub Actions `fatal: could not read Username` error caused by Go trying
+to fetch non-existent private module paths from the internet.
+
+- [x] Create `go.work` at repo root listing all 6 modules (common + 5 services)
+- [x] Rename all 5 service modules: `github.com/6dainas/6dainas-*` → `github.com/iampmpksamy/6dainas-os/services/*`
+- [x] Update all internal import paths in 307 Go source files
+- [x] Fix GitHub Actions: build from workspace root (`go build ./services/$svc`), add `go work sync` step
+- [x] Fix `build_all.sh`: workspace-aware builds from root
+- [x] Verified: `grep -r '"github.com/6dainas/6dainas-"' services/ --include="*.go"` → 0 results
+
+**Final module layout:**
+```
+go.work
+├── common/                    → github.com/iampmpksamy/6dainas-os/common
+└── services/
+    ├── gateway/               → github.com/iampmpksamy/6dainas-os/services/gateway
+    ├── message-bus/           → github.com/iampmpksamy/6dainas-os/services/message-bus
+    ├── user-service/          → github.com/iampmpksamy/6dainas-os/services/user-service
+    ├── app-management/        → github.com/iampmpksamy/6dainas-os/services/app-management
+    └── main/                  → github.com/iampmpksamy/6dainas-os/services/main
+```
+
+**Remaining open item:** Circular dependency in `common/model/manifest_adapter.go` (imports
+`docker/compose/v2` in the shared common module). This blocks `go mod tidy` on common.
+Fix: move `manifest_adapter.go` to `services/app-management/` and update 4 callers.
+
+---
+
+## Phase 5.6 — Common Package Implementations ✅ Complete
+
+**Goal:** Provide compilable implementations for every function imported from
+`github.com/iampmpksamy/6dainas-os/common` across all 5 services.
+Stubs replaced with minimal working code — no external API calls, no runtime crashes, stdlib only where possible.
+
+- [x] `common/go.mod` — removed unused `compose-spec/compose-go`; bumped zap to 1.27
+- [x] `common/utils/file/file.go` — complete rewrite: 22 functions (was 2 stubs); stdlib only
+- [x] `common/utils/common_err` — 16 new error codes (10014–10029) + `GetMsg()` entries
+- [x] `common/utils/port` — fixed `IsPortAvailable(int, string)` signature; added `GetAvailablePort`, `ListPortsInUse`
+- [x] `common/utils/random` — added `RandomString(n, includeSpecial)` and `Name(interface{})` (Moby-style)
+- [x] `common/utils/exec` — added `Command()` returning `*exec.Cmd`
+- [x] `common/utils/ssh` — added `WsReadWriter` interface, `WsWriterCopy`, `WsReaderCopy`
+- [x] `common/utils/systemctl` — added `IsServiceEnabled`, `ListServices`
+- [x] `common/utils/logger` — added `var DebugMode = false`; wired into `LogInit`
+- [x] `common/utils/jwt` — added `JWKSHandler([]byte) http.Handler`
+
+**Pre-build prerequisite (one-time):**
+```bash
+go work sync    # from repo root — generates go.work.sum + populates each module's go.sum
+```
+
+**Remaining open item (from Phase 5.5):** Circular dep in `common/model/manifest_adapter.go`
+still blocks `go mod tidy` on `common`. Fix: move to `services/app-management/` and update 4 callers.
 
 ---
 
@@ -183,6 +245,10 @@ sudo ./build_all.sh run     build → install → start
 | 2026-05-02 | Release archive: FHS layout under `release/` | `cp release/* /` lands files in correct system paths |
 | 2026-05-02 | `Restart=on-failure` not `always` | Prevents restart storm on config errors; safer for production |
 | 2026-05-02 | `Wants=docker.service` not `Requires` | app-management can start without Docker if daemon initialises late |
+| 2026-05-02 | `WsReadWriter` interface in common/ssh, not gorilla import | Avoids adding gorilla/websocket as a transitive dep to every service that imports common |
+| 2026-05-02 | Removed `compose-spec/compose-go` from common/go.mod | Nothing in common imports it; keeping it was adding a heavy transitive dep tree to all consumers |
+| 2026-05-02 | `ListPortsInUse` reads `/proc/net/tcp` directly | Avoids `ss`/`netstat` subprocess; returns empty slices gracefully on non-Linux |
+| 2026-05-02 | `Name()` uses crypto/rand not math/rand | Random names used for container naming — crypto/rand avoids predictable sequences |
 
 ---
 

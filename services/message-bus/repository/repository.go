@@ -1,8 +1,8 @@
 package repository
 
 import (
-	"github.com/6dainas/6dainas-message-bus/model"
-	"github.com/6dainas/6dainas-message-bus/pkg/ysk"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/model"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/pkg/ysk"
 )
 
 type Repository interface {

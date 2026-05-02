@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/6dainas/6dainas-app-management/common"
-	"github.com/6dainas/6dainas-app-management/model"
-	"github.com/6dainas/6dainas-app-management/service"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/common"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/model"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/service"
 	"github.com/stretchr/testify/assert"
 	"gopkg.in/yaml.v3"
 )

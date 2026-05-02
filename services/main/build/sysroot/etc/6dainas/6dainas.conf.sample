@@ -14,9 +14,10 @@ UserDataPath = /var/lib/6dainas/conf
 
 [server]
 RunMode = release
-ServerApi = https://api.6dainas.io/casaos-api
-Handshake = socket.6dainas.io
-Token = 
+# ServerApi and Handshake are legacy cloud endpoints — leave blank for fully local operation
+ServerApi =
+Handshake =
+Token =
 USBAutoMount =
 
 [system]

@@ -5,9 +5,9 @@ import (
 	"log"
 	"os"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils/constants"
-	"github.com/6dainas/6dainas-message-bus/common"
-	"github.com/6dainas/6dainas-message-bus/model"
+	"github.com/iampmpksamy/6dainas-os/common/utils/constants"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/common"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/model"
 	"gopkg.in/ini.v1"
 )
 

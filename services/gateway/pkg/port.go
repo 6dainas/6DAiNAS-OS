@@ -3,7 +3,7 @@ package pkg
 import (
 	"errors"
 
-	"github.com/6dainas/6dainas-gateway/common"
+	"github.com/iampmpksamy/6dainas-os/services/gateway/common"
 )
 
 func GetGatewayPort() (int, error) {

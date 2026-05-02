@@ -24,11 +24,11 @@ TMP_DIR="/tmp/6dainas-install"
 
 # ── Service definitions (startup order) ──────────────────────────────────────
 SERVICES=(
+  "6dainas-gateway"
   "6dainas-message-bus"
   "6dainas-user-service"
   "6dainas-app-management"
   "6dainas-main"
-  "6dainas-gateway"
 )
 
 # ── Runtime paths ────────────────────────────────────────────────────────────

@@ -3,8 +3,8 @@ package route
 import (
 	"net/http"
 
-	"github.com/6dainas/6dainas-message-bus/codegen"
-	"github.com/6dainas/6dainas-message-bus/pkg/ysk"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/codegen"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/pkg/ysk"
 	"github.com/labstack/echo/v4"
 	"github.com/samber/lo"
 )

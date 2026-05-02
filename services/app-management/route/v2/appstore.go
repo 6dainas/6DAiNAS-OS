@@ -9,19 +9,19 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/6dainas/6dainas-app-management/codegen"
-	"github.com/6dainas/6dainas-app-management/common"
-	"github.com/6dainas/6dainas-app-management/pkg/config"
-	"github.com/6dainas/6dainas-app-management/pkg/docker"
-	"github.com/6dainas/6dainas-app-management/service"
-	"github.com/iampmpksamy/6dainas-os-common/utils"
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/codegen"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/common"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/pkg/config"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/pkg/docker"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/service"
+	"github.com/iampmpksamy/6dainas-os/common/utils"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
 	"github.com/labstack/echo/v4"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 	"gopkg.in/yaml.v3"
 
-	pkg_utils "github.com/6dainas/6dainas-app-management/pkg/utils"
+	pkg_utils "github.com/iampmpksamy/6dainas-os/services/app-management/pkg/utils"
 )
 
 func (a *AppManagement) AppStoreList(ctx echo.Context) error {

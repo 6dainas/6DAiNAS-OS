@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
 	"github.com/go-resty/resty/v2"
 	"go.uber.org/zap"
 )

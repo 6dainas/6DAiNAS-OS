@@ -3,7 +3,7 @@ package service_test
 import (
 	"testing"
 
-	"github.com/6dainas/6dainas-os/service"
+	"github.com/iampmpksamy/6dainas-os/services/main/service"
 	"github.com/stretchr/testify/assert"
 )
 

@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/6dainas/6dainas-app-management/codegen"
-	"github.com/6dainas/6dainas-app-management/common"
-	"github.com/6dainas/6dainas-app-management/pkg/config"
-	"github.com/6dainas/6dainas-app-management/service"
-	"github.com/iampmpksamy/6dainas-os-common/utils"
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/codegen"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/common"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/pkg/config"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/service"
+	"github.com/iampmpksamy/6dainas-os/common/utils"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
 	"go.uber.org/zap"
 
 	"github.com/labstack/echo/v4"

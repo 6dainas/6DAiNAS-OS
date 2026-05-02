@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
-	"github.com/6dainas/6dainas-gateway/service"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/gateway/service"
 	"go.uber.org/zap"
 )
 

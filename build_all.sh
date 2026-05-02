@@ -26,27 +26,28 @@ build_services() {
   step "Building Go services → ${OUT_DIR}/bin/"
   mkdir -p "${OUT_DIR}/bin"
 
+  # Sync workspace (ensures go.work.sum is up-to-date, no network auth needed)
+  go work sync 2>/dev/null || true
+
+  COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo dev)
   FAILED=()
   for svc in "${SERVICES[@]}"; do
-    dir="services/${svc}"
-    if [ ! -d "$dir" ]; then
+    if [ ! -d "services/${svc}" ]; then
       warn "services/$svc not found, skipping"
       continue
     fi
     echo -n "  Building 6dainas-${svc}... "
-    (
-      cd "$dir"
-      go mod tidy -e 2>/dev/null || true
-      go build -trimpath \
-        -ldflags="-s -w -X main.commit=$(git rev-parse --short HEAD 2>/dev/null || echo dev)" \
-        -o "../../${OUT_DIR}/bin/6dainas-${svc}" .
-    ) && info "6dainas-${svc}" || { fail "6dainas-${svc} FAILED"; FAILED+=("$svc"); }
+    go build -trimpath \
+      -ldflags="-s -w -X main.commit=${COMMIT}" \
+      -o "${OUT_DIR}/bin/6dainas-${svc}" \
+      "./services/${svc}" \
+    && info "6dainas-${svc}" || { fail "6dainas-${svc} FAILED"; FAILED+=("$svc"); }
   done
 
   if [ ${#FAILED[@]} -gt 0 ]; then
     echo ""
     warn "Failed services: ${FAILED[*]}"
-    warn "Run 'cd services/<svc> && go build .' for details"
+    warn "Run 'go build ./services/<svc>' from repo root for details"
     return 1
   fi
   step "All services built successfully"
@@ -100,7 +101,8 @@ install_local() {
 # ── Start / stop / status / logs ─────────────────────────────────────────────
 start_services() {
   step "Starting services"
-  for svc in 6dainas-message-bus 6dainas-user-service 6dainas-app-management 6dainas-main 6dainas-gateway; do
+  # gateway must start first — it writes management.url which all others read
+  for svc in 6dainas-gateway 6dainas-message-bus 6dainas-user-service 6dainas-app-management 6dainas-main; do
     systemctl start "${svc}.service" && info "${svc}: started" || warn "${svc}: failed"
     sleep 1
   done
@@ -108,7 +110,8 @@ start_services() {
 
 stop_services() {
   step "Stopping services"
-  for svc in 6dainas-gateway 6dainas-main 6dainas-app-management 6dainas-user-service 6dainas-message-bus; do
+  # stop in reverse dependency order
+  for svc in 6dainas-main 6dainas-app-management 6dainas-user-service 6dainas-message-bus 6dainas-gateway; do
     systemctl stop "${svc}.service" 2>/dev/null && info "${svc}: stopped" || true
   done
 }

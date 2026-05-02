@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils"
+	"github.com/iampmpksamy/6dainas-os/common/utils"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/network"

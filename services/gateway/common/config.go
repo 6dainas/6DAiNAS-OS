@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/viper"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils/constants"
+	"github.com/iampmpksamy/6dainas-os/common/utils/constants"
 )
 
 const (

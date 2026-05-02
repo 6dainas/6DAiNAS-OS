@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/6dainas/6dainas-os/pkg/sign"
+	"github.com/iampmpksamy/6dainas-os/services/main/pkg/sign"
 )
 
 var once sync.Once

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/6dainas/6dainas-os/codegen"
+	"github.com/iampmpksamy/6dainas-os/services/main/codegen"
 	"github.com/labstack/echo/v4"
 )
 

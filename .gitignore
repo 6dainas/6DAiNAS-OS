@@ -1,0 +1,18 @@
+# Build outputs
+dist/
+ui/dist/
+release/
+
+# Node
+node_modules/
+
+# Logs
+*.log
+
+# Temp
+tmp/
+*.tmp
+
+# OS
+.DS_Store
+Thumbs.db

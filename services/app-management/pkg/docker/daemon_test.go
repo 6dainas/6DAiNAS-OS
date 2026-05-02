@@ -3,7 +3,7 @@ package docker_test
 import (
 	"testing"
 
-	"github.com/6dainas/6dainas-app-management/pkg/docker"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/pkg/docker"
 	"gotest.tools/v3/assert"
 )
 

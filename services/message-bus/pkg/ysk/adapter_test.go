@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/6dainas/6dainas-message-bus/codegen"
-	"github.com/6dainas/6dainas-message-bus/pkg/ysk"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/codegen"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/pkg/ysk"
 	"gotest.tools/assert"
 )
 

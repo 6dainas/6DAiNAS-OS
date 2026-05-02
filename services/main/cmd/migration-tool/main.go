@@ -15,12 +15,12 @@ import (
 	"fmt"
 	"os"
 
-	interfaces "github.com/iampmpksamy/6dainas-os-common"
-	"github.com/iampmpksamy/6dainas-os-common/utils/systemctl"
-	"github.com/6dainas/6dainas-os/common"
-	"github.com/6dainas/6dainas-os/pkg/config"
-	"github.com/6dainas/6dainas-os/pkg/sqlite"
-	"github.com/6dainas/6dainas-os/service"
+	interfaces "github.com/iampmpksamy/6dainas-os/common"
+	"github.com/iampmpksamy/6dainas-os/common/utils/systemctl"
+	"github.com/iampmpksamy/6dainas-os/services/main/common"
+	"github.com/iampmpksamy/6dainas-os/services/main/pkg/config"
+	"github.com/iampmpksamy/6dainas-os/services/main/pkg/sqlite"
+	"github.com/iampmpksamy/6dainas-os/services/main/service"
 	"gorm.io/gorm"
 )
 

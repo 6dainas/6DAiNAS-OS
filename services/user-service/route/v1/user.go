@@ -19,24 +19,24 @@ import (
 	"strings"
 	"time"
 
-	"github.com/iampmpksamy/6dainas-os-common/external"
-	"github.com/iampmpksamy/6dainas-os-common/utils/common_err"
-	"github.com/iampmpksamy/6dainas-os-common/utils/jwt"
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
-	"github.com/6dainas/6dainas-user-service/common"
-	"github.com/6dainas/6dainas-user-service/model"
-	"github.com/6dainas/6dainas-user-service/model/system_model"
-	"github.com/6dainas/6dainas-user-service/pkg/config"
-	"github.com/6dainas/6dainas-user-service/pkg/utils/encryption"
-	"github.com/6dainas/6dainas-user-service/pkg/utils/file"
-	model2 "github.com/6dainas/6dainas-user-service/service/model"
+	"github.com/iampmpksamy/6dainas-os/common/external"
+	"github.com/iampmpksamy/6dainas-os/common/utils/common_err"
+	"github.com/iampmpksamy/6dainas-os/common/utils/jwt"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/user-service/common"
+	"github.com/iampmpksamy/6dainas-os/services/user-service/model"
+	"github.com/iampmpksamy/6dainas-os/services/user-service/model/system_model"
+	"github.com/iampmpksamy/6dainas-os/services/user-service/pkg/config"
+	"github.com/iampmpksamy/6dainas-os/services/user-service/pkg/utils/encryption"
+	"github.com/iampmpksamy/6dainas-os/services/user-service/pkg/utils/file"
+	model2 "github.com/iampmpksamy/6dainas-os/services/user-service/service/model"
 	"github.com/labstack/echo/v4"
 	uuid "github.com/satori/go.uuid"
 	"github.com/tidwall/gjson"
 	"go.uber.org/zap"
 	"golang.org/x/time/rate"
 
-	"github.com/6dainas/6dainas-user-service/service"
+	"github.com/iampmpksamy/6dainas-os/services/user-service/service"
 )
 
 // @Summary register user
@@ -715,7 +715,7 @@ func PostUserRefreshToken(ctx echo.Context) error {
 	if err != nil {
 		return ctx.JSON(http.StatusUnauthorized, model.Result{Success: common_err.VERIFICATION_FAILURE, Message: common_err.GetMsg(common_err.VERIFICATION_FAILURE), Data: err.Error()})
 	}
-	if !claims.VerifyExpiresAt(time.Now(), true) || !claims.VerifyIssuer("refresh", true) {
+	if !claims.VerifyExpiresAt(time.Now().Unix(), true) || !claims.VerifyIssuer("refresh", true) {
 		return ctx.JSON(http.StatusUnauthorized, model.Result{Success: common_err.VERIFICATION_FAILURE, Message: common_err.GetMsg(common_err.VERIFICATION_FAILURE)})
 	}
 

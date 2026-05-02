@@ -4,9 +4,9 @@ import (
 	json2 "encoding/json"
 	"time"
 
-	"github.com/6dainas/6dainas-os/model"
-	"github.com/6dainas/6dainas-os/pkg/config"
-	"github.com/6dainas/6dainas-os/pkg/utils/httper"
+	"github.com/iampmpksamy/6dainas-os/services/main/model"
+	"github.com/iampmpksamy/6dainas-os/services/main/pkg/config"
+	"github.com/iampmpksamy/6dainas-os/services/main/pkg/utils/httper"
 	"github.com/tidwall/gjson"
 )
 

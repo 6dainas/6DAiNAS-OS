@@ -6,8 +6,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/iampmpksamy/6dainas-os-common/model"
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/common/model"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
 	"gotest.tools/assert"
 )
 

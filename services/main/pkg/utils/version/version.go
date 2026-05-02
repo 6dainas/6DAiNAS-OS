@@ -14,8 +14,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/6dainas/6dainas-os/common"
-	"github.com/6dainas/6dainas-os/model"
+	"github.com/iampmpksamy/6dainas-os/services/main/common"
+	"github.com/iampmpksamy/6dainas-os/services/main/model"
 )
 
 func IsNeedUpdate(version model.Version) (bool, model.Version) {

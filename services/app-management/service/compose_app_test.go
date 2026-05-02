@@ -5,10 +5,10 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/6dainas/6dainas-app-management/common"
-	"github.com/6dainas/6dainas-app-management/pkg/docker"
-	"github.com/6dainas/6dainas-app-management/service"
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/common"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/pkg/docker"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/service"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
 	"go.uber.org/goleak"
 	"gotest.tools/v3/assert"
 )

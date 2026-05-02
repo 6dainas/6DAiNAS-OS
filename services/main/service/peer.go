@@ -11,8 +11,8 @@
 package service
 
 import (
-	"github.com/6dainas/6dainas-os/service/model"
-	model2 "github.com/6dainas/6dainas-os/service/model"
+	"github.com/iampmpksamy/6dainas-os/services/main/service/model"
+	model2 "github.com/iampmpksamy/6dainas-os/services/main/service/model"
 	"gorm.io/gorm"
 )
 

@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/6dainas/6dainas-os/model"
+	"github.com/iampmpksamy/6dainas-os/services/main/model"
 	log "github.com/sirupsen/logrus"
 )
 

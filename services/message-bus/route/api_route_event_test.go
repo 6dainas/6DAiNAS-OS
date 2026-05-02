@@ -7,9 +7,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/6dainas/6dainas-message-bus/model"
-	"github.com/6dainas/6dainas-message-bus/repository"
-	"github.com/6dainas/6dainas-message-bus/service"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/model"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/repository"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/service"
 	jsoniter "github.com/json-iterator/go"
 	"github.com/labstack/echo/v4"
 	"go.uber.org/goleak"

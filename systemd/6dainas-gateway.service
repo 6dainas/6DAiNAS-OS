@@ -1,23 +1,16 @@
 [Unit]
 Description=6DAiNAS-OS Gateway (reverse proxy & API router)
-Documentation=https://github.com/6dainas/6dainas-os
-# Gateway starts last — it fronts all other services
-After=network.target \
-      6dainas-message-bus.service \
-      6dainas-user-service.service \
-      6dainas-app-management.service \
-      6dainas-main.service
-Wants=6dainas-message-bus.service \
-      6dainas-user-service.service \
-      6dainas-app-management.service \
-      6dainas-main.service
+Documentation=https://github.com/iampmpksamy/6dainas-os
+# Gateway MUST start first — it opens the management HTTP server on a random port and
+# writes the URL to /var/run/6dainas/management.url. Every other service reads that
+# file via external.NewManagementService() to self-register routes. If this service
+# has not written the file, all downstream services panic on startup.
+After=network.target
 
 [Service]
 Type=notify
-ExecStartPre=/usr/bin/6dainas-gateway -v
 ExecStart=/usr/bin/6dainas-gateway
 WorkingDirectory=/var/lib/6dainas
-PIDFile=/var/run/6dainas/gateway.pid
 
 RuntimeDirectory=6dainas
 RuntimeDirectoryMode=0755

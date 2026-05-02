@@ -8,12 +8,12 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
-	"github.com/6dainas/6dainas-os/common"
-	model2 "github.com/6dainas/6dainas-os/model"
-	"github.com/6dainas/6dainas-os/model/notify"
-	"github.com/6dainas/6dainas-os/service/model"
-	"github.com/6dainas/6dainas-os/types"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/main/common"
+	model2 "github.com/iampmpksamy/6dainas-os/services/main/model"
+	"github.com/iampmpksamy/6dainas-os/services/main/model/notify"
+	"github.com/iampmpksamy/6dainas-os/services/main/service/model"
+	"github.com/iampmpksamy/6dainas-os/services/main/types"
 	"go.uber.org/zap"
 	"golang.org/x/sync/syncmap"
 

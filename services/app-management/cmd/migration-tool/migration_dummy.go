@@ -1,7 +1,7 @@
 package main
 
 import (
-	interfaces "github.com/iampmpksamy/6dainas-os-common"
+	interfaces "github.com/iampmpksamy/6dainas-os/common"
 )
 
 type migrationTool struct{}

@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
-	"github.com/6dainas/6dainas-os/drivers/dropbox"
-	"github.com/6dainas/6dainas-os/drivers/google_drive"
-	"github.com/6dainas/6dainas-os/drivers/onedrive"
-	"github.com/6dainas/6dainas-os/service"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/main/drivers/dropbox"
+	"github.com/iampmpksamy/6dainas-os/services/main/drivers/google_drive"
+	"github.com/iampmpksamy/6dainas-os/services/main/drivers/onedrive"
+	"github.com/iampmpksamy/6dainas-os/services/main/service"
 	"github.com/labstack/echo/v4"
 	"go.uber.org/zap"
 )

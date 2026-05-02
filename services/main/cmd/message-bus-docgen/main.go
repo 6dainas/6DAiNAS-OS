@@ -1,9 +1,9 @@
 package main
 
 import (
-	"github.com/iampmpksamy/6dainas-os-common/external"
-	"github.com/6dainas/6dainas-os/codegen/message_bus"
-	"github.com/6dainas/6dainas-os/common"
+	"github.com/iampmpksamy/6dainas-os/common/external"
+	"github.com/iampmpksamy/6dainas-os/services/main/codegen/message_bus"
+	"github.com/iampmpksamy/6dainas-os/services/main/common"
 	"github.com/samber/lo"
 )
 

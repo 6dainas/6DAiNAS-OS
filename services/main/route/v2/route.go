@@ -1,8 +1,8 @@
 package v2
 
 import (
-	"github.com/6dainas/6dainas-os/codegen"
-	"github.com/6dainas/6dainas-os/service"
+	"github.com/iampmpksamy/6dainas-os/services/main/codegen"
+	"github.com/iampmpksamy/6dainas-os/services/main/service"
 )
 
 type CasaOS struct {

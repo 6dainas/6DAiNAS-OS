@@ -5,9 +5,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
-	"github.com/6dainas/6dainas-message-bus/common"
-	"github.com/6dainas/6dainas-message-bus/model"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/common"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/model"
 	"go.uber.org/zap"
 )
 

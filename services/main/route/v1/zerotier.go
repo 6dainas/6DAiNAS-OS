@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
-	"github.com/6dainas/6dainas-os/common"
-	"github.com/6dainas/6dainas-os/pkg/utils/httper"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/main/common"
+	"github.com/iampmpksamy/6dainas-os/services/main/pkg/utils/httper"
 	"github.com/labstack/echo/v4"
 	"github.com/tidwall/gjson"
 	"go.uber.org/zap"

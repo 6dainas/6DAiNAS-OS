@@ -14,8 +14,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/6dainas/6dainas-os/pkg/utils/file"
-	model2 "github.com/6dainas/6dainas-os/service/model"
+	"github.com/iampmpksamy/6dainas-os/services/main/pkg/utils/file"
+	model2 "github.com/iampmpksamy/6dainas-os/services/main/service/model"
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 )

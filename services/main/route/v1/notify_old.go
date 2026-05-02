@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/6dainas/6dainas-os/service"
-	"github.com/6dainas/6dainas-os/types"
+	"github.com/iampmpksamy/6dainas-os/services/main/service"
+	"github.com/iampmpksamy/6dainas-os/services/main/types"
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v4"
 )

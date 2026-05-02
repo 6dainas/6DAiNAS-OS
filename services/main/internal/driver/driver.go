@@ -3,7 +3,7 @@ package driver
 import (
 	"context"
 
-	"github.com/6dainas/6dainas-os/model"
+	"github.com/iampmpksamy/6dainas-os/services/main/model"
 )
 
 type Driver interface {

@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/6dainas/6dainas-message-bus/model"
-	"github.com/6dainas/6dainas-message-bus/repository"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/model"
+	"github.com/iampmpksamy/6dainas-os/services/message-bus/repository"
 	"go.uber.org/goleak"
 	"gotest.tools/assert"
 )

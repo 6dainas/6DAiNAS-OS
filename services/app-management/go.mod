@@ -1,4 +1,4 @@
-module github.com/6dainas/6dainas-app-management
+module github.com/iampmpksamy/6dainas-os/services/app-management
 
 go 1.21
 
@@ -20,6 +20,10 @@ require (
 	gopkg.in/yaml.v3 v3.0.1
 	gotest.tools/v3 v3.5.1
 )
+
+require github.com/iampmpksamy/6dainas-os/common v0.0.0
+
+replace github.com/iampmpksamy/6dainas-os/common => ../../common
 
 require (
 	cloud.google.com/go v0.110.7 // indirect
@@ -224,7 +228,6 @@ require (
 )
 
 require (
-	github.com/6dainas/6dainas-os-Common v0.4.8-alpha19
 	github.com/compose-spec/compose-go v1.20.2
 	github.com/coreos/go-systemd v0.0.0-20191104093116-d3cd4ed1dbcf
 	github.com/docker/cli v24.0.7+incompatible

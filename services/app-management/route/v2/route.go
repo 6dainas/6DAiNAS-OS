@@ -1,7 +1,7 @@
 package v2
 
 import (
-	"github.com/6dainas/6dainas-app-management/codegen"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/codegen"
 	"github.com/labstack/echo/v4"
 )
 

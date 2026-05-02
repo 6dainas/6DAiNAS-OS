@@ -3,7 +3,7 @@ package service
 import (
 	"fmt"
 
-	"github.com/6dainas/6dainas-app-management/common"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/common"
 )
 
 var (

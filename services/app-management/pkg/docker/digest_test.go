@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/6dainas/6dainas-app-management/pkg/docker"
+	"github.com/iampmpksamy/6dainas-os/services/app-management/pkg/docker"
 	"github.com/docker/distribution/manifest/manifestlist"
 	"github.com/docker/distribution/manifest/schema1"
 	"github.com/docker/docker/api/types"

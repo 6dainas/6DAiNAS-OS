@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils/jwt"
-	v1 "github.com/6dainas/6dainas-user-service/route/v1"
-	"github.com/6dainas/6dainas-user-service/service"
+	"github.com/iampmpksamy/6dainas-os/common/utils/jwt"
+	v1 "github.com/iampmpksamy/6dainas-os/services/user-service/route/v1"
+	"github.com/iampmpksamy/6dainas-os/services/user-service/service"
 	"github.com/labstack/echo/v4"
 	echo_middleware "github.com/labstack/echo/v4/middleware"
 )

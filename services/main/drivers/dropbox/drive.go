@@ -5,10 +5,10 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
-	"github.com/6dainas/6dainas-os/internal/driver"
-	"github.com/6dainas/6dainas-os/model"
-	"github.com/6dainas/6dainas-os/pkg/utils"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/main/internal/driver"
+	"github.com/iampmpksamy/6dainas-os/services/main/model"
+	"github.com/iampmpksamy/6dainas-os/services/main/pkg/utils"
 	"github.com/go-resty/resty/v2"
 	"go.uber.org/zap"
 )

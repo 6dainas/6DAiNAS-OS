@@ -4,9 +4,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/iampmpksamy/6dainas-os-common/utils/logger"
-	"github.com/6dainas/6dainas-os/drivers/base"
-	"github.com/6dainas/6dainas-os/pkg/utils"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/services/main/drivers/base"
+	"github.com/iampmpksamy/6dainas-os/services/main/pkg/utils"
 	"go.uber.org/zap"
 )
 

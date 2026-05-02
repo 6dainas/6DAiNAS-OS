@@ -13,8 +13,8 @@ package service
 import (
 	"fmt"
 
-	"github.com/6dainas/6dainas-os/service/model"
-	model2 "github.com/6dainas/6dainas-os/service/model"
+	"github.com/iampmpksamy/6dainas-os/services/main/service/model"
+	model2 "github.com/iampmpksamy/6dainas-os/services/main/service/model"
 	"github.com/moby/sys/mount"
 	"golang.org/x/sys/unix"
 	"gorm.io/gorm"

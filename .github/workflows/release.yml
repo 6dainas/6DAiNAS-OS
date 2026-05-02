@@ -37,24 +37,33 @@ jobs:
           mkdir -p release/usr/share/6dainas/www
           cp -r ui/dist/* release/usr/share/6dainas/www/
 
+      # ── Go workspace sync (resolves all internal modules via go.work) ───────
+      - name: Go workspace sync
+        run: go work sync
+        env:
+          GONOSUMCHECK: "github.com/iampmpksamy/6dainas-os/*"
+          GONOSUMDB: "github.com/iampmpksamy/6dainas-os/*"
+          GOFLAGS: "-mod=mod"
+
       # ── Go services ─────────────────────────────────────────────────────────
       - name: Build Services
         run: |
           mkdir -p release/usr/bin
+          COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
+          DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           for svc in gateway message-bus user-service app-management main; do
             echo "Building 6dainas-$svc..."
-            cd services/$svc
-            go mod tidy
-            go build -trimpath -ldflags="-s -w \
-              -X main.commit=$(git rev-parse --short HEAD 2>/dev/null || echo unknown) \
-              -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-              -o ../../release/usr/bin/6dainas-$svc .
-            cd ../../
+            go build -trimpath \
+              -ldflags="-s -w -X main.commit=${COMMIT} -X main.date=${DATE}" \
+              -o release/usr/bin/6dainas-$svc \
+              ./services/$svc
             echo "  → release/usr/bin/6dainas-$svc"
           done
+        env:
+          GONOSUMCHECK: "github.com/iampmpksamy/6dainas-os/*"
+          GONOSUMDB: "github.com/iampmpksamy/6dainas-os/*"
 
       # ── systemd units ───────────────────────────────────────────────────────
-      # Place at etc/systemd/system/ so the installer's flat copy lands correctly
       - name: Stage systemd units
         run: |
           mkdir -p release/etc/systemd/system
@@ -63,7 +72,6 @@ jobs:
           ls -1 release/etc/systemd/system/
 
       # ── Config samples ──────────────────────────────────────────────────────
-      # Ship .sample files so the installer can seed /etc/6dainas/ on first run
       - name: Stage config samples
         run: |
           mkdir -p release/etc/6dainas
@@ -71,7 +79,6 @@ jobs:
             find services/$svc/build/sysroot/etc -name "*.sample" \
               -exec cp {} release/etc/6dainas/ \; 2>/dev/null || true
           done
-          # App-management env file
           if [ -f services/app-management/build/sysroot/etc/6dainas/env ]; then
             cp services/app-management/build/sysroot/etc/6dainas/env \
                release/etc/6dainas/env
