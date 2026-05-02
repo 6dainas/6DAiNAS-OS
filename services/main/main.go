@@ -44,7 +44,7 @@ var (
 	//go:embed api/index.html
 	_docHTML string
 
-	//go:embed api/casaos/openapi.yaml
+	//go:embed api/6dainas/openapi.yaml
 	_docYAML string
 
 	//go:embed build/sysroot/etc/6dainas/6dainas.conf.sample
