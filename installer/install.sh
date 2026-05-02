@@ -1,13 +1,9 @@
-bash
 #!/usr/bin/env bash
 # 6DAiNAS-OS Installer (Stable)
 # Usage:
 #   curl -fsSL https://get.6dainas.cloud | sudo bash
 #   OR
 #   sudo bash install.sh [version]
-# Example:
-#!/usr/bin/env bash
-# 6DAiNAS-OS Installer (Clean Stable)
 
 # ── Branding ────────────────────────────────────────────────────────────────
 echo -e "\n Installing 6DAiNAS OS (by PMPKSAMY)\n"
@@ -49,15 +45,22 @@ DATA_DIR="/var/lib/6dainas"
 LOG_DIR="/var/log/6dainas"
 RUN_DIR="/var/run/6dainas"
 
+# ── User data storage ────────────────────────────────────────────────────────
+USER_DATA_DIR="/DATA"
+
 # ────────────────────────────────────────────────────────────────────────────
 
 step "Resolving version"
 
 if [ "$VERSION" = "latest" ]; then
   LATEST_TAG=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" \
-    | grep '"tag_name"' | sed -E 's/.*"([^"]+)".*/\1/' || echo "")
-  [ -z "$LATEST_TAG" ] && error "Failed to fetch latest version"
-  VERSION="$LATEST_TAG"
+    2>/dev/null | grep '"tag_name"' | sed -E 's/.*"([^"]+)".*/\1/' || echo "")
+  if [ -z "$LATEST_TAG" ]; then
+    warn "Could not fetch latest version from GitHub — falling back to v1.0.0"
+    VERSION="v1.0.0"
+  else
+    VERSION="$LATEST_TAG"
+  fi
 fi
 
 DOWNLOAD_URL="${BASE_URL}/download/${VERSION}/6dainas-${VERSION}.tar.gz"
@@ -84,12 +87,21 @@ tar -xzf "$TMP_DIR/pkg.tar.gz" -C "$TMP_DIR"
 [ -d "$TMP_DIR/usr" ] || error "Invalid package: missing usr/"
 [ -d "$TMP_DIR/etc" ] || warn "No etc/ found in package"
 
-# ── Prepare directories ─────────────────────────────────────────────────────
+# ── Prepare system directories ───────────────────────────────────────────────
 step "Preparing system directories"
 install -d -m 0755 "$CONF_DIR"
 install -d -m 0755 "$DATA_DIR"/{db,apps,appstore}
 install -d -m 0755 "$LOG_DIR"
 install -d -m 0755 "$RUN_DIR"
+
+# ── Create user data storage directories ─────────────────────────────────────
+step "Creating user data storage"
+install -d -m 0755 "$USER_DATA_DIR"
+install -d -m 0755 "$USER_DATA_DIR/Documents"
+install -d -m 0755 "$USER_DATA_DIR/Downloads"
+install -d -m 0755 "$USER_DATA_DIR/Media"
+chmod -R 755 "$USER_DATA_DIR"
+info "Storage directories created: $USER_DATA_DIR/{Documents,Downloads,Media}"
 
 # ── Install binaries ────────────────────────────────────────────────────────
 step "Installing binaries"
@@ -211,7 +223,7 @@ fi
 
 echo ""
 info "Access UI → http://$IP"
-info "Logs → journalctl -u 6dainas-* -f"
+info "Storage  → $USER_DATA_DIR/{Documents,Downloads,Media}"
+info "Logs     → journalctl -u 6dainas-* -f"
 
-echo -e "\n🎉 6DAiNAS OS installed successfully!\n"
-```
+echo -e "\n6DAiNAS OS ${VERSION} installed successfully!\n"

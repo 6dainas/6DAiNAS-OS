@@ -1,178 +1,104 @@
 <template>
-	<div class="brand-bar is-flex is-align-items-flex-end has-text-white">
-		<figure class="image _is-136x26 mb-3">
-			<img alt="logo" srcset="../assets/img/logo/logo.svg 2x, ../assets/img/logo/logo.png 1x">
-		</figure>
-		<span v-if="!rssShow || rss.length === 0" class="intro-text ml-4">Made with ❤️ by IceWhale and YOU!</span>
-		<span v-else class="window ml-4">
-			<ul :style="{ '--time': 5 * line + 's', '--perc': perc, '--line': line }" class="scroll">
-				<li v-for="(item, key) in rss" :key="key" class="has-text-left" @click="$messageBus('connect_news')">
-					<a @click="gotoLink(item.link)" class="intro-text is-clickable" target="_blank"
-						rel="noopener noreferrer">
-						{{ item.title }}
-					</a>
-				</li>
-			</ul>
-		</span>
+	<div class="brand-footer is-flex is-align-items-center has-text-white">
+
+		<!-- LEFT: Brand + WhatsApp Links -->
+		<div class="footer-left is-flex is-flex-direction-column">
+			<div class="footer-brand is-flex is-align-items-center mb-1">
+				<figure class="image _logo mr-2">
+					<img alt="6DAiNAS-OS logo" srcset="../assets/img/logo/logo.svg 2x, ../assets/img/logo/logo.png 1x">
+				</figure>
+				<div>
+					<div class="brand-title">6DAiNAS-OS</div>
+					<div class="brand-sub">India's 1st Open Source AI NAS OS 🇮🇳 · Lots of ❤️ by 6DAiNAS</div>
+				</div>
+			</div>
+			<div class="footer-links is-flex">
+				<a class="footer-link" href="https://whatsapp.com/channel/0029Vb5fJCUJENxsemFLmf17" target="_blank" rel="noopener" title="WhatsApp Channel">
+					<svg class="wa-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+					<span>Channel</span>
+				</a>
+				<a class="footer-link" href="https://wa.me/message/QKO5MOI7YFFFI1" target="_blank" rel="noopener" title="Support">
+					<svg class="wa-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+					<span>Support</span>
+				</a>
+				<a class="footer-link" href="https://chat.whatsapp.com/D5d3vjefaiQ5YDDD9ORIbx" target="_blank" rel="noopener" title="Dev Community">
+					<svg class="wa-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+					<span>Dev Community</span>
+				</a>
+			</div>
+		</div>
 
 	</div>
 </template>
 
 <script>
-import DOMPurify from 'dompurify';
-import { parse} from 'rss-to-json'
 export default {
 	name: "brand-bar",
-	components: {},
-	computed: {
-		rssShow() {
-			let which = this.$store.state.rssSwitch
-			if (which) {
-				this.parseFeed()
-			}
-			return which
-		},
-		line() {
-			return this.rss.length
-		},
-		perc() {
-			return -(this.line - 1) / this.line * 100 + '%'
-		},
-		isShow() {
-			return this.$route.path !== '/login' || this.$route.path !== '/welcome'
-		},
-	},
-	watch: {
-		isShow(val) {
-			val && this.parseFeed()
-		}
-	},
-	data() {
-		return {
-			rss: [],
-		};
-	},
-	methods: {
-		async parseFeed() {			
-			let params = await this.$api.file.getContent('/var/lib/casaos/baseinfo.conf').then(res => {
-				return JSON.parse(res.data.data)
-			})
-			this.$store.commit('SET_DEVICE_ID', params.i)
-			params.l = localStorage.getItem('lang') ? localStorage.getItem('lang') : navigator.language.toLowerCase().replace("-", "_");
-			let stringify = btoa(encodeURIComponent(JSON.stringify(params)))
-			let feed = await parse('https://blog-casaos.zimaspace.com/feed/tag/dashboard/?key=' + stringify)
-			const newFeed = feed.items.map(item => {
-				return {
-					title: item.title,
-					link: DOMPurify.sanitize(item.link, { ALLOWED_URI_REGEXP: /^(?:(?:(?:f|ht)tps?|mailto|tel|callto|cid|xmpp):|[^a-z]|[a-z+.1-9]+(?:[^a-z+.1-9]|$))/i })
-				}
-			})
-			this.rss = newFeed
-			
-			
-		},
-
-		gotoLink(link) {
-			window.open(link, '_blank')
-		}
-	}
 }
 </script>
 
 <style lang="scss" scoped>
-.brand-bar {
+.brand-footer {
 	position: fixed;
-	left: 2rem;
+	left: 0;
 	bottom: 0;
-	//z-index: 10;
+	padding: 0.5rem 1.5rem;
+	background: linear-gradient(90deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 100%);
+	backdrop-filter: blur(4px);
+	z-index: 10;
+	pointer-events: auto;
+}
 
-	span {
-		//font-size: 1.125rem;
-		margin-bottom: 7px;
+._logo {
+	width: 2rem;
+	height: 2rem;
+	flex-shrink: 0;
+}
+
+.brand-title {
+	font-weight: 700;
+	font-size: 0.8rem;
+	color: #fff;
+	line-height: 1.2;
+}
+
+.brand-sub {
+	font-size: 0.65rem;
+	color: rgba(255,255,255,0.65);
+	line-height: 1.3;
+}
+
+.footer-links {
+	gap: 0.75rem;
+	margin-top: 0.2rem;
+}
+
+.footer-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	color: rgba(255,255,255,0.75);
+	font-size: 0.65rem;
+	text-decoration: none;
+	transition: color 0.2s;
+
+	&:hover {
+		color: #25D366;
 	}
+}
 
-	.intro-text {
-		font-weight: 400;
-		font-size: 0.875rem;
-		line-height: 1.25rem;
-		color: rgba(255, 255, 255, 0.6);
-
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-
-		vertical-align: text-bottom;
-	}
+.wa-icon {
+	width: 0.8rem;
+	height: 0.8rem;
+	flex-shrink: 0;
 }
 
 @media screen and (max-width: 480px) {
-	.brand-bar {
+	.brand-footer {
 		left: 0;
 		bottom: 3rem;
-		display: flex;
 		width: 100%;
-		justify-content: center;
-		font-size: 0.875rem;
-
-		.image.is-32x32 {
-			height: 24px;
-			width: 24px;
-		}
-
-		.is-size-4 {
-			font-size: 1.25rem !important;
-		}
+		padding: 0.5rem 1rem;
 	}
 }
-
-._is-136x26 {
-	width: 8.5rem;
-	height: 1.625rem;
-}
-
-// -----------------scroll start-----------------
-@keyframes scroll {
-	0% {
-		transform: translate(0, 0);
-	}
-
-	100% {
-		transform: translate(0, -100%); // Jump upwards
-	}
-}
-
-.window {
-	height: 1.25rem;
-	overflow: hidden;
-}
-
-.scroll {
-	width: 100%;
-	line-height: 1.25rem;
-	text-align: center;
-	animation-name: scroll;
-	animation-duration: var(--time);
-	animation-delay: 0s;
-	animation-iteration-count: infinite;
-	animation-timing-function: steps(var(--line), end);
-
-	li {
-		max-width: 15rem;
-		height: 1rem;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	li:hover {
-		text-decoration: underline;
-
-	}
-}
-
-.scroll:hover {
-	animation-play-state: paused;
-}
-
-// -----------------scroll end-----------------
 </style>

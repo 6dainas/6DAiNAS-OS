@@ -14,7 +14,7 @@
 
 					<p class="has-text-left has-text-full-04 has-text-grey-light mt-1">{{ $t('Single Drive Storage') }},
 						<span class="is-uppercase">{{ item.fsType }}</span>
-						<b-tooltip :label="$t('CasaOS reserves 1% of file space when creating storage in EXT4 format.')"
+						<b-tooltip :label="$t('6DAiNAS-OS reserves 1% of file space when creating storage in EXT4 format.')"
 								   append-to-body>
 							<b-icon class="mr-2 " icon="question-outline" pack="casa" size="is-small"></b-icon>
 						</b-tooltip>
@@ -39,7 +39,7 @@
 				</b-button>
 			</div>
 			<p v-else-if="item.usePercent >= 80" class="has-text-right is-flex is-flex-direction-column-reverse">
-				<a rel="noopener" href="https://wiki.casaos.io/zh/guides" target="_blank">{{ $t("Free up storage") }}</a>
+				<a rel="noopener" href="https://github.com/iampmpksamy/6dainas-os/wiki" target="_blank">{{ $t("Free up storage") }}</a>
 			</p>
 		</div>
 		<b-progress :type="item.usePercent | getProgressType" :value="item.usePercent || 0"

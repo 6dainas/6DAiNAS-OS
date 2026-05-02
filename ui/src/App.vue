@@ -19,6 +19,10 @@
 
 		</template>
 
+		<!-- Onboarding Modal Start -->
+		<onboarding-modal v-if="showOnboarding" @done="showOnboarding = false"></onboarding-modal>
+		<!-- Onboarding Modal End -->
+
 		<!-- Router View Start -->
 		<router-view/>
 		<!-- Router View End -->
@@ -27,10 +31,11 @@
 </template>
 
 <script>
-import BrandBar      from './components/BrandBar.vue'
-import ContactBar    from './components/ContactBar.vue'
-import CasaWallpaper from './components/wallpaper/CasaWallpaper.vue'
-import {mixin}       from './mixins/mixin';
+import BrandBar       from './components/BrandBar.vue'
+import ContactBar     from './components/ContactBar.vue'
+import CasaWallpaper  from './components/wallpaper/CasaWallpaper.vue'
+import OnboardingModal from './components/OnboardingModal.vue'
+import {mixin}        from './mixins/mixin';
 
 const customIconConfig = {
 	customIconPacks: {
@@ -67,7 +72,8 @@ export default {
 	components: {
 		BrandBar,
 		ContactBar,
-		CasaWallpaper
+		CasaWallpaper,
+		OnboardingModal
 	},
 	mixins: [mixin],
 	data() {
@@ -90,7 +96,8 @@ export default {
 				classes: "fadeInRight",
 				duration: 700
 			},
-			"vh": "0px"
+			"vh": "0px",
+			showOnboarding: !localStorage.getItem("onboardingCompleted")
 		}
 	},
 
@@ -110,7 +117,7 @@ _____             _____ _____
 |     |___ ___ ___|     |   __|
 |   --| .'|_ -| .'|  |  |__   |
 |_____|__,|___|__,|_____|_____|
--- Made by IceWhale with YOU --
+-- Made by 6DAiNAS --
 `, `font-family: monospace`);
 
 		this.$buefy.config.setOptions(customIconConfig)

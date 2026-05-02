@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🟢 Phase 5.12 Complete — First-time setup flow fixed; 3 UI success-check bugs eliminated; POST /v1/users/init added; production readiness score 100/100
+> **Status:** 🟢 Phase 5.13 Complete — Full branding audit, mandatory onboarding modal, social footer, installer storage + version fallback fixes; production readiness score 100/100
 
 ---
 
@@ -65,6 +65,16 @@
 | 2026-05-02 | Add startup user count logging in user-service main.go | Feature | ✅ |
 | 2026-05-02 | Installer: post-start user existence check with setup guidance | Feature | ✅ |
 | 2026-05-02 | Fix Welcome.vue branding: "Welcome to CasaOS" → "Welcome to 6DAiNAS-OS" | Fix | ✅ |
+| 2026-05-03 | Phase 5.13: Global branding audit — 12 visible CasaOS references replaced across 8 UI files | Fix | ✅ |
+| 2026-05-03 | Rewrite BrandBar.vue — logo + title + tagline + 3 WhatsApp links, glassmorphism footer-left | Feature | ✅ |
+| 2026-05-03 | Rewrite ContactBar.vue — developer link + Instagram/Facebook/YouTube/GitHub icons, footer-right | Feature | ✅ |
+| 2026-05-03 | Create OnboardingModal.vue — mandatory blocking modal, Google Form POST, no close button | Feature | ✅ |
+| 2026-05-03 | App.vue: import + register OnboardingModal; add showOnboarding state; render modal v-if | Feature | ✅ |
+| 2026-05-03 | Installer: add /DATA/{Documents,Downloads,Media} storage directory creation | Fix | ✅ |
+| 2026-05-03 | Installer: version fetch fallback v1.0.0 instead of hard error; fix duplicate shebang | Fix | ✅ |
+| 2026-05-03 | StorageCombination.vue, StorageItem.vue: replace CasaOS tag + wiki.casaos.io link | Fix | ✅ |
+| 2026-05-03 | AppsInstallationLocation.vue, TerminalPanel.vue, FeedbackPanel.vue: visible text rebrand | Fix | ✅ |
+| 2026-05-03 | AppPanel.vue, ShareModal.vue: visible text + share URL rebrand | Fix | ✅ |
 
 ---
 

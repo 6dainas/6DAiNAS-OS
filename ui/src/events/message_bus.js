@@ -200,8 +200,8 @@ module.exports = {
 	connect_github: async () => {
 		return await intermediateProcessor("casaos-ui:connect:connect_github")
 	},
-	connect_sharecasaos: async () => {
-		return await intermediateProcessor("casaos-ui:connect:connect_sharecasaos")
+	connect_share6dainas: async () => {
+		return await intermediateProcessor("casaos-ui:connect:connect_share6dainas")
 	},
 
 	appstore_install: async (name) => {

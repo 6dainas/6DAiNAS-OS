@@ -20,7 +20,7 @@
 							{{ mergeStorageList.length }}
 						</div>
 					</div>
-					<div class="is-flex-grow-1 one-line">CasaOS HD</div>
+					<div class="is-flex-grow-1 one-line">6DAiNAS HD</div>
 					<div v-if="testMergeMiss > 0" class="is-flex is-align-items-center">
 						<b-icon class="warn" custom-size="casa-16px" icon="danger-outline" pack="casa"></b-icon>
 					</div>
@@ -366,7 +366,7 @@ export default {
 			this.$buefy.dialog.confirm({
 				title: this.$t("Data Protected"),
 				message: this.$t(
-					"Changing internal files may break the structure of the CasaOS HD"
+					"Changing internal files may break the structure of the 6DAiNAS HD"
 				),
 				confirmText: this.$t("Continue"),
 				cancelText: this.$t("Cancel"),

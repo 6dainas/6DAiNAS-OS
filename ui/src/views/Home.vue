@@ -72,18 +72,18 @@ export default {
     }
     this.$messageBus('global_visit')
 
-    this.$EventBus.$on('casaUI:openStorageManager', () => {
+    this.$EventBus.$on('6dainas:openStorageManager', () => {
       this.showStorageManagerPanelModal()
     })
   },
   beforeUnmount() {
     window.removeEventListener('resize', this.onResize)
-    this.$EventBus.$off('casaUI:openStorageManager')
+    this.$EventBus.$off('6dainas:openStorageManager')
   },
   methods: {
 
     /**
-     * @description: Get CasaOS Configs
+     * @description: Get 6DAiNAS-OS Configs
      * @param {*}
      * @return {*}
      */
@@ -205,8 +205,8 @@ export default {
     // one-off
     rssConfirm() {
       this.$buefy.dialog.confirm({
-        title: this.$t('Show news feed from CasaOS Blog'),
-        message: this.$t('CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?'),
+        title: this.$t('Show news feed from 6DAiNAS-OS Blog'),
+        message: this.$t('6DAiNAS-OS dashboard will get the latest news feed via Internet via Internet, which might leave your visit records to the site. Do you accept?'),
         type: 'is-dark',
         confirmText: this.$t('Accept'),
         cancelText: this.$t('Cancel'),
