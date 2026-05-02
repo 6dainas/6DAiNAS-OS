@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"net/http"
 	"github.com/iampmpksamy/6dainas-os/common/utils/common_err"
 	"github.com/iampmpksamy/6dainas-os/services/main/drivers/dropbox"
 	"github.com/iampmpksamy/6dainas-os/services/main/drivers/google_drive"
@@ -30,5 +31,5 @@ func ListDriverInfo(ctx echo.Context) error {
 		Icon:    od.Icon,
 		AuthUrl: od.AuthUrl,
 	})
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: list})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: list})
 }

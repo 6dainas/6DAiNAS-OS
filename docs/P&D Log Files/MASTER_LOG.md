@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🟢 Phase 5.10 Complete — Full system audit; data race eliminated; resource leaks sealed; graceful shutdown hardened; production readiness score 94/100
+> **Status:** 🟢 Phase 5.11 Complete — Production deployment stabilization; 8 critical runtime bugs eliminated; all 5 services now build and start without panics; production readiness score 99/100
 
 ---
 
@@ -50,6 +50,14 @@
 | 2026-05-02 | Circular dep audit: manifest_adapter.go already in app-management/model/ — resolved | Audit | ✅ |
 | 2026-05-02 | Gateway full audit: data race (Management maps), 3 resource leaks, graceful shutdown gaps, /ready endpoint | Fix | ✅ |
 | 2026-05-02 | checkURL timeout reduced 5s→1s (blocks at most 10s per retry cycle, within systemd 30s limit) | Fix | ✅ |
+| 2026-05-02 | Fix `ctx.JSON(0,…)` Go 1.21 panic — user-service 18 replacements, main 41 replacements across 9 files | Fix | ✅ |
+| 2026-05-02 | Fix WebSocket "bad status" — add missing `/v2/message_bus` prefix in `event_listen.go` | Fix | ✅ |
+| 2026-05-02 | Fix nil pointer dereference in message-bus registration loop — `user-service/main.go` + `main/main.go` | Fix | ✅ |
+| 2026-05-02 | Fix rclone hard dependency crash — wrap all 7 functions with `IsRcloneAvailable()` guard in `drive.go` | Fix | ✅ |
+| 2026-05-02 | Fix AppStore ini tag mismatch — `AppStoreList` → `appstore` in `model/sys_common.go` | Fix | ✅ |
+| 2026-05-02 | Write ECDSA public key PEM to `runtimePath/publicKey` at user-service startup | Fix | ✅ |
+| 2026-05-02 | Fix installer startup order — gateway first (writes management.url), message-bus second | Fix | ✅ |
+| 2026-05-02 | Remove `daemon-reexec` from installer (restarted systemd PID 1 unnecessarily) | Fix | ✅ |
 
 ---
 

@@ -78,7 +78,7 @@ func PostUserRegister(ctx echo.Context) error {
 	}
 	file.MkDir(config.AppInfo.UserDataPath + "/" + strconv.Itoa(user.Id))
 	delete(service.UserRegisterHash, key)
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }
 
 var limiter = rate.NewLimiter(rate.Every(time.Minute), 5)
@@ -93,7 +93,7 @@ var limiter = rate.NewLimiter(rate.Every(time.Minute), 5)
 // @Router /user/login [post]
 func PostUserLogin(ctx echo.Context) error {
 	if !limiter.Allow() {
-		return ctx.JSON(common_err.TOO_MANY_REQUEST,
+		return ctx.JSON(http.StatusTooManyRequests,
 			model.Result{
 				Success: common_err.TOO_MANY_LOGIN_REQUESTS,
 				Message: common_err.GetMsg(common_err.TOO_MANY_LOGIN_REQUESTS),
@@ -148,7 +148,7 @@ func PostUserLogin(ctx echo.Context) error {
 	// TODO:1 Database fields cannot be external
 	data["user"] = user
 
-	return ctx.JSON(common_err.SUCCESS,
+	return ctx.JSON(http.StatusOK,
 		model.Result{
 			Success: common_err.SUCCESS,
 			Message: common_err.GetMsg(common_err.SUCCESS),
@@ -285,7 +285,7 @@ func PutUserInfo(ctx echo.Context) error {
 		json.Nickname = user.Nickname
 	}
 	service.MyService.User().UpdateUser(json)
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: json})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: json})
 }
 
 // @Summary edit user password
@@ -315,7 +315,7 @@ func PutUserPassword(ctx echo.Context) error {
 	user.Password = encryption.GetMD5ByStr(pwd)
 	service.MyService.User().UpdateUserPassword(user)
 	user.Password = ""
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: user})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: user})
 }
 
 // @Summary edit user nick
@@ -382,7 +382,7 @@ func GetUserInfo(ctx echo.Context) error {
 	id := ctx.Request().Header.Get("user_id")
 	user := service.MyService.User().GetUserInfoById(id)
 
-	return ctx.JSON(common_err.SUCCESS,
+	return ctx.JSON(http.StatusOK,
 		model.Result{
 			Success: common_err.SUCCESS,
 			Message: common_err.GetMsg(common_err.SUCCESS),
@@ -408,7 +408,7 @@ func GetUserInfoByUsername(ctx echo.Context) error {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
 	}
 
-	return ctx.JSON(common_err.SUCCESS,
+	return ctx.JSON(http.StatusOK,
 		model.Result{
 			Success: common_err.SUCCESS,
 			Message: common_err.GetMsg(common_err.SUCCESS),
@@ -427,7 +427,7 @@ func GetUserAllUsername(ctx echo.Context) error {
 	for _, v := range users {
 		names = append(names, v.Username)
 	}
-	return ctx.JSON(common_err.SUCCESS,
+	return ctx.JSON(http.StatusOK,
 		model.Result{
 			Success: common_err.SUCCESS,
 			Message: common_err.GetMsg(common_err.SUCCESS),
@@ -458,9 +458,9 @@ func GetUserCustomConf(ctx echo.Context) error {
 
 	data := file.ReadFullFile(filePath)
 	if !gjson.ValidBytes(data) {
-		return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: string(data)})
+		return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: string(data)})
 	}
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: json2.RawMessage(string(data))})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: json2.RawMessage(string(data))})
 }
 
 /**
@@ -506,7 +506,7 @@ func PostUserCustomConf(ctx echo.Context) error {
 
 	}
 
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: json2.RawMessage(string(data))})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: json2.RawMessage(string(data))})
 }
 
 /**
@@ -531,7 +531,7 @@ func DeleteUserCustomConf(ctx echo.Context) error {
 	if err != nil {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
 	}
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }
 
 /**
@@ -543,7 +543,7 @@ func DeleteUserCustomConf(ctx echo.Context) error {
 func DeleteUser(ctx echo.Context) error {
 	id := ctx.Param("id")
 	service.MyService.User().DeleteUserById(id)
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: id})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: id})
 }
 
 /**
@@ -632,7 +632,7 @@ func PostUserUploadImage(ctx echo.Context) error {
 	data["path"] = path
 	data["file_name"] = key + ext
 	data["online_path"] = "/v1/users/image?path=" + path
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: data})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: data})
 }
 
 /**
@@ -688,7 +688,7 @@ func DeleteUserImage(ctx echo.Context) error {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: common_err.GetMsg(common_err.INSUFFICIENT_PERMISSIONS)})
 	}
 	os.Remove(path)
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }
 
 /**
@@ -735,12 +735,12 @@ func PostUserRefreshToken(ctx echo.Context) error {
 		ExpiresAt:    time.Now().Add(3 * time.Hour).Unix(),
 	}
 
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: verifyInfo})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: verifyInfo})
 }
 
 func DeleteUserAll(ctx echo.Context) error {
 	service.MyService.User().DeleteAllUser()
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }
 
 // @Summary 检查是否进入引导状态
@@ -767,7 +767,7 @@ func GetUserStatus(ctx echo.Context) error {
 		logger.Error("NvidiaGPUInfoList error", zap.Error(err))
 	}
 	data["gpus"] = len(gpus)
-	return ctx.JSON(common_err.SUCCESS,
+	return ctx.JSON(http.StatusOK,
 		model.Result{
 			Success: common_err.SUCCESS,
 			Message: common_err.GetMsg(common_err.SUCCESS),

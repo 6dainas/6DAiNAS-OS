@@ -4,7 +4,9 @@ package main
 
 import (
 	"context"
+	"crypto/x509"
 	_ "embed"
+	"encoding/pem"
 	"flag"
 	"fmt"
 	"net"
@@ -109,6 +111,20 @@ func main() {
 		panic(err)
 	}
 
+	// Write public key PEM to runtime path so other services can validate JWTs
+	{
+		derBytes, derErr := x509.MarshalPKIXPublicKey(publicKey)
+		if derErr == nil {
+			pemBytes := pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: derBytes})
+			pubKeyPath := filepath.Join(config.CommonInfo.RuntimePath, "publicKey")
+			if writeErr := os.WriteFile(pubKeyPath, pemBytes, 0o644); writeErr != nil {
+				logger.Error("failed to write public key to runtime path", zap.Error(writeErr))
+			}
+		} else {
+			logger.Error("failed to marshal public key", zap.Error(derErr))
+		}
+	}
+
 	mux := &util_http.HandlerMultiplexer{
 		HandlerMap: map[string]http.Handler{
 			"v1":                                    v1Router,
@@ -167,7 +183,7 @@ func main() {
 		if response != nil && response.StatusCode() != http.StatusOK {
 			logger.Error("error when trying to register one or more event types - some event type will not be discoverable", zap.String("status", response.Status()), zap.String("body", string(response.Body)))
 		}
-		if response.StatusCode() == http.StatusOK {
+		if response != nil && response.StatusCode() == http.StatusOK {
 			break
 		}
 		time.Sleep(time.Second)

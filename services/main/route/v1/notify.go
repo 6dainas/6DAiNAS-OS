@@ -17,7 +17,7 @@ func PostNotifyMessage(ctx echo.Context) error {
 	}
 
 	service.MyService.Notify().SendNotify(name, message)
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }
 
 func PostSystemStatusNotify(ctx echo.Context) error {
@@ -27,5 +27,5 @@ func PostSystemStatusNotify(ctx echo.Context) error {
 	}
 
 	service.MyService.Notify().SettingSystemTempData(message)
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }

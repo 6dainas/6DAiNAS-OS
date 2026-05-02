@@ -26,7 +26,7 @@ func EventListen() {
 			return
 		}
 
-		wsURL := fmt.Sprintf("ws://%s/event/%s", strings.ReplaceAll(messageBusUrl, "http://", ""), "local-storage")
+		wsURL := fmt.Sprintf("ws://%s/v2/message_bus/event/%s", strings.ReplaceAll(messageBusUrl, "http://", ""), "local-storage")
 		ws, err := websocket.Dial(wsURL, "", "http://localhost")
 		if err != nil {
 			logger.Error("connect websocket err"+strconv.Itoa(i), zap.Any("error", err))

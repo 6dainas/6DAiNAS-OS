@@ -31,9 +31,11 @@ BASE_URL="https://github.com/${REPO}/releases"
 TMP_DIR="/tmp/6dainas-install"
 
 # ── Services (startup order) ─────────────────────────────────────────────────
+# Gateway MUST start first — it writes management.url which all other services
+# read via external.NewManagementService(). Message-bus second for event routing.
 SERVICES=(
-  "6dainas-message-bus"
   "6dainas-gateway"
+  "6dainas-message-bus"
   "6dainas-user-service"
   "6dainas-app-management"
   "6dainas-main"
@@ -135,7 +137,6 @@ fi
 
 # ── Reload systemd ──────────────────────────────────────────────────────────
 step "Reloading systemd"
-systemctl daemon-reexec
 systemctl daemon-reload
 
 # ── Enable services ─────────────────────────────────────────────────────────
@@ -155,7 +156,8 @@ for svc in "${SERVICES[@]}"; do
     info "Starting $svc..."
     systemctl start "$svc" || warn "$svc failed"
 
-    if [ "$svc" = "6dainas-message-bus" ]; then
+    # Gateway and message-bus need extra time before dependents connect
+    if [ "$svc" = "6dainas-gateway" ] || [ "$svc" = "6dainas-message-bus" ]; then
       sleep 3
     else
       sleep 1

@@ -13,7 +13,7 @@ type APPModel struct {
 }
 
 type ServerModel struct {
-	AppStoreList []string `ini:"AppStoreList,,allowshadow"`
+	AppStoreList []string `ini:"appstore,,allowshadow"`
 }
 
 type GlobalModel struct {

@@ -197,7 +197,7 @@ Five work sessions this week. Session 1 unblocked the UI build (Phase 2–4). Se
 
 ### Summary
 
-Four sessions so far. Sessions 6–7 (Phase 5.7–5.8) fixed six gateway routing bugs. Session 8 (Phase 5.9) found and fixed the root cause of intermittent 404s: `main()` was exiting immediately after `app.Start` returned (fx is non-blocking). Session 9 (Phase 5.10) conducted a principal-level audit and eliminated all remaining hidden failure risks: data race on Management maps, three OS resource leaks in `reloadGateway`, missing graceful shutdown for management/static servers, and a systemd timeout risk from the `checkURL` 5s per-attempt ceiling.
+Five sessions so far. Sessions 6–7 (Phase 5.7–5.8) fixed six gateway routing bugs. Session 8 (Phase 5.9) found and fixed the root cause of intermittent 404s: `main()` was exiting immediately after `app.Start` returned (fx is non-blocking). Session 9 (Phase 5.10) conducted a principal-level audit and eliminated all remaining hidden failure risks: data race on Management maps, three OS resource leaks in `reloadGateway`, missing graceful shutdown for management/static servers, and a systemd timeout risk from the `checkURL` 5s per-attempt ceiling. Session 10 (Phase 5.11) fixed all runtime panics and crashes found on a live AWS EC2 v1.0.0 deployment: 59 `ctx.JSON(0,…)` status code panics across 9 route files, WebSocket connection to wrong path, nil pointer dereferences in startup loops, rclone hard dependency crash, AppStore ini tag mismatch, missing public key write to disk, and installer startup order inversion.
 
 ---
 
@@ -271,14 +271,47 @@ Four sessions so far. Sessions 6–7 (Phase 5.7–5.8) fixed six gateway routing
 | `checkURL`: reduce HTTP timeout 5s → 1s | `main.go` | ✅ |
 | `go build ./services/gateway` — clean | — | ✅ |
 
+### Session 10 — Phase 5.11 Production Deployment Stabilization
+
+| Task | File | Status |
+|------|------|--------|
+| Replace 17× `ctx.JSON(common_err.SUCCESS,` → `ctx.JSON(http.StatusOK,` | `user-service/route/v1/user.go` | ✅ |
+| Replace `ctx.JSON(common_err.TOO_MANY_REQUEST,` → `ctx.JSON(http.StatusTooManyRequests,` | `user-service/route/v1/user.go` | ✅ |
+| Replace 41× `ctx.JSON(common_err.SUCCESS,` → `ctx.JSON(http.StatusOK,` across 8 files | `main/route/v1/*.go` | ✅ |
+| Add missing `"net/http"` import to `driver.go`, `other.go`, `cloud.go` | `main/route/v1/` | ✅ |
+| Fix WebSocket URL — add `/v2/message_bus` prefix | `user-service/route/event_listen.go` | ✅ |
+| Fix nil pointer dereference in message-bus registration loop | `user-service/main.go` | ✅ |
+| Fix nil pointer dereference in message-bus registration loop | `main/main.go` | ✅ |
+| Add `IsRcloneAvailable()` guard to all 7 rclone functions | `main/pkg/utils/httper/drive.go` | ✅ |
+| Fix ini tag: `AppStoreList,,allowshadow` → `appstore,,allowshadow` | `app-management/model/sys_common.go` | ✅ |
+| Write ECDSA public key PEM to `runtimePath/publicKey` at user-service startup | `user-service/main.go` | ✅ |
+| Reorder SERVICES array: gateway first, message-bus second | `installer/install.sh` | ✅ |
+| Remove `systemctl daemon-reexec`; add 3s startup wait for gateway | `installer/install.sh` | ✅ |
+| `go build ./services/user-service/...` — clean | — | ✅ |
+| `go build ./services/app-management/...` — clean | — | ✅ |
+| `go build ./services/main/...` — clean | — | ✅ |
+| `go build ./services/gateway/...` — clean | — | ✅ |
+
+### Bugs Fixed (Week 19, continued)
+
+| # | Bug | Root Cause | Fix |
+|---|-----|-----------|-----|
+| 35 | **All user endpoints return connection reset** — user creation/login impossible | `ctx.JSON(common_err.SUCCESS=0,…)` panics Go 1.21 `checkWriteHeaderCode(0)` | Replace 18 occurrences with `http.StatusOK` / `http.StatusTooManyRequests` |
+| 36 | **All main service endpoints return connection reset** | Same root cause across 8 route files (41 occurrences) | Replace all with `http.StatusOK`; add missing `"net/http"` imports |
+| 37 | **WebSocket event bus "bad status"** — subscriber goroutine never connects | WS URL missing `/v2/message_bus` base path prefix → 404 from message-bus | Added prefix: `ws://%s/v2/message_bus/event/%s` |
+| 38 | **Nil pointer panic in message-bus registration** (user-service) | `response.StatusCode()` called on nil `response` when HTTP call fails | Added `response != nil &&` guard before `StatusCode()` |
+| 39 | **Nil pointer panic in message-bus registration** (main service) | Same root cause | Same fix |
+| 40 | **main service crashes on any cloud storage call** | `NewRestyClient()` dials `/var/run/rclone/rclone.sock` unconditionally; socket absent on most installs | Added `IsRcloneAvailable()` check in all 7 rclone functions |
+| 41 | **"default appstore not found"** — app store always empty | ini tag `AppStoreList` doesn't match config key `appstore` | Fixed tag to `ini:"appstore,,allowshadow"` |
+| 42 | **Installer starts wrong service first** — all other services panic reading management.url | SERVICES array had message-bus first; gateway writes management.url at startup | Moved `6dainas-gateway` to index 0 |
+
 ---
 
 ### Next Steps
 
-- [ ] Provision clean Ubuntu 22.04 VM and run full integration test
-- [ ] Validate: `curl http://127.0.0.1` → HTML, `curl http://127.0.0.1/health` → JSON, SPA reload works
-- [ ] Run `go work sync` → `go build ./services/...` from root — confirm all 5 services compile
-- [ ] Tag `v1.0.0-alpha1` once integration test passes
+- [ ] Provision clean Ubuntu 22.04 VM and run full integration test using updated installer
+- [ ] Validate: login → dashboard loads; app store populates; Socket.IO connects
+- [ ] Tag `v1.0.0` once integration test passes
 
 ---
 

@@ -2,15 +2,19 @@ package httper
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
 	"github.com/go-resty/resty/v2"
 	"go.uber.org/zap"
 )
+
+var ErrRcloneNotAvailable = errors.New("rclone is not running (socket not found at " + rcloneSocket + ")")
 
 type MountList struct {
 	MountPoints []MountPoints `json:"mountPoints"`
@@ -44,24 +48,30 @@ type RemotesResult struct {
 var UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.88 Safari/537.36"
 var DefaultTimeout = time.Second * 30
 
+const rcloneSocket = "/var/run/rclone/rclone.sock"
+
+func IsRcloneAvailable() bool {
+	_, err := os.Stat(rcloneSocket)
+	return err == nil
+}
+
 func NewRestyClient() *resty.Client {
-
-	unixSocket := "/var/run/rclone/rclone.sock"
-
 	transport := http.Transport{
 		Dial: func(_, _ string) (net.Conn, error) {
-			return net.Dial("unix", unixSocket)
+			return net.Dial("unix", rcloneSocket)
 		},
 	}
 
 	client := resty.New()
-
 	client.SetTransport(&transport).SetBaseURL("http://localhost")
 	client.SetRetryCount(3).SetRetryWaitTime(5*time.Second).SetTimeout(DefaultTimeout).SetHeader("User-Agent", UserAgent)
 	return client
 }
 
 func GetMountList() (MountList, error) {
+	if !IsRcloneAvailable() {
+		return MountList{}, ErrRcloneNotAvailable
+	}
 	var result MountList
 	res, err := NewRestyClient().R().Post("/mount/listmounts")
 	if err != nil {
@@ -78,6 +88,9 @@ func GetMountList() (MountList, error) {
 }
 
 func Mount(mountPoint string, fs string) error {
+	if !IsRcloneAvailable() {
+		return ErrRcloneNotAvailable
+	}
 	res, err := NewRestyClient().R().SetFormData(map[string]string{
 		"mountPoint": mountPoint,
 		"fs":         fs,
@@ -94,6 +107,9 @@ func Mount(mountPoint string, fs string) error {
 	return nil
 }
 func Unmount(mountPoint string) error {
+	if !IsRcloneAvailable() {
+		return ErrRcloneNotAvailable
+	}
 	res, err := NewRestyClient().R().SetFormData(map[string]string{
 		"mountPoint": mountPoint,
 	}).Post("/mount/unmount")
@@ -111,6 +127,9 @@ func Unmount(mountPoint string) error {
 }
 
 func CreateConfig(data map[string]string, name, t string) error {
+	if !IsRcloneAvailable() {
+		return ErrRcloneNotAvailable
+	}
 	data["config_is_local"] = "false"
 	dataStr, _ := json.Marshal(data)
 	res, err := NewRestyClient().R().SetFormData(map[string]string{
@@ -130,7 +149,9 @@ func CreateConfig(data map[string]string, name, t string) error {
 }
 
 func GetConfigByName(name string) (map[string]string, error) {
-
+	if !IsRcloneAvailable() {
+		return nil, ErrRcloneNotAvailable
+	}
 	res, err := NewRestyClient().R().SetFormData(map[string]string{
 		"name": name,
 	}).Post("/config/get")
@@ -145,6 +166,9 @@ func GetConfigByName(name string) (map[string]string, error) {
 	return result, nil
 }
 func GetAllConfigName() (RemotesResult, error) {
+	if !IsRcloneAvailable() {
+		return RemotesResult{}, ErrRcloneNotAvailable
+	}
 	var result RemotesResult
 	res, err := NewRestyClient().R().SetFormData(map[string]string{}).Post("/config/listremotes")
 	if err != nil {
@@ -158,6 +182,9 @@ func GetAllConfigName() (RemotesResult, error) {
 	return result, nil
 }
 func DeleteConfigByName(name string) error {
+	if !IsRcloneAvailable() {
+		return ErrRcloneNotAvailable
+	}
 	res, err := NewRestyClient().R().SetFormData(map[string]string{
 		"name": name,
 	}).Post("/config/delete")

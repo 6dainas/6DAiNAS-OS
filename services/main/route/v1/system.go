@@ -52,7 +52,7 @@ func GetSystemCheckVersion(ctx echo.Context) error {
 	data["need_update"] = need
 	data["version"] = version
 	data["current_version"] = common.VERSION
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: data})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: data})
 }
 
 // @Summary 系统信息
@@ -67,7 +67,7 @@ func SystemUpdate(ctx echo.Context) error {
 	if need {
 		service.MyService.System().UpdateSystemVersion(version.Version)
 	}
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }
 
 // @Summary  get logs
@@ -79,7 +79,7 @@ func SystemUpdate(ctx echo.Context) error {
 // @Router /sys/error/logs [get]
 func GetCasaOSErrorLogs(ctx echo.Context) error {
 	line, _ := strconv.Atoi(utils.DefaultQuery(ctx, "line", "100"))
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: service.MyService.System().GetCasaOSLogs(line)})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: service.MyService.System().GetCasaOSLogs(line)})
 }
 
 // 系统配置
@@ -101,7 +101,7 @@ func GetSystemConfigDebug(ctx echo.Context) error {
 
 	//	array = append(array, fmt.Sprintf("disk,total:%v,used:%v,UsedPercent:%v", disk.Total>>20, disk.Used>>20, disk.UsedPercent))
 
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: bugContent})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: bugContent})
 }
 
 // @Summary get casaos server port
@@ -112,7 +112,7 @@ func GetSystemConfigDebug(ctx echo.Context) error {
 // @Success 200 {string} string "ok"
 // @Router /sys/port [get]
 func GetCasaOSPort(ctx echo.Context) error {
-	return ctx.JSON(common_err.SUCCESS,
+	return ctx.JSON(http.StatusOK,
 		model.Result{
 			Success: common_err.SUCCESS,
 			Message: common_err.GetMsg(common_err.SUCCESS),
@@ -150,7 +150,7 @@ func PutCasaOSPort(ctx echo.Context) error {
 			})
 	}
 	service.MyService.System().UpSystemPort(strconv.Itoa(portNumber))
-	return ctx.JSON(common_err.SUCCESS,
+	return ctx.JSON(http.StatusOK,
 		model.Result{
 			Success: common_err.SUCCESS,
 			Message: common_err.GetMsg(common_err.SUCCESS),
@@ -182,7 +182,7 @@ func GetSystemHardwareInfo(ctx echo.Context) error {
 	data["arch"] = runtime.GOARCH
 
 	if cpu := service.MyService.System().GetCpuInfo(); len(cpu) > 0 {
-		return ctx.JSON(common_err.SUCCESS,
+		return ctx.JSON(http.StatusOK,
 			model.Result{
 				Success: common_err.SUCCESS,
 				Message: common_err.GetMsg(common_err.SUCCESS),
@@ -243,7 +243,7 @@ func GetSystemUtilization(ctx echo.Context) error {
 		data[key.(string)] = value
 		return true
 	})
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: data})
+	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: data})
 }
 
 // @Summary get cpu info
@@ -357,7 +357,7 @@ func GetPort(ctx echo.Context) error {
 		ok = !port.IsPortAvailable(p, t)
 	}
 	// @tiger 这里最好封装成 {'port': ...} 的形式，来体现出参的上下文
-	return ctx.JSON(common_err.SUCCESS, &model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: p})
+	return ctx.JSON(http.StatusOK, &model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: p})
 }
 
 // @Summary 检查端口是否可用
@@ -372,7 +372,7 @@ func GetPort(ctx echo.Context) error {
 func PortCheck(ctx echo.Context) error {
 	p, _ := strconv.Atoi(ctx.Param("port"))
 	t := utils.DefaultQuery(ctx, "type", "tcp")
-	return ctx.JSON(common_err.SUCCESS, &model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: port.IsPortAvailable(p, t)})
+	return ctx.JSON(http.StatusOK, &model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: port.IsPortAvailable(p, t)})
 }
 
 func GetSystemEntry(ctx echo.Context) error {
