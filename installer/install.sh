@@ -11,7 +11,7 @@
 # 6DAiNAS-OS Installer (Clean Stable)
 
 # ── Branding ────────────────────────────────────────────────────────────────
-echo -e "\n🔥 Installing 6DAiNAS OS (by PMPKSAMY)\n"
+echo -e "\n Installing 6DAiNAS OS (by PMPKSAMY)\n"
 
 set -euo pipefail
 
