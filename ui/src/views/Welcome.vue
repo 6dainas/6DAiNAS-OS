@@ -158,6 +158,9 @@ export default {
 				this.$store.commit("SET_ACCESS_TOKEN", token.access_token)
 				this.$store.commit("SET_REFRESH_TOKEN", token.refresh_token)
 
+				// ensure version is set so router guard never blocks
+				localStorage.setItem("version", "1")
+
 				// Set default app order for new user
 				this.$api.users.setCustomStorage("app_order", { data: ["App Store", "Files"] })
 

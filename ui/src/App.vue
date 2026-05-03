@@ -108,9 +108,7 @@ export default {
 			return this.$store.state.needInitialization
 		},
 		showOnboarding() {
-			// Show if store says not completed AND localStorage hasn't been set
 			return !this.$store.state.onboardingCompleted &&
-				!localStorage.getItem('onboardingCompleted') &&
 				!!localStorage.getItem('access_token')
 		},
 	},

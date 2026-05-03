@@ -9,16 +9,18 @@ const mutations = {
   },
 
   SET_USER(state, user) {
+    if (!user) return
     state.user = user
-    if (user && user.role) {
-      state.role = (user.role || '').toUpperCase()
-    }
-    if (user && typeof user.onboarding_completed !== 'undefined') {
-      state.onboardingCompleted = user.onboarding_completed
+    // always sync role
+    state.role = (user.role || '').toUpperCase()
+    // sync onboarding — if field present use it, else keep current state
+    if (typeof user.onboarding_completed !== 'undefined') {
+      state.onboardingCompleted = !!user.onboarding_completed
       if (user.onboarding_completed) {
         localStorage.setItem('onboardingCompleted', 'true')
       }
     }
+    console.log('[6DAiNAS] SET_USER → role:', state.role, 'onboardingCompleted:', state.onboardingCompleted)
   },
 
   SET_ROLE(state, role) {
@@ -26,8 +28,13 @@ const mutations = {
   },
 
   SET_ONBOARDING_COMPLETED(state, val) {
-    state.onboardingCompleted = val
-    if (val) localStorage.setItem('onboardingCompleted', 'true')
+    state.onboardingCompleted = !!val
+    if (val) {
+      localStorage.setItem('onboardingCompleted', 'true')
+    } else {
+      localStorage.removeItem('onboardingCompleted')
+    }
+    console.log('[6DAiNAS] SET_ONBOARDING_COMPLETED →', state.onboardingCompleted)
   },
 
   SET_INIT_KEY(state, key) {

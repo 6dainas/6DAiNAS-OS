@@ -66,9 +66,11 @@ const getRole = () => {
 const ADMIN_ONLY = ['/create-user', '/settings', '/apps']
 const USER_BLOCKED = ['/apps', '/settings']
 
+// Paths that are always reachable (no onboarding block applies)
+const ONBOARDING_WHITELIST = ['/login', '/logout', '/welcome']
+
 router.beforeEach(async (to, from, next) => {
 	const accessToken = localStorage.getItem("access_token");
-	const version = localStorage.getItem("version");
 	const requireAuth = to.matched.some(record => record.meta.requireAuth);
 
 	let needInitRes = await needInit();
@@ -93,15 +95,27 @@ router.beforeEach(async (to, from, next) => {
 				localStorage.removeItem("refresh_token");
 				localStorage.removeItem("wallpaper");
 				localStorage.removeItem("user");
+				localStorage.removeItem("version");
+				localStorage.removeItem("onboardingCompleted");
 				store.commit('SET_ROLE', '')
 				store.commit('SET_ONBOARDING_COMPLETED', false)
 				next('/login');
 				return;
 		}
 
+		// Onboarding block: authenticated users who haven't onboarded can only reach /
+		if (accessToken && requireAuth && !ONBOARDING_WHITELIST.includes(to.path)) {
+			const onboarded = store.state.onboardingCompleted
+			if (!onboarded && to.path !== '/') {
+				next(false)
+				return
+			}
+		}
+
 		// Role-based route guard (only when authenticated)
 		if (accessToken && requireAuth) {
 			const role = getRole()
+			console.log('[6DAiNAS] router guard — role:', role, 'path:', to.path)
 			if (role === 'VIEWER' && to.path !== '/') {
 				next('/'); return
 			}
@@ -111,12 +125,6 @@ router.beforeEach(async (to, from, next) => {
 			if (ADMIN_ONLY.includes(to.path) && role !== 'ADMIN') {
 				next('/'); return
 			}
-		}
-
-		if (version == null && requireAuth) {
-			localStorage.removeItem("access_token");
-			next('/login');
-			return
 		}
 
 		next();

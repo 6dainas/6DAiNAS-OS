@@ -14,7 +14,10 @@ const state = {
     username: '',
     onboarding_completed: false,
   },
-  role: '',                  // ADMIN | USER | VIEWER
+  // restore role from localStorage on page reload
+  role: (() => {
+    try { return (JSON.parse(localStorage.getItem('user') || '{}').role || '').toUpperCase() } catch (_) { return '' }
+  })(),
   onboardingCompleted: !!localStorage.getItem('onboardingCompleted'),
   initKey: '', // Initialization key for reg
 

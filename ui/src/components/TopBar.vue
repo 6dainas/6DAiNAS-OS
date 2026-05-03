@@ -495,6 +495,15 @@ export default {
         <b-dropdown-item :focusable="false" aria-role="menu-item" class="p-0" custom>
           <AccountPanel />
         </b-dropdown-item>
+        <!-- Admin: Create User link -->
+        <b-dropdown-item
+          v-if="$store.state.role === 'ADMIN'"
+          aria-role="menu-item"
+          @click="$router.push('/create-user')"
+        >
+          <b-icon icon="account-plus-outline" pack="casa" size="is-20" class="mr-2" />
+          Create User
+        </b-dropdown-item>
       </b-dropdown>
       <!-- Account Dropmenu End -->
 

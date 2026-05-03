@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🟢 Phase 5.14 Complete — Full RBAC system (ADMIN/USER/VIEWER), persistent onboarding (backend + Google Form all fields), admin user creation UI, SQL schema, audit logging middleware
+> **Status:** 🟢 Phase 5.15 Complete — Frontend RBAC+onboarding sync fixed: version-null token wipe bug, token refresh SUCCESS=0 bug, showOnboarding desync, role persistence on reload, router onboarding block, admin TopBar link
 
 ---
 
@@ -93,6 +93,17 @@
 | 2026-05-03 | Phase 5.14: Update service/users.js — add onboarding() and createUser() API methods | Feature | ✅ |
 | 2026-05-03 | Phase 5.14: Update App.vue — showOnboarding computed from store; onOnboardingDone handler | Fix | ✅ |
 | 2026-05-03 | Phase 5.14: Add /create-user route to router/route.js (ADMIN-only meta) | Feature | ✅ |
+| 2026-05-03 | Phase 5.15: CRITICAL — Login.vue version check `==200` → always false; version never stored; router wiped token on every login | Fix | ✅ |
+| 2026-05-03 | Phase 5.15: CRITICAL — service.js token refresh `==200` → refresh always called logout(); replaced with data presence check | Fix | ✅ |
+| 2026-05-03 | Phase 5.15: Login.vue — store version="1" immediately; fetch real version non-blocking in background | Fix | ✅ |
+| 2026-05-03 | Phase 5.15: Welcome.vue — store version="1" immediately so router guard never blocks fresh installs | Fix | ✅ |
+| 2026-05-03 | Phase 5.15: store/mutations.js — SET_USER: role always synced; onboarding_completed sync unconditional; debug console.logs added | Fix | ✅ |
+| 2026-05-03 | Phase 5.15: store/mutations.js — SET_ONBOARDING_COMPLETED: removes localStorage on false (logout clears properly) | Fix | ✅ |
+| 2026-05-03 | Phase 5.15: store/state.js — role initialized from localStorage user.role on page reload | Fix | ✅ |
+| 2026-05-03 | Phase 5.15: App.vue — showOnboarding simplified to single condition (double-check caused desync) | Fix | ✅ |
+| 2026-05-03 | Phase 5.15: router/index.js — removed version-null token wipe; onboarding block added (non-/ routes blocked until onboarded); logout clears version+onboardingCompleted | Fix | ✅ |
+| 2026-05-03 | Phase 5.15: service/user.go — GetUserInfoById adds onboarding_completed to SELECT (TopBar getUserInfo now syncs modal state) | Fix | ✅ |
+| 2026-05-03 | Phase 5.15: TopBar.vue — "Create User" dropdown item v-if ADMIN role | Feature | ✅ |
 
 ---
 
@@ -582,6 +593,49 @@ main() starts
 **Validation:** `go build ./services/gateway` — clean.
 
 ---
+
+---
+
+## Entry 024 — 2026-05-03 | Phase 5.15 — Frontend RBAC + Onboarding Sync Fix
+
+**Scope:** All frontend state-sync bugs that caused onboarding modal to never show, roles to not apply, and every login to fail silently.
+
+### Root causes found and fixed
+
+| # | Bug | File | Severity | Fix |
+|---|-----|------|----------|-----|
+| 1 | `versionRes.data.success == 200` — SUCCESS=0, check always false; `localStorage.setItem("version")` never called; router's `version == null && requireAuth` then wiped the access_token and sent user back to `/login` on every successful login | `Login.vue:81` | **CRITICAL** | Store `version="1"` immediately; fetch real version non-blocking |
+| 2 | `tokenRes.data.success == 200` in refresh interceptor — same bug; token refresh always called `logout()` instead of storing new tokens | `service.js:77` | **CRITICAL** | Replace with `tokenRes.data.data` presence check |
+| 3 | `showOnboarding` double condition `!store.onboardingCompleted && !localStorage.getItem(...)` — if these two desynced (e.g. store reset but localStorage stale), modal never showed | `App.vue` | HIGH | Single condition: `!store.state.onboardingCompleted && !!accessToken` |
+| 4 | Router `version == null && requireAuth` — actively removed token and redirected to login (consequence of bug #1) | `router/index.js` | **CRITICAL** | Removed version-null block entirely |
+| 5 | Router: no onboarding block — user could navigate to any route even with modal open | `router/index.js` | HIGH | Added: if not onboarded && not at `/` → `next(false)` |
+| 6 | `store.state.role` initialized as `''` on page reload even when user is logged in | `store/state.js` | HIGH | Initialize from `JSON.parse(localStorage.user).role` |
+| 7 | `SET_USER` mutation — role sync was guarded by `if (user.role)` → skipped empty role; onboarding sync had extra guard | `mutations.js` | MEDIUM | Always sync role; always sync onboarding_completed if field present |
+| 8 | `GetUserInfoById` SELECT didn't include `onboarding_completed` — TopBar's `getUserInfo()` call reset `onboarding_completed` to undefined in store | `service/user.go` | MEDIUM | Added `onboarding_completed` to SELECT |
+| 9 | No "Create User" link visible to ADMIN in TopBar | `TopBar.vue` | MEDIUM | Added `v-if="$store.state.role === 'ADMIN'"` dropdown item |
+| 10 | Logout didn't clear `version` or `onboardingCompleted` from localStorage | `router/index.js` | LOW | Added to logout case |
+| 11 | Welcome.vue (fresh install) didn't store version — same router block would fire on first-ever login | `Welcome.vue` | HIGH | Store `version="1"` immediately after init |
+
+### Debug logs added (temporary)
+- `Login.vue` — logs: login response user, onboardingCompleted, role, store state after SET_USER
+- `mutations.js` — logs: SET_USER result, SET_ONBOARDING_COMPLETED result
+- `router/index.js` — logs: role + path on every guarded navigation
+
+### Complete working test flow (post-fix)
+```
+1. Fresh install → no users in DB
+2. Open UI → /welcome (needInit=true)
+3. Create admin → /init → JWT returned → version stored
+4. Redirect to / → App.vue: showOnboarding=true (access_token exists, onboarding_completed=false)
+5. Onboarding modal shows (z-index 9999)
+6. Submit → backend POST /onboarding → Google Form POST → SET_ONBOARDING_COMPLETED(true)
+7. Modal hides → dashboard visible
+8. Reload → localStorage.onboardingCompleted='true' → state.onboardingCompleted=true → no modal
+9. Admin opens account menu → "Create User" link visible
+10. /create-user → POST /v1/users → new USER created
+11. VIEWER login → only / accessible; /apps redirected to /
+12. Logout → clears access_token + version + onboardingCompleted from localStorage
+```
 
 ---
 

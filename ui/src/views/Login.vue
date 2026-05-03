@@ -68,22 +68,37 @@ export default {
 		async login() {
 			try {
 				const userRes = await this.$api.users.login(this.username, this.password)
-				localStorage.setItem("access_token", userRes.data.data.token.access_token);
-				localStorage.setItem("refresh_token", userRes.data.data.token.refresh_token);
-				localStorage.setItem("expires_at", userRes.data.data.token.expires_at);
-				localStorage.setItem("user", JSON.stringify(userRes.data.data.user));
+				const userData  = userRes.data.data.user
+				const tokenData = userRes.data.data.token
 
-				this.$store.commit("SET_USER", userRes.data.data.user);
-				this.$store.commit("SET_ACCESS_TOKEN", userRes.data.data.token.access_token);
-				this.$store.commit("SET_REFRESH_TOKEN", userRes.data.data.token.refresh_token);
+				console.log('[6DAiNAS] login response user:', userData)
+				console.log('[6DAiNAS] onboardingCompleted:', userData.onboarding_completed)
+				console.log('[6DAiNAS] role:', userData.role)
 
-				const versionRes = await this.$api.sys.getVersion();
-				if (versionRes.data.success == 200) {
-					localStorage.setItem("version", versionRes.data.data.current_version);
-				}
-				this.$router.push("/");
+				localStorage.setItem("access_token", tokenData.access_token)
+				localStorage.setItem("refresh_token", tokenData.refresh_token)
+				localStorage.setItem("expires_at", tokenData.expires_at)
+				localStorage.setItem("user", JSON.stringify(userData))
+				// version must be stored so the router guard doesn't strip the token
+				localStorage.setItem("version", "1")
+
+				this.$store.commit("SET_USER", userData)
+				this.$store.commit("SET_ACCESS_TOKEN", tokenData.access_token)
+				this.$store.commit("SET_REFRESH_TOKEN", tokenData.refresh_token)
+
+				console.log('[6DAiNAS] store.user after SET_USER:', this.$store.state.user)
+				console.log('[6DAiNAS] store.role:', this.$store.state.role)
+				console.log('[6DAiNAS] store.onboardingCompleted:', this.$store.state.onboardingCompleted)
+
+				// fetch real version in background — don't block login on failure
+				this.$api.sys.getVersion().then(v => {
+					const ver = v?.data?.data?.current_version
+					if (ver) localStorage.setItem("version", ver)
+				}).catch(() => {})
+
+				this.$router.push("/")
 			} catch (err) {
-				this.message = this.$t(err.response.data.message)
+				this.message = this.$t(err?.response?.data?.message || 'Login failed')
 				this.notificationShow = true
 			}
 		}

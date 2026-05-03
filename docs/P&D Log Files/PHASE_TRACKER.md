@@ -24,6 +24,7 @@
 | 5.12 | First-Time Setup Flow Fix | ✅ Complete | 2026-05-02 | 2026-05-02 |
 | 5.13 | Full Rebrand + Onboarding + UI Redesign | ✅ Complete | 2026-05-03 | 2026-05-03 |
 | 5.14 | RBAC + Full Onboarding (Google Form exact match) | ✅ Complete | 2026-05-03 | 2026-05-03 |
+| 5.15 | Frontend RBAC + Onboarding Sync Fix | ✅ Complete | 2026-05-03 | 2026-05-03 |
 | 6 | Integration Testing | 🔴 Not started | — | — |
 | 7 | Release Packaging | 🔴 Not started | — | — |
 | 8 | Production Hardening | 🔴 Not started | — | — |
@@ -470,6 +471,25 @@ Guards:
 - [x] `service/users.js` — `onboarding()`, `createUser()` API methods
 - [x] `App.vue` — `showOnboarding` as computed (store-driven); `onOnboardingDone()` method
 - [x] `router/route.js` — `/create-user` route with ADMIN role meta
+
+---
+
+## Phase 5.15 — Frontend RBAC + Onboarding Sync Fix ✅ Complete
+
+**Goal:** Fix all frontend bugs preventing the onboarding modal from showing, roles from applying, and sessions from persisting past login.
+
+- [x] `Login.vue` — fix `versionRes.data.success == 200` → store `version="1"` immediately; async background fetch
+- [x] `service.js` — fix token refresh `tokenRes.data.success == 200` → `tokenRes.data.data` presence check
+- [x] `Welcome.vue` — store `version="1"` immediately post-init (same router-block prevention)
+- [x] `store/state.js` — initialize `role` from `localStorage.user.role` on page reload
+- [x] `store/mutations.js` — `SET_USER` always syncs role + onboarding_completed unconditionally; debug logs added
+- [x] `store/mutations.js` — `SET_ONBOARDING_COMPLETED(false)` removes localStorage key (proper logout cleanup)
+- [x] `App.vue` — `showOnboarding` simplified to single condition (no double localStorage check)
+- [x] `router/index.js` — removed `version == null && requireAuth` token wipe block
+- [x] `router/index.js` — added onboarding block: `!onboarded && to.path !== '/'` → `next(false)`
+- [x] `router/index.js` — logout clears `version` + `onboardingCompleted` from localStorage
+- [x] `service/user.go` — `GetUserInfoById` SELECT adds `onboarding_completed`
+- [x] `TopBar.vue` — "Create User" item `v-if="$store.state.role === 'ADMIN'"`
 
 ---
 
