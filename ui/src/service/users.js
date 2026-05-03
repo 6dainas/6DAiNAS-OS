@@ -141,9 +141,19 @@ const users = {
 		return api.delete(`${PREFIX2}/event/${uuid}`);
 	},
 
-	// save user avatar 
+	// save user avatar
 	saveAvatar(data) {
 		return api.put(`${PREFIX}/avatar`, data);
+	},
+
+	// submit onboarding data (backend persistence + marks onboarding_completed = true)
+	onboarding(data) {
+		return api.post(`${PREFIX}/onboarding`, data);
+	},
+
+	// create a new user (ADMIN only)
+	createUser(data) {
+		return api.post(`${PREFIX}`, data);
 	},
 
 }

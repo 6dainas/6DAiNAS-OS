@@ -70,7 +70,7 @@ func PostUserRegister(ctx echo.Context) error {
 	user := model2.UserDBModel{}
 	user.Username = username
 	user.Password = encryption.GetMD5ByStr(pwd)
-	user.Role = "admin"
+	user.Role = "USER"
 
 	user = service.MyService.User().CreateUser(user)
 	if user.Id == 0 {
@@ -774,7 +774,7 @@ func PostUserInit(ctx echo.Context) error {
 	user := model2.UserDBModel{
 		Username: req.Username,
 		Password: encryption.GetMD5ByStr(req.Password),
-		Role:     "admin",
+		Role:     "ADMIN",
 	}
 	user = service.MyService.User().CreateUser(user)
 	if user.Id == 0 {

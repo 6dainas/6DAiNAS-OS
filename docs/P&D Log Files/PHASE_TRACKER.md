@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-03 (Phase 5.13 complete — full branding rebrand, onboarding modal, footer redesign, installer fixes; 100/100 production readiness)**
+> Last updated: **2026-05-03 (Phase 5.14 complete — RBAC ADMIN/USER/VIEWER, full onboarding all 8 Google Form fields, backend persistence, admin user creation UI, audit logging, SQL schema)**
 
 ---
 
@@ -23,6 +23,7 @@
 | 5.11 | Production Deployment Stabilization | ✅ Complete | 2026-05-02 | 2026-05-02 |
 | 5.12 | First-Time Setup Flow Fix | ✅ Complete | 2026-05-02 | 2026-05-02 |
 | 5.13 | Full Rebrand + Onboarding + UI Redesign | ✅ Complete | 2026-05-03 | 2026-05-03 |
+| 5.14 | RBAC + Full Onboarding (Google Form exact match) | ✅ Complete | 2026-05-03 | 2026-05-03 |
 | 6 | Integration Testing | 🔴 Not started | — | — |
 | 7 | Release Packaging | 🔴 Not started | — | — |
 | 8 | Production Hardening | 🔴 Not started | — | — |
@@ -444,6 +445,31 @@ Guards:
 - `icon.casaos.io` — live CDN used for app icons (changing breaks icon loading)
 
 **Production readiness score: 100/100**
+
+---
+
+## Phase 5.14 — RBAC + Full Onboarding ✅ Complete
+
+**Goal:** Full role-based access control, persistent onboarding matching Google Form exactly, admin user creation UI.
+
+- [x] `service/model/o_user.go` — add `OnboardingCompleted bool` field
+- [x] `service/model/o_onboarding.go` — new `OnboardingDBModel` (8 fields: name, email, profession, experience, source, usage, payment, feature)
+- [x] `pkg/sqlite/db.go` — auto-migrate `OnboardingDBModel`
+- [x] `service/user.go` — add 4 interface methods + implementations (GetUserRoleByID, SetOnboardingCompleted, SaveOnboarding, GetOnboarding)
+- [x] `route/middleware/rbac.go` — `RequireRole(roles...)` + `AuditLog()` middleware
+- [x] `route/v1/admin.go` — `PostAdminCreateUser` (ADMIN only, validates role ∈ ADMIN|USER|VIEWER)
+- [x] `route/v1/onboarding.go` — `PostUserOnboarding` (saves to DB + sets completed flag)
+- [x] `route/v1.go` — register new routes: `POST /users/onboarding`, `POST /users` (ADMIN), audit log on all auth routes
+- [x] Role uppercase normalization: `PostUserInit` → ADMIN, `PostUserRegister` → USER
+- [x] `docs/schema.sql` — canonical SQL schema with access matrix
+- [x] `store/state.js` — `role`, `onboardingCompleted` state
+- [x] `store/mutations.js` — `SET_USER` syncs role+onboarding; `SET_ROLE`, `SET_ONBOARDING_COMPLETED`
+- [x] `router/index.js` — VIEWER→home only, USER→blocks /apps /settings, ADMIN→full; logout clears role
+- [x] `components/OnboardingModal.vue` — all 8 Google Form fields; parallel submit (Google Form + backend); profession/usage multi-select
+- [x] `views/CreateUser.vue` — ADMIN-only user creation page at `/create-user`
+- [x] `service/users.js` — `onboarding()`, `createUser()` API methods
+- [x] `App.vue` — `showOnboarding` as computed (store-driven); `onOnboardingDone()` method
+- [x] `router/route.js` — `/create-user` route with ADMIN role meta
 
 ---
 

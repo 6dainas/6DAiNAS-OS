@@ -12,7 +12,10 @@ const state = {
     role: '',
     updated_at: '',
     username: '',
+    onboarding_completed: false,
   },
+  role: '',                  // ADMIN | USER | VIEWER
+  onboardingCompleted: !!localStorage.getItem('onboardingCompleted'),
   initKey: '', // Initialization key for reg
 
   sidebarOpen: false,

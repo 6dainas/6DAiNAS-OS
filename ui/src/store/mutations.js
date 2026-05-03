@@ -10,6 +10,24 @@ const mutations = {
 
   SET_USER(state, user) {
     state.user = user
+    if (user && user.role) {
+      state.role = (user.role || '').toUpperCase()
+    }
+    if (user && typeof user.onboarding_completed !== 'undefined') {
+      state.onboardingCompleted = user.onboarding_completed
+      if (user.onboarding_completed) {
+        localStorage.setItem('onboardingCompleted', 'true')
+      }
+    }
+  },
+
+  SET_ROLE(state, role) {
+    state.role = (role || '').toUpperCase()
+  },
+
+  SET_ONBOARDING_COMPLETED(state, val) {
+    state.onboardingCompleted = val
+    if (val) localStorage.setItem('onboardingCompleted', 'true')
   },
 
   SET_INIT_KEY(state, key) {

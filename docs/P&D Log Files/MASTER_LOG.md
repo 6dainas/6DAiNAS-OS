@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🟢 Phase 5.13 Complete — Full branding audit, mandatory onboarding modal, social footer, installer storage + version fallback fixes; production readiness score 100/100
+> **Status:** 🟢 Phase 5.14 Complete — Full RBAC system (ADMIN/USER/VIEWER), persistent onboarding (backend + Google Form all fields), admin user creation UI, SQL schema, audit logging middleware
 
 ---
 
@@ -75,6 +75,24 @@
 | 2026-05-03 | StorageCombination.vue, StorageItem.vue: replace CasaOS tag + wiki.casaos.io link | Fix | ✅ |
 | 2026-05-03 | AppsInstallationLocation.vue, TerminalPanel.vue, FeedbackPanel.vue: visible text rebrand | Fix | ✅ |
 | 2026-05-03 | AppPanel.vue, ShareModal.vue: visible text + share URL rebrand | Fix | ✅ |
+| 2026-05-03 | Phase 5.14: Add OnboardingCompleted bool to UserDBModel | Feature | ✅ |
+| 2026-05-03 | Phase 5.14: Create OnboardingDBModel (onboarding table, 8 fields) | Feature | ✅ |
+| 2026-05-03 | Phase 5.14: Add 4 methods to UserService interface + impl (GetUserRoleByID, SetOnboardingCompleted, SaveOnboarding, GetOnboarding) | Feature | ✅ |
+| 2026-05-03 | Phase 5.14: Auto-migrate OnboardingDBModel in sqlite/db.go | Feature | ✅ |
+| 2026-05-03 | Phase 5.14: Create route/middleware/rbac.go — RequireRole + AuditLog middleware | Feature | ✅ |
+| 2026-05-03 | Phase 5.14: Create route/v1/admin.go — PostAdminCreateUser (ADMIN only) | Feature | ✅ |
+| 2026-05-03 | Phase 5.14: Create route/v1/onboarding.go — PostUserOnboarding handler | Feature | ✅ |
+| 2026-05-03 | Phase 5.14: Update route/v1.go — register /onboarding, POST /users (ADMIN), audit middleware | Feature | ✅ |
+| 2026-05-03 | Phase 5.14: Normalize roles to uppercase (ADMIN/USER/VIEWER) in PostUserInit and PostUserRegister | Fix | ✅ |
+| 2026-05-03 | Phase 5.14: Create docs/schema.sql — documented SQL schema with access matrix | Feature | ✅ |
+| 2026-05-03 | Phase 5.14: Update store/state.js — add role, onboardingCompleted fields | Feature | ✅ |
+| 2026-05-03 | Phase 5.14: Update store/mutations.js — SET_USER auto-syncs role + onboardingCompleted; add SET_ROLE, SET_ONBOARDING_COMPLETED | Feature | ✅ |
+| 2026-05-03 | Phase 5.14: Update router/index.js — role-based guards (VIEWER→/only, USER→block /apps /settings, ADMIN→all) | Feature | ✅ |
+| 2026-05-03 | Phase 5.14: Rewrite OnboardingModal.vue — all 8 Google Form fields, multi-select profession/usage, parallel Google Form + backend submit | Feature | ✅ |
+| 2026-05-03 | Phase 5.14: Create views/CreateUser.vue — ADMIN-only user creation page | Feature | ✅ |
+| 2026-05-03 | Phase 5.14: Update service/users.js — add onboarding() and createUser() API methods | Feature | ✅ |
+| 2026-05-03 | Phase 5.14: Update App.vue — showOnboarding computed from store; onOnboardingDone handler | Fix | ✅ |
+| 2026-05-03 | Phase 5.14: Add /create-user route to router/route.js (ADMIN-only meta) | Feature | ✅ |
 
 ---
 
@@ -564,5 +582,146 @@ main() starts
 **Validation:** `go build ./services/gateway` — clean.
 
 ---
+
+---
+
+## Entry 023 — 2026-05-03 | Phase 5.14 — RBAC + Full Onboarding
+
+**Scope:** Implement Role-Based Access Control (ADMIN/USER/VIEWER), persistent 8-field onboarding matching the Google Form exactly, admin user creation UI, SQL schema documentation, audit logging.
+
+### Backend Changes
+
+#### `services/user-service/service/model/o_user.go`
+- Added `OnboardingCompleted bool` field (`gorm:"default:false"`) — tracked per user in `o_users` table
+
+#### `services/user-service/service/model/o_onboarding.go` — NEW
+Full onboarding table model with all 8 Google Form fields:
+```
+user_id (PK), name, email, profession, experience, source, usage, payment, feature
+```
+
+#### `services/user-service/pkg/sqlite/db.go`
+- `AutoMigrate` now includes `OnboardingDBModel` — table created on first service startup
+
+#### `services/user-service/service/user.go`
+Added 4 methods to `UserService` interface + implementation:
+| Method | Description |
+|--------|-------------|
+| `GetUserRoleByID(id string) string` | Fetches role from DB for RBAC middleware |
+| `SetOnboardingCompleted(userID int)` | Sets `onboarding_completed = true` in DB |
+| `SaveOnboarding(o OnboardingDBModel)` | Upserts onboarding record (`db.Save`) |
+| `GetOnboarding(userID int) OnboardingDBModel` | Reads onboarding data by user ID |
+
+#### `services/user-service/route/middleware/rbac.go` — NEW
+```go
+// RequireRole(roles...) echo.MiddlewareFunc
+// - Reads user_id from JWT-set header
+// - Looks up role in DB (GetUserRoleByID)
+// - Returns 403 if role not in allowed list
+// - Sets user_role header for downstream handlers
+
+// AuditLog() echo.MiddlewareFunc
+// - Logs: user_id, role, endpoint, method, status via zap
+```
+
+#### `services/user-service/route/v1/admin.go` — NEW
+`PostAdminCreateUser`:
+- Input: `username`, `password`, `role` (JSON body)
+- Validates: non-empty fields, password ≥ 6 chars, role ∈ {ADMIN, USER, VIEWER}
+- Guards against duplicate username
+- Protected by `RequireRole("ADMIN")` in route registration
+
+#### `services/user-service/route/v1/onboarding.go` — NEW
+`PostUserOnboarding`:
+- Input: all 8 fields matching Google Form entries
+- Requires authenticated user (JWT-protected group)
+- Validates: name + email required
+- Calls `SaveOnboarding` + `SetOnboardingCompleted`
+
+#### `services/user-service/route/v1.go`
+- Added `rbac.AuditLog()` to all authenticated routes
+- Registered `POST /v1/users/onboarding` (any auth user)
+- Registered `POST /v1/users` with `rbac.RequireRole("ADMIN")`
+- Added `rbac.RequireRole("ADMIN")` to DELETE endpoints
+
+#### `services/user-service/route/v1/user.go`
+- `PostUserInit`: role changed `"admin"` → `"ADMIN"` (uppercase normalization)
+- `PostUserRegister`: role changed `"admin"` → `"USER"` (non-first users default to USER)
+
+#### `docs/schema.sql` — NEW
+Canonical SQL schema for both tables with access matrix comments.
+
+### Frontend Changes
+
+#### `ui/src/store/state.js`
+- Added `role: ''` (ADMIN | USER | VIEWER)
+- Added `onboardingCompleted: !!localStorage.getItem('onboardingCompleted')`
+- Added `onboarding_completed: false` to default user object
+
+#### `ui/src/store/mutations.js`
+- `SET_USER` now auto-syncs `role` and `onboardingCompleted` from user object
+- Added `SET_ROLE(state, role)` — normalizes to uppercase
+- Added `SET_ONBOARDING_COMPLETED(state, val)` — syncs localStorage
+
+#### `ui/src/router/index.js`
+Role-based guards added to `beforeEach`:
+```
+VIEWER → redirect to '/' for any non-home path
+USER   → redirect to '/' for /apps, /settings
+ADMIN  → full access
+```
+Logout now clears role and onboardingCompleted from store.
+
+#### `ui/src/components/OnboardingModal.vue` — Full rewrite
+All 8 fields matching Google Form exactly:
+
+| Field | UI Type | Google Form Entry |
+|-------|---------|------------------|
+| Name | text input (required) | entry.1501363626 |
+| Email | email input (required) | entry.119473930 |
+| Profession | multi-select checkboxes (8 options) | entry.1570676090 |
+| Experience | dropdown (4 levels) | entry.1813589199 |
+| Source | dropdown (YouTube/Instagram/GitHub/Friend/Other) | entry.902926862 |
+| Usage | multi-select checkboxes (8 options) | entry.808437968 |
+| Payment | dropdown (4 options) | entry.676149606 |
+| Feature | free text input | entry.477501662 |
+
+Submit flow:
+1. `Promise.allSettled([submitToGoogleForm(), submitToBackend()])` — parallel, Google Form failure never blocks
+2. `localStorage.setItem('onboardingCompleted', 'true')`
+3. `store.commit('SET_ONBOARDING_COMPLETED', true)`
+4. `$emit('done')`
+
+#### `ui/src/views/CreateUser.vue` — NEW
+Admin-only user creation page at `/create-user`:
+- Fields: username, password, role selector (USER/VIEWER/ADMIN)
+- Calls `api.users.createUser(data)` → `POST /v1/users`
+- Inline success/error feedback
+- Reachable only when role = ADMIN (router guard)
+
+#### `ui/src/service/users.js`
+Added 2 new API methods:
+- `onboarding(data)` → `POST /v1/users/onboarding`
+- `createUser(data)` → `POST /v1/users`
+
+#### `ui/src/App.vue`
+- `showOnboarding` converted from data property to computed property
+- Condition: `!store.onboardingCompleted && !localStorage && !!accessToken`
+- `@done` now calls `onOnboardingDone()` method which commits to store
+
+#### `ui/src/router/route.js`
+- Added `/create-user` route with `roles: ['ADMIN']` meta
+
+### Access Matrix
+
+| Role | `/` (Dashboard) | `/apps` | `/files/upload` | `/files/delete` | `/settings` | `/create-user` |
+|------|:-:|:-:|:-:|:-:|:-:|:-:|
+| ADMIN | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| USER | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| VIEWER | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+**Role assignment rules:**
+- First user (`POST /v1/users/init`) → always ADMIN
+- Users created by ADMIN (`POST /v1/users`) → ADMIN / USER / VIEWER (caller chooses)
 
 *Log maintained by Claude Code (claude-sonnet-4-6)*

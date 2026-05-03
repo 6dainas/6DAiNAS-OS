@@ -52,46 +52,74 @@ const needInit = async () => {
 }
 
 
+// Returns the current user's role from store or localStorage fallback.
+const getRole = () => {
+	const r = store.state.role
+	if (r) return r.toUpperCase()
+	try {
+		const u = JSON.parse(localStorage.getItem('user') || '{}')
+		return (u.role || '').toUpperCase()
+	} catch (_) { return '' }
+}
+
+// VIEWER-blocked paths, USER-blocked paths
+const ADMIN_ONLY = ['/create-user', '/settings', '/apps']
+const USER_BLOCKED = ['/apps', '/settings']
+
 router.beforeEach(async (to, from, next) => {
 	const accessToken = localStorage.getItem("access_token");
 	const version = localStorage.getItem("version");
 	const requireAuth = to.matched.some(record => record.meta.requireAuth);
 
-	// 判断是否需要初始化
 	let needInitRes = await needInit();
 
 	if (to.path !== '/welcome') {
 		if (needInitRes) {
 			next('/welcome');
-		} else {
-			if (requireAuth && !accessToken) {
+			return
+		}
+
+		if (requireAuth && !accessToken) {
+			next('/login');
+			return
+		}
+
+		switch (to.path) {
+			case "/login":
+				if (accessToken) { next('/'); return }
+				break;
+			case "/logout":
+				localStorage.removeItem("access_token");
+				localStorage.removeItem("refresh_token");
+				localStorage.removeItem("wallpaper");
+				localStorage.removeItem("user");
+				store.commit('SET_ROLE', '')
+				store.commit('SET_ONBOARDING_COMPLETED', false)
 				next('/login');
-			} else {
-				switch (to.path) {
-					case "/login":
-						if (accessToken) {
-							next('/');
-						}
-						break;
+				return;
+		}
 
-					case "/logout":
-						localStorage.removeItem("access_token");
-						localStorage.removeItem("refresh_token");
-						localStorage.removeItem("wallpaper");
-						localStorage.removeItem("user");
-						next('/login');
-						break;
-
-					default:
-						if (version == null) {
-							localStorage.removeItem("access_token");
-							next('/login');
-						}
-						break;
-				}
-				next();
+		// Role-based route guard (only when authenticated)
+		if (accessToken && requireAuth) {
+			const role = getRole()
+			if (role === 'VIEWER' && to.path !== '/') {
+				next('/'); return
+			}
+			if (role === 'USER' && USER_BLOCKED.includes(to.path)) {
+				next('/'); return
+			}
+			if (ADMIN_ONLY.includes(to.path) && role !== 'ADMIN') {
+				next('/'); return
 			}
 		}
+
+		if (version == null && requireAuth) {
+			localStorage.removeItem("access_token");
+			next('/login');
+			return
+		}
+
+		next();
 	} else {
 		if (needInitRes) {
 			next();

@@ -35,6 +35,10 @@ type UserService interface {
 	DeleteAllUser()
 	GetUserInfoByUserName(userName string) (m model.UserDBModel)
 	GetAllUserName() (list []model.UserDBModel)
+	GetUserRoleByID(id string) string
+	SetOnboardingCompleted(userID int)
+	SaveOnboarding(o model.OnboardingDBModel)
+	GetOnboarding(userID int) model.OnboardingDBModel
 
 	GetKeyPair() (*ecdsa.PrivateKey, *ecdsa.PublicKey)
 }
@@ -105,6 +109,26 @@ func (c *userService) UpLoadFile(file multipart.File, url string) error {
 	defer out.Close()
 	io.Copy(out, file)
 	return nil
+}
+
+func (u *userService) GetUserRoleByID(id string) string {
+	var m model.UserDBModel
+	u.db.Select("role").Where("id = ?", id).First(&m)
+	return m.Role
+}
+
+func (u *userService) SetOnboardingCompleted(userID int) {
+	u.db.Model(&model.UserDBModel{}).Where("id = ?", userID).Update("onboarding_completed", true)
+}
+
+func (u *userService) SaveOnboarding(o model.OnboardingDBModel) {
+	u.db.Save(&o)
+}
+
+func (u *userService) GetOnboarding(userID int) model.OnboardingDBModel {
+	var o model.OnboardingDBModel
+	u.db.Where("user_id = ?", userID).First(&o)
+	return o
 }
 
 func (u *userService) GetKeyPair() (*ecdsa.PrivateKey, *ecdsa.PublicKey) {

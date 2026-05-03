@@ -41,7 +41,7 @@ func GetDb(dbPath string) *gorm.DB {
 
 	gdb = db
 
-	err = db.AutoMigrate(model2.UserDBModel{}, model.EventModel{})
+	err = db.AutoMigrate(model2.UserDBModel{}, model2.OnboardingDBModel{}, model.EventModel{})
 	if err != nil {
 		logger.Error("check or create db error", zap.Any("error", err))
 	}

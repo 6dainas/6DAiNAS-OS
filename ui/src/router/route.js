@@ -49,6 +49,17 @@ export default [
 	// 	}
 	// },
 	{
+		path: '/create-user',
+		name: 'CreateUser',
+		hidden: true,
+		component: () => import('@/views/CreateUser.vue'),
+		meta: {
+			requireAuth: true,
+			showBackground: true,
+			roles: ['ADMIN'],
+		}
+	},
+	{
 		path: '/launch',
 		name: 'AppLauncherCheck',
 		hidden: true,

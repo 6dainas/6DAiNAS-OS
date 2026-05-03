@@ -7,6 +7,7 @@ import (
 
 	"github.com/iampmpksamy/6dainas-os/common/utils/jwt"
 	v1 "github.com/iampmpksamy/6dainas-os/services/user-service/route/v1"
+	rbac "github.com/iampmpksamy/6dainas-os/services/user-service/route/middleware"
 	"github.com/iampmpksamy/6dainas-os/services/user-service/service"
 	"github.com/labstack/echo/v4"
 	echo_middleware "github.com/labstack/echo/v4/middleware"
@@ -70,7 +71,7 @@ func InitRouter() http.Handler {
 		},
 	}))
 	{
-		v1UsersGroup.Use()
+		v1UsersGroup.Use(rbac.AuditLog())
 		v1UsersGroup.GET("/current", v1.GetUserInfo)
 		v1UsersGroup.PUT("/current", v1.PutUserInfo)
 		v1UsersGroup.PUT("/current/password", v1.PutUserPassword)
@@ -81,15 +82,20 @@ func InitRouter() http.Handler {
 
 		v1UsersGroup.POST("/current/image/:key", v1.PostUserUploadImage)
 		v1UsersGroup.PUT("/current/image/:key", v1.PutUserImage)
-		// v1UserGroup.POST("/file/image/:key", v1.PostUserFileImage)
 		v1UsersGroup.DELETE("/current/image", v1.DeleteUserImage)
 
 		v1UsersGroup.PUT("/avatar", v1.PutUserAvatar)
 		v1UsersGroup.GET("/avatar", v1.GetUserAvatar)
 
-		v1UsersGroup.DELETE("/:id", v1.DeleteUser)
+		// onboarding — any authenticated user
+		v1UsersGroup.POST("/onboarding", v1.PostUserOnboarding)
+
+		// admin-only: create user
+		v1UsersGroup.POST("", v1.PostAdminCreateUser, rbac.RequireRole("ADMIN"))
+
+		v1UsersGroup.DELETE("/:id", v1.DeleteUser, rbac.RequireRole("ADMIN"))
 		v1UsersGroup.GET("/:username", v1.GetUserInfoByUsername)
-		v1UsersGroup.DELETE("", v1.DeleteUserAll)
+		v1UsersGroup.DELETE("", v1.DeleteUserAll, rbac.RequireRole("ADMIN"))
 	}
 
 	return e

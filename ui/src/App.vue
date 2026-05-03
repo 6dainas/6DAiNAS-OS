@@ -20,7 +20,7 @@
 		</template>
 
 		<!-- Onboarding Modal Start -->
-		<onboarding-modal v-if="showOnboarding" @done="showOnboarding = false"></onboarding-modal>
+		<onboarding-modal v-if="showOnboarding" @done="onOnboardingDone"></onboarding-modal>
 		<!-- Onboarding Modal End -->
 
 		<!-- Router View Start -->
@@ -97,10 +97,8 @@ export default {
 				duration: 700
 			},
 			"vh": "0px",
-			showOnboarding: !localStorage.getItem("onboardingCompleted")
 		}
 	},
-
 
 	computed: {
 		isLoading() {
@@ -108,7 +106,13 @@ export default {
 		},
 		isWelcome() {
 			return this.$store.state.needInitialization
-		}
+		},
+		showOnboarding() {
+			// Show if store says not completed AND localStorage hasn't been set
+			return !this.$store.state.onboardingCompleted &&
+				!localStorage.getItem('onboardingCompleted') &&
+				!!localStorage.getItem('access_token')
+		},
 	},
 
 	created() {
@@ -130,10 +134,9 @@ _____             _____ _____
 		this["vh"] = `${vh}px`;
 	},
 	methods: {
-		/**
-		 * @description: Get and Set default language
-		 * @return {*} void
-		 */
+		onOnboardingDone() {
+			this.$store.commit('SET_ONBOARDING_COMPLETED', true)
+		},
 		setInitLang() {
 			let lang = localStorage.getItem('lang') ? localStorage.getItem('lang') : this.getLangFromBrowser()
 			lang = lang.includes("_") ? lang : "en_us";
