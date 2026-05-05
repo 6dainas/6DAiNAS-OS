@@ -84,7 +84,22 @@ const sys = {
 		return api.put(`/usb/usb-auto-mount`, data);
 	},
 
-	// update CasaOS
+	// Get current + latest version with update_available flag
+	getVersionInfo() {
+		return api.get(`${PREFIX}/version-info`);
+	},
+
+	// Trigger OTA update (returns immediately — poll getUpdateStatus for progress)
+	triggerUpdate() {
+		return api.post(`${PREFIX}/update`);
+	},
+
+	// Poll OTA update progress (reads /var/run/6dainas-update.json via backend)
+	getUpdateStatus() {
+		return api.get(`${PREFIX}/update/status`);
+	},
+
+	// Legacy alias kept for backward compatibility
 	updateCasaOS() {
 		return api.post(`${PREFIX}/update`);
 	},

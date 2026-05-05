@@ -77,7 +77,7 @@ export default {
 			this.$messageBus('dashboardsetting_webuiport', this.port.toString())
 			this.$api.sys.editServerPort({ port: this.port }).then(res => {
 
-				if (res.data.success == 200) {
+				if (res.data.success === 0) {
 					this.errorType = "is-success";
 					this.errors = "";
 					// this.$api.sys.stopCasaOS();
@@ -98,7 +98,7 @@ export default {
 			this.timer = setInterval(() => {
 				const checkUrl = `${this.$protocol}//${this.$baseIp}:${this.port}`
 				this.$api.sys.checkUiPort(checkUrl + '/v1/gateway/port').then(res => {
-					if (res.data.success == 200) {
+					if (res.data.success === 0) {
 						clearInterval(this.timer);
 						const url = `${this.$protocol}//${this.$baseIp}:${res.data.data}`
 						window.open(url, '_self');

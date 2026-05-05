@@ -1,0 +1,194 @@
+package v1
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"os"
+	"os/exec"
+	"time"
+
+	"github.com/iampmpksamy/6dainas-os/services/main/common"
+	"github.com/iampmpksamy/6dainas-os/services/main/model"
+	"github.com/iampmpksamy/6dainas-os/services/main/pkg/utils/common_err"
+	versionutil "github.com/iampmpksamy/6dainas-os/services/main/pkg/utils/version"
+	echo "github.com/labstack/echo/v4"
+)
+
+const (
+	updateProgressFile = "/var/run/6dainas-update.json"
+	updateScript       = "/usr/local/bin/6dainas-update.sh"
+	updateTimeout      = 20 * 60 // 20 minutes — stale guard
+	githubRepo         = "iampmpksamy/6dainas-os"
+)
+
+// UpdateStatusPayload is written by the update script and read by GetUpdateStatus.
+type UpdateStatusPayload struct {
+	Status    string   `json:"status"`     // idle | downloading | installing | restarting | success | failed
+	Progress  int      `json:"progress"`   // 0–100
+	Logs      []string `json:"logs"`
+	UpdatedAt int64    `json:"updated_at"` // unix timestamp
+}
+
+// readProgressFile reads the update status from disk.
+// Returns an idle payload if the file is missing, corrupt, or stale.
+func readProgressFile() UpdateStatusPayload {
+	data, err := os.ReadFile(updateProgressFile)
+	if err != nil {
+		return UpdateStatusPayload{Status: "idle", Progress: 0, Logs: []string{}}
+	}
+	var s UpdateStatusPayload
+	if err := json.Unmarshal(data, &s); err != nil {
+		return UpdateStatusPayload{Status: "idle", Progress: 0, Logs: []string{}}
+	}
+	if s.Status == "" {
+		s.Status = "idle"
+	}
+	// Treat active-but-ancient entries as stale to unblock future triggers.
+	if isActiveStatus(s.Status) && time.Now().Unix()-s.UpdatedAt > updateTimeout {
+		return UpdateStatusPayload{Status: "idle", Progress: 0, Logs: []string{"Previous update timed out"}}
+	}
+	return s
+}
+
+func writeProgressFile(s UpdateStatusPayload) {
+	s.UpdatedAt = time.Now().Unix()
+	data, _ := json.Marshal(s)
+	_ = os.WriteFile(updateProgressFile, data, 0o644)
+}
+
+func isActiveStatus(status string) bool {
+	return status == "downloading" || status == "installing" || status == "restarting"
+}
+
+// ghRelease holds the fields we need from the GitHub releases API.
+type ghRelease struct {
+	TagName string `json:"tag_name"`
+	Body    string `json:"body"`
+}
+
+// fetchLatestRelease calls GitHub releases API with a 5s timeout.
+// Returns empty strings on any error — callers treat that as "version unknown".
+func fetchLatestRelease() (tag, changelog string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
+		"https://api.github.com/repos/"+githubRepo+"/releases/latest", nil)
+	if err != nil {
+		return "", ""
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil || resp.StatusCode != http.StatusOK {
+		if resp != nil {
+			resp.Body.Close()
+		}
+		return "", ""
+	}
+	defer resp.Body.Close()
+
+	var rel ghRelease
+	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
+		return "", ""
+	}
+	return rel.TagName, rel.Body
+}
+
+// --------------------------------------------------------------------------
+// GET /v1/sys/version-info
+// Returns current version, latest release, whether an update is available,
+// and the changelog body for the latest release.
+// --------------------------------------------------------------------------
+func GetVersionInfo(ctx echo.Context) error {
+	latestTag, changelog := fetchLatestRelease()
+
+	// Strip leading 'v' so semver comparison works (our VERSION is "0.4.15" style)
+	latest := latestTag
+	if len(latest) > 0 && latest[0] == 'v' {
+		latest = latest[1:]
+	}
+
+	updateAvailable := false
+	if latest != "" {
+		lv := model.Version{Version: latest}
+		updateAvailable, _ = versionutil.IsNeedUpdate(lv)
+	}
+
+	data := map[string]interface{}{
+		"current":          common.VERSION,
+		"latest":           latest,
+		"latest_tag":       latestTag,
+		"update_available": updateAvailable,
+		"change_log":       changelog,
+	}
+	return ctx.JSON(http.StatusOK, model.Result{
+		Success: common_err.SUCCESS,
+		Message: common_err.GetMsg(common_err.SUCCESS),
+		Data:    data,
+	})
+}
+
+// --------------------------------------------------------------------------
+// POST /v1/sys/update
+// Triggers the update script non-blocking.
+// Returns 409 (in body) if an update is already in progress.
+// --------------------------------------------------------------------------
+func PostTriggerUpdate(ctx echo.Context) error {
+	current := readProgressFile()
+	if isActiveStatus(current.Status) {
+		return ctx.JSON(http.StatusOK, model.Result{
+			Success: common_err.SERVICE_NOT_RUNNING,
+			Message: "update already in progress",
+			Data:    current,
+		})
+	}
+
+	initial := UpdateStatusPayload{
+		Status:   "downloading",
+		Progress: 2,
+		Logs:     []string{"Initiating 6DAiNAS-OS update…"},
+	}
+	writeProgressFile(initial)
+
+	go func() {
+		if _, err := os.Stat(updateScript); os.IsNotExist(err) {
+			writeProgressFile(UpdateStatusPayload{
+				Status:   "failed",
+				Progress: 0,
+				Logs:     []string{"Update script not found: " + updateScript},
+			})
+			return
+		}
+		cmd := exec.Command("/bin/bash", updateScript)
+		// The script owns progress from here; we just fire and forget.
+		// It writes to updateProgressFile at every step and handles rollback.
+		if err := cmd.Start(); err != nil {
+			writeProgressFile(UpdateStatusPayload{
+				Status:   "failed",
+				Progress: 0,
+				Logs:     []string{"Failed to launch update script: " + err.Error()},
+			})
+		}
+	}()
+
+	return ctx.JSON(http.StatusOK, model.Result{
+		Success: common_err.SUCCESS,
+		Message: common_err.GetMsg(common_err.SUCCESS),
+	})
+}
+
+// --------------------------------------------------------------------------
+// GET /v1/sys/update/status
+// Reads the progress file and returns the current update state.
+// Safe to poll frequently — only disk read, no network.
+// --------------------------------------------------------------------------
+func GetUpdateStatus(ctx echo.Context) error {
+	s := readProgressFile()
+	return ctx.JSON(http.StatusOK, model.Result{
+		Success: common_err.SUCCESS,
+		Message: common_err.GetMsg(common_err.SUCCESS),
+		Data:    s,
+	})
+}

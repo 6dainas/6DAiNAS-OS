@@ -137,7 +137,7 @@ export default {
 			this.isLoading = true
 			this.$api.users.setCustomStorage(wallpaperConfig, data).then(res => {
 				this.isLoading = false
-				if (res.data.success === 200) {
+				if (res.data.success === 0) {
 					this.$messageBus('dashboardsetting_wallpaper', res.data.data.path.toString())
 					this.$emit("close")
 					setTimeout(() => {

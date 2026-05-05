@@ -31,9 +31,18 @@ import (
 )
 
 func InitFunction() {
+	ensureStorageDirs()
 	go InitNetworkMount()
 	go InitInfo()
 	//go InitZerotier()
+}
+
+func ensureStorageDirs() {
+	for _, dir := range []string{"/DATA/Documents", "/DATA/Downloads", "/DATA/Media"} {
+		if err := os.MkdirAll(dir, 0o777); err != nil {
+			logger.Error("ensureStorageDirs", zap.String("path", dir), zap.String("error", err.Error()))
+		}
+	}
 }
 
 func InitInfo() {

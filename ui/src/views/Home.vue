@@ -88,30 +88,30 @@ export default {
      * @return {*}
      */
     async getConfig() {
-      let systemConfig = await this.$api.users.getCustomStorage('system')
-      if (systemConfig.data.success != 200 || systemConfig.data.data == '') {
-        const barData = {
-          lang: this.getLangFromBrowser(),
-          search_engine: 'https://duckduckgo.com/?q=',
-          search_switch: true,
-          recommend_switch: true,
-          shortcuts_switch: true,
-          widgets_switch: true,
-          existing_apps_switch: true,
-          rss_switch: this.barData.rss_switch,
+      try {
+        let systemConfig = await this.$api.users.getCustomStorage('system')
+        let cfg = systemConfig?.data?.data
+        if (!cfg || typeof cfg !== 'object' || Object.keys(cfg).length === 0) {
+          const defaultBarData = {
+            lang: this.getLangFromBrowser(),
+            search_engine: 'https://duckduckgo.com/?q=',
+            search_switch: true,
+            recommend_switch: true,
+            shortcuts_switch: true,
+            widgets_switch: true,
+            existing_apps_switch: true,
+            rss_switch: this.barData.rss_switch ?? false,
+          }
+          const saveRes = await this.$api.users.setCustomStorage('system', defaultBarData)
+          cfg = saveRes?.data?.data || defaultBarData
         }
-        // save
-        const saveRes = await this.$api.users.setCustomStorage('system', barData)
-        if (saveRes.data.success === 200) {
-          systemConfig = saveRes
-          this.barData = saveRes.data.data
-        }
+        this.barData = cfg
+        this.$store.commit('SET_SEARCH_ENGINE_SWITCH', cfg.search_switch ?? true)
+        this.$store.commit('SET_RECOMMEND_SWITCH', cfg.recommend_switch ?? true)
+        this.$store.commit('SET_RSS_SWITCH', cfg.rss_switch ?? false)
+      } catch (e) {
+        console.warn('[6DAiNAS] getConfig error:', e)
       }
-
-      this.$store.commit('SET_SEARCH_ENGINE_SWITCH', systemConfig.data.data.search_switch)
-      this.$store.commit('SET_RECOMMEND_SWITCH', systemConfig.data.data.recommend_switch)
-      this.$store.commit('SET_RSS_SWITCH', systemConfig.data.data.rss_switch)
-      this.barData = systemConfig.data.data
       this.isLoading = false
     },
 
@@ -159,7 +159,7 @@ export default {
 
     getHardwareInfo() {
       this.$api.sys.getUtilization().then((res) => {
-        if (res.data.success === 200) {
+        if (res?.data?.data) {
           this.hardwareInfoLoading = false
           this.$store.commit('SET_HARDWARE_INFO', res.data.data)
         }
@@ -173,10 +173,11 @@ export default {
 
     getWallpaperConfig() {
       this.$api.users.getCustomStorage(wallpaperConfig).then((res) => {
-        if (res.data.success === 200 && res.data.data != '') {
+        const data = res?.data?.data
+        if (data && data.path) {
           this.$store.commit('SET_WALLPAPER', {
-            path: res.data.data.path,
-            from: res.data.data.from,
+            path: data.path,
+            from: data.from,
           })
         }
       })
@@ -185,7 +186,7 @@ export default {
     async showUpdateCompleteModal() {
       await this.$api.users.getLinkAppDetail()
       const versionRes = await this.$api.sys.getVersion()
-      if (versionRes.data.success == 200) {
+      if (versionRes?.data?.data?.version?.change_log) {
         this.$buefy.modal.open({
           parent: this,
           component: UpdateCompleteModal,

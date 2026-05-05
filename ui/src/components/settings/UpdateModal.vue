@@ -1,177 +1,201 @@
 <template>
-	<div class="modal-card">
-		<!-- Modal-Card Header Start -->
+	<div class="modal-card update-modal-card">
+		<!-- Header -->
 		<header class="modal-card-head">
 			<div class="is-flex-grow-1">
-				<h3 class="title is-header">{{ $t('Update') }}</h3>
+				<h3 class="title is-header">
+					<span v-if="phase === 'updating'">{{ $t('Updating 6DAiNAS-OS') }}</span>
+					<span v-else>{{ $t('System Update') }}</span>
+				</h3>
 			</div>
-			<b-icon class="close-button" icon="close-outline" pack="casa" @click.native="$emit('close');" />
+			<b-icon
+				v-if="phase !== 'updating'"
+				class="close-button"
+				icon="close-outline"
+				pack="casa"
+				@click.native="$emit('close')"
+			/>
 		</header>
-		<!-- Modal-Card Header End -->
-		<!-- Modal-Card Body Start -->
-		<section class="modal-card-body ">
-			<div class="node-card fixed-height">
-				<div v-if="!isUpdating" class="update-info-container  is-size-14px" v-dompurify-html="markdownToHtml"></div>
-				<div v-else class="update-info-container  is-size-14px" v-dompurify-html="updateMarkdownHtml"></div>
+
+		<!-- Body -->
+		<section class="modal-card-body">
+
+			<!-- Loading version info -->
+			<div v-if="phase === 'loading'" class="has-text-centered py-6">
+				<b-loading :is-full-page="false" :active="true" />
+				<p class="mt-4 has-text-grey">{{ $t('Checking for updates…') }}</p>
 			</div>
+
+			<!-- Version info -->
+			<div v-else-if="phase === 'ready'" class="version-info-block">
+				<div class="version-row">
+					<span class="version-label">{{ $t('Current version') }}</span>
+					<span class="tag is-light version-tag">{{ versionInfo.current || '—' }}</span>
+				</div>
+				<div class="version-row">
+					<span class="version-label">{{ $t('Latest version') }}</span>
+					<span class="tag is-primary version-tag">{{ versionInfo.latest || '—' }}</span>
+					<span v-if="versionInfo.update_available" class="tag is-warning ml-2">{{ $t('Update available') }}</span>
+					<span v-else class="tag is-success ml-2">{{ $t('Up to date') }}</span>
+				</div>
+
+				<div v-if="versionInfo.change_log || changeLog" class="changelog-box mt-4">
+					<div class="is-size-14px" v-dompurify-html="activeChangelogHtml"></div>
+				</div>
+
+				<div v-if="fetchError" class="notification is-warning is-light mt-3 py-2">
+					{{ $t('Could not reach update server — version info may be outdated.') }}
+				</div>
+			</div>
+
+			<!-- Updating: inline progress -->
+			<div v-else-if="phase === 'updating'">
+				<update-progress @complete="onUpdateComplete" @failed="onUpdateFailed" />
+			</div>
+
+			<!-- Failed -->
+			<div v-else-if="phase === 'failed'" class="has-text-centered py-5">
+				<b-icon icon="alert-circle-outline" pack="mdi" type="is-danger" size="is-large" />
+				<p class="mt-3 has-text-danger has-text-weight-semibold">
+					{{ $t('Update failed — your system has been rolled back.') }}
+				</p>
+				<p v-if="failureMsg" class="is-size-14px has-text-grey mt-2">{{ failureMsg }}</p>
+			</div>
+
 		</section>
-		<!-- Modal-Card Body End -->
-		<!-- Modal-Card Footer Start-->
+
+		<!-- Footer -->
 		<footer class="modal-card-foot is-flex is-align-items-center">
-			<div class="is-flex-grow-1"></div>
-			<div>
-				<b-button :label="$t('Upgrade Now')" :loading="isUpdating" expaned rounded type="is-primary"
-						  @click="updateSystem"/>
-			</div>
+			<div class="is-flex-grow-1" />
+
+			<template v-if="phase === 'ready'">
+				<b-button
+					v-if="versionInfo.update_available"
+					:label="$t('Upgrade Now')"
+					rounded
+					type="is-primary"
+					@click="startUpdate"
+				/>
+				<b-button v-else :label="$t('Close')" rounded @click="$emit('close')" />
+			</template>
+
+			<template v-if="phase === 'failed'">
+				<b-button :label="$t('Retry')" rounded type="is-warning" @click="startUpdate" class="mr-2" />
+				<b-button :label="$t('Close')" rounded @click="$emit('close')" />
+			</template>
 		</footer>
-		<!-- Modal-Card Footer End -->
 	</div>
 </template>
 
 <script>
-import {marked} from 'marked'
+import { marked } from 'marked'
+import UpdateProgress from './UpdateProgress.vue'
 
 export default {
+	name: 'UpdateModal',
+	components: { UpdateProgress },
+
 	props: {
-		changeLog: {
-			type: String,
-			default: ""
-		},
+		changeLog: { type: String, default: '' },
 	},
+
 	data() {
 		return {
-			timer: 0,
-			updateTimer: 0,
-			isUpdating: false,
-			markdown: ``,
-			updateLogs: ``
-		};
-	},
-	computed: {
-		markdownToHtml() {
-			return marked.parse(this.changeLog);
-		},
-		updateMarkdownHtml() {
-
-			return marked.parse(this.updateLogs);
+			phase: 'loading',  // loading | ready | updating | failed
+			versionInfo: { current: '', latest: '', update_available: false, change_log: '' },
+			fetchError: false,
+			failureMsg: '',
 		}
 	},
+
+	computed: {
+		activeChangelogHtml() {
+			const src = this.versionInfo.change_log || this.changeLog || ''
+			return marked.parse(src)
+		},
+	},
+
+	async mounted() {
+		await this.fetchVersionInfo()
+	},
+
 	methods: {
-		/**
-		 * @description: Update System Version and check update state
-		 * @return {*} void
-		 */
-		async updateSystem() {
-			this.isUpdating = true;
-			await this.$api.sys.updateCasaOS();
-			// this.checkUpdateState();
-			this.getUpdateLogs()
+		async fetchVersionInfo() {
+			this.phase = 'loading'
+			this.fetchError = false
+			try {
+				const res = await this.$api.sys.getVersionInfo()
+				if (res?.data?.data) {
+					this.versionInfo = {
+						current:          res.data.data.current          || '',
+						latest:           res.data.data.latest           || '',
+						update_available: !!res.data.data.update_available,
+						change_log:       res.data.data.change_log       || '',
+					}
+				}
+			} catch {
+				this.fetchError = true
+			}
+			this.phase = 'ready'
 		},
 
-		/**
-		 * @description: Get update logs
-		 * @return {*} void
-		 */
-		getUpdateLogs() {
-			this.updateTimer = setInterval(() => {
-				this.$api.file.getContent(`/var/log/casaos/upgrade.log`).then(res => {
-
-					this.updateLogs = res.data.data;
-					if (this.updateLogs.includes(`CasaOS upgrade successfully`)) {
-						localStorage.setItem('is_update', 'true')
-						clearInterval(this.updateTimer);
-						setTimeout(() => {
-							this.$router.replace({
-								path: '/logout'
-							})
-						}, 1000);
-					} else if (this.updateLogs.includes(`CasaOS upgrade failed`)) {
-						this.$buefy.toast.open({
-							message: this.$t(`There seems to be a problem with the upgrade process, please try again!`),
-							type: 'is-danger'
-						})
-						clearInterval(this.updateTimer);
-						setTimeout(() => {
-							this.isUpdating = false;
-						}, 1000);
-
-					}
-				})
-			}, 200);
+		async startUpdate() {
+			this.phase = 'updating'
+			try {
+				await this.$api.sys.triggerUpdate()
+			} catch (e) {
+				// UpdateProgress component reads the file-based status independently.
+				// Only crash here if the POST itself completely fails.
+				console.warn('[6DAiNAS] triggerUpdate network error:', e)
+			}
 		},
-		/**
-		 * @description: check update state if is_need is false then reload page
-		 * @return {*} void
-		 */
-		checkUpdateState() {
-			this.timer = setInterval(() => {
-				this.$api.sys.getVersion().then(res => {
-					if (res.data.success == 200) {
-						if (!res.data.data.is_need) {
-							clearInterval(this.timer);
-							location.reload();
-						}
-					}
-				})
-			}, 3000)
+
+		onUpdateComplete() {
+			localStorage.setItem('is_update', 'true')
+			this.$emit('close')
+			this.$router.replace({ path: '/logout' })
+		},
+
+		onUpdateFailed(msg) {
+			this.failureMsg = msg || ''
+			this.phase = 'failed'
 		},
 	},
 }
 </script>
 
-<style lang="scss">
-.fixed-height {
-	max-height: 20rem;
-	overflow-y: auto;
+<style lang="scss" scoped>
+.update-modal-card {
+	min-width: 480px;
+	max-width: 620px;
 }
+.version-info-block { padding: 0.25rem 0; }
+.version-row {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 0.65rem;
+}
+.version-label {
+	width: 145px;
+	font-size: 0.875rem;
+	color: #888;
+	flex-shrink: 0;
+}
+.version-tag { font-family: monospace; }
 
-.update-info-container {
-	line-height: 1.5rem;
-	border-radius: 4px;
-	overflow: hidden;
-	min-height: 20rem;
+.changelog-box {
+	overflow-y: auto;
+	max-height: 210px;
+	background: #f8f8f8;
+	border: 1px solid rgba(0, 0, 0, 0.08);
+	border-radius: 0.75rem;
+	padding: 1rem 1.25rem;
 
-	h1,
-	h2,
-	h3,
-	h4,
-	h5,
-	h6 {
-		font-weight: bold;
-		margin-bottom: 0.4rem;
-	}
-
-	h1 {
-		font-size: 2em;
-	}
-
-	h2 {
-		font-size: 1.5em;
-	}
-
-	h3 {
-		font-size: 1.17em;
-	}
-
-	h4 {
-		font-size: 1em;
-	}
-
-	h5 {
-		font-size: 0.83em;
-	}
-
-	h6 {
-		font-size: 0.67em;
-	}
-
-	ul {
-		margin-bottom: 0.5em;
-
-		li {
-			list-style: disc;
-			margin-left: 1rem;
-		}
-	}
+	h1, h2, h3, h4, h5, h6 { font-weight: bold; margin-bottom: 0.3rem; }
+	h1 { font-size: 1.35em; }
+	h2 { font-size: 1.15em; }
+	h3 { font-size: 1em; }
+	ul li { list-style: disc; margin-left: 1rem; }
 }
 </style>

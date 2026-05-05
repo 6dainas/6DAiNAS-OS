@@ -89,7 +89,7 @@ export default {
 					}
 
 					this.$api.disks.umount(data).then((res) => {
-						if (res.data.success != 200) {
+						if (res.data.success !== 0) {
 							this.isRemoving = false;
 							this.$buefy.toast.open({
 								duration: 3000,
@@ -141,7 +141,7 @@ export default {
 					}
 
 					this.$api.storage.format(data).then((res) => {
-						if (res.data.success != 200) {
+						if (res.data.success !== 0) {
 							this.isFormating = false;
 							this.$buefy.toast.open({
 								duration: 3000,

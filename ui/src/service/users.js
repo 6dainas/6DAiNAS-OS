@@ -133,12 +133,12 @@ const users = {
 
 	// get user letter [OK]
 	getLetter() {
-		return api.get(`${PREFIX2}/events`);
+		return api.get('/v2/message_bus/events');
 	},
 
 	// delete letter [OK]
 	delLetter(uuid) {
-		return api.delete(`${PREFIX2}/event/${uuid}`);
+		return api.delete(`/v2/message_bus/event/${uuid}`);
 	},
 
 	// save user avatar

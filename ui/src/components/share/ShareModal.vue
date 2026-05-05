@@ -114,7 +114,7 @@ export default {
 		checkUpdateState() {
 			this.timer = setInterval(() => {
 				this.$api.sys.getVersion().then(res => {
-					if (res.data.success == 200) {
+					if (res.data.success === 0) {
 						if (!res.data.data.is_need) {
 							clearInterval(this.timer);
 							location.reload();

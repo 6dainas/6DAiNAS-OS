@@ -111,7 +111,7 @@ export default {
 		// get file list from api
 		getFileList(path, locate = false) {
 			this.$api.folder.getList(path).then(res => {
-				if (res.data.success == 200) {
+				if (res.data.success === 0) {
 					this.path = path
 					if (this.showFile) {
 						this.fileList = res.data.data.content;

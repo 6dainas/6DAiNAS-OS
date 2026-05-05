@@ -233,7 +233,7 @@ export default {
 		saveFile(leave = false) {
 			const content = this.codemirror.getValue()
 			this.$api.file.update(this.item.path, content).then(res => {
-				if (res.data.success == 200) {
+				if (res.data.success === 0) {
 					// this.readFile();
 					this.isChange = false
 					this.$buefy.toast.open({

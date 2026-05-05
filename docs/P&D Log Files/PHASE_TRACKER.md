@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-03 (Phase 5.14 complete — RBAC ADMIN/USER/VIEWER, full onboarding all 8 Google Form fields, backend persistence, admin user creation UI, audit logging, SQL schema)**
+> Last updated: **2026-05-05 (Phase 6 in progress — integration test suite + uninstall script created; Phase 6/7/8 fully detailed)**
 
 ---
 
@@ -25,9 +25,12 @@
 | 5.13 | Full Rebrand + Onboarding + UI Redesign | ✅ Complete | 2026-05-03 | 2026-05-03 |
 | 5.14 | RBAC + Full Onboarding (Google Form exact match) | ✅ Complete | 2026-05-03 | 2026-05-03 |
 | 5.15 | Frontend RBAC + Onboarding Sync Fix | ✅ Complete | 2026-05-03 | 2026-05-03 |
-| 6 | Integration Testing | 🔴 Not started | — | — |
-| 7 | Release Packaging | 🔴 Not started | — | — |
-| 8 | Production Hardening | 🔴 Not started | — | — |
+| 5.16 | Full UI Crash-Hardening + Production Stabilization | ✅ Complete | 2026-05-05 | 2026-05-05 |
+| 5.17 | System Stabilization — APIs + Storage + Success-Code Global Fix | ✅ Complete | 2026-05-05 | 2026-05-05 |
+| 5.18 | Full OTA Update System — version check, script engine, progress UI, rollback, auto-update timer | ✅ Complete | 2026-05-05 | 2026-05-05 |
+| 6 | Integration Testing — automated test suite, uninstall, hardware validation | 🟡 In Progress | 2026-05-05 | — |
+| 7 | Release Packaging — CI release pipeline, .tar.gz layout, checksums, .deb | 🔴 Not started | — | — |
+| 8 | Production Hardening — systemd sandboxing, CSP, rate limiting, log rotation | 🔴 Not started | — | — |
 
 ---
 
@@ -493,43 +496,293 @@ Guards:
 
 ---
 
-## Phase 6 — Integration Testing 🔴 Not Started
+## Phase 5.16 — Full UI Crash-Hardening + Production Stabilization ✅ Complete
 
-**Goal:** Verify full stack on real hardware.
+**Goal:** Eliminate all runtime crashes, unsafe data access, legacy success-code patterns, and wrong API paths. Make the frontend truly crash-free.
 
-- [ ] Provision Ubuntu 22.04 VM (clean)
-- [ ] Run `curl -fsSL .../install.sh | sudo bash`
-- [ ] Verify login flow → dashboard loads
-- [ ] Verify app store populates
-- [ ] Install a test app (e.g. Jellyfin)
-- [ ] Verify Socket.IO message bus connects in browser console
-- [ ] Verify app start/stop controls work
+- [x] `main.js` — `Vue.config.errorHandler` + `Vue.config.warnHandler` (global error boundary)
+- [x] `TopBar.vue` — `initBarData` prop: `default: () => ({})` added
+- [x] `TopBar.vue` — `created()`: merges into defaults instead of overwriting with empty `{}`
+- [x] `TopBar.vue` — `initBarData` watcher: guards against empty object
+- [x] `TopBar.vue` — `barData.lang` watcher: `!val` early return; `(val||'').includes('_')` safe access
+- [x] `TopBar.vue` — `barData.search_engine` watcher: `val===undefined` guard; `(val||'').toString()`
+- [x] `TopBar.vue` — `barData.search_switch`, `recommend_switch`, `rss_switch` watchers: `undefined` guards
+- [x] `TopBar.vue` — `saveData/getPort/getUsbStatus/getHardwareInfo/checkVersion/power`: all `success==200` → `res?.data?.data` checks
+- [x] `App.vue` — `loadUser()` added: fetches `/v1/users/current` in `created()` if token present; commits `SET_USER`; logs user/role/onboarding
+- [x] `Home.vue` — `getConfig()`: `success!=200` → emptiness check on cfg object; try/catch; isLoading always cleared
+- [x] `Home.vue` — `getHardwareInfo/getWallpaperConfig/showUpdateCompleteModal`: all `success===200` → optional chaining
+- [x] `users.js` — `getLetter()`: `/v2/users/events` → `/v2/message_bus/events`
+- [x] `users.js` — `delLetter()`: `/v2/users/event/:id` → `/v2/message_bus/event/:id`
+- [x] Remove IceWhale copyright headers: `router/index.js`, `route.js`, `store/index.js`, `store/actions.js`, `events/index.js`
+
+---
+
+## Phase 5.17 — System Stabilization (APIs + Storage + Success-Code Global Fix) ✅ Complete
+
+**Goal:** Fix all remaining breaking system layers: user state persistence, backend API stubs, storage directory guarantee, and complete the success-code migration to `SUCCESS=0`.
+
+- [x] `store/mutations.js` — `SET_USER`: add `localStorage.setItem('user', JSON.stringify(user))` — role rehydration on reload was reading from localStorage but SET_USER never wrote it
+- [x] `services/main/route/v1/network.go` — NEW: `GET /v1/network/status` returns `{"rx": uint64, "tx": uint64}` from real gopsutil IOCounters sum
+- [x] `services/main/route/v1/appstore.go` — NEW: `GET /v1/appstore` returns static 10-app catalogue (Nextcloud, Jellyfin, Plex, Portainer, FileBrowser, Heimdall, Transmission, Sonarr, Radarr, Gitea) — no upstream dependency
+- [x] `services/main/route/v1.go` — register `GET /v1/network/status` and `GET /v1/appstore`
+- [x] `services/main/route/init.go` — `ensureStorageDirs()`: creates `/DATA/{Documents,Downloads,Media}` with `0777` at process startup
+- [x] `main.js` socket.io — `reconnectionAttempts: 5`, `timeout: 5000`, silent `connect_error` handler — prevents console flood when message-bus is offline
+- [x] `events/index.js` — add `.catch(()=>{})` on `api.post` and `.catch(()=>{})` on `message_bus[name]()` promise; suppress all message-bus error noise
+- [x] `events/message_bus.js` — remove IceWhale copyright header
+- [x] Global `success==200` → `success===0` migration: 19 Vue components + `mixins/mixin.js` — `AppCard`, `AppPanel`, `ExternalLinkPanel`, `FilePanel` (×2), `OperationStatusBar`, `RenameModal`, `NewFileModal`, `NewFolderModal`, `CodeEditor`, `CreatePanel`, `PortPanel`, `UpdateModal`, `UpdateCompleteModal`, `ShareModal`, `SideBar`, `StorageItem`, `SyncBlock`, `WallpaperModal`
+- [x] `services/main/` — clean build verified: `go build ./services/main/...` exits 0
+
+---
+
+## Phase 5.18 — Full OTA Update System ✅ Complete
+
+**Goal:** End-to-end production-grade update system: version check, script-based update engine with rollback, progress file IPC, live UI progress, auto-update timer.
+
+**Architecture:** Go backend reads/writes `/var/run/6dainas-update.json`; bash script is the sole writer during update; Vue polls via API every 1s; service restart during update is transparent (script keeps running, file survives, UI reconnects).
+
+- [x] `services/main/route/v1/update.go` — NEW: `GetVersionInfo` (GitHub releases API, 5s timeout, semver comparison), `PostTriggerUpdate` (stale-guard via progress file, fire-and-forget `exec.Command`), `GetUpdateStatus` (file reader, 20min stale guard)
+- [x] `services/main/route/v1.go` — `GET /v1/sys/version-info`, `POST /v1/sys/update` (replaces old SystemUpdate), `GET /v1/sys/update/status`
+- [x] `scripts/6dainas-update.sh` — 9-step update: fetch tag → download tarball (curl 300s timeout) → verify extraction → backup `/usr/bin/6dainas-*` to `/var/lib/6dainas/update-backup/` → install new binaries → install UI assets → write version file → ordered service restart (gateway first) → health check with 10s retry
+- [x] `scripts/6dainas-update.sh` — `trap rollback ERR`: restores backup binaries, restarts services, writes `"status":"failed"` to progress file
+- [x] `scripts/6dainas-update-check.sh` — silent semver check vs GitHub API; launches update non-blocking via `nohup` if newer; skips if update already active
+- [x] `systemd/6dainas-update.service` — one-shot, `TimeoutStartSec=600`, no restart
+- [x] `systemd/6dainas-update-check.service` — one-shot check service
+- [x] `systemd/6dainas-update-check.timer` — `OnBootSec=5min`, `OnUnitActiveSec=6h`, `RandomizedDelaySec=10min`
+- [x] `ui/src/service/sys.js` — `getVersionInfo()`, `triggerUpdate()`, `getUpdateStatus()` + legacy `updateCasaOS()` alias
+- [x] `ui/src/components/settings/UpdateModal.vue` — full rewrite: 4-phase state machine (`loading → ready → updating → failed`), version info display (current/latest/badge), inline `UpdateProgress`, no CasaOS references, crash-safe, retry button on failure
+- [x] `ui/src/components/settings/UpdateProgress.vue` — NEW: 1s polling, `reconnectionAttempts`-aware (shows "Reconnecting…" after 3 errors), dark terminal log box, `success` → 5s countdown → emit `complete`, `failed` → emit `failed` with last log line
+- [x] `ui/src/components/settings/UpdateCompleteModal.vue` — full rewrite: 6DAiNAS-OS branding, `shareTitle` fixed, 10s auto-reload countdown with "Reload now" link, removed orphaned CasaOS `updateSystem`/`getUpdateLogs` methods
+- [x] `go build ./services/main/...` — clean build confirmed
+
+---
+
+## Phase 6 — Integration Testing 🟡 In Progress
+
+**Goal:** End-to-end validation on clean Ubuntu 22.04 — installer, all services, auth, storage, OTA, crash recovery.
+
+**Automated suite:** `scripts/integration-test.sh` (7 suites, ~40 assertions)
+
+### 6.1 — Environment Setup
+- [ ] Provision clean Ubuntu 22.04 LTS VM (2 vCPU, 4 GB RAM, 20 GB disk)
+- [ ] Install Docker Engine (for app install tests)
+- [ ] Install tools: `curl`, `jq`, `systemctl`
+- [ ] Run installer: `curl -fsSL https://raw.githubusercontent.com/iampmpksamy/6dainas-os/main/installer/install.sh | sudo bash`
+- [ ] Verify all 5 services active: `systemctl is-active 6dainas-{gateway,message-bus,user-service,app-management,main}`
+
+### 6.2 — Automated Test Suite
+- [ ] `sudo bash scripts/integration-test.sh` → all suites green
+  - Suite: **services** — all 5 systemd units active, no failed units, binaries on disk
+  - Suite: **endpoints** — UI root, /ping, /health, /ready, /v1/sys/*, /v1/appstore, /v1/network/status; unauthenticated routes return 401 not 500
+  - Suite: **auth** — POST /v1/users/init returns JWT; authenticated routes unlock; GET /v1/users/current returns role
+  - Suite: **storage** — /DATA/{Documents,Downloads,Media} exist and writable; SQLite DB present; file upload returns 200
+  - Suite: **ota** — update script installed; /v1/sys/update/status returns valid JSON; GitHub API reachable
+  - Suite: **recovery** — SIGKILL 6dainas-main → systemd restarts within 15s; /ping returns 200 afterward
+  - Suite: **stress** — 50 concurrent /ping requests; <10% failure rate; no services crash
+
+### 6.3 — Manual Browser Tests
+- [ ] Open `http://<ip>` → redirects to `/welcome` (uninitialized)
+- [ ] First-time setup: enter username + password → dashboard loads
+- [ ] TopBar shows correct version badge
+- [ ] App store populates with 10 apps (local catalogue)
+- [ ] Onboarding modal appears and can be completed
+- [ ] Storage widget shows /DATA usage
+- [ ] File manager: upload file → visible in /DATA/Documents
+- [ ] Settings → Update panel → shows current + latest version
+- [ ] Logout → redirects to /login; token cleared from localStorage
+
+### 6.4 — Docker / App Lifecycle
+- [ ] Install Portainer from app store
+- [ ] Verify container starts and `/v2/app_management/apps` returns it
+- [ ] Stop container → status reflects stopped
+- [ ] Uninstall container → removed from list
+
+### 6.5 — OTA Update (Live)
+- [ ] Tag a new release (e.g. `v0.4.16`) in GitHub
+- [ ] Trigger update from Settings UI
+- [ ] Progress bar advances through downloading → installing → restarting
+- [ ] UI reconnects after service restart; shows "Update complete"
+- [ ] Version badge reflects new version
+
+### 6.6 — Rollback Validation
+- [ ] Corrupt one binary in release tarball (rename it) → trigger update
+- [ ] Verify: update script writes `status=failed`, restores backup binaries, restarts services
+- [ ] All 5 services active after rollback; original version still serving
+
+### 6.7 — Hardware Test (Mini PC)
+- [ ] Flash Ubuntu 22.04 on target hardware (Intel N100 or similar)
+- [ ] Run installer on bare metal
+- [ ] 48h uptime soak: no OOM, no service restarts, no CPU runaway
+- [ ] Reboot: all 5 services auto-start via systemd `enable`
+- [ ] Attach USB drive: verify automount if enabled
+- [ ] Docker networking: containers accessible on LAN
+
+### 6.8 — Uninstall Validation
+- [ ] `sudo bash installer/uninstall.sh --dry-run` → shows all targets, no changes
+- [ ] `sudo bash installer/uninstall.sh --keep-data` → services gone, /DATA intact
+- [ ] `sudo bash installer/uninstall.sh --purge` → clean slate, /DATA removed
+- [ ] Re-run installer after uninstall → fresh install succeeds
 
 ---
 
 ## Phase 7 — Release Packaging 🔴 Not Started
 
-**Goal:** First official tag and production-grade release.
+**Goal:** Production-grade CI release pipeline: signed archives, checksums, .deb package, GitHub release automation.
 
-- [ ] Tag `v1.0.0-alpha`
-- [ ] CI builds all 5 binaries + UI
-- [ ] Release archive passes structural check
-- [ ] `install.sh` runs cleanly on fresh Ubuntu 22.04
-- [ ] Smoke test all endpoints post-install
+### 7.1 — Release Archive Layout
+The release tarball must match what `installer/install.sh` and `scripts/6dainas-update.sh` expect:
+```
+6dainas-v1.0.0.tar.gz
+├── usr/
+│   ├── bin/
+│   │   ├── 6dainas-gateway
+│   │   ├── 6dainas-main
+│   │   ├── 6dainas-message-bus
+│   │   ├── 6dainas-user-service
+│   │   └── 6dainas-app-management
+│   ├── share/6dainas/
+│   │   ├── www/          ← Vue dist/
+│   │   └── shell/        ← helper scripts
+│   └── local/bin/
+│       ├── 6dainas-update.sh
+│       └── 6dainas-update-check.sh
+└── etc/
+    ├── 6dainas/
+    │   ├── 6dainas.conf.sample
+    │   ├── user.conf.sample
+    │   └── version           ← tag without 'v'
+    └── systemd/system/
+        ├── 6dainas-*.service
+        ├── 6dainas-update.service
+        ├── 6dainas-update-check.service
+        └── 6dainas-update-check.timer
+```
+- [ ] Update `.github/workflows/release.yml` to produce this layout exactly
+- [ ] Add `installer/install.sh` + `installer/uninstall.sh` to archive root
+
+### 7.2 — CI Pipeline (GitHub Actions)
+- [ ] `release.yml` triggers on `v*.*.*` tag push
+- [ ] Matrix build: `linux/amd64`, `linux/arm64`, `linux/armv7`
+- [ ] Cross-compile via `GOARCH`/`GOOS` (`CGO_ENABLED=0`)
+- [ ] UI build via `pnpm install && pnpm build` (cache `~/.pnpm-store`)
+- [ ] Archive: `tar czf 6dainas-${TAG}-linux-${ARCH}.tar.gz` with correct layout
+- [ ] SHA-256 checksums file: `SHA256SUMS`
+- [ ] GPG-sign SHA256SUMS (optional, requires key in repo secrets)
+- [ ] Upload all artifacts to GitHub Release via `gh release upload`
+- [ ] Post-release: smoke test trigger on `runs-on: ubuntu-22.04`
+
+### 7.3 — Debian Package (.deb)
+- [ ] Create `packaging/DEBIAN/control` (name, version, arch, depends: docker.io, curl, jq)
+- [ ] Create `packaging/DEBIAN/postinst` — runs systemd enable + start
+- [ ] Create `packaging/DEBIAN/prerm` — runs uninstall.sh --keep-data
+- [ ] `dpkg-deb --build packaging 6dainas_${VERSION}_amd64.deb`
+- [ ] Test: `dpkg -i 6dainas_*.deb` on fresh Ubuntu 22.04 → services start
+- [ ] Add .deb to GitHub Release alongside .tar.gz
+
+### 7.4 — Version Management
+- [ ] Move `common/constants.go` VERSION to `go generate` from `etc/6dainas/version`
+- [ ] Add `make version VERSION=1.0.1` helper in Makefile or build_all.sh
+- [ ] Ensure all version strings consistent: Go constant, version file, GitHub tag
+
+### 7.5 — Release Gate Checklist
+- [ ] `scripts/integration-test.sh --quick` passes on CI
+- [ ] Installer smoke test on GitHub-hosted Ubuntu 22.04 runner
+- [ ] Checksum verified: `sha256sum -c SHA256SUMS`
+- [ ] No private or CasaOS npm/go dependencies in build
+- [ ] CHANGELOG.md updated with release notes
 
 ---
 
 ## Phase 8 — Production Hardening 🔴 Not Started
 
-**Goal:** Security, stability, and branding completeness.
+**Goal:** Security boundaries, observability, resilience, and final branding completeness before public launch.
 
-- [ ] systemd sandboxing: `ProtectSystem=strict`, `PrivateTmp=true`, etc.
-- [ ] CSP headers in gateway config
-- [ ] Replace `iconfonts-casaos` with rebranded font
-- [ ] `message_bus.build.js` — update output paths for 6DAiNAS-OS
-- [ ] Vue 2 → Vue 3 migration assessment
-- [ ] Bundle size audit and code splitting review
-- [ ] CI PR smoke build (non-tag trigger)
+### 8.1 — systemd Service Hardening
+Apply to all 5 service unit files:
+```ini
+# Security sandboxing
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths=/var/lib/6dainas /var/log/6dainas /var/run /DATA /etc/6dainas
+
+# Resource limits — prevent runaway processes
+MemoryMax=512M
+CPUQuota=80%
+LimitNOFILE=65536
+LimitNPROC=512
+
+# Restart policy
+RestartSec=3s
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+```
+- [ ] Apply to `6dainas-main.service`
+- [ ] Apply to `6dainas-user-service.service`
+- [ ] Apply to `6dainas-gateway.service`
+- [ ] Apply to `6dainas-app-management.service` (needs Docker socket access — `SupplementaryGroups=docker`)
+- [ ] Apply to `6dainas-message-bus.service`
+- [ ] Verify services still start after sandboxing
+
+### 8.2 — Gateway Security Headers
+Add to Echo middleware in `services/gateway/`:
+```go
+// Content-Security-Policy, X-Frame-Options, X-Content-Type-Options,
+// Referrer-Policy, Permissions-Policy, HSTS (if TLS)
+e.Use(middleware.SecureWithConfig(...))
+```
+- [ ] CSP: `default-src 'self'; script-src 'self' 'unsafe-inline'; ...`
+- [ ] `X-Frame-Options: SAMEORIGIN`
+- [ ] `X-Content-Type-Options: nosniff`
+- [ ] `Referrer-Policy: strict-origin-when-cross-origin`
+- [ ] Rate limiting: 100 req/s per IP on `/v1/*` routes (Echo limiter middleware)
+- [ ] Remove `Server:` header from responses
+
+### 8.3 — API Hardening
+- [ ] Input validation on all POST/PUT handlers (max body size, required fields)
+- [ ] Add `context.WithTimeout` to all outbound HTTP calls in Go handlers
+- [ ] Ensure `/v1/users/init` returns 409 if called twice (already done — verify)
+- [ ] JWT expiry enforced on every authenticated route
+- [ ] RBAC: audit middleware logging user_id + endpoint + result to journal
+
+### 8.4 — Log Rotation
+Create `/etc/logrotate.d/6dainas`:
+```
+/var/log/6dainas/*.log {
+    daily
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    sharedscripts
+    postrotate
+        systemctl kill --kill-who=main --signal=USR1 6dainas-main 2>/dev/null || true
+    endscript
+}
+```
+- [ ] Add logrotate config to release archive
+- [ ] Verify journald size limits in `/etc/systemd/journald.conf`
+
+### 8.5 — Observability
+- [ ] Structured JSON logging in all 5 services (zap already wired — verify fields)
+- [ ] `GET /v1/sys/utilization` returns CPU/RAM/Disk in consistent format for dashboard widgets
+- [ ] Error rate metric exposed at `/metrics` (Prometheus format, optional)
+- [ ] `/ready` endpoint returns 503 until all internal services initialized
+
+### 8.6 — Branding Completeness
+- [ ] Replace `iconfonts-casaos` font pack reference with 6DAiNAS-OS equivalent or Material Design Icons
+- [ ] `message_bus.build.js` — update output path from CasaOS to 6dainas
+- [ ] Remove remaining `casaos:file:*` / `casaos:system:*` event name references (intentionally kept — reassess)
+- [ ] Audit `x-casaos` Docker labels: add `x-6dainas` equivalents
+- [ ] Review `icon.casaos.io` CDN dependency: mirror icons to own CDN or bundle locally
+
+### 8.7 — Vue 2 EOL Assessment
+- [ ] Audit Vue 2 deprecation risk (EOL Dec 2023 — security patches only)
+- [ ] Evaluate Vite + Vue 3 migration scope (estimate: 3–4 weeks full rewrite)
+- [ ] Short-term mitigation: pin exact dependency versions, audit npm audit output
+- [ ] Document decision: migrate in Phase 9 post-v1.0.0 stability, or bundle Vue 2 from CDN lockfile
 
 ---
 

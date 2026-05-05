@@ -378,7 +378,7 @@ export default {
     this.arch = localStorage.getItem('arch')
     if (!this.arch) {
       this.$api.sys.hardwareInfo().then((res) => {
-        if (res.data.success == 200) {
+        if (res.data.success === 0) {
           localStorage.setItem('arch', res.data.data.arch || '')
           this.arch = res.data.data.arch || ''
         }
@@ -829,7 +829,7 @@ export default {
           this.$api.container
             .update(this.id, this.settingData)
             .then((res) => {
-              if (res.data.success == 200) {
+              if (res.data.success === 0) {
                 this.isLoading = false
                 this.$emit('updateState')
               }

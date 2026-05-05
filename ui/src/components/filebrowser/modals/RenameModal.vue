@@ -65,7 +65,7 @@ export default {
 				return false
 			}
 			this.$api.file.rename(this.item.path, newPath).then(res => {
-				if (res.data.success == 200) {
+				if (res.data.success === 0) {
 					this.$emit("reload")
 					this.$emit("close")
 				} else {

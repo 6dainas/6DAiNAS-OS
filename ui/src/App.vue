@@ -123,6 +123,7 @@ _____             _____ _____
 `, `font-family: monospace`);
 
 		this.$buefy.config.setOptions(customIconConfig)
+		this.loadUser()
 	},
 	mounted() {
 		this.setInitLang();
@@ -132,6 +133,20 @@ _____             _____ _____
 		this["vh"] = `${vh}px`;
 	},
 	methods: {
+		async loadUser() {
+			const token = localStorage.getItem('access_token')
+			if (!token) return
+			try {
+				const res = await this.$api.users.getUserInfo()
+				if (!res?.data?.data) return
+				this.$store.commit('SET_USER', res.data.data)
+				console.log('[USER]', res.data.data)
+				console.log('[ROLE]', res.data.data.role)
+				console.log('[ONBOARDING]', res.data.data.onboarding_completed)
+			} catch (e) {
+				console.warn('[6DAiNAS] loadUser error:', e)
+			}
+		},
 		onOnboardingDone() {
 			this.$store.commit('SET_ONBOARDING_COMPLETED', true)
 		},

@@ -69,9 +69,10 @@ func InitV1Router() http.Handler {
 		v1SysGroup := v1Group.Group("/sys")
 		v1SysGroup.Use()
 		{
-			v1SysGroup.GET("/version", v1.GetSystemCheckVersion) // version/check
-
-			v1SysGroup.POST("/update", v1.SystemUpdate)
+			v1SysGroup.GET("/version", v1.GetSystemCheckVersion)     // legacy version check
+			v1SysGroup.GET("/version-info", v1.GetVersionInfo)       // current + latest + update_available
+			v1SysGroup.POST("/update", v1.PostTriggerUpdate)          // trigger OTA update
+			v1SysGroup.GET("/update/status", v1.GetUpdateStatus)      // poll update progress
 
 			v1SysGroup.GET("/hardware", v1.GetSystemHardwareInfo) // hardware/info
 
@@ -184,6 +185,9 @@ func InitV1Router() http.Handler {
 			// merge to system
 			v1NotifyGroup.POST("/system_status", v1.PostSystemStatusNotify)
 		}
+
+		v1Group.GET("/network/status", v1.GetNetworkStatus)
+		v1Group.GET("/appstore", v1.GetAppStore)
 
 		v1OtherGroup := v1Group.Group("/other")
 		v1OtherGroup.Use()

@@ -292,7 +292,7 @@ export const mixin = {
 			const deleteItems = async (paths) => {
 				try {
 					const res = await this.$api.batch.delete(JSON.stringify(paths));
-					if (res.data.success === 200) {
+					if (res.data.success === 0) {
 						const shotcutData = this.$store.state['shortcutData'];
 						const updatedShotcutData = shotcutData.filter((item) => {
 							if (paths.includes(item.path)) {
@@ -339,14 +339,14 @@ export const mixin = {
 				path: item.path,
 			}
 			this.$api.users.setUserImage(wallpaperConfig, postData).then(res => {
-				if (res.data.success === 200) {
+				if (res.data.success === 0) {
 					const resData = res.data.data
 					let wallpaperData = {
 						path: "SERVER_URL" + resData.online_path + "&time=" + new Date().getTime(),
 						from: "Files"
 					}
 					this.$api.users.setCustomStorage(wallpaperConfig, wallpaperData).then(res => {
-						if (res.data.success === 200) {
+						if (res.data.success === 0) {
 							this.$store.commit('SET_WALLPAPER', {
 								path: res.data.data.path,
 								from: res.data.data.from

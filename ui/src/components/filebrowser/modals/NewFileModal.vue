@@ -62,7 +62,7 @@ export default {
 		createFolder() {
 			let newPath = path.join(this.currentPath, this.fileName)
 			this.$api.file.create(newPath).then(res => {
-				if (res.data.success == 200) {
+				if (res.data.success === 0) {
 					this.$emit("reload")
 					this.$emit("close")
 				} else {

@@ -1,0 +1,22 @@
+[Unit]
+Description=6DAiNAS-OS OTA Update (one-shot)
+Documentation=https://github.com/iampmpksamy/6dainas-os
+After=network-online.target 6dainas-main.service
+Wants=network-online.target
+ConditionPathExists=/usr/local/bin/6dainas-update.sh
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/6dainas-update.sh
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=6dainas-update
+
+# Give the script plenty of time — download + restart can take minutes
+TimeoutStartSec=600
+
+# Do NOT restart automatically — the script manages its own state
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

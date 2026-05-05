@@ -1,0 +1,16 @@
+[Unit]
+Description=6DAiNAS-OS Auto-Update Check (every 6 hours)
+Documentation=https://github.com/iampmpksamy/6dainas-os
+
+[Timer]
+# First check 5 minutes after boot, then every 6 hours
+OnBootSec=5min
+OnUnitActiveSec=6h
+# Spread checks randomly within 10 minutes to avoid thundering herd
+RandomizedDelaySec=10min
+AccuracySec=1min
+Unit=6dainas-update-check.service
+Persistent=true
+
+[Install]
+WantedBy=timers.target

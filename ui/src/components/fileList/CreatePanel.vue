@@ -62,7 +62,7 @@ export default {
 			let path = `${this.initPath}/${this.name}`
 			if (this.isDir) {
 				this.$api.folder.create(path).then(res => {
-					if (res.data.success == 200) {
+					if (res.data.success === 0) {
 						this.successCallBack(path);
 					} else {
 						this.errorCallBack(res.data.message);
@@ -70,7 +70,7 @@ export default {
 				})
 			} else {
 				this.$api.file.create(path).then(res => {
-					if (res.data.success == 200) {
+					if (res.data.success === 0) {
 						this.successCallBack(path);
 					} else {
 						this.errorType = "is-danger"

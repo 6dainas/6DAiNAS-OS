@@ -139,7 +139,7 @@ export default {
      */
     saveData(data) {
       this.$api.users.setCustomStorage(widgetsConfig, data).then((res) => {
-        if (res.data.success === 200) {
+        if (res.data.success === 0) {
           this.widgetsSettings = res.data.data
         }
       })

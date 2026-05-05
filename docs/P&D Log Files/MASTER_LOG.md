@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🟢 Phase 5.15 Complete — Frontend RBAC+onboarding sync fixed: version-null token wipe bug, token refresh SUCCESS=0 bug, showOnboarding desync, role persistence on reload, router onboarding block, admin TopBar link
+> **Status:** 🟡 Phase 6 In Progress — Integration testing suite (7 suites: services/endpoints/auth/storage/OTA/recovery/stress), uninstall script (--keep-data/--purge/--dry-run), Phase 7/8 planning complete in PHASE_TRACKER
 
 ---
 
@@ -104,6 +104,34 @@
 | 2026-05-03 | Phase 5.15: router/index.js — removed version-null token wipe; onboarding block added (non-/ routes blocked until onboarded); logout clears version+onboardingCompleted | Fix | ✅ |
 | 2026-05-03 | Phase 5.15: service/user.go — GetUserInfoById adds onboarding_completed to SELECT (TopBar getUserInfo now syncs modal state) | Fix | ✅ |
 | 2026-05-03 | Phase 5.15: TopBar.vue — "Create User" dropdown item v-if ADMIN role | Feature | ✅ |
+| 2026-05-05 | Phase 5.16: main.js — Vue.config.errorHandler + warnHandler (global error boundary) | Fix | ✅ |
+| 2026-05-05 | Phase 5.16: TopBar.vue — initBarData prop default:()=>({}); created() merges with defaults; watcher guards (val||''); all success==200→data presence | Fix | ✅ |
+| 2026-05-05 | Phase 5.16: App.vue — loadUser() in created() syncs user+role+onboarding from /users/current on every page load | Fix | ✅ |
+| 2026-05-05 | Phase 5.16: Home.vue — getConfig/getHardwareInfo/getWallpaperConfig/showUpdateCompleteModal: all success==200 → optional chaining data checks | Fix | ✅ |
+| 2026-05-05 | Phase 5.16: users.js — getLetter/delLetter: /v2/users/events → /v2/message_bus/events (correct message-bus path) | Fix | ✅ |
+| 2026-05-05 | Phase 5.16: Remove IceWhale copyright headers from router/index.js, route.js, store/index.js, store/actions.js, events/index.js | Fix | ✅ |
+| 2026-05-05 | Phase 5.17: store/mutations.js SET_USER — persist full user object to localStorage for page-reload role rehydration | Fix | ✅ |
+| 2026-05-05 | Phase 5.17: main service — Add GET /v1/network/status (real rx/tx from gopsutil IOCounters) | Feature | ✅ |
+| 2026-05-05 | Phase 5.17: main service — Add GET /v1/appstore (static 10-app local catalogue, no upstream dependency) | Feature | ✅ |
+| 2026-05-05 | Phase 5.17: main route/init.go — ensureStorageDirs() creates /DATA/{Documents,Downloads,Media} with 0777 at startup | Fix | ✅ |
+| 2026-05-05 | Phase 5.17: main.js socket.io — reconnectionAttempts:5, timeout:5000, silent connect_error handler (no error flood) | Fix | ✅ |
+| 2026-05-05 | Phase 5.17: events/index.js — .catch(()=>{}) on inner api.post; suppress console noise when message-bus offline | Fix | ✅ |
+| 2026-05-05 | Phase 5.17: events/message_bus.js — remove IceWhale copyright header | Fix | ✅ |
+| 2026-05-05 | Phase 5.17: Global success==200 → success===0 fix across 19 Vue components + mixin.js (SUCCESS constant = 0, not 200) | Fix | ✅ |
+| 2026-05-05 | Phase 5.18: services/main/route/v1/update.go — NEW: GetVersionInfo (GitHub releases API), PostTriggerUpdate (fire-and-forget script), GetUpdateStatus (progress file reader) | Feature | ✅ |
+| 2026-05-05 | Phase 5.18: GET /v1/sys/version-info + POST /v1/sys/update (replaces SystemUpdate) + GET /v1/sys/update/status routes registered | Feature | ✅ |
+| 2026-05-05 | Phase 5.18: scripts/6dainas-update.sh — 9-step OTA update: fetch release, download tarball, backup binaries, extract, install, update UI assets, write version file, restart services, verify health | Feature | ✅ |
+| 2026-05-05 | Phase 5.18: scripts/6dainas-update.sh — rollback: trap ERR restores backup binaries + restarts services + writes failed status | Feature | ✅ |
+| 2026-05-05 | Phase 5.18: scripts/6dainas-update-check.sh — silent auto-update check with semver comparison; launches update if newer | Feature | ✅ |
+| 2026-05-05 | Phase 5.18: systemd/6dainas-update.service — one-shot 10min timeout update runner | Feature | ✅ |
+| 2026-05-05 | Phase 5.18: systemd/6dainas-update-check.service + .timer — OnBootSec=5min, OnUnitActiveSec=6h, RandomizedDelaySec=10min | Feature | ✅ |
+| 2026-05-05 | Phase 5.18: sys.js — add getVersionInfo(), triggerUpdate(), getUpdateStatus() | Feature | ✅ |
+| 2026-05-05 | Phase 5.18: UpdateModal.vue — full rewrite: 4-phase state machine (loading→ready→updating→failed), version info display, inline UpdateProgress, no crash | Feature | ✅ |
+| 2026-05-05 | Phase 5.18: UpdateProgress.vue — NEW: 1s poll, reconnect-resilient, dark terminal log box, countdown-to-complete, emits complete/failed | Feature | ✅ |
+| 2026-05-05 | Phase 5.18: UpdateCompleteModal.vue — rewrite: 6DAiNAS-OS branding, 10s auto-reload countdown, removed orphaned CasaOS update methods | Fix | ✅ |
+| 2026-05-05 | Phase 6: scripts/integration-test.sh — 7-suite automated test runner (services, endpoints, auth, storage, OTA, recovery, stress) | Feature | ✅ |
+| 2026-05-05 | Phase 6: installer/uninstall.sh — 8-step clean removal (stop→disable→remove binaries→systemd units→configs→state→UI→/DATA); --keep-data/--purge/--dry-run flags | Feature | ✅ |
+| 2026-05-05 | Phase 6/7/8: PHASE_TRACKER.md fully expanded — integration checklist, release packaging (archive layout, CI matrix, .deb), production hardening (sandboxing, CSP, observability) | Planning | ✅ |
 
 ---
 
@@ -593,6 +621,41 @@ main() starts
 **Validation:** `go build ./services/gateway` — clean.
 
 ---
+
+---
+
+## Entry 025 — 2026-05-05 | Phase 5.16 — Full UI Crash-Hardening + Production Stabilization
+
+**Scope:** Eliminate all remaining runtime crashes, legacy code paths, and unsafe access patterns in the frontend. Make system crash-free and production-ready.
+
+### Root causes found and fixed
+
+| # | Bug | File | Severity | Fix |
+|---|-----|------|----------|-----|
+| 1 | `initBarData` prop had no `default` — when Home passes `{}` initially, `created()` set `barData={}` overwriting all defaults; watchers fired with `val=undefined` → `val.includes()` TypeError | `TopBar.vue` | **CRITICAL** | Added `default: () => ({})` to prop; `created()` now merges into defaults instead of replacing; all watchers guarded with `!val` early return |
+| 2 | `barData.search_engine` watcher: `val.toString()` on undefined → TypeError | `TopBar.vue` | CRITICAL | `(val || '').toString()` |
+| 3 | All TopBar API responses checked `success==200` (always false — SUCCESS=0) | `TopBar.vue` | HIGH | All 6 methods replaced with optional chaining data presence checks |
+| 4 | `Home.vue getConfig()`: `success!=200` always true → wrote default config on EVERY load, never read stored config | `Home.vue` | HIGH | Replaced with `!cfg || Object.keys(cfg).length===0` emptiness check |
+| 5 | `getHardwareInfo/getWallpaperConfig/showUpdateCompleteModal` all used `success===200` checks | `Home.vue` | MEDIUM | All replaced with `res?.data?.data` optional chaining |
+| 6 | No global Vue error boundary — runtime errors swallowed silently | `main.js` | HIGH | Added `Vue.config.errorHandler` and `Vue.config.warnHandler` |
+| 7 | App.vue had no user preload — role/onboarding state only populated after navigating to views | `App.vue` | MEDIUM | Added `loadUser()` in `created()` — fetches `/users/current` on every page load, commits to store |
+| 8 | `getLetter()/delLetter()` used `/v2/users/events` — wrong path, message-bus route | `users.js` | MEDIUM | Changed to `/v2/message_bus/events` and `/v2/message_bus/event/:uuid` |
+| 9 | IceWhale copyright headers in 5 source files — wrong attribution | multiple | LOW | Removed from router/index.js, route.js, store/index.js, store/actions.js, events/index.js |
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `ui/src/main.js` | Global `Vue.config.errorHandler` + `warnHandler` added |
+| `ui/src/components/TopBar.vue` | prop default; created() merge; 5 watcher guards; 6 API success checks fixed |
+| `ui/src/App.vue` | `loadUser()` method + `created()` call |
+| `ui/src/views/Home.vue` | `getConfig`, `getHardwareInfo`, `getWallpaperConfig`, `showUpdateCompleteModal` fixed |
+| `ui/src/service/users.js` | `getLetter`/`delLetter` API paths corrected |
+| `ui/src/router/index.js` | IceWhale header removed |
+| `ui/src/router/route.js` | IceWhale header removed |
+| `ui/src/store/index.js` | IceWhale header removed |
+| `ui/src/store/actions.js` | IceWhale header removed |
+| `ui/src/events/index.js` | IceWhale header removed |
 
 ---
 

@@ -212,7 +212,7 @@ export default {
 
     restartAppV1() {
       this.$api.container.updateState(this.item.name, 'restart').then((res) => {
-        if (res.data.success === 200) {
+        if (res.data.success === 0) {
           this.updateState()
         }
       }).catch((err) => {
@@ -272,7 +272,7 @@ export default {
       this.removeIdFromSessionStorage(this.item.name)
       if (this.isLinkApp) {
         this.deleteLinkAppByName(this.item.name).then((res) => {
-          if (res.data.success === 200) {
+          if (res.data.success === 0) {
             this.$EventBus.$emit(events.RELOAD_APP_LIST)
           }
         })
@@ -294,7 +294,7 @@ export default {
       else {
         // former app uninstall
         this.$api.container.uninstall(this.item.name, { delete_config_folder: checkDelConfig }).then((res) => {
-          if (res.data.success === 200) {
+          if (res.data.success === 0) {
             this.$EventBus.$emit(events.UPDATE_SYNC_STATUS)
           }
         }).catch((err) => {
@@ -378,7 +378,7 @@ export default {
 
     toggleAppV1(item, status) {
       this.$api.container.updateState(item.name, status).then((res) => {
-        if (res.data.success === 200) {
+        if (res.data.success === 0) {
           item.status = res.data.data
           this.updateState()
         }
@@ -421,7 +421,7 @@ export default {
     appClone(name) {
       this.isCloning = true
       this.$api.apps.getAppInfo(name).then((resp) => {
-        if (resp.data.success === 200) {
+        if (resp.data.success === 0) {
           const respData = resp.data.data
           // messageBus :: apps_clone
           this.$messageBus('apps_clone', this.item.name.toString())

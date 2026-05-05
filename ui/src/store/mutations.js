@@ -11,9 +11,8 @@ const mutations = {
   SET_USER(state, user) {
     if (!user) return
     state.user = user
-    // always sync role
+    localStorage.setItem('user', JSON.stringify(user))
     state.role = (user.role || '').toUpperCase()
-    // sync onboarding — if field present use it, else keep current state
     if (typeof user.onboarding_completed !== 'undefined') {
       state.onboardingCompleted = !!user.onboarding_completed
       if (user.onboarding_completed) {

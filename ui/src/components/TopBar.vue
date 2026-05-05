@@ -19,6 +19,7 @@ export default {
   props: {
     initBarData: {
       type: Object,
+      default: () => ({}),
     },
   },
   data() {
@@ -84,10 +85,8 @@ export default {
   watch: {
     'barData.lang': {
       handler(val, oldValue) {
-        if (val === oldValue) {
-          return
-        }
-        const lang = val.includes('_') ? val : 'en_us'
+        if (!val || val === oldValue) return
+        const lang = (val || '').includes('_') ? val : 'en_us'
         this.$messageBus('dashboardsetting_language', lang)
         this.setLang(lang)
       },
@@ -95,49 +94,47 @@ export default {
     },
     'barData.search_engine': {
       handler(val, oldValue) {
-        if (val === oldValue) {
-          return
-        }
-        this.$messageBus('dashboardsetting_searchengine', val.toString())
+        if (val === undefined || val === oldValue) return
+        this.$messageBus('dashboardsetting_searchengine', (val || '').toString())
         this.$store.commit('SET_SEARCH_ENGINE', val)
       },
       deep: true,
     },
     'barData.search_switch': {
       handler(val, oldValue) {
-        if (val === oldValue) {
-          return
-        }
-        this.$messageBus('dashboardsetting_showsearchbar', val.toString())
+        if (val === undefined || val === oldValue) return
+        this.$messageBus('dashboardsetting_showsearchbar', String(val))
         this.$store.commit('SET_SEARCH_ENGINE_SWITCH', val)
       },
       deep: true,
     },
-
     'barData.recommend_switch': {
       handler(val) {
+        if (val === undefined) return
         this.$store.commit('SET_RECOMMEND_SWITCH', val)
       },
       deep: true,
     },
     'barData.rss_switch': {
       handler(val, oldValue) {
+        if (val === undefined) return
         this.rss_switch = val
         this.$store.commit('SET_RSS_SWITCH', val)
-        if (val === oldValue || val === undefined) {
-          return
-        }
-        this.$messageBus('dashboardsetting_news', val.toString())
+        if (val === oldValue) return
+        this.$messageBus('dashboardsetting_news', String(val))
       },
       deep: true,
     },
     initBarData(val) {
-      this.barData = val
+      if (val && typeof val === 'object' && Object.keys(val).length > 0) {
+        this.barData = { ...this.barData, ...val }
+      }
     },
   },
   created() {
-    this.barData = this.initBarData
-    // this.getConfig();
+    if (this.initBarData && typeof this.initBarData === 'object' && Object.keys(this.initBarData).length > 0) {
+      this.barData = { ...this.barData, ...this.initBarData }
+    }
     this.getPort()
   },
   mounted() {
@@ -158,8 +155,8 @@ export default {
      */
     async saveData() {
       const saveRes = await this.$api.users.setCustomStorage(systemConfigName, this.barData)
-      if (saveRes.data.success === 200) {
-        this.barData = saveRes.data.data
+      if (saveRes?.data?.data) {
+        this.barData = { ...this.barData, ...saveRes.data.data }
       }
     },
 
@@ -215,7 +212,7 @@ export default {
      */
     getPort() {
       this.$api.sys.getServerPort().then((res) => {
-        if (res.data.success == 200) {
+        if (res?.data?.data) {
           this.port = res.data.data
         }
       })
@@ -255,7 +252,7 @@ export default {
      */
     getUsbStatus() {
       this.$api.sys.getUsbStatus().then((res) => {
-        if (res.data.success == 200) {
+        if (res?.data?.data !== undefined) {
           this.autoUsbMount = res.data.data === 'True'
         }
       })
@@ -293,8 +290,8 @@ export default {
      */
     getHardwareInfo() {
       this.$api.sys.hardwareInfo().then((res) => {
-        if (res.data.success == 200) {
-          this.deviceModel = res.data.data.drive_model
+        if (res?.data?.data) {
+          this.deviceModel = res.data.data.drive_model || ''
           localStorage.setItem('arch', res.data.data.arch || '')
         }
       })
@@ -310,10 +307,10 @@ export default {
      */
     checkVersion() {
       this.$api.sys.getVersion().then((res) => {
-        if (res.data.success === 200) {
+        if (res?.data?.data) {
           this.updateInfo = res.data.data
           if (res.data.data.need_update) {
-            this.$messageBus('dashboardsetting_versionavailable_show', true.toString())
+            this.$messageBus('dashboardsetting_versionavailable_show', 'true')
           }
         }
       })
@@ -430,11 +427,11 @@ export default {
       let timer
       const path = key === 'Shutdown' ? 'off' : 'restart'
       this.$api.sys.power(path).then((res) => {
-        if (res.data.success === 200) {
+        if (res?.data?.data) {
           this.showPowerMessage = res.data.data
           timer = setInterval(() => {
-            this.$api.users.getUserStatus().then((res) => {
-              if (res.data.data.initialized) {
+            this.$api.users.getUserStatus().then((statusRes) => {
+              if (statusRes?.data?.data?.initialized) {
                 clearInterval(timer)
                 location.reload()
               }

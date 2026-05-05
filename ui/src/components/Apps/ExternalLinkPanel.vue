@@ -128,7 +128,7 @@ export default {
       const json = JSON.stringify(data)
       this.$api.users.saveLinkAppDetail(json).then((res) => {
         this.isLoading = false
-        if (res.data.success == 200) {
+        if (res.data.success === 0) {
           let stor = res.data.data
           if (stor === '') {
             stor = []

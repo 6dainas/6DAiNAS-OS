@@ -562,7 +562,7 @@ export default {
 			this.$api.folder
 				.getList(path)
 				.then((res) => {
-					if (res.data.success == 200) {
+					if (res.data.success === 0) {
 						this.isLoading = false;
 						this.currentPathName = path.split("/").pop();
 						const fileList = res.data.data.content;
@@ -694,7 +694,7 @@ export default {
 
 			this.$api.batch.task(operateObject).then((res) => {
 				this.isPasting = false;
-				if (res.data.success == 200) {
+				if (res.data.success === 0) {
 					this.$store.commit("SET_OPERATE_OBJECT", null);
 				} else {
 					this.$buefy.toast.open({

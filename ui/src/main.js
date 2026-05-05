@@ -32,9 +32,14 @@ const baseIp = isDev ? `${devIp}` : `${localhostName}`
 const baseURL = isDev ? `${devIp}:${devPort}` : `${localhost}`
 const wsURL = `${wsProtocol}//${baseURL}`
 
-const socket = io( {
+const socket = io({
 	transports: ['websocket', 'polling'],
 	path: '/v2/message_bus/socket.io/',
+	reconnectionAttempts: 5,
+	timeout: 5000,
+});
+socket.on('connect_error', () => {
+	// message-bus unavailable — suppress error flood
 });
 
 Vue.use(Buefy)
@@ -50,6 +55,15 @@ Vue.use(VueDOMPurifyHTML, {
 });
 
 Vue.config.productionTip = false
+
+Vue.config.errorHandler = (err, vm, info) => {
+	console.error('[GLOBAL UI ERROR]', err, info)
+}
+
+Vue.config.warnHandler = (msg, vm, trace) => {
+	console.warn('[VUE WARN]', msg, trace)
+}
+
 Vue.prototype.$api = api;
 Vue.prototype.$openAPI = openAPI;
 Vue.prototype.$baseIp = baseIp;

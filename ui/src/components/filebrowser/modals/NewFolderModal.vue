@@ -90,7 +90,7 @@ export default {
 			let newPath = path.join(this.currentPath, this.folderName)
 
 			this.$api.folder.create(newPath).then(async (res) => {
-				if (res.data.success == 200) {
+				if (res.data.success === 0) {
 					try {
 						if (this.shortcut) {
 							// get shortcut detail

@@ -119,7 +119,7 @@ export default {
 							})
 							this.$api.container.updateState(this.syncId, "start").then((res) => {
 								this.isStarting = false
-								if (res.data.success == 200) {
+								if (res.data.success === 0) {
 									this.$EventBus.$emit(events.RELOAD_APP_LIST);
 									setTimeout(() => {
 										close()

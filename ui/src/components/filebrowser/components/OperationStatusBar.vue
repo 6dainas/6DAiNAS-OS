@@ -61,7 +61,7 @@ export default {
 		cancel() {
 			this.isLoading = true
 			this.$api.batch.deleteTask(0).then(res => {
-				if (res.data.success == 200) {
+				if (res.data.success === 0) {
 					this.isLoading = false
 				}
 			})
