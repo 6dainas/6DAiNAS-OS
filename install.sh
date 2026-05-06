@@ -259,6 +259,11 @@ else
   warn "No signing.pub in package — OTA updates will run in TOFU mode (SHA256 only)."
 fi
 
+# Re-apply ownership after config installation — install(1) creates root:root files
+# but the 6dainas service user must be able to write back updated config values
+# (e.g. gateway writes the auto-detected port back to gateway.ini on startup).
+chown -R 6dainas:6dainas "$CONF_DIR"
+
 # ── UI ──────────────────────────────────────────────────────────────────────
 step "Installing UI"
 if [ -d "$TMP_DIR/usr/share/6dainas" ]; then
