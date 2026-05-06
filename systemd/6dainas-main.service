@@ -9,6 +9,18 @@ Type=notify
 ExecStart=/usr/bin/6dainas-main -c /etc/6dainas/6dainas.conf
 WorkingDirectory=/var/lib/6dainas
 
+# systemd-managed directories — created owned by 6dainas:6dainas; implicitly writable
+# even under ProtectSystem=strict (no ReadWritePaths= needed for these paths).
+ConfigurationDirectory=6dainas
+ConfigurationDirectoryMode=0750
+StateDirectory=6dainas
+StateDirectoryMode=0750
+LogsDirectory=6dainas
+LogsDirectoryMode=0750
+UMask=0027
+
+ExecStartPre=+/bin/sh -c 'chown -R 6dainas:6dainas /etc/6dainas /var/lib/6dainas /var/log/6dainas 2>/dev/null || true'
+
 Restart=on-failure
 RestartSec=5s
 StartLimitBurst=5
@@ -29,7 +41,6 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
-ReadWritePaths=/etc/6dainas /var/log/6dainas /var/lib/6dainas
 LockPersonality=yes
 RestrictRealtime=yes
 RestrictNamespaces=yes

@@ -163,13 +163,6 @@ done < <(find "$TMP_DIR" -type l 2>/dev/null)
 [ -d "$TMP_DIR/usr" ] || error "Invalid package: missing usr/"
 [ -d "$TMP_DIR/etc" ] || warn "No etc/ found in package"
 
-# ── Prepare system directories ───────────────────────────────────────────────
-step "Preparing system directories"
-install -d -m 0755 "$CONF_DIR"
-install -d -m 0755 "$DATA_DIR"/{db,apps,appstore}
-install -d -m 0755 "$LOG_DIR"
-install -d -m 0755 "$RUN_DIR"
-
 # ── Create 6dainas system user ────────────────────────────────────────────────
 step "Creating 6dainas system user"
 if ! id -u 6dainas >/dev/null 2>&1; then
@@ -182,29 +175,41 @@ else
   info "System user 6dainas already exists"
 fi
 
-# Add 6dainas to docker group (for app-management to use docker socket)
-if getent group docker >/dev/null 2>&1; then
-  usermod -aG docker 6dainas
-  info "Added 6dainas to docker group"
+# Ensure docker group exists — required for app-management SupplementaryGroups=docker.
+# If Docker is not installed, we create the group empty so the unit can start.
+# When Docker is later installed, it uses this existing group.
+if ! getent group docker >/dev/null 2>&1; then
+  groupadd --system docker
+  info "Created docker system group (Docker not yet installed)"
 fi
 
-# Set ownership of 6dainas directories
-chown -R 6dainas:6dainas "$DATA_DIR" "$LOG_DIR" "$CONF_DIR"
-chown -R 6dainas:6dainas "$RUN_DIR" 2>/dev/null || true
+# Add 6dainas to docker group for non-systemd access paths (scripts, shells)
+usermod -aG docker 6dainas
+info "Added 6dainas to docker group"
+
+# ── Prepare system directories (set correct ownership at creation time) ───────
+step "Preparing system directories"
+install -d -o 6dainas -g 6dainas -m 0750 "$CONF_DIR"
+install -d -o 6dainas -g 6dainas -m 0750 "$DATA_DIR"
+install -d -o 6dainas -g 6dainas -m 0750 "$DATA_DIR/db"
+install -d -o 6dainas -g 6dainas -m 0750 "$DATA_DIR/apps"
+install -d -o 6dainas -g 6dainas -m 0750 "$DATA_DIR/appstore"
+install -d -o 6dainas -g 6dainas -m 0750 "$LOG_DIR"
+install -d -o 6dainas -g 6dainas -m 0750 "$RUN_DIR"
 
 # ── Create user data storage directories ─────────────────────────────────────
 step "Creating user data storage"
-install -d -m 0755 "$USER_DATA_DIR"
-install -d -m 0755 "$USER_DATA_DIR/Documents"
-install -d -m 0755 "$USER_DATA_DIR/Downloads"
-install -d -m 0755 "$USER_DATA_DIR/Media"
-chmod -R 755 "$USER_DATA_DIR"
+install -d -o 6dainas -g 6dainas -m 0755 "$USER_DATA_DIR"
+install -d -o 6dainas -g 6dainas -m 0755 "$USER_DATA_DIR/Documents"
+install -d -o 6dainas -g 6dainas -m 0755 "$USER_DATA_DIR/Downloads"
+install -d -o 6dainas -g 6dainas -m 0755 "$USER_DATA_DIR/Media"
 info "Storage directories created: $USER_DATA_DIR/{Documents,Downloads,Media}"
 
 # ── Install binaries ────────────────────────────────────────────────────────
 step "Installing binaries"
 if [ -d "$TMP_DIR/usr/bin" ]; then
-  install -m 0755 "$TMP_DIR"/usr/bin/6dainas-* "$BIN_DIR/" || warn "No binaries"
+  # Binaries are root:root mode 0755 — intentional (executables owned by root)
+  install -o root -g root -m 0755 "$TMP_DIR"/usr/bin/6dainas-* "$BIN_DIR/" || warn "No binaries"
 fi
 
 # ── Install OTA scripts ──────────────────────────────────────────────────────
@@ -212,7 +217,7 @@ step "Installing OTA scripts"
 if [ -d "$TMP_DIR/usr/local/bin" ]; then
   for script in "$TMP_DIR/usr/local/bin/6dainas-"*.sh; do
     [ -f "$script" ] || continue
-    install -m 0755 "$script" /usr/local/bin/
+    install -o root -g root -m 0755 "$script" /usr/local/bin/
     info "Installed OTA script: $(basename "$script")"
   done
 fi
@@ -220,16 +225,16 @@ fi
 # ── Install systemd ─────────────────────────────────────────────────────────
 step "Installing systemd services"
 if ls "$TMP_DIR/etc/systemd/system/"*.service >/dev/null 2>&1; then
-  install -m 0644 "$TMP_DIR"/etc/systemd/system/*.service "$SYSTEMD_DIR/"
+  install -o root -g root -m 0644 "$TMP_DIR"/etc/systemd/system/*.service "$SYSTEMD_DIR/"
   # Install timer units if present
   for timer in "$TMP_DIR/etc/systemd/system/"*.timer; do
-    [ -f "$timer" ] && install -m 0644 "$timer" "$SYSTEMD_DIR/"
+    [ -f "$timer" ] && install -o root -g root -m 0644 "$timer" "$SYSTEMD_DIR/"
   done
 else
   warn "No systemd files found"
 fi
 
-# ── Configs (safe mode) ─────────────────────────────────────────────────────
+# ── Configs (safe mode, correct ownership) ───────────────────────────────────
 step "Installing configs"
 
 for sample in "$TMP_DIR"/etc/6dainas/*.sample; do
@@ -237,10 +242,12 @@ for sample in "$TMP_DIR"/etc/6dainas/*.sample; do
   dest="$CONF_DIR/$(basename "$sample")"
   live="${dest%.sample}"
 
-  install -m 0644 "$sample" "$dest"
+  # Install sample with correct ownership — 6dainas must be able to write
+  # back auto-detected values (e.g. gateway writes its port to gateway.ini).
+  install -o 6dainas -g 6dainas -m 0640 "$sample" "$dest"
 
   if [ ! -f "$live" ]; then
-    install -m 0644 "$sample" "$live"
+    install -o 6dainas -g 6dainas -m 0640 "$sample" "$live"
     info "Created config: $live"
   else
     info "Config exists: $live"
@@ -248,21 +255,35 @@ for sample in "$TMP_DIR"/etc/6dainas/*.sample; do
 done
 
 if [ -f "$TMP_DIR/etc/6dainas/env" ] && [ ! -f "$CONF_DIR/env" ]; then
-  install -m 0644 "$TMP_DIR/etc/6dainas/env" "$CONF_DIR/env"
+  install -o 6dainas -g 6dainas -m 0640 "$TMP_DIR/etc/6dainas/env" "$CONF_DIR/env"
 fi
 
 # ── Install signing public key (TOFU: enables mandatory GPG verification on next update)
 if [ -f "$TMP_DIR/etc/6dainas/signing.pub" ]; then
-  install -m 0644 "$TMP_DIR/etc/6dainas/signing.pub" "$CONF_DIR/signing.pub"
+  install -o 6dainas -g 6dainas -m 0640 "$TMP_DIR/etc/6dainas/signing.pub" "$CONF_DIR/signing.pub"
   info "Release signing key installed — future OTA updates will be GPG-verified."
 else
   warn "No signing.pub in package — OTA updates will run in TOFU mode (SHA256 only)."
 fi
 
-# Re-apply ownership after config installation — install(1) creates root:root files
-# but the 6dainas service user must be able to write back updated config values
-# (e.g. gateway writes the auto-detected port back to gateway.ini on startup).
+# Write version file with correct ownership
+echo "${VERSION#v}" | install -o 6dainas -g 6dainas -m 0640 /dev/stdin "$CONF_DIR/version"
+info "Version file written: $CONF_DIR/version → ${VERSION#v}"
+
+# ── Final permission audit — catch any stragglers left as root:root ───────────
+step "Auditing and hardening permissions"
+# Belt-and-suspenders: ensure every file under /etc/6dainas is owned by 6dainas
+# regardless of how it got there. install(1) with explicit -o/-g above should
+# have set this correctly, but we verify to catch edge cases.
 chown -R 6dainas:6dainas "$CONF_DIR"
+find "$CONF_DIR" -type d -exec chmod 750 {} \;
+find "$CONF_DIR" -type f -exec chmod 640 {} \;
+# State and log dirs
+chown -R 6dainas:6dainas "$DATA_DIR" "$LOG_DIR"
+chmod 750 "$DATA_DIR" "$LOG_DIR"
+# Runtime dir (may not exist yet if services haven't started)
+[ -d "$RUN_DIR" ] && chown -R 6dainas:6dainas "$RUN_DIR" && chmod 750 "$RUN_DIR" || true
+info "Permission audit complete — all managed paths owned by 6dainas:6dainas"
 
 # ── UI ──────────────────────────────────────────────────────────────────────
 step "Installing UI"

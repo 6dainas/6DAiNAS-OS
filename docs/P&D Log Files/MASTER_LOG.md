@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🟢 Production Stabilization Active (2026-05-07) — Sprint.3 enterprise hardening done. 5 live-deployment bugs squashed across v1.0.4–v1.0.8-Dev: ProtectSystem=strict ReadWritePaths, Group=docker crash, RuntimeDirectory race, install.sh/uninstall.sh as release assets, and installer chown ordering (config files were root:root, blocking gateway write-back). v1.0.8-Dev building — expected to be first fully clean install.
+> **Status:** 🟢 Enterprise Permission Hardening Complete (2026-05-07) — Sprint.5 comprehensive permission audit done. v1.0.9-Dev: all 5 runtime units upgraded from ReadWritePaths= to systemd-managed ConfigurationDirectory/StateDirectory/LogsDirectory + UMask=0027; app-management moved from root to 6dainas:6dainas+SupplementaryGroups=docker; installer rewrites every config with correct -o 6dainas -g 6dainas -m 0640 ownership; OTA update script restores permissions after install; ExecStartPre=+ self-healing chown on all 5 units. Zero-root runtime achieved.
 
 ---
 
@@ -11,6 +11,7 @@
 
 | Date | Entry | Category | Result |
 |------|-------|----------|--------|
+| 2026-05-07 | v1.0.9-Dev: Enterprise permission audit — replace ReadWritePaths= with ConfigurationDirectory/StateDirectory/LogsDirectory+UMask=0027 on all 5 runtime units; app-management User=6dainas+SupplementaryGroups=docker; installer per-file chown; OTA permission restoration; ExecStartPre=+ self-healing | Security | ✅ |
 | 2026-05-07 | v1.0.8-Dev: Fix gateway `permission denied` on gateway.ini — installer chown'd /etc/6dainas early but install(1) config files were root:root; re-apply chown after all configs written | Fix | ✅ |
 | 2026-05-07 | v1.0.7-Dev: Upload uninstall.sh as release asset; make pipe-safe (EXPLICIT_MODE skips interactive prompts when --purge/--keep-data/--dry-run passed); add recovery script cleanup | Fix | ✅ |
 | 2026-05-07 | v1.0.6-Dev: Fix app-management Group=docker crash (216/GROUP exit when docker group absent) → Group=root; fix management.url race — RuntimeDirectory=6dainas wiped /var/run/6dainas on service stop, deleted gateway's management.url — removed RuntimeDirectory from 4 non-gateway units | Fix | ✅ |

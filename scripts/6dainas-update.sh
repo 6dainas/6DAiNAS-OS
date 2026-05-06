@@ -638,6 +638,17 @@ echo "$LATEST_VERSION" > "$CONF_DIR/version"
 write_progress "installing" 84 "Version updated → ${LATEST_VERSION}"
 write_state "version_written"
 
+# ── Step 8a: Restore config file permissions ──────────────────────────────────
+# OTA runs as root, so files written to /etc/6dainas/ land as root:root.
+# Services run as 6dainas (non-root) and must read/write these files.
+# Restore correct ownership and mode on every file we may have touched.
+log "Restoring config permissions (6dainas:6dainas, mode 0640)..."
+chown -R 6dainas:6dainas "$CONF_DIR" 2>/dev/null || true
+find "$CONF_DIR" -type d -exec chmod 750 {} \; 2>/dev/null || true
+find "$CONF_DIR" -type f -exec chmod 640 {} \; 2>/dev/null || true
+audit_log "Config permission restoration complete (CONF_DIR=${CONF_DIR})."
+write_progress "installing" 85 "Config permissions restored ✓"
+
 # ── Step 9: Restart services ───────────────────────────────────────────────────
 CURRENT_STATUS="restarting"
 CURRENT_PROGRESS=87

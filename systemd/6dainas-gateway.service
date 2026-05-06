@@ -12,8 +12,22 @@ Type=notify
 ExecStart=/usr/bin/6dainas-gateway
 WorkingDirectory=/var/lib/6dainas
 
+# systemd-managed directories — created owned by 6dainas:6dainas; implicitly writable
+# even under ProtectSystem=strict (no ReadWritePaths= needed for these paths).
 RuntimeDirectory=6dainas
 RuntimeDirectoryMode=0750
+ConfigurationDirectory=6dainas
+ConfigurationDirectoryMode=0750
+StateDirectory=6dainas
+StateDirectoryMode=0750
+LogsDirectory=6dainas
+LogsDirectoryMode=0750
+UMask=0027
+
+# Heal root-owned files that an OTA update (root process) may have left in managed dirs.
+# The '+' prefix runs this as root regardless of User=; the main ExecStart still
+# drops to 6dainas. This runs before every start, not just first-boot.
+ExecStartPre=+/bin/sh -c 'chown -R 6dainas:6dainas /etc/6dainas /var/lib/6dainas /var/log/6dainas 2>/dev/null || true'
 
 Restart=on-failure
 RestartSec=5s
@@ -37,7 +51,6 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
-ReadWritePaths=/etc/6dainas /var/log/6dainas /var/lib/6dainas
 LockPersonality=yes
 RestrictRealtime=yes
 RestrictNamespaces=yes

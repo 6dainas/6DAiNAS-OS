@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-07 (Production Stabilization — 3 live-deployment systemd bugs fixed: ProtectSystem=strict ReadWritePaths, Group=docker crash, RuntimeDirectory race. First clean AWS Ubuntu 22.04 install confirmed. Gateway + message-bus + user-service active; app-management + main fix tagged v1.0.6-Dev.)**
+> Last updated: **2026-05-07 (Sprint.5 enterprise permission audit complete — v1.0.9-Dev. All 5 runtime units: ConfigurationDirectory/StateDirectory/LogsDirectory+UMask=0027; app-management: User=6dainas+SupplementaryGroups=docker; installer: per-file -o 6dainas -g 6dainas -m 0640; OTA: permission restoration post-install; ExecStartPre=+ self-healing. Zero-root runtime achieved.)**
 
 ---
 
@@ -40,7 +40,8 @@
 | Sprint.2 | Enterprise Core Hardening — httpOnly cookies, CSRF, rate limiting, metrics, config validation | ✅ Complete | 2026-05-06 | 2026-05-06 |
 | Sprint.3 | Enterprise Core Hardening (11 tasks) — full cookie-only auth, stale URL recovery, Prometheus wired to all services, config migration, audit logging, health/ready, X-Request-ID | ✅ Complete | 2026-05-06 | 2026-05-06 |
 | Sprint.4 | Production Stabilization — systemd ProtectSystem=strict (ReadWritePaths), Group=docker crash, RuntimeDirectory race, install.sh release asset, arch-specific tarball URL fix | ✅ Complete | 2026-05-07 | 2026-05-07 |
-| Sprint.5 | Integration testing, Vue 3 migration | 🔴 Not started | — | — |
+| Sprint.5 | Enterprise Permission Audit — ConfigurationDirectory/StateDirectory/LogsDirectory, UMask=0027, app-management non-root, installer per-file ownership, OTA permission restoration, ExecStartPre self-healing | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.6 | Integration testing, Vue 3 migration | 🔴 Not started | — | — |
 
 ---
 
@@ -92,6 +93,81 @@ All 5 services declared `RuntimeDirectory=6dainas`. Systemd removes the runtime 
 | Removed `RuntimeDirectory=6dainas` + `RuntimeDirectoryMode=0750` from 4 non-gateway units — only gateway needs to own `/var/run/6dainas` | message-bus, user-service, app-management, main units | ✅ |
 
 **Build:** All 5 services build clean throughout Sprint.4. No Go code changes required.
+
+---
+
+## Sprint.5 — Enterprise Permission Audit ✅ (2026-05-07)
+
+**Goal:** Eliminate all residual root access, enforce minimum-privilege file ownership, and make permission state self-healing across installs and OTA updates.
+
+### Systemd Unit Hardening — ConfigurationDirectory + UMask
+
+Replaced `ReadWritePaths=` on all 5 runtime units with systemd-managed directory directives. These directives create the directories owned by the service user and are **implicitly writable** even under `ProtectSystem=strict` — no manual ReadWritePaths list required.
+
+| Directive | Path Created | Mode |
+|-----------|-------------|------|
+| `ConfigurationDirectory=6dainas` | `/etc/6dainas` | 0750 |
+| `StateDirectory=6dainas` | `/var/lib/6dainas` | 0750 |
+| `LogsDirectory=6dainas` | `/var/log/6dainas` | 0750 |
+| `RuntimeDirectory=6dainas` (gateway only) | `/var/run/6dainas` | 0750 |
+| `UMask=0027` | new files = 0640, dirs = 0750 | — |
+
+All 5 runtime units updated: gateway, message-bus, user-service, app-management, main.
+
+### app-management — Zero-Root Achieved
+
+| Before | After |
+|--------|-------|
+| `User=root, Group=root` | `User=6dainas, Group=6dainas` |
+| No docker group handling | `SupplementaryGroups=docker` |
+| Docker socket: root-owned, always accessible | Docker socket: GID docker at process level |
+
+The installer now **guarantees** the `docker` group exists via `groupadd --system docker` before enabling the unit — preventing the 216/GROUP crash even when Docker is not installed.
+
+### ExecStartPre=+ Self-Healing
+
+All 5 runtime units gained:
+```ini
+ExecStartPre=+/bin/sh -c 'chown -R 6dainas:6dainas /etc/6dainas /var/lib/6dainas /var/log/6dainas 2>/dev/null || true'
+```
+The `+` prefix runs this as root (privilege escalation for chown only) while the main `ExecStart` drops to `User=6dainas`. On every start, any root-owned files left by OTA updates are healed before the service reads them.
+
+### Installer — Per-File Ownership at Install Time
+
+Changed all `install -m 0644` calls to `install -o 6dainas -g 6dainas -m 0640` for config files. Binaries remain `root:root 0755` (correct — executables should be root-owned).
+
+| Change | Impact |
+|--------|--------|
+| `install -o 6dainas -g 6dainas -m 0640` for all configs | No more root:root config files after install |
+| `install -d -o 6dainas -g 6dainas -m 0750` for all managed dirs | Directories created with correct owner at mkdir time |
+| `groupadd --system docker` if docker group absent | Prevents 216/GROUP crash on docker-less hosts |
+| Final permission audit: `chown -R` + `find -exec chmod` | Belt-and-suspenders — catches any missed files |
+| `/DATA` and subdirs: `6dainas:6dainas 0755` | Service user owns NAS storage root |
+
+### OTA Update Script — Permission Restoration
+
+Added Step 8a to `scripts/6dainas-update.sh`: after writing the version file (as root), immediately restore ownership on all of `/etc/6dainas/`:
+
+```bash
+chown -R 6dainas:6dainas "$CONF_DIR"
+find "$CONF_DIR" -type d -exec chmod 750 {} \;
+find "$CONF_DIR" -type f -exec chmod 640 {} \;
+```
+
+This prevents the "OTA succeeds but services fail on next start because gateway.ini is root:root" failure mode.
+
+| File | Change | Status |
+|------|--------|--------|
+| `systemd/6dainas-gateway.service` | ConfigurationDirectory/StateDirectory/LogsDirectory/UMask/ExecStartPre | ✅ |
+| `systemd/6dainas-message-bus.service` | Same (no RuntimeDirectory) | ✅ |
+| `systemd/6dainas-user-service.service` | Same | ✅ |
+| `systemd/6dainas-app-management.service` | Same + User=6dainas + SupplementaryGroups=docker + ReadWritePaths=/run/docker.sock | ✅ |
+| `systemd/6dainas-main.service` | Same | ✅ |
+| `systemd/6dainas-update-check.service` | StateDirectory + UMask | ✅ |
+| `installer/install.sh` | Per-file -o/-g, groupadd docker, final audit | ✅ |
+| `scripts/6dainas-update.sh` | Step 8a: config permission restoration | ✅ |
+
+**Tagged:** v1.0.9-Dev
 
 ---
 
