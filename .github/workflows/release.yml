@@ -203,8 +203,22 @@ jobs:
       #   2. Add the base64-encoded private key to GitHub Secrets as GPG_PRIVATE_KEY
       #   3. Add the passphrase as GPG_PASSPHRASE (or leave empty for no passphrase)
       #   4. The signing public key (installer/6dainas-signing-key.asc) is committed to the repo
+      #
+      # secrets context is unavailable in step `if:` expressions; we resolve it
+      # via an env var in a probe step and expose the result as a step output.
+      - name: Check GPG key availability
+        id: gpg-check
+        env:
+          GPG_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          if [ -n "$GPG_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Sign release archive (GPG)
-        if: ${{ secrets.GPG_PRIVATE_KEY != '' }}
+        if: steps.gpg-check.outputs.available == 'true'
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
@@ -239,8 +253,8 @@ jobs:
           rm -rf "$GPG_HOME"
           echo "Release signed: ${TARBALL}.asc"
 
-      - name: Create unsigned signature placeholder
-        if: ${{ secrets.GPG_PRIVATE_KEY == '' }}
+      - name: Warn — release unsigned (no GPG key configured)
+        if: steps.gpg-check.outputs.available != 'true'
         run: |
           echo "WARNING: GPG_PRIVATE_KEY secret not set — release is unsigned."
           echo "         Set GPG_PRIVATE_KEY in repository secrets to enable signing."
