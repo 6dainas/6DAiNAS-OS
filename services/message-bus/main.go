@@ -5,14 +5,17 @@ package main
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"flag"
 	"fmt"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/iampmpksamy/6dainas-os/common/external"
@@ -176,38 +179,62 @@ func main() {
 	server := &http.Server{
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       90 * time.Second,
 	}
 
 	socketServer := &http.Server{
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       90 * time.Second,
 	}
 
 	httpServerErrChan := make(chan error, 1)
 	socketServerErrChan := make(chan error, 1)
 
 	go func() {
-		err := server.Serve(listener)
-		httpServerErrChan <- err
+		if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			httpServerErrChan <- err
+		}
 	}()
 
 	go func() {
-		err := socketServer.Serve(socketListener)
-		socketServerErrChan <- err
+		if err := socketServer.Serve(socketListener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			socketServerErrChan <- err
+		}
 	}()
 
+	// Block until SIGTERM/SIGINT or an unexpected server error.
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+
 	select {
+	case sig := <-quit:
+		logger.Info("signal received — shutting down message-bus", zap.String("signal", sig.String()))
 	case err := <-httpServerErrChan:
-		if err != nil {
-			logger.Info("MessageBus service is stopped", zap.Error(err))
-			panic(err)
-		}
+		logger.Error("HTTP server stopped unexpectedly", zap.Error(err))
 	case err := <-socketServerErrChan:
-		if err != nil {
-			logger.Info("MessageBus socket service is stopped", zap.Error(err))
-			panic(err)
-		}
+		logger.Error("Socket server stopped unexpectedly", zap.Error(err))
 	}
+
+	// Cancel service context to stop heartbeat / event-dispatch goroutines.
+	cancel()
+
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer shutdownCancel()
+
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		logger.Error("HTTP server shutdown error", zap.Error(err))
+	}
+	if err := socketServer.Shutdown(shutdownCtx); err != nil {
+		logger.Error("Socket server shutdown error", zap.Error(err))
+	}
+
+	_ = os.Remove(addressFilePath)
+	logger.Info("message-bus service stopped cleanly")
 }
 
 func writeAddressFile(runtimePath string, filename string, address string) (string, error) {

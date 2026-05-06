@@ -191,6 +191,7 @@ func main() {
 
 func run(
 	lifecycle fx.Lifecycle,
+	shutdowner fx.Shutdowner,
 	management *service.Management,
 	managementRoute *route.ManagementRoute,
 	gatewayRoute *route.GatewayRoute,
@@ -209,6 +210,9 @@ func run(
 				managementServer = &http.Server{
 					Handler:           managementRoute.GetRoute(),
 					ReadHeaderTimeout: 5 * time.Second,
+					ReadTimeout:       30 * time.Second,
+					WriteTimeout:      60 * time.Second,
+					IdleTimeout:       90 * time.Second,
 				}
 
 				urlFilePath, err := writeAddressFile(_state.GetRuntimePath(), external.ManagementURLFilename, "http://"+listener.Addr().String())
@@ -222,8 +226,8 @@ func run(
 						zap.Any("filepath", urlFilePath),
 					)
 					if err := managementServer.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
-						logger.Error("Management server error", zap.Any("error", err))
-						os.Exit(1)
+						logger.Error("Management server error — triggering shutdown", zap.Any("error", err))
+						_ = shutdowner.Shutdown(fx.ExitCode(1))
 					}
 				}()
 
@@ -259,6 +263,9 @@ func run(
 			staticServer = &http.Server{
 				Handler:           staticRoute.GetRoute(),
 				ReadHeaderTimeout: 5 * time.Second,
+				ReadTimeout:       30 * time.Second,
+				WriteTimeout:      60 * time.Second,
+				IdleTimeout:       90 * time.Second,
 			}
 
 			target := "http://" + listener.Addr().String()
@@ -284,8 +291,8 @@ func run(
 
 			go func() {
 				if err := staticServer.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
-					logger.Error("Static web server error", zap.Any("error", err))
-					os.Exit(1)
+					logger.Error("Static web server error — triggering shutdown", zap.Any("error", err))
+					_ = shutdowner.Shutdown(fx.ExitCode(1))
 				}
 			}()
 

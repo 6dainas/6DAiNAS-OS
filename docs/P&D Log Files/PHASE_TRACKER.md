@@ -1336,4 +1336,136 @@ e.Use(echo_middleware.GzipWithConfig(echo_middleware.GzipConfig{
 
 ---
 
+## Sprint.11 — v1.1.0 Production Hardening: Fault Tolerance + Graceful Shutdown ✅ (2026-05-07)
+
+**Scope:** Full production-hardening audit and remediation of all 6 Go services. Zero crash loops, graceful SIGTERM, HTTP server timeouts, rate-limiter memory leak fix, mutex-copy vet error resolution.
+
+**Audit method:** Systematic code review of every `main.go`, `service/`, `route/`, and `pkg/` file across all services.
+
+---
+
+### P0 — Crash Loop Elimination
+
+**Root cause:** `panic(err)` on `http.Server.Serve()` return causes systemd to restart the service immediately. The next startup succeeds (address file rebound, routes re-registered) but network clients experience a brief interruption. Under fast-restart conditions this becomes a CPU-burning crash loop.
+
+**Fix pattern applied to message-bus, user-service, services/main:**
+```go
+// Before (crash loop):
+err = s.Serve(listener)
+if err != nil { panic(err) }
+
+// After (graceful):
+quit := make(chan os.Signal, 1)
+signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+serveErr := make(chan error, 1)
+go func() {
+    if err := s.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+        serveErr <- err
+    }
+}()
+select {
+case sig := <-quit:   logger.Info("shutdown", zap.String("signal", sig.String()))
+case err := <-serveErr: logger.Error("server failed", zap.Error(err))
+}
+// Graceful 15s shutdown → address file removal → clean exit
+```
+
+**Files changed:**
+- `services/message-bus/main.go` — signal handling + `ErrServerClosed` check + address file cleanup + `cancel()` before shutdown
+- `services/user-service/main.go` — same + passes context to EventListen goroutine
+- `services/main/main.go` — same + address file cleanup on shutdown
+
+---
+
+### P0 — Gateway os.Exit(1) → fx.Shutdowner
+
+**Root cause:** `os.Exit(1)` inside an fx lifecycle goroutine bypasses all `OnStop` hooks, leaving address files and connections unclean.
+
+**Fix:** Injected `fx.Shutdowner` into `run()` — on real server errors, calls `shutdowner.Shutdown(fx.ExitCode(1))` which triggers a full ordered fx teardown.
+
+**File changed:** `services/gateway/main.go` — `run()` signature + management + static server goroutines
+
+---
+
+### P1 — HTTP Server Timeouts
+
+**Root cause:** Services set only `ReadHeaderTimeout: 5s` (Slowloris protection) but had no `ReadTimeout`, `WriteTimeout`, or `IdleTimeout`. A hung client could hold connections indefinitely.
+
+**Fix:** All 4 affected services now have:
+```go
+ReadHeaderTimeout: 5 * time.Second,
+ReadTimeout:       30 * time.Second,
+WriteTimeout:      60 * time.Second,
+IdleTimeout:       90 * time.Second,
+```
+
+**Note:** WebSocket connections on message-bus are not affected — `ws.UpgradeHTTP` hijacks the TCP connection before any timeouts apply.
+
+**Files changed:** message-bus, user-service, services/main, gateway management + static servers
+
+---
+
+### P1 — Rate Limiter Memory Leak (Gateway Management Route)
+
+**Root cause:** `getMgmtLimiter()` in `management_route.go` stored per-IP `*rate.Limiter` entries in a `sync.Map` with no cleanup. Over time (weeks/months of uptime) the map grows unboundedly.
+
+**Fix:** Added same `init()` hourly cleanup goroutine that `static_route.go` already had:
+```go
+func init() {
+    go func() {
+        for range time.NewTicker(time.Hour).C {
+            mgmtLimiters.Range(func(k, _ interface{}) bool {
+                mgmtLimiters.Delete(k)
+                return true
+            })
+        }
+    }()
+}
+```
+
+**File changed:** `services/gateway/route/management_route.go`
+
+---
+
+### P1 — EventListen Goroutine Leak (user-service)
+
+**Root cause:** `go route.EventListen()` in `user-service/main.go` ran for up to 1000 iterations with no context — on service shutdown the goroutine was orphaned and could not be stopped.
+
+**Fix:** `EventListen(ctx context.Context)` now checks `ctx.Done()` at the top of both loops. The `time.Sleep(1s)` on reconnect was replaced with a `select { case <-ctx.Done() / case <-time.After(1s) }` so shutdown is immediate.
+
+**Files changed:** `services/user-service/route/event_listen.go`, `services/user-service/main.go`
+
+---
+
+### P1 — SQLite Singleton Race Condition (user-service)
+
+**Root cause:** `GetDb()` had a TOCTOU race: check `gdb != nil` → both goroutines proceed → double-init. Also `SetConnMaxIdleTime(1000s)` kept idle connections for 16+ minutes.
+
+**Fix:** `sync.Once` wraps the entire initialization block. Connection pool adjusted:
+- `SetMaxOpenConns(1)` — unchanged (SQLite single writer)
+- `SetMaxIdleConns(1)` — reduced from 10 (no benefit for single writer)
+- `SetConnMaxIdleTime(30s)` — reduced from 1000s
+- `SetConnMaxLifetime(5m)` — added
+- `PRAGMA busy_timeout=5000` — added (prevents immediate SQLITE_BUSY errors)
+
+**File changed:** `services/user-service/pkg/sqlite/db.go`
+
+---
+
+### P2 — sync.Mutex Copy vet Error (services/main)
+
+**Root cause:** `notify.go:244` had `func (i notifyServer) GetList(...)` — a value receiver on a struct containing `sync.Map` (which embeds `sync.Mutex`). `go vet` reports this as a lock-by-value copy. Line 346 returned `syncmap.Map` by value for the same reason.
+
+**Fix:**
+- `GetList`: value receiver `(i notifyServer)` → pointer receiver `(i *notifyServer)`
+- `GetSystemTempMap`: return type `syncmap.Map` → `*syncmap.Map`; interface updated to match
+
+**File changed:** `services/main/service/notify.go`
+
+---
+
+**Build verification:** `CGO_ENABLED=0 go build` + `go vet` across all 6 services — all clean.
+
+---
+
 *Tracker maintained by Claude Code (claude-sonnet-4-6)*

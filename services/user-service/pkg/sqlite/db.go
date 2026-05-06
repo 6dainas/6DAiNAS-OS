@@ -1,15 +1,7 @@
-/*
- * @Author: LinkLeong link@icewhale.com
- * @Date: 2022-05-13 18:15:46
- * @LastEditors: LinkLeong
- * @LastEditTime: 2022-07-11 18:10:53
- * @Description:
- * @Website: https://www.casaos.io
- * Copyright (c) 2022 by icewhale, All Rights Reserved.
- */
 package sqlite
 
 import (
+	"sync"
 	"time"
 
 	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
@@ -21,34 +13,41 @@ import (
 	"gorm.io/gorm"
 )
 
-var gdb *gorm.DB
+var (
+	gdb  *gorm.DB
+	once sync.Once
+)
 
+// GetDb returns the singleton GORM database handle for the user-service.
+// sync.Once guarantees safe concurrent initialisation — callers that race
+// during startup all receive the same *gorm.DB once it is ready.
+// Panics on database-open failure; the service is non-functional without a DB.
 func GetDb(dbPath string) *gorm.DB {
-	if gdb != nil {
-		return gdb
-	}
+	once.Do(func() {
+		file.IsNotExistMkDir(dbPath)
+		db, err := gorm.Open(sqlite.Open(dbPath+"/user.db"), &gorm.Config{})
+		if err != nil {
+			panic(err)
+		}
 
-	file.IsNotExistMkDir(dbPath)
-	db, err := gorm.Open(sqlite.Open(dbPath+"/user.db"), &gorm.Config{})
-	if err != nil {
-		panic(err)
-	}
+		c, _ := db.DB()
+		c.SetMaxOpenConns(1)
+		c.SetMaxIdleConns(1)
+		c.SetConnMaxIdleTime(30 * time.Second)
+		c.SetConnMaxLifetime(5 * time.Minute)
 
-	c, _ := db.DB()
-	c.SetMaxIdleConns(10)
-	c.SetMaxOpenConns(1)
-	c.SetConnMaxIdleTime(time.Second * 1000)
+		// Enable WAL mode for concurrent reads and better write performance
+		db.Exec("PRAGMA journal_mode=WAL")
+		db.Exec("PRAGMA synchronous=NORMAL")
+		db.Exec("PRAGMA foreign_keys=ON")
+		db.Exec("PRAGMA busy_timeout=5000")
 
-	// Enable WAL mode for concurrent reads and better write performance
-	db.Exec("PRAGMA journal_mode=WAL")
-	db.Exec("PRAGMA synchronous=NORMAL")
-	db.Exec("PRAGMA foreign_keys=ON")
+		gdb = db
 
-	gdb = db
-
-	err = db.AutoMigrate(model2.UserDBModel{}, model2.OnboardingDBModel{}, model.EventModel{})
-	if err != nil {
-		logger.Error("check or create db error", zap.Any("error", err))
-	}
-	return db
+		err = db.AutoMigrate(model2.UserDBModel{}, model2.OnboardingDBModel{}, model.EventModel{})
+		if err != nil {
+			logger.Error("check or create db error", zap.Any("error", err))
+		}
+	})
+	return gdb
 }

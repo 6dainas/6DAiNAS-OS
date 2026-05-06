@@ -1227,4 +1227,28 @@ Internet / LAN
 
 ---
 
+### Sprint.11 — v1.1.0 Production Hardening (2026-05-07)
+
+**Trigger:** Full production-hardening audit ahead of v1.1.0 STABLE target. Audit covered all 6 Go services + installer + update scripts.
+
+**Critical findings and fixes:**
+
+| Category | Severity | Fix |
+|----------|----------|-----|
+| Crash loop: `panic(err)` on `Serve()` exit | P0 | Signal handler + `ErrServerClosed` guard in message-bus, user-service, main |
+| `os.Exit(1)` in gateway lifecycle goroutine | P0 | `fx.Shutdowner.Shutdown(ExitCode(1))` — triggers ordered teardown |
+| Missing `ReadTimeout` / `WriteTimeout` / `IdleTimeout` | P1 | All servers now set 30s/60s/90s limits |
+| Rate limiter `sync.Map` unbounded growth (gateway mgmt) | P1 | Hourly cleanup goroutine in `init()` |
+| `EventListen` goroutine can't be stopped on shutdown | P1 | Context propagation: `EventListen(ctx context.Context)` |
+| SQLite singleton TOCTOU + 1000s idle timeout | P1 | `sync.Once` init + idle 30s + busy_timeout 5s pragma |
+| `sync.Mutex` copy via value receiver + return | P2 | Pointer receiver on `GetList`; `*syncmap.Map` return on `GetSystemTempMap` |
+
+**Key architectural principle enforced:** Services should never `panic()` or `os.Exit()` on runtime errors. Startup failures (can't bind port, can't open DB) may still `panic()` since the service is non-functional; runtime errors must be logged and trigger graceful shutdown via signal channels or fx.Shutdowner.
+
+**Files changed:** `services/message-bus/main.go`, `services/user-service/main.go`, `services/user-service/route/event_listen.go`, `services/user-service/pkg/sqlite/db.go`, `services/main/main.go`, `services/main/service/notify.go`, `services/gateway/main.go`, `services/gateway/route/management_route.go`, `services/local-storage/main.go`
+
+**Build:** All 6 services `go build` + `go vet` — clean.
+
+---
+
 *Log maintained by Claude Code (claude-sonnet-4-6)*

@@ -23,6 +23,18 @@ import (
 // Limit: 30 req/s per IP (stricter than static assets).
 var mgmtLimiters sync.Map
 
+func init() {
+	// Hourly cleanup of stale limiter entries to bound memory growth.
+	go func() {
+		for range time.NewTicker(time.Hour).C {
+			mgmtLimiters.Range(func(k, _ interface{}) bool {
+				mgmtLimiters.Delete(k)
+				return true
+			})
+		}
+	}()
+}
+
 func getMgmtLimiter(ip string) *rate.Limiter {
 	if l, ok := mgmtLimiters.Load(ip); ok {
 		return l.(*rate.Limiter)

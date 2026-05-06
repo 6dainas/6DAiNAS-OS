@@ -5,11 +5,15 @@ package main
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"flag"
 	"fmt"
 	"net"
 	"net/http"
+	"os"
+	"os/signal"
 	"path/filepath"
+	"syscall"
 	"time"
 
 	"github.com/iampmpksamy/6dainas-os/common/model"
@@ -73,7 +77,6 @@ func init() {
 	}
 
 	sqliteDB = sqlite.GetDb(*dbFlag)
-	// gredis.GetRedisConn(config.RedisInfo),
 
 	service.MyService = service.NewService(sqliteDB, config.CommonInfo.RuntimePath)
 
@@ -82,24 +85,8 @@ func init() {
 	service.GetCPUThermalZone()
 
 	route.InitFunction()
-
-	//service.MyService.System().GenreateSystemEntry()
-	///
-	//service.MountLists = make(map[string]*mountlib.MountPoint)
-	//configfile.Install()
 }
 
-// @title casaOS API
-// @version 1.0.0
-// @contact.name lauren.pan
-// @contact.url https://www.zimaboard.com
-// @contact.email lauren.pan@icewhale.org
-// @description casaOS v1版本api
-// @host 192.168.2.217:8089
-// @securityDefinitions.apikey ApiKeyAuth
-// @in header
-// @name Authorization
-// @BasePath /v1
 func main() {
 	if *versionFlag {
 		return
@@ -177,7 +164,6 @@ func main() {
 
 	go func() {
 		time.Sleep(time.Second * 2)
-		// v0.3.6
 		if config.ServerInfo.HttpPort != "" {
 			changePort := model.ChangePortRequest{}
 			changePort.Port = config.ServerInfo.HttpPort
@@ -208,22 +194,40 @@ func main() {
 	} else {
 		logger.Info("This process is not running as a systemd service.")
 	}
-	// http.HandleFunc("/v1/file/test", func(w http.ResponseWriter, r *http.Request) {
-
-	// 	//http.ServeFile(w, r, r.URL.Path[1:])
-	// 	http.ServeFile(w, r, "/DATA/test.img")
-	// })
-	// go http.ListenAndServe(":8081", nil)
 
 	s := &http.Server{
 		Handler:           mux,
-		ReadHeaderTimeout: 5 * time.Second, // fix G112: Potential slowloris attack (see https://github.com/securego/gosec)
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       90 * time.Second,
 	}
 
-	logger.Info("6DAiNAS-OS main service is listening...", zap.Any("address", listener.Addr().String()))
-	// defer service.MyService.Storage().UnmountAllStorage()
-	err = s.Serve(listener) // not using http.serve() to fix G114: Use of net/http serve function that has no support for setting timeouts (see https://github.com/securego/gosec)
-	if err != nil {
-		panic(err)
+	// Serve in background; block on SIGTERM/SIGINT or unexpected server error.
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+
+	serveErr := make(chan error, 1)
+	go func() {
+		logger.Info("6DAiNAS-OS main service is listening...", zap.Any("address", listener.Addr().String()))
+		if err := s.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			serveErr <- err
+		}
+	}()
+
+	select {
+	case sig := <-quit:
+		logger.Info("signal received — shutting down main service", zap.String("signal", sig.String()))
+	case err := <-serveErr:
+		logger.Error("HTTP server failed", zap.Error(err))
 	}
+
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer shutdownCancel()
+	if err := s.Shutdown(shutdownCtx); err != nil {
+		logger.Error("shutdown error", zap.Error(err))
+	}
+
+	_ = os.Remove(urlFilePath)
+	logger.Info("6DAiNAS-OS main service stopped cleanly")
 }

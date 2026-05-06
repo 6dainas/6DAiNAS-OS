@@ -1,6 +1,7 @@
 package route
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -17,8 +18,17 @@ import (
 	"golang.org/x/net/websocket"
 )
 
-func EventListen() {
+// EventListen subscribes to the local-storage source on the message bus and
+// persists incoming events to the user-service SQLite database.
+// It runs until ctx is cancelled (graceful shutdown) or the retry budget is exhausted.
+func EventListen(ctx context.Context) {
 	for i := 0; i < 1000; i++ {
+		select {
+		case <-ctx.Done():
+			logger.Info("event listener stopping — context cancelled")
+			return
+		default:
+		}
 
 		messageBusUrl, err := external.GetMessageBusAddress(config.CommonInfo.RuntimePath)
 		if err != nil {
@@ -30,31 +40,43 @@ func EventListen() {
 		ws, err := websocket.Dial(wsURL, "", "http://localhost")
 		if err != nil {
 			logger.Error("connect websocket err"+strconv.Itoa(i), zap.Any("error", err))
-			time.Sleep(time.Second * 1)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Second):
+			}
 			continue
 		}
 		defer ws.Close()
 
 		logger.Info("subscribed to", zap.Any("url", wsURL))
 		for {
+			select {
+			case <-ctx.Done():
+				logger.Info("event listener stopping during read loop")
+				return
+			default:
+			}
 
 			msg := make([]byte, 1024)
 			n, err := ws.Read(msg)
 			if err != nil {
-				logger.Error("err", zap.Any("err", err.Error()))
+				logger.Error("websocket read error — reconnecting", zap.Any("err", err.Error()))
+				break
 			}
 
 			var event message_bus.Event
 
 			if err := json.Unmarshal(msg[:n], &event); err != nil {
 				logger.Error("err", zap.Any("err", err.Error()))
+				continue
 			}
 			propertiesStr, err := json.Marshal(event.Properties)
 			if err != nil {
 				logger.Error("marshal error", zap.Any("err", err.Error()), zap.Any("event", event))
 				continue
 			}
-			model := model.EventModel{
+			m := model.EventModel{
 				SourceID:   event.SourceID,
 				Name:       event.Name,
 				Properties: string(propertiesStr),
@@ -63,13 +85,7 @@ func EventListen() {
 			if event.Name == "local-storage:raid_status" {
 				continue
 			}
-			service.MyService.Event().CreateEvemt(model)
-			// logger.Info("info", zap.Any("写入信息1", model))
-			// output, err := json.MarshalIndent(event, "", "  ")
-			// if err != nil {
-			// 	logger.Error("err", zap.Any("err", err.Error()))
-			// }
-			// logger.Info("info", zap.Any("写入信息", string(output)))
+			service.MyService.Event().CreateEvemt(m)
 		}
 	}
 	logger.Error("error when try to connect to message bus")

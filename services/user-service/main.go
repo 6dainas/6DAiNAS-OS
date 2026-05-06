@@ -7,13 +7,16 @@ import (
 	"crypto/x509"
 	_ "embed"
 	"encoding/pem"
+	"errors"
 	"flag"
 	"fmt"
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/iampmpksamy/6dainas-os/common/external"
@@ -134,9 +137,9 @@ func main() {
 
 	mux := &util_http.HandlerMultiplexer{
 		HandlerMap: map[string]http.Handler{
-			"v1":                                    v1Router,
-			"v2":                                    v2Router,
-			"doc":                                   v2DocRouter,
+			"v1":                                      v1Router,
+			"v2":                                      v2Router,
+			"doc":                                     v2DocRouter,
 			strings.SplitN(jwt.JWKSPath, "/", 2)[0]: jwt.JWKSHandler(jswkJSON),
 		},
 	}
@@ -176,7 +179,12 @@ func main() {
 	} else {
 		logger.Info("This process is not running as a systemd service.")
 	}
-	go route.EventListen()
+
+	// EventListen runs with the service context so it stops cleanly on shutdown.
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go route.EventListen(ctx)
+
 	logger.Info("User service is listening...", zap.Any("address", listener.Addr().String()), zap.String("filepath", addressFilePath))
 
 	var events []message_bus.EventType
@@ -198,13 +206,40 @@ func main() {
 
 	s := &http.Server{
 		Handler:           mux,
-		ReadHeaderTimeout: 5 * time.Second, // fix G112: Potential slowloris attack (see https://github.com/securego/gosec)
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       90 * time.Second,
 	}
 
-	err = s.Serve(listener) // not using http.serve() to fix G114: Use of net/http serve function that has no support for setting timeouts (see https://github.com/securego/gosec)
-	if err != nil {
-		panic(err)
+	// Serve in background; block on SIGTERM/SIGINT or unexpected server error.
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+
+	serveErr := make(chan error, 1)
+	go func() {
+		if err := s.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			serveErr <- err
+		}
+	}()
+
+	select {
+	case sig := <-quit:
+		logger.Info("signal received — shutting down user-service", zap.String("signal", sig.String()))
+	case err := <-serveErr:
+		logger.Error("HTTP server failed", zap.Error(err))
 	}
+
+	cancel()
+
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer shutdownCancel()
+	if err := s.Shutdown(shutdownCtx); err != nil {
+		logger.Error("shutdown error", zap.Error(err))
+	}
+
+	_ = os.Remove(addressFilePath)
+	logger.Info("user-service stopped cleanly")
 }
 
 func writeAddressFile(runtimePath string, filename string, address string) (string, error) {

@@ -176,8 +176,7 @@ func main() {
 	case sig := <-quit:
 		logger.Info("received signal — shutting down", zap.String("signal", sig.String()))
 	case err := <-serveErr:
-		logger.Error("HTTP server error", zap.Error(err))
-		os.Exit(1)
+		logger.Error("HTTP server error — shutting down", zap.Error(err))
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
