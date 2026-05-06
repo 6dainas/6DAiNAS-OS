@@ -140,7 +140,7 @@ jobs:
           DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           TAG="${{ github.ref_name }}"
 
-          for svc in gateway message-bus user-service app-management main; do
+          for svc in gateway message-bus local-storage user-service app-management main; do
             echo "Building 6dainas-$svc (linux/${{ matrix.suffix }})..."
             go build -trimpath \
               -ldflags="-s -w -X main.commit=${COMMIT} -X main.date=${DATE} -X main.version=${TAG#v}" \
@@ -160,7 +160,7 @@ jobs:
 
       - name: Stage config samples
         run: |
-          for svc in gateway message-bus user-service app-management main; do
+          for svc in gateway message-bus local-storage user-service app-management main; do
             find services/$svc/build/sysroot/etc -name "*.sample" \
               -exec cp {} release/etc/6dainas/ \; 2>/dev/null || true
           done
