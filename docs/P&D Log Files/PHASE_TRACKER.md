@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-07 (Sprint.9 complete — local-storage service fully production-ready: route/storage.go (GetDiskDetail, GetPartitions, GetRAIDStatus, GetStorageStats), route/v1.go rewritten with Result envelope + context timeouts, main.go graceful shutdown + 7 routes registered, go.mod go 1.22, config sample created. REAL event type registration. All 6 services build clean CGO_ENABLED=0 linux/amd64.)**
+> Last updated: **2026-05-07 (Sprint.12 complete — WebSocket channel buffer hardening: subscriber channels 1→64, inbound channels unbuffered→256, backpressure logging for dropped events/actions, write deadlines (10s) on all ws writes. Build: all services clean. Tagged v1.1.0.)**
 
 ---
 
@@ -47,7 +47,9 @@
 | Sprint.8 | Runtime Architecture Fix: local-storage service restored, message-bus seeds event types, rclone RC daemon, drive.go TCP switch, ordered startup, deep health checks — v1.0.4 stable | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.8.1 | CI/CD fix: go.work + local-storage in release build; Cloudflare Worker v2.1 (/recover route); go.sum generated; all 6 services build for amd64/arm64/armv7 | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.9 | local-storage complete: route/storage.go, route/v1.go Result envelope + context timeouts, main.go graceful shutdown + 7 routes, go.mod go 1.22, config sample, REAL event type registration | ✅ Complete | 2026-05-07 | 2026-05-07 |
-| Sprint.10 | Integration testing, Vue 3 migration | 🔴 Not started | — | — |
+| Sprint.10 | Message-Bus WebSocket Fix (pre-upgrade Subscribe, Gzip skipper for WS) + local-storage events.go rebranding + test-websocket.sh | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.11 | v1.1.0 Production Hardening: graceful shutdown (5 services), HTTP timeouts, rate-limiter memory leak, EventListen context, SQLite sync.Once, vet errors | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.12 | WebSocket channel buffer hardening: subscriber 1→64, inbound unbuffered→256, backpressure logging, write deadlines 10s | ✅ Complete | 2026-05-07 | 2026-05-07 |
 
 ---
 
@@ -1465,6 +1467,38 @@ func init() {
 ---
 
 **Build verification:** `CGO_ENABLED=0 go build` + `go vet` across all 6 services — all clean.
+
+---
+
+## Sprint.12 — WebSocket Channel Buffer Hardening ✅ (2026-05-07)
+
+**Scope:** Increase message-bus WebSocket channel buffers to prevent event drops under burst load, add structured backpressure logging, and add per-write deadlines to prevent hung connections from blocking the event dispatch loop.
+
+**Root cause:** `make(chan model.Event, 1)` subscriber channels and unbuffered `make(chan model.Event)` inbound channels caused events to be silently dropped under any burst. Silent `default:` drops made diagnosability impossible.
+
+---
+
+### Changes Applied
+
+| File | Change |
+|------|--------|
+| `services/message-bus/service/event_service_websocket.go` | Subscriber channel: `make(chan model.Event, 1)` → `make(chan model.Event, 64)` |
+| `services/message-bus/service/event_service_websocket.go` | Inbound channel: `make(chan model.Event)` → `make(chan model.Event, 256)` |
+| `services/message-bus/service/event_service_websocket.go` | Publish() default: silent drop → `logger.Warn("event dropped — inbound channel full", ...)` |
+| `services/message-bus/service/event_service_websocket.go` | Dispatch loop default: silent drop → `logger.Warn("event dropped — subscriber channel full", ...)` |
+| `services/message-bus/service/action_service_websocket.go` | Subscriber channel: `make(chan model.Action, 1)` → `make(chan model.Action, 64)` |
+| `services/message-bus/service/action_service_websocket.go` | Inbound channel: `make(chan model.Action)` → `make(chan model.Action, 256)` |
+| `services/message-bus/service/action_service_websocket.go` | Trigger() default: silent drop → `logger.Warn("action dropped — inbound channel full", ...)` |
+| `services/message-bus/service/action_service_websocket.go` | Dispatch loop default: silent drop → `logger.Warn("action dropped — subscriber channel full", ...)` |
+| `services/message-bus/route/api_route_event.go` | Added `conn.SetWriteDeadline(time.Now().Add(10 * time.Second))` before every `wsutil.WriteServerText` and `wsutil.WriteServerMessage` call |
+
+### Key Design Decisions
+
+**Buffer sizes:** 64 per subscriber (covers normal burst without unbounded memory), 256 inbound (handles concurrent publishers). Heartbeat drops are silently skipped (no log) to avoid noise since heartbeats are best-effort.
+
+**Write deadlines:** Each write call sets a fresh 10s deadline — if the client stalls (e.g. kernel TCP buffer full, dead connection not yet detected), the write fails and the goroutine exits cleanly, unsubscribing the channel.
+
+**Build:** `go build ./services/message-bus/...` + `go vet ./services/message-bus/...` + all other services — all clean.
 
 ---
 

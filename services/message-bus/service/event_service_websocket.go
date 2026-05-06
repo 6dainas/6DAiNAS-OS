@@ -44,7 +44,11 @@ func (s *EventServiceWS) Publish(event model.Event) {
 		}
 		return
 
-	default: // drop event if no one is listening
+	default:
+		logger.Warn("event dropped — inbound channel full",
+			zap.String("source_id", event.SourceID),
+			zap.String("name", event.Name),
+		)
 	}
 }
 
@@ -83,7 +87,7 @@ func (s *EventServiceWS) Subscribe(sourceID string, names []string) (chan model.
 			s.subscriberChannels[sourceID] = make(map[string][]chan model.Event)
 		}
 
-		c := make(chan model.Event, 1)
+		c := make(chan model.Event, 64)
 
 		for _, name := range names {
 			if s.subscriberChannels[sourceID][name] == nil {
@@ -135,7 +139,7 @@ func (s *EventServiceWS) Start(ctx *context.Context) {
 
 		s.ctx = ctx
 
-		s.inboundChannel = make(chan model.Event)
+		s.inboundChannel = make(chan model.Event, 256)
 		s.subscriberChannels = make(map[string]map[string][]chan model.Event)
 		s.stop = make(chan struct{})
 	}()
@@ -199,7 +203,11 @@ func (s *EventServiceWS) Start(ctx *context.Context) {
 				case c <- event:
 				case <-(*s.ctx).Done():
 					return
-				default: // drop event if no one is listening
+				default:
+					logger.Warn("event dropped — subscriber channel full",
+						zap.String("source_id", event.SourceID),
+						zap.String("name", event.Name),
+					)
 					continue
 				}
 			}
@@ -222,7 +230,7 @@ func (s *EventServiceWS) Start(ctx *context.Context) {
 						case subscriber <- heartbeat:
 						case <-(*s.ctx).Done():
 							return
-						default: // drop event if no one is listening
+						default:
 							continue
 						}
 					}

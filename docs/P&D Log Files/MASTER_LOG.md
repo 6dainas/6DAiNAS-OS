@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🚀 v1.0.4 STABLE (2026-05-07) → Sprint.9 COMPLETE (2026-05-07) — local-storage service fully production-ready: route/storage.go (GetDiskDetail, GetPartitions, GetRAIDStatus, GetStorageStats), route/v1.go rewritten with standard Result envelope + context timeouts + injection-safe commands, main.go graceful shutdown + all 7 routes, go.mod go 1.22, config sample, REAL event type registration (POST /v2/message_bus/event_type). All 6 services build clean: CGO_ENABLED=0 GOOS=linux GOARCH=amd64.
+> **Status:** 🚀 v1.1.0 STABLE (2026-05-07) → Sprint.12 COMPLETE — WebSocket channel buffer hardening: subscriber 1→64, inbound unbuffered→256, backpressure logging, write deadlines 10s. All 6 services build clean: CGO_ENABLED=0 GOOS=linux GOARCH=amd64.
 
 ---
 
@@ -11,6 +11,9 @@
 
 | Date | Entry | Category | Result |
 |------|-------|----------|--------|
+| 2026-05-07 | Sprint.12: WebSocket channel buffer hardening — subscriber channels 1→64, inbound unbuffered→256, backpressure logging in Publish/Trigger and dispatch loops, write deadlines (10s) on all ws writes in api_route_event.go; all services build clean | Reliability | ✅ |
+| 2026-05-07 | Sprint.11: v1.1.0 production hardening — panic/os.Exit removal, graceful SIGTERM (5 services), HTTP server timeouts (30s/60s/90s), rate-limiter hourly cleanup, EventListen context propagation, SQLite sync.Once, vet pointer-receiver fix | Reliability | ✅ |
+| 2026-05-07 | Sprint.10: Message-bus WebSocket fix (pre-upgrade Subscribe, Gzip skipper for WS), local-storage events.go rebranding (PropertyNameLookupMaps, EventPropertyDefs, AdditionalProperties), test-websocket.sh created | Fix | ✅ |
 | 2026-05-07 | Sprint.9: local-storage service complete — route/storage.go (GetDiskDetail injection-safe :name param, GetPartitions lsblk tree, GetRAIDStatus /proc/mdstat parser, GetStorageStats df with exclude list); route/v1.go rewritten (standard Result envelope, context timeouts, proper JSON parse+wrap for lsblk/findmnt); main.go graceful shutdown (SIGTERM/SIGINT, 15s context), 7 API routes, version ldflags; go.mod go 1.21→go 1.22; build/sysroot config sample; go mod tidy clean; all 6 services build CGO_ENABLED=0 linux/amd64 | Architecture | ✅ |
 | 2026-05-07 | Sprint.8.1: CI/CD pipeline — go.work extended with ./services/local-storage; release.yml build loop adds local-storage (6dainas-local-storage binary now ships in release tarballs); go mod tidy generates go.sum; go work sync passes; all 6 services build cleanly (linux/amd64, arm64, armv7); Cloudflare Worker v2.1 adds /recover route for 6dainas-update-recover.sh | CI/CD | ✅ |
 | 2026-05-07 | v1.0.4 STABLE: Runtime architecture restored — local-storage service (registers event types, gateway routes, disk APIs); message-bus seeds local-storage event types at startup (websocket HTTP 400 fixed); rclone RC daemon (6dainas-rclone.service, TCP 127.0.0.1:5572); drive.go unix socket → TCP; ordered startup gateway→message-bus→local-storage→user-service→rest; deep health checks in installer (gateway/user-API/message-bus event types/rclone RC); uninstall/update scripts updated | Architecture | ✅ |
@@ -1248,6 +1251,28 @@ Internet / LAN
 **Files changed:** `services/message-bus/main.go`, `services/user-service/main.go`, `services/user-service/route/event_listen.go`, `services/user-service/pkg/sqlite/db.go`, `services/main/main.go`, `services/main/service/notify.go`, `services/gateway/main.go`, `services/gateway/route/management_route.go`, `services/local-storage/main.go`
 
 **Build:** All 6 services `go build` + `go vet` — clean.
+
+---
+
+### Sprint.12 — WebSocket Channel Buffer Hardening (2026-05-07)
+
+**Trigger:** Post-Sprint.11 audit revealed that subscriber channels (buffer=1) and inbound channels (unbuffered) in the message-bus WebSocket services would silently drop events under burst load. Silent `default:` drops provided zero observability.
+
+| Issue | File | Fix |
+|-------|------|-----|
+| Subscriber channel buffer = 1 (too small for burst) | `event_service_websocket.go` | `make(chan model.Event, 64)` |
+| Inbound channel unbuffered (blocks publisher immediately) | `event_service_websocket.go` | `make(chan model.Event, 256)` |
+| Silent event drop in `Publish()` | `event_service_websocket.go` | `logger.Warn("event dropped — inbound channel full", ...)` |
+| Silent event drop in dispatch loop | `event_service_websocket.go` | `logger.Warn("event dropped — subscriber channel full", ...)` |
+| Subscriber channel buffer = 1 | `action_service_websocket.go` | `make(chan model.Action, 64)` |
+| Inbound channel unbuffered | `action_service_websocket.go` | `make(chan model.Action, 256)` |
+| Silent action drop in `Trigger()` | `action_service_websocket.go` | `logger.Warn("action dropped — inbound channel full", ...)` |
+| Silent action drop in dispatch loop | `action_service_websocket.go` | `logger.Warn("action dropped — subscriber channel full", ...)` |
+| No write deadline on WebSocket writes | `route/api_route_event.go` | `conn.SetWriteDeadline(time.Now().Add(10 * time.Second))` before every write |
+
+**Heartbeat drops:** Not logged — heartbeats are best-effort and noise-logging them would obscure real event drops.
+
+**Build:** `go build ./services/message-bus/...` + `go vet ./services/message-bus/...` — clean. All other services unaffected.
 
 ---
 

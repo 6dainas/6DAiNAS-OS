@@ -213,6 +213,7 @@ func (r *APIRoute) SubscribeEventWS(c echo.Context, sourceID codegen.SourceID, p
 
 			// Heartbeat → ping frame (keeps the connection alive)
 			if event.SourceID == common.MessageBusSourceID && event.Name == common.MessageBusHeartbeatName {
+				_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
 				if err := wsutil.WriteServerMessage(conn, ws.OpPing, []byte{}); err != nil {
 					logger.Warn("websocket ping failed — disconnecting",
 						zap.String("source_id", string(sourceID)),
@@ -238,6 +239,7 @@ func (r *APIRoute) SubscribeEventWS(c echo.Context, sourceID codegen.SourceID, p
 				zap.String("event_name", event.Name),
 			)
 
+			_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
 			if err := wsutil.WriteServerText(conn, message); err != nil {
 				if _, isOpErr := err.(*net.OpError); isOpErr {
 					logger.Info("websocket client disconnected",

@@ -42,7 +42,11 @@ func (s *ActionServiceWS) Trigger(action model.Action) {
 		}
 		return
 
-	default: // drop action if no one is listening
+	default:
+		logger.Warn("action dropped — inbound channel full",
+			zap.String("source_id", action.SourceID),
+			zap.String("name", action.Name),
+		)
 	}
 }
 
@@ -77,7 +81,7 @@ func (s *ActionServiceWS) Subscribe(sourceID string, names []string) (chan model
 		s.subscriberChannels[sourceID] = make(map[string][]chan model.Action)
 	}
 
-	c := make(chan model.Action, 1)
+	c := make(chan model.Action, 64)
 
 	for _, name := range names {
 		if s.subscriberChannels[sourceID][name] == nil {
@@ -123,7 +127,7 @@ func (s *ActionServiceWS) Start(ctx *context.Context) {
 	s.ctx = ctx
 	s.mutex = sync.Mutex{}
 
-	s.inboundChannel = make(chan model.Action)
+	s.inboundChannel = make(chan model.Action, 256)
 	s.subscriberChannels = make(map[string]map[string][]chan model.Action)
 	s.stop = make(chan struct{})
 
@@ -186,7 +190,11 @@ func (s *ActionServiceWS) Start(ctx *context.Context) {
 				case c <- action:
 				case <-(*s.ctx).Done():
 					return
-				default: // drop event if no one is listening
+				default:
+					logger.Warn("action dropped — subscriber channel full",
+						zap.String("source_id", action.SourceID),
+						zap.String("name", action.Name),
+					)
 					continue
 				}
 			}
@@ -209,7 +217,7 @@ func (s *ActionServiceWS) Start(ctx *context.Context) {
 						case subscriber <- heartbeat:
 						case <-(*s.ctx).Done():
 							return
-						default: // drop event if no one is listening
+						default:
 							continue
 						}
 					}
