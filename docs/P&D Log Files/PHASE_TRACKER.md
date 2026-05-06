@@ -1287,4 +1287,53 @@ Create `/etc/logrotate.d/6dainas`:
 
 ---
 
+## Sprint.10 — Message-Bus WebSocket Fix + local-storage Rebranding ✅ (2026-05-07)
+
+**Trigger:** `ws://127.0.0.1:40783/v2/message_bus/event/local-storage` returned HTTP 500 with `"http: wrote more than the declared Content-Length"`. The user-service dashboard never received disk-added / disk-removed events.
+
+**Root cause (two independent bugs):**
+
+| # | Bug | Effect |
+|---|-----|--------|
+| 1 | `SubscribeEventWS` called `c.JSON(500)` after `ws.UpgradeHTTP` hijacked the TCP connection | Wrote HTTP bytes into an active websocket stream → corrupted framing |
+| 2 | `echo_middleware.Gzip()` deferred `Close()` on every handler exit; after websocket hijack this flushed gzip trailers into the hijacked connection | Produced `wrote more than the declared Content-Length` on every WS request |
+
+**Fixes applied:**
+
+**`services/message-bus/route/api_route_event.go`** — `SubscribeEventWS` restructured:
+- Step 1: resolve event types (all `c.JSON(4xx)` paths safe here, pre-upgrade)
+- Step 2: `EventServiceWS.Subscribe()` (all `c.JSON(5xx)` paths safe here, pre-upgrade)
+- Step 3: `ws.UpgradeHTTP()` — TCP hijacked; `c.JSON()` forbidden from this point
+- On upgrade error: Unsubscribe channel + `return nil` (NOT `c.JSON(...)`)
+- Step 4: goroutine streams events; `defer Unsubscribe` then `defer conn.Close()`
+- Replaced deprecated `ioutil.ReadAll` → `io.ReadAll` in `PublishEvent`
+
+**`services/message-bus/route/routers.go`** — Gzip middleware:
+```go
+// Before (broken — flushed gzip trailer into hijacked websocket):
+e.Use(echo_middleware.Gzip())
+
+// After (fixed — websocket upgrade requests skip gzip):
+e.Use(echo_middleware.GzipWithConfig(echo_middleware.GzipConfig{
+    Skipper: func(c echo.Context) bool {
+        return strings.EqualFold(c.Request().Header.Get(echo.HeaderUpgrade), "websocket")
+    },
+}))
+```
+
+**`services/local-storage/common/events.go`** — rebranded from CasaOS-LocalStorage-main:
+- Added `PropertyNameLookupMaps` (disk property name → udev env key)
+- Added `EventPropertyDefs` (event name → property name list for message-bus registration)
+- Added `DiskProperties` + `ChildProperties` structs
+- Added `AdditionalProperties(DiskProperties)` helper (rebranded from IceWhaleTech/CasaOS-LocalStorage)
+
+**`scripts/test-websocket.sh`** — new websocket validation tool:
+- Test 1: `/healthz` → expect 200
+- Test 2: raw TCP `Upgrade: websocket` handshake → expect `HTTP/1.1 101 Switching Protocols`
+- Test 3 (optional): `websocat` end-to-end 5s receive window
+
+**Build:** `go build ./services/message-bus/...` + `go vet ./services/message-bus/...` + `go build ./services/local-storage/...` all clean.
+
+---
+
 *Tracker maintained by Claude Code (claude-sonnet-4-6)*

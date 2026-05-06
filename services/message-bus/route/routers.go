@@ -35,7 +35,15 @@ func NewAPIRouter(swagger *openapi3.T, services *service.Services) (http.Handler
 		AllowCredentials: false,
 	})))
 
-	e.Use(echo_middleware.Gzip())
+	// Skip gzip compression for WebSocket upgrade requests.
+	// After ws.UpgradeHTTP hijacks the TCP connection, the deferred gzip
+	// flush/close writes gzip trailer bytes into the websocket stream, corrupting
+	// it and producing "http: wrote more than the declared Content-Length".
+	e.Use(echo_middleware.GzipWithConfig(echo_middleware.GzipConfig{
+		Skipper: func(c echo.Context) bool {
+			return strings.EqualFold(c.Request().Header.Get(echo.HeaderUpgrade), "websocket")
+		},
+	}))
 	e.Use(echo_middleware.Recover())
 	e.Use(echo_middleware.Logger())
 	e.Use(dainas_middleware.RequestID())

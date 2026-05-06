@@ -1208,4 +1208,23 @@ Internet / LAN
 
 ---
 
+### Sprint.10 — Message-Bus WebSocket Fix + local-storage Rebranding (2026-05-07)
+
+**Problem:** Dashboard could not establish a WebSocket connection to `ws://127.0.0.1:40783/v2/message_bus/event/local-storage`. Server returned HTTP 500, log showed `http: wrote more than the declared Content-Length`.
+
+**Root cause:** `ws.UpgradeHTTP` (gobwas/ws v1.1.0) hijacks the underlying TCP connection from Go's net/http stack. After hijacking, Echo's response writer is invalid. The original code had two bugs that wrote to the dead writer post-hijack:
+
+1. `SubscribeEventWS` called `c.JSON(http.StatusInternalServerError, ...)` on `Subscribe()` failure — this was after the point where upgrade could have already succeeded in a race.
+2. `echo_middleware.Gzip()` defers a `Close()` that flushes gzip trailers on every handler return. Post-hijack, this wrote gzip bytes into the websocket stream.
+
+**Key principle enforced:** "Upgrade is the point of no return. All validation must happen before `ws.UpgradeHTTP`. After a successful upgrade, the only valid write operations are `wsutil.WriteServerText` / `wsutil.WriteServerMessage`."
+
+**Files changed:**
+- `services/message-bus/route/api_route_event.go` — `SubscribeEventWS` restructured into 4 explicit steps (validate → subscribe → upgrade → goroutine); all error returns before upgrade use `c.JSON()`; post-upgrade errors use `return nil`
+- `services/message-bus/route/routers.go` — Gzip middleware now skips WebSocket upgrade requests
+- `services/local-storage/common/events.go` — rebranded from CasaOS-LocalStorage-main; added `PropertyNameLookupMaps`, `EventPropertyDefs`, `DiskProperties`, `AdditionalProperties()`
+- `scripts/test-websocket.sh` — new test script validating HTTP 101 upgrade on local-storage source
+
+---
+
 *Log maintained by Claude Code (claude-sonnet-4-6)*
