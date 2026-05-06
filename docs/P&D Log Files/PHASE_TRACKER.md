@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-07 (Sprint.5 enterprise permission audit complete — v1.0.9-Dev. All 5 runtime units: ConfigurationDirectory/StateDirectory/LogsDirectory+UMask=0027; app-management: User=6dainas+SupplementaryGroups=docker; installer: per-file -o 6dainas -g 6dainas -m 0640; OTA: permission restoration post-install; ExecStartPre=+ self-healing. Zero-root runtime achieved.)**
+> Last updated: **2026-05-07 (Sprint.8 complete — v1.0.4 stable: Runtime architecture fully restored. local-storage service created, message-bus seeds event types at startup, user-service websocket fixed, rclone RC daemon systemd unit, drive.go TCP switch, ordered startup gateway→message-bus→local-storage→user-service, deep health checks in installer.)**
 
 ---
 
@@ -43,7 +43,9 @@
 | Sprint.5 | Enterprise Permission Audit — ConfigurationDirectory/StateDirectory/LogsDirectory, UMask=0027, app-management non-root, installer per-file ownership, OTA permission restoration, ExecStartPre self-healing | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.5.1 | CRITICAL Fix — ReadWritePaths=/run/6dainas missing from 4 non-gateway units caused SQLITE_CANTOPEN panic; message-bus ephemeral DB moved from tmpfs to StateDirectory | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.6 | Production Installer v2.0 — Docker CE, Rclone, Samba, mergerfs, version channels, Cloudflare Worker, ASCII branding, permission model, first stable release v1.0.3 | ✅ Complete | 2026-05-07 | 2026-05-07 |
-| Sprint.7 | Integration testing, Vue 3 migration | 🔴 Not started | — | — |
+| Sprint.6.1 | Installer hotfix: VERSION variable leak from /etc/os-release; rclone install pipe-mode conflict (temp file workaround) | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.8 | Runtime Architecture Fix: local-storage service restored, message-bus seeds event types, rclone RC daemon, drive.go TCP switch, ordered startup, deep health checks — v1.0.4 stable | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.9 | Integration testing, Vue 3 migration | 🔴 Not started | — | — |
 
 ---
 
