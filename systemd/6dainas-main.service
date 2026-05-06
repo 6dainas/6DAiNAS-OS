@@ -19,6 +19,10 @@ LogsDirectory=6dainas
 LogsDirectoryMode=0750
 UMask=0027
 
+# /run/6dainas is owned by gateway (RuntimeDirectory=6dainas); we need write access
+# to deposit our address file without owning the lifecycle.
+ReadWritePaths=/run/6dainas
+
 ExecStartPre=+/bin/sh -c 'chown -R 6dainas:6dainas /etc/6dainas /var/lib/6dainas /var/log/6dainas 2>/dev/null || true'
 
 Restart=on-failure

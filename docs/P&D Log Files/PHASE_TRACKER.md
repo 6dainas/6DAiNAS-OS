@@ -41,6 +41,7 @@
 | Sprint.3 | Enterprise Core Hardening (11 tasks) — full cookie-only auth, stale URL recovery, Prometheus wired to all services, config migration, audit logging, health/ready, X-Request-ID | ✅ Complete | 2026-05-06 | 2026-05-06 |
 | Sprint.4 | Production Stabilization — systemd ProtectSystem=strict (ReadWritePaths), Group=docker crash, RuntimeDirectory race, install.sh release asset, arch-specific tarball URL fix | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.5 | Enterprise Permission Audit — ConfigurationDirectory/StateDirectory/LogsDirectory, UMask=0027, app-management non-root, installer per-file ownership, OTA permission restoration, ExecStartPre self-healing | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.5.1 | CRITICAL Fix — ReadWritePaths=/run/6dainas missing from 4 non-gateway units caused SQLITE_CANTOPEN panic; message-bus ephemeral DB moved from tmpfs to StateDirectory | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.6 | Integration testing, Vue 3 migration | 🔴 Not started | — | — |
 
 ---
@@ -1188,6 +1189,33 @@ Create `/etc/logrotate.d/6dainas`:
 | 2026-05-06 | Caddy as optional sidecar, not replacing gateway | Gateway on port 80 remains the default; Caddy is opt-in via setup-caddy.sh. This avoids breaking existing installations and allows Caddy to be added without a full reinstall |
 | 2026-05-06 | Auth abstraction in utils/auth.js, not store mutation | Store mutations are for Vuex state sync; token I/O abstraction belongs in a utility that can be swapped for cookies in Phase 9 without touching Vue components |
 | 2026-05-06 | Multi-arch CI: UI built once, binaries per arch | UI is architecture-independent (JS/CSS); building it 3× is wasteful. Go cross-compile is stateless so each arch build is independent and correct |
+
+---
+
+## Sprint.5.1 — CRITICAL SQLite + Runtime Path Fix ✅ (2026-05-07)
+
+**Trigger:** Sprint.5 (v1.0.9-Dev) removed `RuntimeDirectory=6dainas` from 4 non-gateway services to fix the management.url wipe race, but never added `ReadWritePaths=/run/6dainas`. Under `ProtectSystem=strict`, `/run/6dainas` became read-only for those services.
+
+**Crash:** message-bus panicked at `repository_db.go:168` with `unable to open database file: out of memory (14)`. SQLite error 14 = `SQLITE_CANTOPEN`. The pure-Go driver (`modernc.org/sqlite`) returns "out of memory" when `open(2)` returns `EROFS`.
+
+**All 4 non-gateway services crashed on startup:**
+
+| Service | Write attempt | Result |
+|---------|---------------|--------|
+| message-bus | `/run/6dainas/message-bus.db` (SQLite) + address file | SQLITE_CANTOPEN panic |
+| user-service | `/run/6dainas/publicKey` + address file | EPERM panic |
+| app-management | `/run/6dainas/app-management.url` | EPERM panic |
+| main | `/run/6dainas/6dainas.url` | EPERM panic |
+
+**Fixes applied:**
+
+1. `ReadWritePaths=/run/6dainas` added to message-bus, user-service, app-management, main units — grants write access without RuntimeDirectory lifecycle ownership (only gateway creates/deletes `/run/6dainas`)
+
+2. message-bus ephemeral DB path changed: `RuntimePath/message-bus.db` (tmpfs, lost on reboot) → `StateDirectory/db/message-bus-events.db` (persistent, correct for GORM schema)
+
+3. `repository_db.go` MkdirAll mode fixed: `0o777` → `0o750` (removes misleading CasaOS comment; UMask=0027 would have produced 0750 either way)
+
+**Build:** All 5 services compile clean. **Tagged:** v1.0.10-Dev
 
 ---
 

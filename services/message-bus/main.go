@@ -73,7 +73,10 @@ func main() {
 		panic(err)
 	}
 
-	databaseFilePath := filepath.Join(config.CommonInfo.RuntimePath, "message-bus.db")
+	// Ephemeral DB (event/action type registry): placed in StateDirectory so it
+	// survives service restarts but is writable under ProtectSystem=strict.
+	// DO NOT use RuntimePath (/run/6dainas) — that is tmpfs owned by gateway.
+	databaseFilePath := filepath.Join(config.AppInfo.DBPath, "db", "message-bus-events.db")
 	persistDatabaseFilePath := filepath.Join(config.AppInfo.DBPath, "db", "message-bus.db")
 	repository, err := repository.NewDatabaseRepository(databaseFilePath, persistDatabaseFilePath)
 	if err != nil {
