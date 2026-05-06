@@ -26,6 +26,16 @@ REPO="iampmpksamy/6dainas-os"
 BASE_URL="https://github.com/${REPO}/releases"
 TMP_DIR="/tmp/6dainas-install"
 
+# ── Arch detection ───────────────────────────────────────────────────────────
+ARCH=$(uname -m)
+case "$ARCH" in
+  x86_64)          ARCH_SUFFIX="amd64" ;;
+  aarch64|arm64)   ARCH_SUFFIX="arm64" ;;
+  armv7l|armv7*)   ARCH_SUFFIX="armv7" ;;
+  *)               error "Unsupported architecture: $ARCH" ;;
+esac
+info "Detected architecture: ${ARCH} → ${ARCH_SUFFIX}"
+
 # ── Services (startup order) ─────────────────────────────────────────────────
 # Gateway MUST start first — it writes management.url which all other services
 # read via external.NewManagementService(). Message-bus second for event routing.
@@ -63,7 +73,7 @@ if [ "$VERSION" = "latest" ]; then
   fi
 fi
 
-DOWNLOAD_URL="${BASE_URL}/download/${VERSION}/6dainas-${VERSION}.tar.gz"
+DOWNLOAD_URL="${BASE_URL}/download/${VERSION}/6dainas-${VERSION}-linux-${ARCH_SUFFIX}.tar.gz"
 info "Using version: ${VERSION}"
 info "Download: ${DOWNLOAD_URL}"
 
@@ -81,7 +91,7 @@ curl -fL --progress-bar "$DOWNLOAD_URL" -o "$TMP_DIR/pkg.tar.gz" \
   || error "Download failed"
 
 # ── Verify SHA256 (if checksum file is available) ────────────────────────────
-CHECKSUM_URL="${BASE_URL}/download/${VERSION}/6dainas-${VERSION}.tar.gz.sha256"
+CHECKSUM_URL="${BASE_URL}/download/${VERSION}/6dainas-${VERSION}-linux-${ARCH_SUFFIX}.tar.gz.sha256"
 step "Verifying checksum"
 EXPECTED_SHA256=$(curl -fsSL --connect-timeout 10 "$CHECKSUM_URL" 2>/dev/null | awk '{print $1}' || true)
 if [ -n "$EXPECTED_SHA256" ]; then
