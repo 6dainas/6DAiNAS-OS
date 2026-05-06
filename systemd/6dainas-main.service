@@ -9,9 +9,6 @@ Type=notify
 ExecStart=/usr/bin/6dainas-main -c /etc/6dainas/6dainas.conf
 WorkingDirectory=/var/lib/6dainas
 
-RuntimeDirectory=6dainas
-RuntimeDirectoryMode=0750
-
 Restart=on-failure
 RestartSec=5s
 StartLimitBurst=5

@@ -14,9 +14,6 @@ WorkingDirectory=/var/lib/6dainas
 
 EnvironmentFile=-/etc/6dainas/env
 
-RuntimeDirectory=6dainas
-RuntimeDirectoryMode=0750
-
 Restart=on-failure
 RestartSec=5s
 StartLimitBurst=5
@@ -28,10 +25,9 @@ StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=6dainas-app-management
 
-# Identity — needs Docker socket access
+# Identity — root owns /var/run/docker.sock, no docker group needed
 User=root
-Group=docker
-SupplementaryGroups=docker
+Group=root
 
 # Security hardening
 NoNewPrivileges=yes

@@ -9,9 +9,6 @@ Type=notify
 ExecStart=/usr/bin/6dainas-user-service -c /etc/6dainas/user-service.conf
 WorkingDirectory=/var/lib/6dainas
 
-RuntimeDirectory=6dainas
-RuntimeDirectoryMode=0750
-
 Restart=on-failure
 RestartSec=5s
 StartLimitBurst=5
