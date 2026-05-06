@@ -42,7 +42,8 @@
 | Sprint.4 | Production Stabilization — systemd ProtectSystem=strict (ReadWritePaths), Group=docker crash, RuntimeDirectory race, install.sh release asset, arch-specific tarball URL fix | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.5 | Enterprise Permission Audit — ConfigurationDirectory/StateDirectory/LogsDirectory, UMask=0027, app-management non-root, installer per-file ownership, OTA permission restoration, ExecStartPre self-healing | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.5.1 | CRITICAL Fix — ReadWritePaths=/run/6dainas missing from 4 non-gateway units caused SQLITE_CANTOPEN panic; message-bus ephemeral DB moved from tmpfs to StateDirectory | ✅ Complete | 2026-05-07 | 2026-05-07 |
-| Sprint.6 | Integration testing, Vue 3 migration | 🔴 Not started | — | — |
+| Sprint.6 | Production Installer v2.0 — Docker CE, Rclone, Samba, mergerfs, version channels, Cloudflare Worker, ASCII branding, permission model, first stable release v1.0.3 | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.7 | Integration testing, Vue 3 migration | 🔴 Not started | — | — |
 
 ---
 
