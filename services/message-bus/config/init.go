@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 
+	cfgmigrate "github.com/iampmpksamy/6dainas-os/common/utils/config"
 	"github.com/iampmpksamy/6dainas-os/common/utils/constants"
 	"github.com/iampmpksamy/6dainas-os/services/message-bus/common"
 	"github.com/iampmpksamy/6dainas-os/services/message-bus/model"
@@ -55,6 +56,11 @@ func InitSetup(config string, sample string) {
 	Cfg, err = ini.Load(ConfigFilePath)
 	if err != nil {
 		panic(err)
+	}
+
+	if err := cfgmigrate.MigrateINI(Cfg, ConfigFilePath); err != nil {
+		fmt.Printf("Config migration failed: %v\n", err)
+		os.Exit(1)
 	}
 
 	mapTo("common", CommonInfo)

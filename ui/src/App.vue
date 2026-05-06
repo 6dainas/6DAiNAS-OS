@@ -108,8 +108,9 @@ export default {
 			return this.$store.state.needInitialization
 		},
 		showOnboarding() {
+			// Use cookie-based auth state (null=checking, true=logged in, false=not)
 			return !this.$store.state.onboardingCompleted &&
-				!!localStorage.getItem('access_token')
+				this.$store.state.authenticated === true
 		},
 	},
 
@@ -134,17 +135,18 @@ _____             _____ _____
 	},
 	methods: {
 		async loadUser() {
-			const token = localStorage.getItem('access_token')
-			if (!token) return
+			// Cookie-based auth: always attempt to fetch user.
+			// service.js withCredentials:true sends httpOnly cookies automatically.
+			// The router's ensureAuthChecked() handles the SET_AUTHENTICATED commit;
+			// this call re-syncs the user profile on every page load.
 			try {
 				const res = await this.$api.users.getUserInfo()
 				if (!res?.data?.data) return
 				this.$store.commit('SET_USER', res.data.data)
-				console.log('[USER]', res.data.data)
-				console.log('[ROLE]', res.data.data.role)
-				console.log('[ONBOARDING]', res.data.data.onboarding_completed)
-			} catch (e) {
-				console.warn('[6DAiNAS] loadUser error:', e)
+				this.$store.commit('SET_AUTHENTICATED', true)
+			} catch (_) {
+				// 401/network — interceptor handles refresh; unauthenticated state
+				// handled by router guard.  No action needed here.
 			}
 		},
 		onOnboardingDone() {

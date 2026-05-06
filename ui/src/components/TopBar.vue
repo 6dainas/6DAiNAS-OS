@@ -42,7 +42,7 @@ export default {
       updateInfo: {
         current_version: '0',
         need_update: false,
-        version: Object,
+        version: null,
       },
       isUpdating: false,
       latestText: 'Currently at the latest version',
@@ -331,7 +331,7 @@ export default {
         scroll: 'keep',
         animation: 'zoom-in',
         props: {
-          changeLog: this.updateInfo.version.change_log,
+          changeLog: this.updateInfo?.version?.change_log,
         },
       })
     },
@@ -346,7 +346,7 @@ export default {
     async getUserInfo() {
       this.userInfo = this.$store.state.user
       this.$store.commit('SET_SIDEBAR_CLOSE')
-      if (this.$store.state.user.id == 0) {
+      if ((this.$store.state.user?.id ?? 0) == 0) {
         try {
           const userRes = await this.$api.users.getUserInfo()
           this.userInfo = userRes.data.data

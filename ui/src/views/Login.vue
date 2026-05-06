@@ -53,12 +53,12 @@ export default {
 		ValidationObserver,
 		ValidationProvider,
 	},
-	beforeMount(){
-		let userString = localStorage.getItem('user')
-		if (userString) {
-			let name = JSON.parse(userString).username || '';
-			this.username = name;
-		}
+	beforeMount() {
+		// Pre-fill username from non-sensitive display cache (profile, not token).
+		try {
+			const stored = JSON.parse(localStorage.getItem('user') || '{}')
+			this.username = stored.username || ''
+		} catch (_) {}
 	},
 	mounted() {
 		document.querySelector('.modal.is-active ')?.remove();
@@ -67,30 +67,18 @@ export default {
 	methods: {
 		async login() {
 			try {
-				const userRes = await this.$api.users.login(this.username, this.password)
+				const userRes  = await this.$api.users.login(this.username, this.password)
 				const userData  = userRes.data.data.user
 				const tokenData = userRes.data.data.token
 
-				console.log('[6DAiNAS] login response user:', userData)
-				console.log('[6DAiNAS] onboardingCompleted:', userData.onboarding_completed)
-				console.log('[6DAiNAS] role:', userData.role)
-
-				localStorage.setItem("access_token", tokenData.access_token)
-				localStorage.setItem("refresh_token", tokenData.refresh_token)
-				localStorage.setItem("expires_at", tokenData.expires_at)
-				localStorage.setItem("user", JSON.stringify(userData))
-				// version must be stored so the router guard doesn't strip the token
-				localStorage.setItem("version", "1")
-
+				// Tokens are now httpOnly cookies — server set them in the response.
+				// Store only the non-sensitive profile for display purposes.
 				this.$store.commit("SET_USER", userData)
-				this.$store.commit("SET_ACCESS_TOKEN", tokenData.access_token)
+				this.$store.commit("SET_ACCESS_TOKEN",  tokenData.access_token)
 				this.$store.commit("SET_REFRESH_TOKEN", tokenData.refresh_token)
+				this.$store.commit("SET_AUTHENTICATED", true)
 
-				console.log('[6DAiNAS] store.user after SET_USER:', this.$store.state.user)
-				console.log('[6DAiNAS] store.role:', this.$store.state.role)
-				console.log('[6DAiNAS] store.onboardingCompleted:', this.$store.state.onboardingCompleted)
-
-				// fetch real version in background — don't block login on failure
+				// Fetch real version in background (non-blocking).
 				this.$api.sys.getVersion().then(v => {
 					const ver = v?.data?.data?.current_version
 					if (ver) localStorage.setItem("version", ver)

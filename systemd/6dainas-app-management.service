@@ -15,16 +15,39 @@ WorkingDirectory=/var/lib/6dainas
 EnvironmentFile=-/etc/6dainas/env
 
 RuntimeDirectory=6dainas
-RuntimeDirectoryMode=0755
+RuntimeDirectoryMode=0750
 
 Restart=on-failure
 RestartSec=5s
+StartLimitBurst=5
+StartLimitIntervalSec=60s
 TimeoutStartSec=60s
 TimeoutStopSec=60s
 
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=6dainas-app-management
+
+# Identity — needs Docker socket access
+User=root
+Group=docker
+SupplementaryGroups=docker
+
+# Security hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+# Resource limits
+MemoryMax=512M
+CPUQuota=80%
+TasksMax=128
 
 [Install]
 WantedBy=multi-user.target

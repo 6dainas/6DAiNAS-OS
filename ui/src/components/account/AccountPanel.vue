@@ -27,7 +27,8 @@ function getMimeType(file, fallback = null) {
   }
 }
 
-const avatarUrlPrefix = 'v1/users/avatar?token='
+// Avatar is served from a public endpoint (no auth required for GET /v1/users/avatar).
+const avatarUrlPrefix = 'v1/users/avatar'
 
 export default {
   name: 'AccountPanel',
@@ -43,7 +44,7 @@ export default {
       state: 1,
       user: this.$store.state.user,
       username: this.$store.state.user.username,
-      avatarUrl: `${avatarUrlPrefix}${this.$store.state.token || localStorage.getItem('access_token')}`,
+      avatarUrl: avatarUrlPrefix,
       oriPassword: '',
       password: '',
       confirmation: '',

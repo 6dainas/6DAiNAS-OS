@@ -147,18 +147,14 @@ export default {
 				// data.success === 0 means SUCCESS (app-level code, not HTTP status)
 				const { token, user } = res.data.data
 
-				localStorage.setItem("access_token", token.access_token)
-				localStorage.setItem("refresh_token", token.refresh_token)
-				localStorage.setItem("expires_at", token.expires_at)
-				localStorage.setItem("user", JSON.stringify(user))
-
+				// Tokens are now httpOnly cookies — server set them in the /init response.
 				this.$store.commit("SET_NEED_INITIALIZATION", false)
 				this.$store.commit("SET_INIT_KEY", "")
 				this.$store.commit("SET_USER", user)
-				this.$store.commit("SET_ACCESS_TOKEN", token.access_token)
+				this.$store.commit("SET_ACCESS_TOKEN",  token.access_token)
 				this.$store.commit("SET_REFRESH_TOKEN", token.refresh_token)
+				this.$store.commit("SET_AUTHENTICATED", true)
 
-				// ensure version is set so router guard never blocks
 				localStorage.setItem("version", "1")
 
 				// Set default app order for new user

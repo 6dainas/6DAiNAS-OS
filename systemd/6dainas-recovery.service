@@ -1,0 +1,34 @@
+[Unit]
+Description=6DAiNAS-OS Update Recovery Check
+# Runs before ALL 6dainas services start — heals interrupted OTA installs.
+# Type=oneshot ensures the system waits for this to complete before starting
+# any 6dainas services (enforced by Before= in the service units that need it).
+DefaultDependencies=no
+After=local-fs.target
+# Run before the gateway (and transitively before all dependent services)
+Before=6dainas-gateway.service 6dainas-message-bus.service 6dainas-user-service.service
+Before=6dainas-app-management.service 6dainas-main.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/6dainas-update-recover.sh
+
+# Recovery needs read-write access to /usr/bin and /var/lib/6dainas
+ReadWritePaths=/usr/bin /var/lib/6dainas
+ReadOnlyPaths=/etc/6dainas
+
+# Minimal capabilities — no network, no new privileges
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+# NOT using ProtectSystem=strict — needs to write to /usr/bin
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=6dainas-recovery
+
+TimeoutStartSec=30s
+
+[Install]
+WantedBy=multi-user.target

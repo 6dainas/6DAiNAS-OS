@@ -1,16 +1,6 @@
-<!--
- * @Author: Jerryk jerry@icewhale.org
- * @Date: 2022-05-31 13:57:21
- * @LastEditors: Jerryk jerry@icewhale.org
- * @LastEditTime: 2022-06-15 18:44:43
- * @FilePath: /CasaOS-UI/src/components/filebrowser/components/GlobalActionButton.vue
- * @Description: 
- * 
- * Copyright (c) 2022 by IceWhale, All Rights Reserved. 
--->
 <template>
 	<div class="action-btn">
-		<b-dropdown ref="moreBtn" :mobile-modal="false" :triggers="['click','context']" animation="fade1"
+		<b-dropdown v-if="$store.state.role !== 'VIEWER'" ref="moreBtn" :mobile-modal="false" :triggers="['click','context']" animation="fade1"
 		            append-to-body aria-role="list" class="file-dropdown" close-on-click position="is-bottom-right">
 			<template #trigger>
 				<b-button :label="$t('Upload or Create')" class="mr-2" icon-left="book-arrow-up" rounded

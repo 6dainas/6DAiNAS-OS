@@ -92,7 +92,10 @@ export default {
 			this.fileList = this.uploader.fileList
 			this.$api.sys.getVersion().then(res => {
 				if (this.autoStart && res.status === 200) {
-					this.uploader.opts.headers.Authorization = this.$store.state.access_token || localStorage.getItem("access_token")
+					// Authenticate via httpOnly cookie (withCredentials:true).
+					// No Authorization header needed — cookie is sent automatically.
+					this.uploader.opts.withCredentials = true
+					delete this.uploader.opts.headers.Authorization
 					this.uploader.upload()
 				}
 			})

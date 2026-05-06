@@ -11,6 +11,8 @@
 package service
 
 import (
+	"time"
+
 	"github.com/iampmpksamy/6dainas-os/common/external"
 	"github.com/iampmpksamy/6dainas-os/services/main/codegen/message_bus"
 	"github.com/iampmpksamy/6dainas-os/services/main/pkg/config"
@@ -46,7 +48,7 @@ type Repository interface {
 }
 
 func NewService(db *gorm.DB, RuntimePath string) Repository {
-	gatewayManagement, err := external.NewManagementService(RuntimePath)
+	gatewayManagement, err := external.NewManagementServiceWithRetry(RuntimePath, 30*time.Second)
 	if err != nil && len(RuntimePath) > 0 {
 		panic(err)
 	}

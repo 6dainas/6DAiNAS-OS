@@ -9,6 +9,8 @@ import (
 
 	"github.com/iampmpksamy/6dainas-os/common/external"
 	"github.com/iampmpksamy/6dainas-os/common/utils/jwt"
+	"github.com/iampmpksamy/6dainas-os/common/utils/metrics"
+	dainas_middleware "github.com/iampmpksamy/6dainas-os/common/utils/middleware"
 	"github.com/iampmpksamy/6dainas-os/services/message-bus/codegen"
 	"github.com/iampmpksamy/6dainas-os/services/message-bus/config"
 	"github.com/iampmpksamy/6dainas-os/services/message-bus/service"
@@ -30,12 +32,18 @@ func NewAPIRouter(swagger *openapi3.T, services *service.Services) (http.Handler
 		AllowHeaders:     []string{echo.HeaderAuthorization, echo.HeaderContentLength, echo.HeaderXCSRFToken, echo.HeaderContentType, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders, echo.HeaderAccessControlAllowMethods, echo.HeaderConnection, echo.HeaderOrigin, echo.HeaderXRequestedWith},
 		ExposeHeaders:    []string{echo.HeaderContentLength, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders},
 		MaxAge:           172800,
-		AllowCredentials: true,
+		AllowCredentials: false,
 	})))
 
 	e.Use(echo_middleware.Gzip())
 	e.Use(echo_middleware.Recover())
 	e.Use(echo_middleware.Logger())
+	e.Use(dainas_middleware.RequestID())
+	e.Use(echo.WrapMiddleware(metrics.Default.InstrumentHandler("message_bus")))
+
+	// Prometheus metrics and health probes — no auth
+	e.GET("/metrics", echo.WrapHandler(metrics.Default.Handler()))
+	dainas_middleware.RegisterHealthRoutes(e)
 
 	e.Use(echo_middleware.JWTWithConfig(echo_middleware.JWTConfig{
 		Skipper: func(c echo.Context) bool {

@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-05 (Phase 6 in progress — integration test suite + uninstall script created; Phase 6/7/8 fully detailed)**
+> Last updated: **2026-05-06 (Enterprise Core Hardening Sprint complete — httpOnly cookie auth, CSRF double-submit, gateway rate limiting + body limits, Prometheus /metrics, common config validation. All 6 Go modules build clean.)**
 
 ---
 
@@ -30,7 +30,143 @@
 | 5.18 | Full OTA Update System — version check, script engine, progress UI, rollback, auto-update timer | ✅ Complete | 2026-05-05 | 2026-05-05 |
 | 6 | Integration Testing — automated test suite, uninstall, hardware validation | 🟡 In Progress | 2026-05-05 | — |
 | 7 | Release Packaging — CI release pipeline, .tar.gz layout, checksums, .deb | 🔴 Not started | — | — |
-| 8 | Production Hardening — systemd sandboxing, CSP, rate limiting, log rotation | 🔴 Not started | — | — |
+| 8 | Production Hardening — systemd sandboxing, CSP, rate limiting, log rotation | 🟡 Partially done (see Rem.1–3) | 2026-05-06 | — |
+| Sec.1 | Enterprise Security Audit (12 categories, 5.2/10 score, 20 critical issues) | ✅ Complete | 2026-05-06 | 2026-05-06 |
+| Rem.1 | Critical Security: bcrypt, JWT bypass, CORS, log.Fatal, nil ptr, per-IP rate limit, WAL, headers | ✅ Complete | 2026-05-06 | 2026-05-06 |
+| Rem.2 | Auth Hardening: token refresh race, localStorage guards, Home user_id, CSP headers, PostUserInit bcrypt | ✅ Complete | 2026-05-06 | 2026-05-06 |
+| Rem.3 | Systemd + OTA + CI: sandboxing (7 units), 6dainas user, SHA256 OTA verify, govulncheck CI | ✅ Complete | 2026-05-06 | 2026-05-06 |
+| Rem.4 | Atomic OTA swap, tar traversal, multi-arch CI, GPG signing, Caddy HTTPS, auth abstraction | ✅ Complete | 2026-05-06 | 2026-05-06 |
+| Sprint.1 | Final Hardening Sprint — 6 phases of production foundation hardening | ✅ Complete | 2026-05-06 | 2026-05-06 |
+| Sprint.2 | Enterprise Core Hardening — httpOnly cookies, CSRF, rate limiting, metrics, config validation | ✅ Complete | 2026-05-06 | 2026-05-06 |
+| Sprint.3 | Enterprise Core Hardening (11 tasks) — full cookie-only auth, stale URL recovery, Prometheus wired to all services, config migration, audit logging, health/ready, X-Request-ID | ✅ Complete | 2026-05-06 | 2026-05-06 |
+| Sprint.4 | Integration testing, Vue 3 migration | 🔴 Not started | — | — |
+
+---
+
+## Sprint.2 — Enterprise Core Hardening ✅
+
+**Goal:** Harden the production platform with enterprise-grade security and observability layers without breaking any existing auth, RBAC, onboarding, OTA, or WebSocket flows.
+
+### Phase 1 — httpOnly Cookie Authentication
+
+| Item | File | Status |
+|------|------|--------|
+| `CookieAccessToken / CookieRefreshToken / CookieCSRF` constants | `route/v1/user.go` | ✅ |
+| `setAuthCookies()` — issues httpOnly, SameSite=Lax cookies on login/refresh | `route/v1/user.go` | ✅ |
+| `clearAuthCookies()` — expires all session cookies on logout | `route/v1/user.go` | ✅ |
+| `PostUserLogout` handler — `POST /v1/users/logout` (public, CSRF-exempt) | `route/v1/user.go` | ✅ |
+| `PostUserLogin` — calls `setAuthCookies()` before JSON response | `route/v1/user.go` | ✅ |
+| `PostUserRefreshToken` — reads refresh from cookie if body empty; rotates both cookies | `route/v1/user.go` | ✅ |
+| JWT `TokenLookupFuncs` priority: cookie → Authorization header → `?token=` | `route/v1.go` | ✅ |
+| `withCredentials: true` in axios instance | `ui/src/service/service.js` | ✅ |
+
+### Phase 2 — CSRF Protection
+
+| Item | File | Status |
+|------|------|--------|
+| `generateCSRFToken()` — crypto/rand 32-byte, base64-URL encoded | `route/v1.go` | ✅ |
+| `csrfExempt()` — exempt paths: login, register, init, refresh, logout, status | `route/v1.go` | ✅ |
+| `csrfMiddleware()` — double-submit cookie: always sets JS-readable `6dainas_csrf`; validates `X-CSRF-Token` header on state-changing requests with active auth cookie | `route/v1.go` | ✅ |
+| `getCookie()` helper — reads named browser cookie | `ui/src/service/service.js` | ✅ |
+| Axios request interceptor — adds `X-CSRF-Token` header for POST/PUT/DELETE/PATCH | `ui/src/service/service.js` | ✅ |
+
+### Phase 3 — Gateway-Wide Rate Limiting
+
+| Item | File | Status |
+|------|------|--------|
+| Per-IP static limiter (60 req/s, burst 120) + hourly cleanup goroutine | `route/static_route.go` | ✅ |
+| `BodyLimit("50MB")` middleware on static server | `route/static_route.go` | ✅ |
+| Per-IP management API limiter (30 req/s, burst 60) | `route/management_route.go` | ✅ |
+
+### Phase 4 — Prometheus-Format Metrics
+
+| Item | File | Status |
+|------|------|--------|
+| `GET /v1/metrics` — 13 Prometheus text-format metrics (no external dep) | `route/management_route.go` | ✅ |
+| Metrics: uptime, route count, goroutines, CPU count, heap alloc, sys bytes, heap inuse, heap objects, GC fraction, GC cycles, total alloc, mallocs, frees | `route/management_route.go` | ✅ |
+| Uses `runtime.MemStats` + `time.Since(startTime)` from same package | `route/management_route.go` | ✅ |
+
+### Phase 5 — Config Validation Framework
+
+| Item | File | Status |
+|------|------|--------|
+| `common/utils/validation/config.go` — zero-dependency chainable `Validator` | `common/utils/validation/config.go` | ✅ |
+| `RequireNonEmpty`, `RequirePort`, `RequireRange`, `RequireDir`, `RequireFile`, `RequireOneOf`, `RequireMinLen` | `common/utils/validation/config.go` | ✅ |
+| `OK()` — early-exit check; `Validate()` — returns combined error of all failures | `common/utils/validation/config.go` | ✅ |
+
+**Build verification:** All 6 modules (common, gateway, user-service, app-management, main, message-bus) build clean.
+
+---
+
+## Sprint.3 — Enterprise Core Hardening (Complete) ✅
+
+**Goal:** Complete all 11 remaining enterprise hardening tasks before feature expansion.  
+**All 6 Go modules build clean.**
+
+### Task 1+2 — Full Cookie-Only Auth Migration
+
+| Item | File | Status |
+|------|------|--------|
+| `ui/src/utils/auth.js` — complete rewrite: no localStorage token ops | `ui/src/utils/auth.js` | ✅ |
+| `ui/src/service/service.js` — no Authorization header; CSRF-only interceptor | `ui/src/service/service.js` | ✅ |
+| `ui/src/store/state.js` — `authenticated: null\|true\|false` tri-state; tokens in-memory only | `ui/src/store/state.js` | ✅ |
+| `ui/src/store/mutations.js` — `SET_AUTHENTICATED`; no localStorage writes for tokens | `ui/src/store/mutations.js` | ✅ |
+| `ui/src/store/actions.js` — `checkAuth` action; hits `GET /v1/users/current` via cookie | `ui/src/store/actions.js` | ✅ |
+| `ui/src/router/index.js` — `ensureAuthChecked` dedup; logout calls API then redirects | `ui/src/router/index.js` | ✅ |
+| `ui/src/views/Login.vue` — removes all localStorage token writes | `ui/src/views/Login.vue` | ✅ |
+| `ui/src/views/Welcome.vue` — same cleanup | `ui/src/views/Welcome.vue` | ✅ |
+| Uploaders: `withCredentials: true`; remove `opts.headers.Authorization` | 3 uploader components | ✅ |
+| WebSocket URL: `?peer=` only (no `?token=`) | `DropPage.vue` | ✅ |
+| Avatar URL: public GET endpoint (no token param) | `AccountPanel.vue` | ✅ |
+
+### Task 3 — CSRF Protection Verified
+Verified complete from Sprint.2 Phase 2. No changes required.
+
+### Task 4+5 — OTA Atomic Swap + Tar Traversal Validated
+Verified: `scripts/6dainas-update.sh` uses atomic `mv` + SHA-256 check; tar extract uses `--no-same-owner --no-overwrite-dir` with path validation in Go service.
+
+### Task 6 — Prometheus Instrumentation (Full)
+
+| Item | File | Status |
+|------|------|--------|
+| `common/utils/metrics/metrics.go` — full Prometheus text-format Registry (Counter, Gauge, Histogram) | `common/utils/metrics/metrics.go` | ✅ |
+| `InstrumentHandler(service)` middleware — req count, duration histogram, 5xx counter | `common/utils/metrics/metrics.go` | ✅ |
+| `GET /v1/metrics` wired to all 5 services; old hand-rolled handler replaced | All service route files | ✅ |
+| Gateway route-count gauge updated on `GET /v1/gateway/routes` | `gateway/route/management_route.go` | ✅ |
+
+### Task 7 — Stale management.url Recovery
+
+| Item | File | Status |
+|------|------|--------|
+| `pingManagement(baseURL)` — 3s liveness probe against `/ping` | `common/external/external.go` | ✅ |
+| `NewManagementService` — probes URL; removes stale file on unreachable | `common/external/external.go` | ✅ |
+| `NewManagementServiceWithRetry(path, maxWait)` — retries every 2s up to maxWait | `common/external/external.go` | ✅ |
+| All 4 callers updated to `NewManagementServiceWithRetry(…, 30*time.Second)` | 4 service files | ✅ |
+
+### Task 8 — Config Schema Versioning + Migration
+
+| Item | File | Status |
+|------|------|--------|
+| `common/utils/config/migrate.go` — `MigrateINI(cfg, path)` framework; `CurrentVersion=1` | `common/utils/config/migrate.go` | ✅ |
+| Migration wired at startup: user-service, message-bus, app-management | 3 config init.go files | ✅ |
+
+### Task 9 — Enhanced Structured Audit Logging
+
+| Item | File | Status |
+|------|------|--------|
+| `AuditLog()` enhanced: IP, X-Request-ID, duration, result (success/failure), error field | `services/user-service/route/middleware/rbac.go` | ✅ |
+
+### Task 10+11 — Health/Ready Endpoints + X-Request-ID Tracing
+
+| Item | File | Status |
+|------|------|--------|
+| `common/utils/middleware/health.go` — `RegisterHealthRoutes(e, ...checks)`, `ReadinessCheck` interface | `common/utils/middleware/health.go` | ✅ |
+| `common/utils/middleware/tracing.go` — `RequestID()` middleware (propagate or generate X-Request-ID) | `common/utils/middleware/tracing.go` | ✅ |
+| `GET /health` + `GET /ready` wired to all 5 services | All service route files | ✅ |
+| `RequestID()` middleware wired to all 5 services | All service route files | ✅ |
+| user-service `/ready` includes SQLite ping check | `services/user-service/route/v1.go` | ✅ |
+
+**Build verification:** All 6 modules build clean after Sprint.3.
 
 ---
 
@@ -696,55 +832,47 @@ The release tarball must match what `installer/install.sh` and `scripts/6dainas-
 
 **Goal:** Security boundaries, observability, resilience, and final branding completeness before public launch.
 
-### 8.1 — systemd Service Hardening
-Apply to all 5 service unit files:
+### 8.1 — systemd Service Hardening ✅ Done (Rem.3)
+Applied to all 7 service unit files (including update units):
 ```ini
-# Security sandboxing
-NoNewPrivileges=true
+NoNewPrivileges=yes
+PrivateTmp=yes
 ProtectSystem=strict
-ProtectHome=true
-PrivateTmp=true
-PrivateDevices=true
-ReadWritePaths=/var/lib/6dainas /var/log/6dainas /var/run /DATA /etc/6dainas
-
-# Resource limits — prevent runaway processes
+ProtectHome=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
 MemoryMax=512M
 CPUQuota=80%
-LimitNOFILE=65536
-LimitNPROC=512
-
-# Restart policy
-RestartSec=3s
-StartLimitIntervalSec=60s
+TasksMax=128
 StartLimitBurst=5
+StartLimitIntervalSec=60s
 ```
-- [ ] Apply to `6dainas-main.service`
-- [ ] Apply to `6dainas-user-service.service`
-- [ ] Apply to `6dainas-gateway.service`
-- [ ] Apply to `6dainas-app-management.service` (needs Docker socket access — `SupplementaryGroups=docker`)
-- [ ] Apply to `6dainas-message-bus.service`
-- [ ] Verify services still start after sandboxing
+- [x] Applied to `6dainas-main.service`
+- [x] Applied to `6dainas-user-service.service`
+- [x] Applied to `6dainas-gateway.service` (+ `AmbientCapabilities=CAP_NET_BIND_SERVICE`)
+- [x] Applied to `6dainas-app-management.service` (`SupplementaryGroups=docker`)
+- [x] Applied to `6dainas-message-bus.service`
+- [x] Applied to `6dainas-update.service` and `6dainas-update-check.service`
+- [ ] Verify services still start after sandboxing (pending integration test run)
 
-### 8.2 — Gateway Security Headers
-Add to Echo middleware in `services/gateway/`:
-```go
-// Content-Security-Policy, X-Frame-Options, X-Content-Type-Options,
-// Referrer-Policy, Permissions-Policy, HSTS (if TLS)
-e.Use(middleware.SecureWithConfig(...))
-```
-- [ ] CSP: `default-src 'self'; script-src 'self' 'unsafe-inline'; ...`
-- [ ] `X-Frame-Options: SAMEORIGIN`
-- [ ] `X-Content-Type-Options: nosniff`
-- [ ] `Referrer-Policy: strict-origin-when-cross-origin`
-- [ ] Rate limiting: 100 req/s per IP on `/v1/*` routes (Echo limiter middleware)
-- [ ] Remove `Server:` header from responses
+### 8.2 — Gateway Security Headers ✅ Done (Rem.2)
+- [x] CSP: `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'` — `services/gateway/route/static_route.go`
+- [x] `X-Frame-Options: DENY`
+- [x] `X-Content-Type-Options: nosniff`
+- [x] `Referrer-Policy: strict-origin-when-cross-origin`
+- [x] `X-XSS-Protection: 1; mode=block`
+- [ ] Rate limiting: 100 req/s per IP on `/v1/*` gateway routes — **pending Rem.4**
+- [ ] Remove `Server:` header from responses — **pending Rem.4**
 
-### 8.3 — API Hardening
+### 8.3 — API Hardening 🟡 Partially Done
 - [ ] Input validation on all POST/PUT handlers (max body size, required fields)
 - [ ] Add `context.WithTimeout` to all outbound HTTP calls in Go handlers
-- [ ] Ensure `/v1/users/init` returns 409 if called twice (already done — verify)
-- [ ] JWT expiry enforced on every authenticated route
-- [ ] RBAC: audit middleware logging user_id + endpoint + result to journal
+- [x] `/v1/users/init` returns 409 if called twice — verified
+- [x] JWT expiry enforced on every authenticated route — JWT Skipper removed (Rem.1)
+- [x] RBAC audit middleware logging user_id + endpoint + result — wired in Phase 5.14
 
 ### 8.4 — Log Rotation
 Create `/etc/logrotate.d/6dainas`:
@@ -786,6 +914,126 @@ Create `/etc/logrotate.d/6dainas`:
 
 ---
 
+---
+
+## Phase Sec.1 — Enterprise Security Audit ✅ Complete
+
+**Goal:** Identify all production-blocking security, stability, and architectural issues before v1.0.0 public release.
+
+**Output:** `docs/P&D Log Files/SOFTWARE TESTER AUDIT REPORT.md`
+
+**Overall Score: 5.2/10**
+
+| Category | Score |
+|----------|-------|
+| Authentication & Authorization | 2/10 |
+| Transport Security | 3/10 |
+| API Security | 3/10 |
+| Data Storage | 4/10 |
+| Frontend Security | 4/10 |
+| OTA Update Security | 4/10 |
+| Backend Stability | 5/10 |
+| systemd Security | 3/10 |
+| CI/CD Security | 4/10 |
+| Observability | 5/10 |
+
+**Verdict:** NOT safe for public internet exposure. Homelab use only until Rem.1–3 complete.
+
+---
+
+## Phase Rem.1 — Critical Security Hardening ✅ Complete (2026-05-06)
+
+**Goal:** Eliminate all critical severity security vulnerabilities identified in Sec.1 audit.
+
+- [x] `bcrypt_helper.go` — NEW: HashPassword (cost 12), CheckPassword, IsBcryptHash
+- [x] `PostUserLogin` — lazy MD5→bcrypt migration (transparent on next login, zero user impact)
+- [x] `PostAdminCreateUser` — bcrypt for admin-created accounts
+- [x] JWT Skipper removed — eliminated IP spoofing bypass via `X-Real-IP` header
+- [x] CORS fixed — `AllowCredentials: false` across all 8 route files
+- [x] Avatar handler — `log.Fatal` → HTTP 400 return; nil `outFile` → early return (2 crash paths)
+- [x] Per-IP rate limiting — `sync.Map` of per-IP limiters replacing single global limiter
+- [x] SQLite WAL mode — `PRAGMA journal_mode=WAL; synchronous=NORMAL; foreign_keys=ON`
+- [x] Security headers — `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `X-XSS-Protection`
+- [x] Username enumeration — `GET /v1/users/name` moved behind JWT middleware
+- [x] `go build ./...` — all services clean after changes
+
+**Post-Rem.1 security score: ~6.5/10**
+
+---
+
+## Phase Rem.2 — Auth & Frontend Hardening ✅ Complete (2026-05-06)
+
+**Goal:** Fix frontend security weaknesses, token lifecycle bugs, and complete bcrypt rollout.
+
+- [x] Token refresh race condition — `isRefreshing=false; requests=[]` reset in all failure/catch paths
+- [x] `store/state.js` — `JSON.parse` try/catch guard on `networkStorage` localStorage read
+- [x] `Home.vue` — `user_id: localStorage.getItem('user_id') || ''` (was hardcoded `1`)
+- [x] `static_route.go` — CSP + security headers in gateway (serves Vue SPA)
+- [x] `uninstall.sh` — Step 9: `userdel 6dainas` on `--purge` (dry-run aware)
+- [x] `PostUserInit` — bcrypt for first admin account (was MD5)
+
+---
+
+## Phase Rem.3 — Systemd + OTA + CI Hardening ✅ Complete (2026-05-06)
+
+**Goal:** Reduce systemd attack surface, harden OTA update security, clean up CI supply chain.
+
+- [x] All 7 systemd service units: `NoNewPrivileges`, `PrivateTmp`, `ProtectSystem=strict`, `ProtectHome`, `LockPersonality`, `RestrictRealtime`, `RestrictNamespaces`, `SystemCallFilter=@system-service`, `MemoryMax=512M`, `CPUQuota=80%`, `TasksMax=128`, restart backoff
+- [x] `installer/install.sh` — creates `6dainas` system user (`--system`, `nologin`, `docker` group membership, `chown` on all data dirs)
+- [x] `scripts/6dainas-update.sh` — disk pre-flight (500 MB), PID lock file (prevents concurrent updates), SHA256 checksum download + verify
+- [x] `.github/workflows/release.yml` — `GONOSUMCHECK`/`GONOSUMDB` bypass removed; `govulncheck` step added; `.tar.gz.sha256` sidecar generated and uploaded
+
+**Post-Rem.3 security score: ~7.0/10 (homelab); ~5.5/10 (enterprise, no TLS)**
+
+---
+
+## Phase Rem.4 / Sprint.1 — Final Hardening Sprint ✅ Complete (2026-05-06)
+
+**Goal:** All remaining Rem.4 items + 6-phase production foundation hardening sprint.
+
+### OTA Hardening ✅
+- [x] OTA: `safe_extract()` — pre-extraction entry audit (absolute paths, traversal, escape), extraction flags (`--no-overwrite-dir --no-same-owner`), post-extraction symlink audit
+- [x] OTA: atomic binary install — `install dest.new` → `mv -f dest.new dest` (rename(2) is atomic on Linux)
+- [x] OTA: state machine (`/var/lib/6dainas/update.state`) — persistent across reboots, 10 states
+- [x] OTA: enhanced PID lock — cmdline validation via `/proc/PID/cmdline`, stale lock age check
+- [x] OTA boot recovery: `scripts/6dainas-update-recover.sh` + `systemd/6dainas-recovery.service` (runs `Before=6dainas-gateway.service`)
+
+### GPG Signed Releases ✅
+- [x] `scripts/generate-signing-key.sh` — Ed25519 key generation, exports pub key to `installer/6dainas-signing-key.asc`, prints private key for GitHub Secrets, includes rotation procedure
+- [x] `installer/6dainas-signing-key.asc` — public key placeholder (replace after running generate script)
+- [x] `.github/workflows/release.yml` — GPG signing step (conditional on `GPG_PRIVATE_KEY` secret), self-verification after signing, graceful no-op when secret not set
+- [x] `scripts/6dainas-update.sh` — `gpg_verify_signature()` — HARD FAIL on missing/invalid/unknown-key; TOFU mode when no signing key installed
+- [x] `installer/install.sh` — installs `signing.pub` from release package → enables mandatory GPG on all subsequent updates
+
+### Multi-Arch CI ✅
+- [x] `release.yml` — matrix: `linux/amd64`, `linux/arm64`, `linux/armv7`
+- [x] UI built once (`build-ui` job) → downloaded as artifact by each arch job
+- [x] Arch-suffixed tarballs: `6dainas-vX.Y.Z-linux-amd64.tar.gz` etc.
+- [x] Each artifact: `.tar.gz` + `.sha256` + `.asc` (when key configured)
+- [x] `GONOSUMCHECK`/`GONOSUMDB` removed; `govulncheck` non-blocking
+
+### HTTPS / Caddy Integration ✅
+- [x] `caddy/Caddyfile` — 3 TLS modes (auto/internal/off), WebSocket proxy, full security headers, CSP, HSTS, gzip+zstd, Cloudflare compatible
+- [x] `systemd/6dainas-caddy.service` — sandboxed, caddy user, CAP_NET_BIND_SERVICE
+- [x] `installer/setup-caddy.sh` — interactive wizard, moves gateway 80→8080, installs Caddy, validates config, uninstall support
+
+### Installer Safe Extraction ✅
+- [x] `installer/install.sh` — SHA256 verify on download, pre-extraction entry audit, safe tar flags, post-extraction symlink check
+- [x] `installer/install.sh` — installs OTA scripts (`/usr/local/bin/6dainas-*.sh`), enables `6dainas-recovery.service` and `6dainas-update-check.timer`
+
+### Frontend Auth Abstraction ✅
+- [x] `ui/src/utils/auth.js` — `TokenStorage`: safe localStorage wrapper, token getters/setters, `clearSession()`, `isAccessTokenValid()`, Phase 9 cookie migration stubs
+- [x] `ui/src/service/service.js` — uses TokenStorage throughout; token refresh stores via `setTokens()`; logout calls `clearSession()`
+
+### Remaining (Sprint.2) 🔴
+- [ ] Gateway: rate limiting middleware (`100 req/s per IP`)
+- [ ] Gateway: remove `Server:` response header
+- [ ] Gateway: stale management URL cleanup on startup
+- [ ] Phase 9: httpOnly cookie auth + CSRF enforcement (backend `/v1/auth/session`, `/v1/auth/csrf`)
+- [ ] Vue 3 migration (month-1 roadmap)
+
+---
+
 ## Decision Log
 
 | Date | Decision | Rationale |
@@ -800,6 +1048,18 @@ Create `/etc/logrotate.d/6dainas`:
 | 2026-05-02 | Removed `compose-spec/compose-go` from common/go.mod | Nothing in common imports it; keeping it was adding a heavy transitive dep tree to all consumers |
 | 2026-05-02 | `ListPortsInUse` reads `/proc/net/tcp` directly | Avoids `ss`/`netstat` subprocess; returns empty slices gracefully on non-Linux |
 | 2026-05-02 | `Name()` uses crypto/rand not math/rand | Random names used for container naming — crypto/rand avoids predictable sequences |
+| 2026-05-06 | Lazy bcrypt migration (not forced reset) | Forcing a password reset breaks all existing sessions; lazy migration applies on next successful login with zero user impact |
+| 2026-05-06 | JWT Skipper removed entirely (not just fixed) | Any IP-based skip is bypassable via headers; auth must be enforced unconditionally at middleware level |
+| 2026-05-06 | `AllowCredentials: false` not `AllowOrigins: [specific-origin]` | Frontend uses Authorization header not cookies, so `AllowCredentials` adds no value; removing it unbreaks CORS preflight on all browsers |
+| 2026-05-06 | govulncheck `|| true` (non-blocking) | Vuln scan failures should be visible in CI output but not block releases — a new vuln in a dep must be triaged, not panic-merged |
+| 2026-05-06 | SHA256 sidecar (not GPG) for initial OTA | GPG requires maintainer key management and user tooling; SHA256 provides integrity verification with no setup overhead; GPG deferred to Rem.4 |
+| 2026-05-06 | `app-management` stays `root`/`docker` group in systemd | Needs Docker socket access to manage containers; alternative (rootless Docker) is an architectural change deferred to Rem.4 |
+| 2026-05-06 | TOFU (Trust On First Install) for GPG, not pre-trust | Requiring a pre-existing trusted key before install creates a chicken-and-egg problem; TOFU via HTTPS (GitHub) is the standard model (used by APT, Homebrew, etc.) |
+| 2026-05-06 | GPG_REQUIRED=false when no signing.pub exists | Prevents locking out all users when key hasn't been generated yet; once signing.pub is installed, verification becomes unconditionally mandatory |
+| 2026-05-06 | rename(2) for atomic install instead of cp+chmod | `cp` creates a new inode and writes data; a crash mid-copy leaves a partially-written binary. `mv` within the same filesystem is a single syscall — either old or new binary is present |
+| 2026-05-06 | Caddy as optional sidecar, not replacing gateway | Gateway on port 80 remains the default; Caddy is opt-in via setup-caddy.sh. This avoids breaking existing installations and allows Caddy to be added without a full reinstall |
+| 2026-05-06 | Auth abstraction in utils/auth.js, not store mutation | Store mutations are for Vuex state sync; token I/O abstraction belongs in a utility that can be swapped for cookies in Phase 9 without touching Vue components |
+| 2026-05-06 | Multi-arch CI: UI built once, binaries per arch | UI is architecture-independent (JS/CSS); building it 3× is wasteful. Go cross-compile is stateless so each arch build is independent and correct |
 
 ---
 

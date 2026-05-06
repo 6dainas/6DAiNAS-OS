@@ -114,11 +114,14 @@ const users = {
 		});
 	},
 
-	// refresh token [OK]
+	// refresh token — body is optional; server reads httpOnly cookie as fallback
 	refreshToken(refresh_token) {
-		return api.post(`${PREFIX}/refresh`, {
-			refresh_token: refresh_token
-		});
+		return api.post(`${PREFIX}/refresh`, refresh_token ? { refresh_token } : {});
+	},
+
+	// logout — server expires all httpOnly session cookies
+	logout() {
+		return api.post(`${PREFIX}/logout`, {});
 	},
 
 	// get shutcut [OK]

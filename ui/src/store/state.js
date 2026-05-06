@@ -1,7 +1,16 @@
 const state = {
-  // User
-  access_token: '',
+  // ── Auth — source of truth is httpOnly cookies (server-managed) ──────────
+  // In-memory only: populated after successful login or checkAuth action.
+  // These fields are NEVER read from or written to localStorage.
+  access_token:  '',
   refresh_token: '',
+
+  // null = auth check not yet performed (page just loaded)
+  // true  = authenticated (cookie validated with server)
+  // false = not authenticated
+  authenticated: null,
+
+  // ── User profile — display only; non-sensitive, safe to keep in localStorage
   user: {
     avatar: '',
     created_at: '',
@@ -14,12 +23,14 @@ const state = {
     username: '',
     onboarding_completed: false,
   },
-  // restore role from localStorage on page reload
+  // Role and onboarding rehydrated from localStorage for instant UI rendering
+  // before the checkAuth API call completes.  authoritative value comes from server.
   role: (() => {
     try { return (JSON.parse(localStorage.getItem('user') || '{}').role || '').toUpperCase() } catch (_) { return '' }
   })(),
   onboardingCompleted: !!localStorage.getItem('onboardingCompleted'),
-  initKey: '', // Initialization key for reg
+
+  initKey: '',
 
   sidebarOpen: false,
 
@@ -43,16 +54,14 @@ const state = {
   // Wallpaper
   wallpaperObject: {
     path: require('@/assets/background/wallpaper01.jpg'),
-    from: 'Built-in', // Built-in, Upload, Files
+    from: 'Built-in',
   },
 
-  // Samba and nfs data
-  networkStorage: JSON.parse(localStorage.getItem('networkStorage')) || [],
+  // Samba and NFS share list (non-sensitive config)
+  networkStorage: (() => { try { return JSON.parse(localStorage.getItem('networkStorage') || '[]') } catch (_) { return [] } })(),
 
-  // shortcut data
   shortcutData: [],
 
-  // public params
   device_id: 'xxx',
   access_id: 'dsdad',
   casaos_lang: 'zh',

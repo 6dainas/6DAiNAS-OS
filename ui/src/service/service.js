@@ -1,161 +1,169 @@
 import axios from 'axios'
 import router from '@/router'
 import store from '@/store'
-// import { ToastProgrammatic as Toast } from 'buefy'
-
 
 const axiosBaseURL = ``
 
-//Create a axios instance, And set timeout to 30s
 const instance = axios.create({
-	baseURL: axiosBaseURL,
-	timeout: 60000,
-	headers: {
-		"Content-Type": "application/json",
-	},
-	withCredentials: false,
-});
+    baseURL: axiosBaseURL,
+    timeout: 60000,
+    headers: {
+        "Content-Type": "application/json",
+    },
+    // Phase 9: send httpOnly session cookies on every request.
+    // Same-origin requests (through Caddy) always include cookies; this flag
+    // ensures they are sent for cross-origin fetch calls too.
+    withCredentials: true,
+})
 
+// ── Language helper ───────────────────────────────────────────────────────────
 const getLangFromBrowser = () => {
-	let lang = navigator.language || navigator.userLanguage;
-	lang = lang.toLowerCase().replace("-", "_");
-	return lang
+    let lang = navigator.language || navigator.userLanguage
+    lang = lang.toLowerCase().replace("-", "_")
+    return lang
+}
+const getInitLang = () => localStorage.getItem('lang') || getLangFromBrowser()
+
+// ── CSRF: read the JS-readable csrf cookie (set by server) ───────────────────
+// Used in the double-submit cookie pattern (Phase 2 / Task 3).
+const getCsrfToken = () => {
+    const match = document.cookie.match(/(?:^|; )6dainas_csrf=([^;]*)/)
+    return match ? decodeURIComponent(match[1]) : ''
 }
 
-const getInitLang = () => {
-	const lang = localStorage.getItem('lang') || getLangFromBrowser()
-	return lang
-}
-
-
-// Interception before request initiation
+// ── Request interceptor ───────────────────────────────────────────────────────
+// Tokens are now httpOnly cookies — browser sends them automatically.
+// We only need to: (a) set the Language header and (b) inject the CSRF token
+// for state-changing methods.
 instance.interceptors.request.use(
-	(config) => {
-		config.headers.common["Language"] = getInitLang()
-		const token = localStorage.getItem("access_token")
-		const rtoken = localStorage.getItem("refresh_token")
-		if (token) {
-			config.headers.Authorization = token
-			store.commit("SET_ACCESS_TOKEN", token);
-			store.commit("SET_REFRESH_TOKEN", rtoken);
-		}
-		return config;
-	}, (error) => {
-		// Do something with request error
-		return Promise.reject(error)
-	}
+    (config) => {
+        config.headers.common["Language"] = getInitLang()
+
+        // CSRF double-submit: add X-CSRF-Token for all mutating methods.
+        // Exempt paths (login, register, refresh, logout) tolerate a missing
+        // CSRF cookie because the server's csrfMiddleware skips them.
+        const method = (config.method || 'get').toLowerCase()
+        if (['post', 'put', 'delete', 'patch'].includes(method)) {
+            const csrf = getCsrfToken()
+            if (csrf) config.headers['X-CSRF-Token'] = csrf
+        }
+
+        return config
+    },
+    (error) => Promise.reject(error)
 )
 
-// Response interception
-
+// ── Response interceptor: handles 401 with cookie-based token refresh ─────────
 let isRefreshing = false
-let requests = []
+let pendingRequests = []
 
 function logout() {
-	store.commit("SET_ACCESS_TOKEN", "");
-	store.commit("SET_REFRESH_TOKEN", "");
-	router.replace({ //Jump to the logout page
-		path: '/logout'
-	})
+    store.commit("SET_AUTHENTICATED", false)
+    store.commit("SET_ACCESS_TOKEN", "")
+    store.commit("SET_REFRESH_TOKEN", "")
+    // Fire-and-forget server logout to expire the httpOnly cookies.
+    // We don't await this — the redirect happens immediately so the user
+    // cannot make further authenticated requests regardless.
+    instance.post("/v1/users/logout").catch(() => {})
+    router.replace({ path: '/logout' })
 }
 
 instance.interceptors.response.use(
-	(response) => {
-		return response;
-	},
-	async (error) => {
-		const originalConfig = error?.config;
-		const refresh_token = localStorage.getItem("refresh_token")
-		if (originalConfig.url !== "/users/register" && error?.response?.status === 401) {
-			// Access Token was expired
-			if (!isRefreshing) {
-				isRefreshing = true
+    (response) => response,
+    async (error) => {
+        const originalConfig = error?.config
 
-				instance.post("/v1/users/refresh", {
-					refresh_token: refresh_token,
-				}).then(tokenRes => {
-					if (tokenRes.data.data) { // SUCCESS=0, not 200 — check data presence
-						localStorage.setItem("access_token", tokenRes.data.data.access_token);
-						localStorage.setItem("refresh_token", tokenRes.data.data.refresh_token);
-						localStorage.setItem("expires_at", tokenRes.data.data.expires_at);
+        // Only intercept 401s from protected endpoints.
+        if (originalConfig?.url !== "/users/register"
+            && error?.response?.status === 401) {
 
-						store.commit("SET_ACCESS_TOKEN", tokenRes.data.data.access_token);
-						store.commit("SET_REFRESH_TOKEN", tokenRes.data.data.refresh_token);
-						originalConfig.headers.Authorization = tokenRes.data.data.access_token
-						instance.defaults.headers.Authorization = tokenRes.data.data.access_token
-						isRefreshing = false
-						return tokenRes.data.data.access_token
-					} else {
-						logout()
-					}
-				}).then(token => {
-					requests.forEach(cb => cb(token))
-					requests = []
-				}).catch(error => {
-					logout()
-					console.log(error);
-				})
+            // The refresh endpoint itself returned 401 — cookies are fully expired.
+            if (originalConfig?.url === "/v1/users/refresh") {
+                isRefreshing = false
+                pendingRequests = []
+                logout()
+                return Promise.reject(error)
+            }
 
-			} else if (originalConfig.url === "/v1/users/refresh" && error?.response?.status === 401) {
-				logout()
-			}
-			return new Promise(resolve => {
-				requests.push((token) => {
-					originalConfig.headers = {}
-					originalConfig.headers.Authorization = token
-					resolve(instance(originalConfig))
-				})
-			})
-		}
-		return Promise.reject(error)
+            if (!isRefreshing) {
+                isRefreshing = true
 
-	}
+                // No body needed: the server reads the httpOnly refresh cookie.
+                instance.post("/v1/users/refresh", {}).then(tokenRes => {
+                    if (tokenRes.data.data) {
+                        // Server has set new cookies via Set-Cookie headers.
+                        // Update in-memory Vuex store for display purposes only.
+                        const { access_token, refresh_token } = tokenRes.data.data
+                        store.commit("SET_ACCESS_TOKEN", access_token)
+                        store.commit("SET_REFRESH_TOKEN", refresh_token)
+
+                        isRefreshing = false
+                        // Drain queued requests — cookies are now refreshed.
+                        pendingRequests.forEach(resolve => resolve())
+                        pendingRequests = []
+                    } else {
+                        isRefreshing = false
+                        pendingRequests = []
+                        logout()
+                    }
+                }).catch(() => {
+                    isRefreshing = false
+                    pendingRequests = []
+                    logout()
+                })
+            }
+
+            // Queue the failed request to retry after refresh completes.
+            return new Promise(resolve => {
+                pendingRequests.push(() => resolve(instance(originalConfig)))
+            })
+        }
+
+        return Promise.reject(error)
+    }
 )
 
+// ── Version prefix helper ──────────────────────────────────────────────────────
 const testVisionNum = (prefix) => {
-	// default version number is /v1
-	if (/^http/.test(prefix) || /^\/v[2-9]/.test(prefix)) {
-		return prefix
-	} else {
-		return `/v1${prefix}`
-	}
+    if (/^http/.test(prefix) || /^\/v[2-9]/.test(prefix)) return prefix
+    return `/v1${prefix}`
 }
 
-const CancelToken = axios.CancelToken;
-// Wrapping of axios by request type
+const CancelToken = axios.CancelToken
+
 const api = {
+    get(url, data, _this) {
+        url = testVisionNum(url)
+        if (_this) {
+            return instance.get(url, {
+                params: data,
+                cancelToken: new CancelToken(function executor(c) {
+                    _this.cancelRequest = c
+                })
+            })
+        }
+        return instance.get(url, { params: data })
+    },
 
-	get(url, data, _this) {
-		url = testVisionNum(url)
-		if (_this) {
-			return instance.get(url, {
-				params: data,
-				cancelToken: new CancelToken(function executor(c) {
-					_this.cancelRequest = c
-				})
-			})
-		} else {
-			return instance.get(url, {
-				params: data
-			})
-		}
+    post(url, data, config) {
+        url = testVisionNum(url)
+        return instance.post(url, data, config)
+    },
 
-	},
-	post(url, data, config) {
-		url = testVisionNum(url)
-		return instance.post(url, data, config)
-	},
-	put(url, data) {
-		url = testVisionNum(url)
-		return instance.put(url, data)
-	},
-	delete(url, data) {
-		url = testVisionNum(url)
-		return instance.delete(url, { data: data })
-	},
-	patch(url, data) {
-		url = testVisionNum(url)
-		return instance.patch(url, data)
-	},
+    put(url, data) {
+        url = testVisionNum(url)
+        return instance.put(url, data)
+    },
+
+    delete(url, data) {
+        url = testVisionNum(url)
+        return instance.delete(url, { data: data })
+    },
+
+    patch(url, data) {
+        url = testVisionNum(url)
+        return instance.patch(url, data)
+    },
 }
+
 export { api, instance }

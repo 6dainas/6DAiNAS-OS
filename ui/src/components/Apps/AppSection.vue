@@ -10,7 +10,7 @@
 			>
 			</app-section-title-tip>
 
-			<b-dropdown animation="fade1" aria-role="menu" class="file-dropdown" position="is-bottom-left">
+			<b-dropdown v-if="$store.state.role === 'ADMIN'" animation="fade1" aria-role="menu" class="file-dropdown" position="is-bottom-left">
 				<template #trigger>
 					<b-icon
 						class="polymorphic is-clickable has-text-grey-100"

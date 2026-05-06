@@ -39,6 +39,11 @@ func GetDb(dbPath string) *gorm.DB {
 	c.SetMaxOpenConns(1)
 	c.SetConnMaxIdleTime(time.Second * 1000)
 
+	// Enable WAL mode for concurrent reads and better write performance
+	db.Exec("PRAGMA journal_mode=WAL")
+	db.Exec("PRAGMA synchronous=NORMAL")
+	db.Exec("PRAGMA foreign_keys=ON")
+
 	gdb = db
 
 	err = db.AutoMigrate(model2.UserDBModel{}, model2.OnboardingDBModel{}, model.EventModel{})

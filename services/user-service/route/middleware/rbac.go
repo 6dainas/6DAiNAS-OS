@@ -3,6 +3,7 @@ package middleware
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
 	"github.com/iampmpksamy/6dainas-os/services/user-service/model"
@@ -36,19 +37,37 @@ func RequireRole(roles ...string) echo.MiddlewareFunc {
 	}
 }
 
-// AuditLog logs user_id, role, endpoint, and response status after each request.
+// AuditLog logs structured audit fields after every request in the users group:
+// user_id, role, IP, method, path, status, duration, X-Request-ID, and error.
 func AuditLog() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
-			err := next(c)
-			logger.Info("audit",
+			start := time.Now()
+			handlerErr := next(c)
+
+			status := c.Response().Status
+			result := "success"
+			if status >= 400 {
+				result = "failure"
+			}
+
+			fields := []zap.Field{
 				zap.String("user_id", c.Request().Header.Get("user_id")),
 				zap.String("role", c.Request().Header.Get("user_role")),
-				zap.String("endpoint", c.Request().URL.Path),
+				zap.String("ip", c.RealIP()),
 				zap.String("method", c.Request().Method),
-				zap.Int("status", c.Response().Status),
-			)
-			return err
+				zap.String("path", c.Request().URL.Path),
+				zap.Int("status", status),
+				zap.String("result", result),
+				zap.Duration("duration", time.Since(start)),
+				zap.String("request_id", c.Request().Header.Get("X-Request-ID")),
+			}
+			if handlerErr != nil {
+				fields = append(fields, zap.String("error", handlerErr.Error()))
+			}
+
+			logger.Info("audit", fields...)
+			return handlerErr
 		}
 	}
 }

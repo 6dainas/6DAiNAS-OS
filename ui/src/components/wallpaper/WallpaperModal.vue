@@ -97,8 +97,10 @@ export default {
 		this.uploader.assignBrowse(document.getElementById('upload-wallpaper'), false, true, this.attributes)
 		this.uploader.on('filesSubmitted', () => {
 			this.isUpLoading = true
-			this.$api.sys.getVersion().then(res => {
-				this.uploader.opts.headers.Authorization = this.$store.state.access_token || localStorage.getItem("access_token")
+			this.$api.sys.getVersion().then(() => {
+				// Authenticate via httpOnly cookie (withCredentials:true).
+				this.uploader.opts.withCredentials = true
+				delete this.uploader.opts.headers.Authorization
 				this.uploader.upload()
 			})
 		})
@@ -169,8 +171,8 @@ export default {
 			return this.from == from
 		},
 		getTargetUrl() {
-			const accessToken = localStorage.getItem("access_token")
-			return `${this.$protocol}//${this.$baseURL}/v1/users/current/image/${wallpaperConfig}?token=${accessToken}&type=wallpaper`
+			// No token in URL — uploader uses httpOnly cookie (withCredentials:true).
+			return `${this.$protocol}//${this.$baseURL}/v1/users/current/image/${wallpaperConfig}?type=wallpaper`
 		},
 		parseUrl(serverUrl) {
 			const newUrl = serverUrl.replace('SERVER_URL', `${this.$protocol}//${this.$baseURL}`)

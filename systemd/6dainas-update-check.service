@@ -13,3 +13,21 @@ SyslogIdentifier=6dainas-update-check
 
 TimeoutStartSec=120
 Restart=no
+StartLimitBurst=5
+StartLimitIntervalSec=60s
+
+# Security hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+# Resource limits
+MemoryMax=512M
+CPUQuota=80%
+TasksMax=128

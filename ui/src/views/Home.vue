@@ -32,7 +32,7 @@ export default {
     return {
       isLoading: true,
       hardwareInfoLoading: true,
-      user_id: localStorage.getItem('user_id') ? localStorage.getItem('user_id') : 1,
+      user_id: localStorage.getItem('user_id') || '',
       isFileActive: false,
       barData: {},
       topBarAni: {

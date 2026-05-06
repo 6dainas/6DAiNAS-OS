@@ -136,7 +136,7 @@ func main() {
 	apiPath := strings.TrimRight(u.Path, "/")
 	apiPaths := []string{apiPath, "/doc" + apiPath}
 
-	gatewayManagement, err := external.NewManagementService(config.CommonInfo.RuntimePath)
+	gatewayManagement, err := external.NewManagementServiceWithRetry(config.CommonInfo.RuntimePath, 30*time.Second)
 	if err != nil {
 		panic(err)
 	}

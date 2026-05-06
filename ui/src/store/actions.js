@@ -1,6 +1,30 @@
 import $api from "@/service/api.js";
 
 const actions = {
+  /**
+   * checkAuth: validate the session by calling GET /v1/users/current.
+   * The server authenticates via the httpOnly access-token cookie.
+   * On success: populates user store and sets authenticated=true.
+   * On failure: sets authenticated=false (router guard redirects to /login).
+   * Called once per page load from the router beforeEach guard.
+   */
+  async checkAuth({ commit }) {
+    try {
+      const res = await $api.users.getUserInfo()
+      if (res?.data?.data) {
+        commit('SET_USER', res.data.data)
+        commit('SET_AUTHENTICATED', true)
+      } else {
+        commit('SET_AUTHENTICATED', false)
+      }
+    } catch (_) {
+      // 401 → service.js interceptor tries to refresh; if that also fails,
+      // logout() is called which sets authenticated=false and redirects.
+      // Any other error (network, 5xx) → treat as unauthenticated.
+      commit('SET_AUTHENTICATED', false)
+    }
+  },
+
 	// GET_HARDWARE_INFO(context, val) {
 	//     context.commit("GET_HARDWARE_INFO",val)
 	// },

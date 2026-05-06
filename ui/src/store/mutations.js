@@ -1,5 +1,12 @@
 const mutations = {
-  // User and tokens
+  // ── Auth state ─────────────────────────────────────────────────────────────
+  // SET_AUTHENTICATED drives ALL route guards.  Tokens live in httpOnly cookies
+  // (server-managed); in-memory fields are for display/debugging only.
+  SET_AUTHENTICATED(state, val) {
+    state.authenticated = val  // null | true | false
+  },
+
+  // In-memory only — never written to localStorage.
   SET_ACCESS_TOKEN(state, token) {
     state.access_token = token
   },

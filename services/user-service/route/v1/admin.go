@@ -53,9 +53,14 @@ func PostAdminCreateUser(ctx echo.Context) error {
 			model.Result{Success: common_err.USER_EXIST, Message: common_err.GetMsg(common_err.USER_EXIST)})
 	}
 
+	hashedPwd, err := encryption.HashPassword(req.Password)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError,
+			model.Result{Success: common_err.SERVICE_ERROR, Message: "failed to hash password"})
+	}
 	user := model2.UserDBModel{
 		Username: req.Username,
-		Password: encryption.GetMD5ByStr(req.Password),
+		Password: hashedPwd,
 		Role:     role,
 	}
 	created := service.MyService.User().CreateUser(user)

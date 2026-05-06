@@ -10,16 +10,38 @@ ExecStart=/usr/bin/6dainas-user-service -c /etc/6dainas/user-service.conf
 WorkingDirectory=/var/lib/6dainas
 
 RuntimeDirectory=6dainas
-RuntimeDirectoryMode=0755
+RuntimeDirectoryMode=0750
 
 Restart=on-failure
 RestartSec=5s
+StartLimitBurst=5
+StartLimitIntervalSec=60s
 TimeoutStartSec=30s
 TimeoutStopSec=30s
 
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=6dainas-user-service
+
+# Identity
+User=6dainas
+Group=6dainas
+
+# Security hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+# Resource limits
+MemoryMax=512M
+CPUQuota=80%
+TasksMax=128
 
 [Install]
 WantedBy=multi-user.target

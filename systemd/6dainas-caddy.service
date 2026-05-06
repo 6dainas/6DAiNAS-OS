@@ -1,0 +1,73 @@
+[Unit]
+Description=6DAiNAS-OS Caddy HTTPS Reverse Proxy
+Documentation=https://caddyserver.com/docs/
+# Caddy must start after the gateway so that the backend is ready to serve.
+# Gateway opens port 8080 when Caddy is active.
+After=network-online.target 6dainas-gateway.service
+Wants=network-online.target
+# Soft dependency — Caddy logs but does not crash if gateway is briefly down
+# (gateway will start before Caddy due to After=)
+
+[Service]
+Type=notify
+User=caddy
+Group=caddy
+
+# Caddy config and environment
+EnvironmentFile=-/etc/6dainas/caddy.env
+ExecStart=/usr/bin/caddy run \
+    --environ \
+    --config /etc/6dainas/Caddyfile \
+    --adapter caddyfile
+ExecReload=/usr/bin/caddy reload \
+    --config /etc/6dainas/Caddyfile \
+    --adapter caddyfile \
+    --force
+
+# Persistent state — TLS certs survive service restarts
+StateDirectory=caddy
+DataDirectory=caddy
+
+# Caddy uses inotify and needs access to /etc/6dainas for config
+ReadWritePaths=/var/lib/caddy /var/log/6dainas
+ReadOnlyPaths=/etc/6dainas
+
+# Allow Caddy to bind ports 80 and 443 as non-root
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+# Restart policy
+Restart=on-abnormal
+RestartSec=5s
+StartLimitBurst=5
+StartLimitIntervalSec=60s
+
+TimeoutStartSec=30s
+TimeoutStopSec=30s
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=6dainas-caddy
+
+# Security sandboxing
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+# Resource limits
+MemoryMax=256M
+CPUQuota=50%
+TasksMax=64
+
+RuntimeDirectory=caddy
+RuntimeDirectoryMode=0750
+
+[Install]
+WantedBy=multi-user.target

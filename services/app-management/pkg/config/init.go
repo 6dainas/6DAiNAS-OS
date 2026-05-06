@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	cfgmigrate "github.com/iampmpksamy/6dainas-os/common/utils/config"
 	"github.com/iampmpksamy/6dainas-os/services/app-management/common"
 	"github.com/iampmpksamy/6dainas-os/services/app-management/model"
 	"github.com/iampmpksamy/6dainas-os/common/utils/constants"
@@ -81,6 +82,11 @@ func InitSetup(config string, sample string) {
 	Cfg, err = ini.LoadSources(ini.LoadOptions{Insensitive: true, AllowShadows: true}, ConfigFilePath)
 	if err != nil {
 		panic(err)
+	}
+
+	if err := cfgmigrate.MigrateINI(Cfg, ConfigFilePath); err != nil {
+		fmt.Printf("Config migration failed: %v\n", err)
+		os.Exit(1)
 	}
 
 	mapTo("common", CommonInfo)

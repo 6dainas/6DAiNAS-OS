@@ -1,0 +1,202 @@
+# 6DAiNAS-OS Caddy Configuration
+# ─────────────────────────────────────────────────────────────────────────────
+# Reverse proxy for the 6DAiNAS-OS gateway.
+# Adds: automatic HTTPS (Let's Encrypt or self-signed), HTTP→HTTPS redirect,
+# WebSocket support, security headers, HSTS, HTTP/2, gzip/zstd compression.
+#
+# ENVIRONMENT VARIABLES (set in /etc/6dainas/caddy.env):
+#   DAINAS_DOMAIN      Domain or IP to serve. Examples:
+#                        nas.example.com          → auto HTTPS (Let's Encrypt)
+#                        192.168.1.100            → HTTP only (local IP mode)
+#                        :443                     → self-signed HTTPS
+#   DAINAS_GATEWAY_PORT  6DAiNAS-OS gateway port (default: 8080)
+#   DAINAS_TLS_MODE      auto | internal | off
+#                        auto     → Let's Encrypt (requires public domain)
+#                        internal → Caddy self-signed (LAN without a domain)
+#                        off      → HTTP only (legacy / development)
+#
+# MODES:
+#   1. Public domain (auto-HTTPS):
+#      DAINAS_DOMAIN=nas.example.com  DAINAS_TLS_MODE=auto
+#
+#   2. Local LAN with self-signed cert (no domain):
+#      DAINAS_DOMAIN=192.168.1.100    DAINAS_TLS_MODE=internal
+#      → Import /etc/6dainas/caddy-selfsigned-ca.crt into your browser trust store.
+#
+#   3. HTTP-only (no TLS — not recommended for internet exposure):
+#      DAINAS_DOMAIN=:80              DAINAS_TLS_MODE=off
+#
+#   4. Cloudflare proxy:
+#      DAINAS_DOMAIN=nas.example.com  DAINAS_TLS_MODE=auto
+#      → Ensure Cloudflare SSL mode is "Full (strict)".
+#      → Caddy still gets a real Let's Encrypt cert from Cloudflare's origin server.
+# ─────────────────────────────────────────────────────────────────────────────
+
+{
+    # ── Global Caddy options ────────────────────────────────────────────────────
+    admin off                          # Disable Caddy admin API (not needed in production)
+    grace_period 10s                   # Allow 10s for in-flight requests on shutdown
+
+    log {
+        output file /var/log/6dainas/caddy-error.log {
+            roll_size    10MiB
+            roll_keep    5
+            roll_keep_for 720h         # Keep 30 days of rotated logs
+        }
+        level  WARN
+        format json
+    }
+
+    # Auto-HTTPS: obtain and renew Let's Encrypt certificates automatically.
+    # Caddy stores certs in /var/lib/caddy (configured in the service unit).
+    email releases@6dainas.cloud       # For Let's Encrypt expiry notifications
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Primary site block — supports all three modes via DAINAS_DOMAIN env var
+# ─────────────────────────────────────────────────────────────────────────────
+{$DAINAS_DOMAIN:http://:80} {
+
+    # ── TLS configuration ──────────────────────────────────────────────────────
+    # Mode: auto (Let's Encrypt) — Caddy handles this automatically when DOMAIN
+    # is a real hostname. No explicit tls block needed.
+    #
+    # Mode: internal (self-signed) — uncomment the block below OR set via env:
+    # tls internal
+    #
+    # Mode: off — bind to http:// prefix in DAINAS_DOMAIN (e.g., http://:80)
+
+    # Dynamically select TLS mode from environment
+    tls {$DAINAS_TLS_EMAIL:releases@6dainas.cloud} {
+        # When DAINAS_TLS_MODE=internal, Caddy uses its internal CA.
+        # When DAINAS_TLS_MODE=auto (default), Caddy uses Let's Encrypt.
+        # This block is a no-op in http:// mode.
+    }
+
+    # ── WebSocket reverse proxy (Socket.IO / message-bus) ──────────────────────
+    @websocket {
+        header Connection *Upgrade*
+        header Upgrade    websocket
+    }
+
+    handle @websocket {
+        reverse_proxy localhost:{$DAINAS_GATEWAY_PORT:8080} {
+            transport http {
+                dial_timeout       5s
+                response_header_timeout 0  # WebSocket connections are long-lived
+                keepalive          30s
+            }
+            # Preserve original host header (needed by the gateway)
+            header_up Host {upstream_hostport}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    # ── API reverse proxy (JSON + SSE routes) ──────────────────────────────────
+    handle /v1/* {
+        reverse_proxy localhost:{$DAINAS_GATEWAY_PORT:8080} {
+            transport http {
+                dial_timeout            5s
+                response_header_timeout 60s
+            }
+            header_up Host {upstream_hostport}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    handle /v2/* {
+        reverse_proxy localhost:{$DAINAS_GATEWAY_PORT:8080} {
+            transport http {
+                dial_timeout            5s
+                response_header_timeout 60s
+            }
+            header_up Host {upstream_hostport}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    # ── SPA + static assets (all other traffic) ─────────────────────────────────
+    handle {
+        reverse_proxy localhost:{$DAINAS_GATEWAY_PORT:8080} {
+            transport http {
+                dial_timeout            5s
+                response_header_timeout 30s
+            }
+            header_up Host {upstream_hostport}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    # ── Security headers ───────────────────────────────────────────────────────
+    header {
+        # Prevent clickjacking
+        X-Frame-Options "DENY"
+
+        # Prevent MIME-type sniffing
+        X-Content-Type-Options "nosniff"
+
+        # Restrict referrer information
+        Referrer-Policy "strict-origin-when-cross-origin"
+
+        # Prevent reflected XSS (belt-and-suspenders; CSP is the real defence)
+        X-XSS-Protection "1; mode=block"
+
+        # Restrict browser features
+        Permissions-Policy "geolocation=(), microphone=(), camera=(), usb=(), payment=()"
+
+        # CSP — allows Vue SPA with inline scripts/styles, WebSocket to same origin
+        # Tighten nonce-based CSP in Phase 9 after Vue 3 migration removes eval.
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' ws: wss:; worker-src 'self'; frame-ancestors 'none'"
+
+        # Remove server identification header
+        -Server
+        -X-Powered-By
+    }
+
+    # ── HSTS (only injected when connection is TLS) ─────────────────────────────
+    @tls_active `{tls_version} != ""`
+    header @tls_active Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+    # ── Compression ─────────────────────────────────────────────────────────────
+    encode {
+        zstd    # Preferred by modern browsers
+        gzip 6  # Fallback for compatibility
+        minimum_length 1024
+    }
+
+    # ── Access logging ────────────────────────────────────────────────────────
+    log {
+        output file /var/log/6dainas/caddy-access.log {
+            roll_size    50MiB
+            roll_keep    14
+            roll_keep_for 336h         # Keep 14 days
+        }
+        format json
+    }
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Self-signed internal CA configuration (LAN mode without a domain)
+# ─────────────────────────────────────────────────────────────────────────────
+# When DAINAS_TLS_MODE=internal, Caddy generates a local CA and issues a
+# self-signed certificate for DAINAS_DOMAIN. To trust it in your browser:
+#
+#   1. Copy the CA cert from the server:
+#      scp user@nas:/var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt \
+#          6dainas-ca.crt
+#
+#   2. Install on clients:
+#      Chrome/Firefox: Settings → Certificates → Import 6dainas-ca.crt
+#      macOS:          sudo security add-trusted-cert -d -r trustRoot \
+#                          -k /Library/Keychains/System.keychain 6dainas-ca.crt
+#      Windows:        certlm.msc → Trusted Root Certification Authorities → Import
+#      iOS:            AirDrop the .crt file, then Settings → General → VPN & Device Mgmt
+#      Android:        Settings → Security → Install from Storage

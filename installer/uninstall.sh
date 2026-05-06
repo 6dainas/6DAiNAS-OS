@@ -160,6 +160,17 @@ elif [[ "$PURGE" == "true" ]]; then
   remove "/DATA"
 fi
 
+# ── Step 9: Remove system user ────────────────────────────────────────────────
+step "Removing system user"
+if [[ "$DRY_RUN" == "true" ]]; then
+  dry "userdel 6dainas"
+else
+  if id -u 6dainas >/dev/null 2>&1; then
+    userdel 6dainas 2>/dev/null || true
+    info "Removed system user: 6dainas"
+  fi
+fi
+
 # ── Summary ───────────────────────────────────────────────────────────────────
 echo ""
 if [[ "$DRY_RUN" == "true" ]]; then

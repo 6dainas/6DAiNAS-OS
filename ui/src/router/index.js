@@ -6,44 +6,47 @@ import route     from './route.js'
 
 Vue.use(VueRouter)
 
-const routes = route
-
 const router = new VueRouter({
 	mode: 'hash',
 	base: process.env.BASE_URL,
-	routes
+	routes: route,
 })
 
+// Suppress duplicate-navigation errors (harmless in Vue Router 3).
 const originalPush = VueRouter.prototype.push
 VueRouter.prototype.push = function push(location) {
 	return originalPush.call(this, location).catch((err) => err)
 }
 
+// ── Initialization check ──────────────────────────────────────────────────────
 const needInit = async () => {
-	if (store.state.needInitialization) {
-		return true
-	}
+	if (store.state.needInitialization) return true
 	try {
-		let userStatusRes = await api.users.getUserStatus();
-		// data.success is the app-level code (0 = SUCCESS), not the HTTP status.
-		// Axios only reaches here on 2xx, so just check the initialized flag.
+		const userStatusRes = await api.users.getUserStatus()
 		if (userStatusRes.data.data && !userStatusRes.data.data.initialized) {
 			store.commit('SET_NEED_INITIALIZATION', true)
 			store.commit('SET_INIT_KEY', userStatusRes.data.data.key)
-			localStorage.removeItem("access_token");
-			localStorage.removeItem("refresh_token");
 			return true
-		} else {
-			return false
 		}
-	} catch (error) {
-		console.error(error)
+		return false
+	} catch {
 		return false
 	}
 }
 
+// ── Auth check — deduped promise so page load only hits the API once ──────────
+let _authCheckPromise = null
+const ensureAuthChecked = () => {
+	if (store.state.authenticated !== null) return Promise.resolve()
+	if (!_authCheckPromise) {
+		_authCheckPromise = store.dispatch('checkAuth').finally(() => {
+			_authCheckPromise = null
+		})
+	}
+	return _authCheckPromise
+}
 
-// Returns the current user's role from store or localStorage fallback.
+// ── Role helper ───────────────────────────────────────────────────────────────
 const getRole = () => {
 	const r = store.state.role
 	if (r) return r.toUpperCase()
@@ -53,80 +56,68 @@ const getRole = () => {
 	} catch (_) { return '' }
 }
 
-// VIEWER-blocked paths, USER-blocked paths
-const ADMIN_ONLY = ['/create-user', '/settings', '/apps']
-const USER_BLOCKED = ['/apps', '/settings']
-
-// Paths that are always reachable (no onboarding block applies)
+const ADMIN_ONLY      = ['/create-user', '/settings', '/apps']
+const USER_BLOCKED    = ['/apps', '/settings']
 const ONBOARDING_WHITELIST = ['/login', '/logout', '/welcome']
 
+// ── Navigation guard ──────────────────────────────────────────────────────────
 router.beforeEach(async (to, from, next) => {
-	const accessToken = localStorage.getItem("access_token");
-	const requireAuth = to.matched.some(record => record.meta.requireAuth);
 
-	let needInitRes = await needInit();
+	// ── Logout route: clear local state, invalidate server cookies, redirect ──
+	if (to.path === '/logout') {
+		try { await api.users.logout() } catch (_) {}
+		localStorage.removeItem('user')
+		localStorage.removeItem('wallpaper')
+		localStorage.removeItem('version')
+		localStorage.removeItem('onboardingCompleted')
+		store.commit('SET_AUTHENTICATED', false)
+		store.commit('SET_ROLE', '')
+		store.commit('SET_ONBOARDING_COMPLETED', false)
+		next('/login')
+		return
+	}
+
+	// ── First-time setup check ─────────────────────────────────────────────────
+	const needInitRes = await needInit()
 
 	if (to.path !== '/welcome') {
-		if (needInitRes) {
-			next('/welcome');
+		if (needInitRes) { next('/welcome'); return }
+
+		// ── Validate auth state via httpOnly cookie ────────────────────────────
+		await ensureAuthChecked()
+		const isAuthenticated = store.state.authenticated
+		const requireAuth = to.matched.some(record => record.meta.requireAuth)
+
+		if (requireAuth && !isAuthenticated) {
+			next('/login')
 			return
 		}
 
-		if (requireAuth && !accessToken) {
-			next('/login');
+		if (to.path === '/login' && isAuthenticated) {
+			next('/')
 			return
 		}
 
-		switch (to.path) {
-			case "/login":
-				if (accessToken) { next('/'); return }
-				break;
-			case "/logout":
-				localStorage.removeItem("access_token");
-				localStorage.removeItem("refresh_token");
-				localStorage.removeItem("wallpaper");
-				localStorage.removeItem("user");
-				localStorage.removeItem("version");
-				localStorage.removeItem("onboardingCompleted");
-				store.commit('SET_ROLE', '')
-				store.commit('SET_ONBOARDING_COMPLETED', false)
-				next('/login');
-				return;
-		}
-
-		// Onboarding block: authenticated users who haven't onboarded can only reach /
-		if (accessToken && requireAuth && !ONBOARDING_WHITELIST.includes(to.path)) {
-			const onboarded = store.state.onboardingCompleted
-			if (!onboarded && to.path !== '/') {
+		// ── Onboarding block ──────────────────────────────────────────────────
+		if (isAuthenticated && requireAuth && !ONBOARDING_WHITELIST.includes(to.path)) {
+			if (!store.state.onboardingCompleted && to.path !== '/') {
 				next(false)
 				return
 			}
 		}
 
-		// Role-based route guard (only when authenticated)
-		if (accessToken && requireAuth) {
+		// ── Role-based route guard ────────────────────────────────────────────
+		if (isAuthenticated && requireAuth) {
 			const role = getRole()
-			console.log('[6DAiNAS] router guard — role:', role, 'path:', to.path)
-			if (role === 'VIEWER' && to.path !== '/') {
-				next('/'); return
-			}
-			if (role === 'USER' && USER_BLOCKED.includes(to.path)) {
-				next('/'); return
-			}
-			if (ADMIN_ONLY.includes(to.path) && role !== 'ADMIN') {
-				next('/'); return
-			}
+			if (role === 'VIEWER' && to.path !== '/') { next('/'); return }
+			if (role === 'USER' && USER_BLOCKED.includes(to.path)) { next('/'); return }
+			if (ADMIN_ONLY.includes(to.path) && role !== 'ADMIN') { next('/'); return }
 		}
 
-		next();
+		next()
 	} else {
-		if (needInitRes) {
-			next();
-		} else {
-			next("/login");
-		}
+		if (needInitRes) { next() } else { next('/login') }
 	}
-});
-
+})
 
 export default router

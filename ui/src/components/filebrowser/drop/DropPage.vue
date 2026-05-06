@@ -143,8 +143,9 @@ export default {
 	methods: {
 		// Init Ws Server
 		initServer() {
-			const access_token = localStorage.getItem("access_token");
-			const url = `${this.$wsProtocol}//${this.$baseURL}/v1/file/ws?token=${access_token}&peer=${this.selfId}`;
+			// Browser sends httpOnly session cookie in WebSocket upgrade request
+			// (same-origin through Caddy).  No token query param needed.
+			const url = `${this.$wsProtocol}//${this.$baseURL}/v1/file/ws?peer=${this.selfId}`;
 			console.log(url);
 			
 			//   const url = `${this.$wsProtocol}//192.168.2.243/v1/file/ws?token=${access_token}&peer=${this.selfId}`;

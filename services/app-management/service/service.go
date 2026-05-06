@@ -13,6 +13,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/iampmpksamy/6dainas-os/services/app-management/codegen/message_bus"
 	"github.com/iampmpksamy/6dainas-os/services/app-management/common"
@@ -41,7 +42,7 @@ type Services interface {
 }
 
 func NewService(RuntimePath string) Services {
-	gatewayManagement, err := external.NewManagementService(RuntimePath)
+	gatewayManagement, err := external.NewManagementServiceWithRetry(RuntimePath, 30*time.Second)
 	if err != nil && len(RuntimePath) > 0 {
 		panic(err)
 	}

@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 
+	cfgmigrate "github.com/iampmpksamy/6dainas-os/common/utils/config"
 	"github.com/iampmpksamy/6dainas-os/common/utils/constants"
 	"github.com/iampmpksamy/6dainas-os/services/user-service/model"
 	"gopkg.in/ini.v1"
@@ -57,6 +58,11 @@ func InitSetup(config string, sample string) {
 	Cfg, err = ini.Load(ConfigFilePath)
 	if err != nil {
 		fmt.Printf("Fail to read file: %v", err)
+		os.Exit(1)
+	}
+
+	if err := cfgmigrate.MigrateINI(Cfg, ConfigFilePath); err != nil {
+		fmt.Printf("Config migration failed: %v\n", err)
 		os.Exit(1)
 	}
 

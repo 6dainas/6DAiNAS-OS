@@ -8,12 +8,43 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sync"
 	"time"
 
 	"github.com/iampmpksamy/6dainas-os/services/gateway/service"
 	"github.com/labstack/echo/v4"
 	echo_middleware "github.com/labstack/echo/v4/middleware"
+	"golang.org/x/time/rate"
 )
+
+// ── Phase 3: per-IP rate limiter for static asset serving ─────────────────────
+// Limit: 60 requests/second burst per IP — generous for static files but
+// prevents hammering from a single client (e.g., broken retry loops).
+var (
+	staticLimiters sync.Map
+	staticTicker   = time.NewTicker(time.Hour)
+)
+
+func init() {
+	// Hourly cleanup of stale limiter entries to bound memory growth.
+	go func() {
+		for range staticTicker.C {
+			staticLimiters.Range(func(k, _ interface{}) bool {
+				staticLimiters.Delete(k)
+				return true
+			})
+		}
+	}()
+}
+
+func getStaticLimiter(ip string) *rate.Limiter {
+	if l, ok := staticLimiters.Load(ip); ok {
+		return l.(*rate.Limiter)
+	}
+	lim := rate.NewLimiter(rate.Every(time.Second/60), 120) // 60 req/s, burst 120
+	staticLimiters.Store(ip, lim)
+	return lim
+}
 
 type StaticRoute struct {
 	state *service.State
@@ -103,7 +134,33 @@ func (s *StaticRoute) GetRoute() http.Handler {
 	e := echo.New()
 	wwwPath := s.state.GetWWWPath()
 
+	// Phase 3: body size limit (protects against oversized uploads to static handler)
+	e.Use(echo_middleware.BodyLimit("50MB"))
+
+	// Phase 3: per-IP rate limiting for static file serving
+	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c echo.Context) error {
+			if !getStaticLimiter(c.RealIP()).Allow() {
+				return c.JSON(http.StatusTooManyRequests, map[string]string{
+					"error": "rate limit exceeded — slow down",
+				})
+			}
+			return next(c)
+		}
+	})
+
 	e.Use(echo_middleware.Gzip())
+	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c echo.Context) error {
+			c.Response().Header().Set("X-Frame-Options", "DENY")
+			c.Response().Header().Set("X-Content-Type-Options", "nosniff")
+			c.Response().Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+			c.Response().Header().Set("X-XSS-Protection", "1; mode=block")
+			c.Response().Header().Set("Content-Security-Policy",
+				"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' wss: ws:; font-src 'self' data:;")
+			return next(c)
+		}
+	})
 	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(ctx echo.Context) error {
 			if indexRE.MatchString(ctx.Request().URL.Path) {

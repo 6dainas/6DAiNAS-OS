@@ -392,9 +392,9 @@ export default {
 			return this.isMobile ? "fixed" : "static";
 		},
 		token() {
-			return (
-				this.$store.state.access_token || localStorage.getItem("access_token")
-			);
+			// Kept for template compatibility only.
+			// Uploaders now authenticate via httpOnly cookie (withCredentials:true).
+			return this.$store.state.access_token || ''
 		},
 	},
 	watch: {

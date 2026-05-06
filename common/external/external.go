@@ -116,7 +116,9 @@ func (m *managementService) CreateRoute(route *model.Route) error {
 	return nil
 }
 
-// NewManagementService reads management.url from runtimePath and creates an HTTP client.
+// NewManagementService reads management.url from runtimePath, probes the gateway
+// /ping endpoint to confirm it is alive, and removes the file if it is stale.
+// Callers that need to survive a gateway restart should use NewManagementServiceWithRetry.
 func NewManagementService(runtimePath string) (ManagementService, error) {
 	urlFilePath := filepath.Join(runtimePath, ManagementURLFilename)
 	data, err := os.ReadFile(urlFilePath)
@@ -129,10 +131,52 @@ func NewManagementService(runtimePath string) (ManagementService, error) {
 		return nil, fmt.Errorf("management URL is empty in %s", urlFilePath)
 	}
 
+	if err := pingManagement(baseURL); err != nil {
+		// URL is unreachable — file is stale. Remove it so the gateway can write
+		// a fresh one when it restarts, and signal callers to retry.
+		_ = os.Remove(urlFilePath)
+		return nil, fmt.Errorf("management gateway at %s is unreachable (stale file removed): %w", baseURL, err)
+	}
+
 	return &managementService{
 		baseURL:    baseURL,
 		httpClient: &http.Client{Timeout: 10 * time.Second},
 	}, nil
+}
+
+// pingManagement does a fast liveness check against the gateway /ping endpoint.
+func pingManagement(baseURL string) error {
+	client := &http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Get(baseURL + "/ping")
+	if err != nil {
+		return err
+	}
+	resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 500 {
+		return fmt.Errorf("gateway /ping returned status %d", resp.StatusCode)
+	}
+	return nil
+}
+
+// NewManagementServiceWithRetry retries NewManagementService until the gateway
+// is reachable or maxWait elapses.  It tolerates both missing and stale URL files,
+// which allows callers to survive a gateway crash-and-restart cycle.
+func NewManagementServiceWithRetry(runtimePath string, maxWait time.Duration) (ManagementService, error) {
+	deadline := time.Now().Add(maxWait)
+	const interval = 2 * time.Second
+
+	for {
+		svc, err := NewManagementService(runtimePath)
+		if err == nil {
+			return svc, nil
+		}
+
+		if time.Now().After(deadline) {
+			return nil, fmt.Errorf("management service not available after %s: %w", maxWait, err)
+		}
+
+		time.Sleep(interval)
+	}
 }
 
 // --- NotifyService implementation ---

@@ -8,7 +8,6 @@ import (
 	"image"
 	"image/png"
 	"io"
-	"log"
 	"net/http"
 	url2 "net/url"
 	"os"
@@ -17,6 +16,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/iampmpksamy/6dainas-os/common/external"
@@ -67,9 +67,13 @@ func PostUserRegister(ctx echo.Context) error {
 			model.Result{Success: common_err.USER_EXIST, Message: common_err.GetMsg(common_err.USER_EXIST)})
 	}
 
+	hashed, err := encryption.HashPassword(pwd)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: "failed to hash password"})
+	}
 	user := model2.UserDBModel{}
 	user.Username = username
-	user.Password = encryption.GetMD5ByStr(pwd)
+	user.Password = hashed
 	user.Role = "USER"
 
 	user = service.MyService.User().CreateUser(user)
@@ -81,7 +85,75 @@ func PostUserRegister(ctx echo.Context) error {
 	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }
 
-var limiter = rate.NewLimiter(rate.Every(time.Minute), 5)
+// ── Cookie name constants (exported so route/v1.go can reference them) ────────
+const (
+	CookieAccessToken  = "6dainas_access_token"
+	CookieRefreshToken = "6dainas_refresh_token"
+	CookieCSRF         = "6dainas_csrf"
+
+	cookieRefreshMaxAge = 7 * 24 * 60 * 60 // 7 days in seconds
+)
+
+// setAuthCookies writes httpOnly access and refresh cookies to the response.
+// Called on login and token refresh. Secure flag omitted — Caddy handles TLS.
+func setAuthCookies(c echo.Context, access, refresh string, expiresAt int64) {
+	maxAge := int(time.Until(time.Unix(expiresAt, 0)).Seconds())
+	if maxAge < 0 {
+		maxAge = 0
+	}
+	c.SetCookie(&http.Cookie{
+		Name:     CookieAccessToken,
+		Value:    access,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Path:     "/",
+		MaxAge:   maxAge,
+	})
+	c.SetCookie(&http.Cookie{
+		Name:     CookieRefreshToken,
+		Value:    refresh,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Path:     "/",
+		MaxAge:   cookieRefreshMaxAge,
+	})
+}
+
+// clearAuthCookies expires all session and CSRF cookies. Called on logout.
+func clearAuthCookies(c echo.Context) {
+	for _, name := range []string{CookieAccessToken, CookieRefreshToken, CookieCSRF} {
+		c.SetCookie(&http.Cookie{Name: name, Value: "", HttpOnly: true, Path: "/", MaxAge: -1})
+	}
+}
+
+// PostUserLogout clears all session cookies.
+func PostUserLogout(ctx echo.Context) error {
+	clearAuthCookies(ctx)
+	return ctx.JSON(http.StatusOK, model.Result{
+		Success: common_err.SUCCESS,
+		Message: "logged out successfully",
+	})
+}
+
+var (
+	loginLimiters  sync.Map
+	loginLimiterMu sync.Mutex
+)
+
+func getLoginLimiter(ip string) *rate.Limiter {
+	if l, ok := loginLimiters.Load(ip); ok {
+		return l.(*rate.Limiter)
+	}
+	loginLimiterMu.Lock()
+	defer loginLimiterMu.Unlock()
+	// Double-check after lock
+	if l, ok := loginLimiters.Load(ip); ok {
+		return l.(*rate.Limiter)
+	}
+	lim := rate.NewLimiter(rate.Every(time.Minute), 5)
+	loginLimiters.Store(ip, lim)
+	return lim
+}
 
 // @Summary login
 // @Produce  application/json
@@ -92,7 +164,7 @@ var limiter = rate.NewLimiter(rate.Every(time.Minute), 5)
 // @Success 200 {string} string "ok"
 // @Router /user/login [post]
 func PostUserLogin(ctx echo.Context) error {
-	if !limiter.Allow() {
+	if !getLoginLimiter(ctx.RealIP()).Allow() {
 		return ctx.JSON(http.StatusTooManyRequests,
 			model.Result{
 				Success: common_err.TOO_MANY_LOGIN_REQUESTS,
@@ -119,7 +191,23 @@ func PostUserLogin(ctx echo.Context) error {
 		return ctx.JSON(common_err.CLIENT_ERROR,
 			model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
 	}
-	if user.Password != encryption.GetMD5ByStr(password) {
+
+	// Check password — supports lazy migration from MD5 to bcrypt
+	var passwordOK bool
+	if encryption.IsBcryptHash(user.Password) {
+		passwordOK = encryption.CheckPassword(password, user.Password)
+	} else {
+		// Legacy MD5 hash — verify and upgrade
+		if encryption.GetMD5ByStr(password) == user.Password {
+			passwordOK = true
+			// Upgrade to bcrypt in background
+			if newHash, err := encryption.HashPassword(password); err == nil {
+				user.Password = newHash
+				service.MyService.User().UpdateUserPassword(user)
+			}
+		}
+	}
+	if !passwordOK {
 		return ctx.JSON(common_err.CLIENT_ERROR,
 			model.Result{Success: common_err.USER_NOT_EXIST_OR_PWD_INVALID, Message: common_err.GetMsg(common_err.USER_NOT_EXIST_OR_PWD_INVALID)})
 	}
@@ -147,6 +235,9 @@ func PostUserLogin(ctx echo.Context) error {
 
 	// TODO:1 Database fields cannot be external
 	data["user"] = user
+
+	// Phase 1: issue httpOnly session cookies (supplemental to JSON response)
+	setAuthCookies(ctx, token.AccessToken, token.RefreshToken, token.ExpiresAt)
 
 	return ctx.JSON(http.StatusOK,
 		model.Result{
@@ -184,7 +275,7 @@ func PutUserAvatar(ctx echo.Context) error {
 	// 将字节数组转为图片
 	img, _, err := image.Decode(strings.NewReader(string(decodeData)))
 	if err != nil {
-		log.Fatal(err)
+		return ctx.JSON(http.StatusBadRequest, model.Result{Success: common_err.INVALID_PARAMS, Message: "invalid image format"})
 	}
 
 	ext := ".png"
@@ -192,7 +283,7 @@ func PutUserAvatar(ctx echo.Context) error {
 	os.Remove(avatarPath)
 	outFile, err := os.Create(avatarPath)
 	if err != nil {
-		logger.Error("create file error", zap.Error(err))
+		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 	}
 	defer outFile.Close()
 
@@ -309,10 +400,20 @@ func PutUserPassword(ctx echo.Context) error {
 		return ctx.JSON(common_err.SERVICE_ERROR,
 			model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
 	}
-	if user.Password != encryption.GetMD5ByStr(oldPwd) {
+	var oldPwdOK bool
+	if encryption.IsBcryptHash(user.Password) {
+		oldPwdOK = encryption.CheckPassword(oldPwd, user.Password)
+	} else {
+		oldPwdOK = encryption.GetMD5ByStr(oldPwd) == user.Password
+	}
+	if !oldPwdOK {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.PWD_INVALID_OLD, Message: common_err.GetMsg(common_err.PWD_INVALID_OLD)})
 	}
-	user.Password = encryption.GetMD5ByStr(pwd)
+	newHash, err := encryption.HashPassword(pwd)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: "failed to hash password"})
+	}
+	user.Password = newHash
 	service.MyService.User().UpdateUserPassword(user)
 	user.Password = ""
 	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: user})
@@ -703,6 +804,12 @@ func PostUserRefreshToken(ctx echo.Context) error {
 	js := make(map[string]string)
 	ctx.Bind(&js)
 	refresh := js["refresh_token"]
+	// Phase 1: fall back to httpOnly cookie if body field is absent
+	if refresh == "" {
+		if ck, err := ctx.Cookie(CookieRefreshToken); err == nil {
+			refresh = ck.Value
+		}
+	}
 
 	privateKey, _ := service.MyService.User().GetKeyPair()
 
@@ -734,6 +841,9 @@ func PostUserRefreshToken(ctx echo.Context) error {
 		RefreshToken: newRefreshToken,
 		ExpiresAt:    time.Now().Add(3 * time.Hour).Unix(),
 	}
+
+	// Phase 1: rotate httpOnly session cookies
+	setAuthCookies(ctx, verifyInfo.AccessToken, verifyInfo.RefreshToken, verifyInfo.ExpiresAt)
 
 	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: verifyInfo})
 }
@@ -771,9 +881,14 @@ func PostUserInit(ctx echo.Context) error {
 			model.Result{Success: common_err.PWD_IS_TOO_SIMPLE, Message: common_err.GetMsg(common_err.PWD_IS_TOO_SIMPLE)})
 	}
 
+	hashed, err := encryption.HashPassword(req.Password)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError,
+			model.Result{Success: common_err.SERVICE_ERROR, Message: "failed to hash password"})
+	}
 	user := model2.UserDBModel{
 		Username: req.Username,
-		Password: encryption.GetMD5ByStr(req.Password),
+		Password: hashed,
 		Role:     "ADMIN",
 	}
 	user = service.MyService.User().CreateUser(user)

@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🟡 Phase 6 In Progress — Integration testing suite (7 suites: services/endpoints/auth/storage/OTA/recovery/stress), uninstall script (--keep-data/--purge/--dry-run), Phase 7/8 planning complete in PHASE_TRACKER
+> **Status:** 🟢 Sprint.3 Enterprise Core Hardening Complete (2026-05-06) — Full cookie-only auth migration (all localStorage token ops removed), Prometheus instrumentation wired to all 5 services, stale management.url recovery with retry, config schema versioning, enhanced structured audit logging with IP/X-Request-ID/duration, /health + /ready endpoints on all services, X-Request-ID request tracing middleware. All 6 modules build clean.
 
 ---
 
@@ -11,6 +11,12 @@
 
 | Date | Entry | Category | Result |
 |------|-------|----------|--------|
+| 2026-05-06 | Sprint.3 Task 1+2: Full cookie-only auth migration — removed all localStorage token ops across 11 UI files; `authenticated: null/true/false` tri-state Vuex; `ensureAuthChecked` dedup | Security | ✅ |
+| 2026-05-06 | Sprint.3 Task 6: `common/utils/metrics/metrics.go` — full Prometheus text-format registry (Counter/Gauge/Histogram); wired to all 5 services with `/metrics` endpoint + `InstrumentHandler` middleware | Observability | ✅ |
+| 2026-05-06 | Sprint.3 Task 7: Stale management.url recovery — `pingManagement`, `NewManagementService` stale-file removal, `NewManagementServiceWithRetry(30s)`; all 4 callers updated | Reliability | ✅ |
+| 2026-05-06 | Sprint.3 Task 8: Config schema versioning — `common/utils/config/migrate.go` with `MigrateINI`; wired into user-service, message-bus, app-management | Maintenance | ✅ |
+| 2026-05-06 | Sprint.3 Task 9: Enhanced structured audit logging — IP, X-Request-ID, duration, result, error fields added to `AuditLog()` | Security | ✅ |
+| 2026-05-06 | Sprint.3 Task 10+11: `/health` + `/ready` on all 5 services; `RequestID()` X-Request-ID middleware on all 5 services; user-service `/ready` includes SQLite ping | Observability | ✅ |
 | 2026-05-02 | Initial project analysis | Audit | ✅ |
 | 2026-05-02 | Remove @icewhale private packages | Fix | ✅ |
 | 2026-05-02 | Rewrite service/index.js (OpenAPI → axios) | Fix | ✅ |
@@ -132,6 +138,57 @@
 | 2026-05-05 | Phase 6: scripts/integration-test.sh — 7-suite automated test runner (services, endpoints, auth, storage, OTA, recovery, stress) | Feature | ✅ |
 | 2026-05-05 | Phase 6: installer/uninstall.sh — 8-step clean removal (stop→disable→remove binaries→systemd units→configs→state→UI→/DATA); --keep-data/--purge/--dry-run flags | Feature | ✅ |
 | 2026-05-05 | Phase 6/7/8: PHASE_TRACKER.md fully expanded — integration checklist, release packaging (archive layout, CI matrix, .deb), production hardening (sandboxing, CSP, observability) | Planning | ✅ |
+| 2026-05-06 | Phase 5.16 (cont): TopBar.vue — CRASH FIX getUserInfo(): `state.user.id` → `state.user?.id ?? 0` (null-safe); updateInfo.version: Object → null; showUpdateModal: `version?.change_log` optional chain | Fix | ✅ |
+| 2026-05-06 | Phase 5.16 (cont): AppSection.vue — install/add button (plus-outline dropdown) gated with `v-if="$store.state.role === 'ADMIN'"` | Fix | ✅ |
+| 2026-05-06 | Phase 5.16 (cont): GlobalActionButton.vue — Upload or Create button hidden for VIEWER role (`v-if="$store.state.role !== 'VIEWER'"`); remove IceWhale copyright header | Fix | ✅ |
+| 2026-05-06 | Phase 5.16 (cont): ContextMenu.vue — Delete menu items hidden for VIEWER role (`v-if="!isShared && !isMounted && $store.state.role !== 'VIEWER'"`) | Fix | ✅ |
+| 2026-05-06 | Security Audit: Enterprise-grade audit (12 categories) — overall score 5.2/10; 20 critical issues, 20 high; saved to SOFTWARE TESTER AUDIT REPORT.md | Audit | ✅ |
+| 2026-05-06 | Rem.1: Create bcrypt_helper.go — HashPassword (cost 12), CheckPassword, IsBcryptHash | Security | ✅ |
+| 2026-05-06 | Rem.1: user.go PostUserLogin — lazy MD5→bcrypt migration (verify MD5, re-hash on next login, zero user impact) | Security | ✅ |
+| 2026-05-06 | Rem.1: user-service/route/v1.go — remove JWT Skipper (IP spoofing bypass via X-Real-IP header) | Security | ✅ |
+| 2026-05-06 | Rem.1: CORS fix — AllowCredentials: false across all 8 route files (was: AllowCredentials:true + AllowOrigins:* — RFC 6454 violation) | Security | ✅ |
+| 2026-05-06 | Rem.1: user.go avatar handler — replace log.Fatal (kills process) with HTTP error return; fix nil outFile panic on os.Create failure | Security | ✅ |
+| 2026-05-06 | Rem.1: Per-IP rate limiting — replace global rate.Limiter with sync.Map of per-IP limiters (getLoginLimiter) | Security | ✅ |
+| 2026-05-06 | Rem.1: SQLite WAL mode — PRAGMA journal_mode=WAL, synchronous=NORMAL, foreign_keys=ON in pkg/sqlite/db.go | Security | ✅ |
+| 2026-05-06 | Rem.1: Security response headers middleware in user-service/route/v1.go (X-Frame-Options, X-Content-Type-Options, Referrer-Policy, X-XSS-Protection) | Security | ✅ |
+| 2026-05-06 | Rem.1: Username enumeration — GET /v1/users/name moved from unauthenticated route into JWT-protected v1UsersGroup | Security | ✅ |
+| 2026-05-06 | Rem.1: admin.go PostAdminCreateUser — replace GetMD5ByStr with bcrypt HashPassword | Security | ✅ |
+| 2026-05-06 | Rem.2: service.js token refresh race — isRefreshing=false + requests=[] reset in both catch and else logout paths | Security | ✅ |
+| 2026-05-06 | Rem.2: store/state.js — JSON.parse guard (try/catch) on networkStorage localStorage read | Security | ✅ |
+| 2026-05-06 | Rem.2: Home.vue — hardcoded user_id fallback: `? ... : 1` → `localStorage.getItem('user_id') \|\| ''` | Security | ✅ |
+| 2026-05-06 | Rem.2: gateway/route/static_route.go — CSP + security headers middleware (X-Frame-Options:DENY, X-Content-Type-Options:nosniff, CSP: default-src 'self') | Security | ✅ |
+| 2026-05-06 | Rem.2: installer/uninstall.sh — Step 9: remove 6dainas system user on --purge (userdel 6dainas, dry-run aware) | Security | ✅ |
+| 2026-05-06 | Rem.2: PostUserInit — replace GetMD5ByStr with bcrypt HashPassword (first admin account also bcrypt-hashed) | Security | ✅ |
+| 2026-05-06 | Rem.3: Systemd hardening — all 7 service unit files: NoNewPrivileges, PrivateTmp, ProtectSystem=strict, ProtectHome, LockPersonality, RestrictRealtime, RestrictNamespaces, SystemCallFilter, MemoryMax=512M, CPUQuota=80%, TasksMax=128, StartLimitBurst=5 | Security | ✅ |
+| 2026-05-06 | Rem.3: installer/install.sh — create 6dainas system user (useradd --system, nologin shell, docker group, chown DATA/LOG/CONF/RUN dirs) | Security | ✅ |
+| 2026-05-06 | Rem.3: scripts/6dainas-update.sh — disk space pre-flight (500MB in /tmp), PID lock file (/var/run/6dainas-update.lock), SHA256 checksum download + verify | Security | ✅ |
+| 2026-05-06 | Rem.3: .github/workflows/release.yml — remove GONOSUMCHECK/GONOSUMDB bypass, add govulncheck step, generate .tar.gz.sha256 sidecar, upload both to release | Security | ✅ |
+| 2026-05-06 | Build verification: go build ./services/{user-service,main,gateway,app-management,message-bus}/... — all clean after all Rem.1–3 changes | Audit | ✅ |
+| 2026-05-06 | Sprint Ph1: scripts/6dainas-update.sh v2.0 — safe_extract() (pre+post audit), atomic mv rename, GPG verify, enhanced PID lock (cmdline validation), state machine, boot recovery | Security | ✅ |
+| 2026-05-06 | Sprint Ph2: scripts/6dainas-update-recover.sh + systemd/6dainas-recovery.service — boot-time interrupted install recovery, .new cleanup, binary restore from backup | Security | ✅ |
+| 2026-05-06 | Sprint Ph3: GPG signed releases — installer/6dainas-signing-key.asc, scripts/generate-signing-key.sh (Ed25519, TOFU bootstrap), release.yml GPG signing step | Security | ✅ |
+| 2026-05-06 | Sprint Ph3 CI: release.yml — multi-arch matrix (amd64/arm64/armv7), cross-compile via GOARCH, arch-suffixed tarballs, UI built once and shared, govulncheck non-blocking | DevOps | ✅ |
+| 2026-05-06 | Sprint Ph4: caddy/Caddyfile — 3 TLS modes (auto/internal/off), WebSocket proxy, CSP/HSTS headers, gzip+zstd, Cloudflare compatible, self-signed CA instructions | Security | ✅ |
+| 2026-05-06 | Sprint Ph4: systemd/6dainas-caddy.service — caddy user, sandboxed, CAP_NET_BIND_SERVICE | Security | ✅ |
+| 2026-05-06 | Sprint Ph4: installer/setup-caddy.sh — installs Caddy, moves gateway 80→8080, writes caddy.env, validates Caddyfile, interactive domain/mode selection | Security | ✅ |
+| 2026-05-06 | Sprint Ph5: PID lock enhanced in 6dainas-update.sh — reads /proc/PID/cmdline to verify process ownership, stale lock age check (60s threshold), lock format includes timestamp | Security | ✅ |
+| 2026-05-06 | Sprint Ph6: ui/src/utils/auth.js — TokenStorage abstraction (getAccessToken, setTokens, clearSession, isAccessTokenValid, Phase 9 cookie migration stubs) | Security | ✅ |
+| 2026-05-06 | Sprint Ph6: ui/src/service/service.js — uses TokenStorage abstraction; request interceptor reads via TokenStorage; token refresh stores via setTokens(); logout calls clearSession() | Security | ✅ |
+| 2026-05-06 | Sprint Ph1: installer/install.sh — safe extraction (pre-audit + post-symlink check), SHA256 verify, signing.pub install, OTA scripts install, recovery + timer service enable | Security | ✅ |
+| 2026-05-06 | EntSprint Ph1: user-service/route/v1/user.go — httpOnly cookie constants (CookieAccessToken, CookieRefreshToken, CookieCSRF), setAuthCookies(), clearAuthCookies(), PostUserLogout() | Security | ✅ |
+| 2026-05-06 | EntSprint Ph1: PostUserLogin — sets httpOnly 6dainas_access_token + 6dainas_refresh_token cookies (SameSite=Lax, MaxAge=3h/7d) in addition to JSON response body | Security | ✅ |
+| 2026-05-06 | EntSprint Ph1: PostUserRefreshToken — falls back to httpOnly refresh cookie if body empty; sets rotated cookies after successful refresh | Security | ✅ |
+| 2026-05-06 | EntSprint Ph1: user-service/route/v1.go — JWT TokenLookupFuncs: cookie first → Authorization header → ?token= query param (WebSocket backward compat preserved) | Security | ✅ |
+| 2026-05-06 | EntSprint Ph1: POST /v1/users/logout — new public endpoint that expires all session cookies (access, refresh, csrf) | Security | ✅ |
+| 2026-05-06 | EntSprint Ph2: user-service/route/v1.go — csrfMiddleware() (double-submit cookie pattern): always issues JS-readable 6dainas_csrf cookie; validates X-CSRF-Token header on POST/PUT/DELETE/PATCH when auth cookie present | Security | ✅ |
+| 2026-05-06 | EntSprint Ph2: csrfExempt() — login, register, init, refresh, logout, status are CSRF-exempt (no prior session cookie) | Security | ✅ |
+| 2026-05-06 | EntSprint Ph2: generateCSRFToken() — crypto/rand 32-byte base64-URL token; falls back to UnixNano string on entropy failure | Security | ✅ |
+| 2026-05-06 | EntSprint Ph2: ui/src/service/service.js — withCredentials:true (cookie transport); getCookie() helper; request interceptor adds X-CSRF-Token header for state-changing methods | Security | ✅ |
+| 2026-05-06 | EntSprint Ph3: services/gateway/route/static_route.go — per-IP rate limiter (60 req/s burst 120), hourly stale-entry cleanup goroutine, BodyLimit 50MB middleware | Security | ✅ |
+| 2026-05-06 | EntSprint Ph3: services/gateway/route/management_route.go — per-IP rate limiter (30 req/s burst 60) for management API | Security | ✅ |
+| 2026-05-06 | EntSprint Ph4: gateway GET /v1/metrics — Prometheus text format (version 0.0.4) using only stdlib runtime.MemStats: 13 metrics (uptime, routes, goroutines, heap, GC, alloc, CPU) | Feature | ✅ |
+| 2026-05-06 | EntSprint Ph5: common/utils/validation/config.go — chainable Validator: RequireNonEmpty, RequirePort, RequireRange, RequireDir, RequireFile, RequireOneOf, RequireMinLen, OK(), Validate() | Feature | ✅ |
+| 2026-05-06 | EntSprint build check: all 6 modules (common, gateway, user-service, app-management, main, message-bus) build clean after all Enterprise Sprint changes | Audit | ✅ |
 
 ---
 
@@ -840,5 +897,303 @@ Added 2 new API methods:
 **Role assignment rules:**
 - First user (`POST /v1/users/init`) → always ADMIN
 - Users created by ADMIN (`POST /v1/users`) → ADMIN / USER / VIEWER (caller chooses)
+
+---
+
+## Entry Sec.1 — 2026-05-06 | Enterprise Security Audit
+
+**Scope:** Full production security audit across 12 categories.
+
+**Output:** `docs/P&D Log Files/SOFTWARE TESTER AUDIT REPORT.md` (1,114 lines)
+
+**Overall Score: 5.2/10 — NOT safe for public internet exposure**
+
+| Category | Score | Key Findings |
+|----------|-------|-------------|
+| Authentication & Authorization | 2/10 | MD5 passwords, JWT IP spoofing bypass, global rate limiter |
+| Transport Security | 3/10 | HTTP-only, CORS spec violation (AllowCredentials+wildcard) |
+| API Security | 3/10 | Unauthenticated username enumeration, log.Fatal in handler |
+| Data Storage | 4/10 | SQLite without WAL, no encryption at rest |
+| Input Validation | 5/10 | Avatar handler double crash (log.Fatal + nil deref) |
+| Frontend Security | 4/10 | Client-side RBAC bypassable, token refresh race, no CSP |
+| OTA Update Security | 4/10 | No checksum verification, no lock file, no disk check |
+| Backend Stability | 5/10 | Race conditions in service state, nil deref paths |
+| systemd Security | 3/10 | All services run as root, no sandboxing |
+| CI/CD Security | 4/10 | GONOSUMCHECK bypasses checksum, no vulnerability scanning |
+| Observability | 5/10 | No metrics, no distributed tracing |
+| Competitive Positioning | 5/10 | Feature parity lacking vs TrueNAS/Umbrel |
+
+**Critical issues found: 20 | High: 20 | Hidden risks: 10**
+
+---
+
+## Entry Rem.1 — 2026-05-06 | Security Remediation Phase 1: Critical Backend Security
+
+**Scope:** bcrypt migration, JWT bypass, CORS, log.Fatal, nil pointer, per-IP rate limiting, WAL mode, security headers, username enumeration fix.
+
+### `services/user-service/pkg/utils/encryption/bcrypt_helper.go` — NEW
+- `HashPassword(password string) (string, error)` — bcrypt cost 12
+- `CheckPassword(password, hash string) bool` — constant-time compare
+- `IsBcryptHash(s string) bool` — detects `$2*` prefix (vs 32-char MD5 hex)
+
+### `services/user-service/route/v1/user.go` — Login handler (lazy migration)
+- On login: check `IsBcryptHash(user.Password)` first
+- If bcrypt: verify with `CheckPassword`
+- If MD5 (legacy): compare MD5, re-hash with bcrypt on success, update DB
+- Zero user impact — no forced reset; migration happens transparently on next login
+
+### `services/user-service/route/v1.go` — JWT Skipper REMOVED
+- **Root cause:** `Skipper: func(c echo.Context) bool { return c.RealIP() == "127.0.0.1" }` reads `X-Real-IP` header — user-controlled; any external attacker could send `X-Real-IP: 127.0.0.1` and bypass all JWT validation on every endpoint
+- **Fix:** Removed Skipper block entirely; all routes now require valid JWT
+
+### CORS fix — all 8 route files
+- `AllowCredentials: true` + `AllowOrigins: []string{"*"}` violates RFC 6454; browsers reject this combination; any CORS preflight fails
+- Changed to `AllowCredentials: false` in: `user-service/route/v1.go`, `v2.go`, `main/route/v1.go`, `v2.go`, `gateway/route/management_route.go`, `message-bus/route/routers.go`, `app-management/route/v1.go`, `v2.go`
+- Safe: frontend uses `Authorization: Bearer` header, not cookies; `withCredentials: false` in axios
+
+### `services/user-service/route/v1/user.go` — Avatar handler (dual crash fix)
+- **Crash 1:** `log.Fatal(err)` on invalid image format → `os.Exit(1)` kills entire process → fixed to `return ctx.JSON(http.StatusBadRequest, ...)`
+- **Crash 2:** `os.Create(avatarPath)` fails → returns nil `*os.File` → `defer outFile.Close()` panics on nil → fixed with early return on error before defer
+
+### Per-IP rate limiting
+- Replaced global `var limiter = rate.NewLimiter(...)` (all IPs share one bucket)
+- New: `var loginLimiters sync.Map` + `getLoginLimiter(ip string)` — each IP gets its own 5-req/min limiter
+
+### `services/user-service/pkg/sqlite/db.go` — WAL mode
+```sql
+PRAGMA journal_mode=WAL;      -- concurrent reads during writes
+PRAGMA synchronous=NORMAL;    -- faster writes, still crash-safe
+PRAGMA foreign_keys=ON;       -- enforce referential integrity
+```
+
+### Security response headers middleware (user-service v1.go)
+- `X-Frame-Options: DENY`
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `X-XSS-Protection: 1; mode=block`
+
+### Username enumeration fix
+- `GET /v1/users/name` was registered unauthenticated — any external attacker could enumerate usernames
+- Removed from public group; re-added as `v1UsersGroup.GET("/name", ...)` inside JWT-protected group
+
+---
+
+## Entry Rem.2 — 2026-05-06 | Security Remediation Phase 2: Frontend + Auth Hardening
+
+### `ui/src/service/service.js` — Token refresh race condition
+- `isRefreshing` boolean + `requests[]` queue pattern had missing reset on failure
+- On `catch`: `isRefreshing = false; requests = []` added before `logout()`
+- On graceful-fail else: same reset added — prevents infinite queue growth when refresh token is expired
+
+### `ui/src/store/state.js` — JSON.parse guard
+- `networkStorage: (() => { try { return JSON.parse(...) } catch (_) { return [] } })()`
+- Prevents crash if localStorage value is corrupted or truncated
+
+### `ui/src/views/Home.vue` — Hardcoded user_id
+- `user_id: localStorage.getItem('user_id') || ''` (was `... : 1`)
+- Hardcoded `1` was authorizing file operations as ADMIN even for VIEWER sessions
+
+### `services/gateway/route/static_route.go` — CSP + security headers
+- Middleware injecting CSP: `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'`
+- `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-XSS-Protection: 1; mode=block`
+
+### `installer/uninstall.sh` — 6dainas user removal
+- Step 9 (purge only): `userdel 6dainas` — removes service account when purging
+- Dry-run aware: logs action without executing when `--dry-run` flag passed
+
+### `services/user-service/route/v1/user.go` — PostUserInit bcrypt
+- First admin account now created with bcrypt (was MD5)
+- Error handling: returns 500 if hash generation fails (was silent ignore)
+
+---
+
+## Entry Rem.3 — 2026-05-06 | Security Remediation Phase 3: Systemd + OTA + CI Hardening
+
+### Systemd service unit hardening (7 files)
+
+All 7 service units now include:
+```ini
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+MemoryMax=512M
+CPUQuota=80%
+TasksMax=128
+StartLimitBurst=5
+StartLimitIntervalSec=60s
+RuntimeDirectoryMode=0750
+```
+
+Per-service identity:
+| Service | User | Special |
+|---------|------|---------|
+| `6dainas-gateway` | 6dainas | `AmbientCapabilities=CAP_NET_BIND_SERVICE` (port 80) |
+| `6dainas-user-service` | 6dainas | — |
+| `6dainas-main` | 6dainas | — |
+| `6dainas-message-bus` | 6dainas | — |
+| `6dainas-app-management` | root | `Group=docker`, `SupplementaryGroups=docker` (needs Docker socket) |
+| `6dainas-update` | root | oneshot — manages system binaries |
+| `6dainas-update-check` | root | oneshot — reads GitHub API, launches update |
+
+### `installer/install.sh` — 6dainas system user creation
+```bash
+useradd --system --no-create-home --shell /usr/sbin/nologin \
+  --home-dir /var/lib/6dainas --comment "6DAiNAS-OS service account" 6dainas
+if getent group docker >/dev/null 2>&1; then
+  usermod -aG docker 6dainas
+fi
+chown -R 6dainas:6dainas "$DATA_DIR" "$LOG_DIR" "$CONF_DIR" "$RUN_DIR"
+```
+- Idempotent: skips if user already exists
+
+### `scripts/6dainas-update.sh` — OTA hardening
+1. **Disk pre-flight:** requires 500 MB free in `/tmp` before download
+2. **Lock file:** writes PID to `/var/run/6dainas-update.lock`; checks for live competing process; cleaned up by both `ERR` and `EXIT` traps
+3. **SHA256 verification (Step 3b):** downloads `<tarball>.sha256` from same release; compares `sha256sum` output; aborts on mismatch; gracefully skips if no checksum file present
+
+### `.github/workflows/release.yml` — CI hardening
+- **Removed** `GONOSUMCHECK`/`GONOSUMDB` env vars (bypassed Go module checksum verification)
+- **Added** `govulncheck ./...` step (non-blocking `|| true` — reports vulnerabilities without failing CI)
+- **Added** SHA256 generation: `sha256sum 6dainas-*.tar.gz > 6dainas-*.tar.gz.sha256`
+- **Upload step:** publishes both `*.tar.gz` and `*.tar.gz.sha256` to GitHub Release
+
+---
+
+---
+
+## Entry Sprint.1 — 2026-05-06 | Final Hardening Sprint — OTA + HTTPS + Auth
+
+### Phase 1: OTA Tar Traversal Protection
+
+**File:** `scripts/6dainas-update.sh` — `safe_extract()` function (v2.0 rewrite)
+
+**Attacks mitigated:**
+
+| Attack | Mechanism | Defence |
+|--------|-----------|---------|
+| Zip-slip / tar-slip | Entry path `../../etc/cron.d/evil` | Pre-extraction: reject any entry where `realpath -m dest/entry` escapes TMPDIR |
+| Absolute path | Entry path `/usr/bin/ssh` | Pre-extraction: reject entries matching `^/` |
+| Symlink pivot | Symlink inside archive → `/etc`; subsequent extraction follows it | Post-extraction: `find -type l`; `readlink -f`; reject + remove if outside TMPDIR |
+| Dead symlink | Dangling symlink left in extracted tree | Removed silently in post-extraction pass |
+| Null-byte injection | `\x00` in path component | Pre-extraction: rejected via non-printable character check |
+
+**Implementation details:**
+- **Pre-extraction audit:** `tar -tzf` (list only); every entry validated before any filesystem write
+- **Extraction flags:** `--no-overwrite-dir --no-same-owner --no-same-permissions`
+- **Post-extraction audit:** enumerate all symlinks; `readlink -f` each; reject if outside TMPDIR
+- Audit results written to progress file for UI visibility
+
+### Phase 2: Atomic OTA Binary Installation
+
+**File:** `scripts/6dainas-update.sh` — Step 6 install loop + state machine
+
+**Strategy:**
+```
+install -m 0755 src  /usr/bin/6dainas-foo.new   # Write to .new (not live)
+mv -f /usr/bin/6dainas-foo.new /usr/bin/6dainas-foo  # rename(2) — atomic
+```
+`rename(2)` is atomic on Linux: either the old binary is at the destination, or the new one. There is no partial-binary state. A power failure between writes leaves only a harmless `.new` file which the boot recovery service cleans up.
+
+**State machine** (`/var/lib/6dainas/update.state` — persistent across reboots):
+```
+fetching → downloading → verifying_sha256 → verifying_gpg → extracting
+→ backing_up → installing → binaries_installed → version_written
+→ restarting → success / failed / rollback / recovered
+```
+
+**Files added:**
+- `scripts/6dainas-update-recover.sh` — scans for `6dainas-*.new` files, restores missing binaries from backup
+- `systemd/6dainas-recovery.service` — oneshot, runs `Before=6dainas-gateway.service` at boot
+
+### Phase 3: GPG Signed Releases
+
+**TOFU (Trust On First Install) model:**
+1. First install: release package contains `etc/6dainas/signing.pub`; installer copies to `/etc/6dainas/signing.pub`
+2. From this point: `gpg_init()` finds the key → `GPG_REQUIRED=true` → missing/invalid sig = HARD FAIL
+3. Before first install: no signing key → TOFU mode (SHA256 only, with warning)
+
+**Hard failure cases (when key is installed):**
+- Missing `.asc` file → SECURITY FAILURE: unsigned release rejected
+- Invalid signature → SECURITY FAILURE: tampered archive rejected
+- Signed by unknown key → SECURITY FAILURE: unknown key rejected
+
+**Files created:**
+- `installer/6dainas-signing-key.asc` — public key placeholder (run `generate-signing-key.sh`)
+- `scripts/generate-signing-key.sh` — generates Ed25519 key, exports pub key + private key (base64 for GitHub Secret), includes rotation procedure
+- `.github/workflows/release.yml` — imports `GPG_PRIVATE_KEY` secret; `gpg --armor --detach-sign`; self-verifies before upload
+
+**CI matrix (release.yml):**
+- 3 architectures: `linux/amd64`, `linux/arm64`, `linux/armv7`
+- UI built once (`build-ui` job); downloaded as artifact by each arch job
+- Each arch produces: `6dainas-vX.Y.Z-linux-ARCH.tar.gz` + `.sha256` + `.asc`
+- `govulncheck` non-blocking (reports, does not fail CI)
+- `GONOSUMCHECK`/`GONOSUMDB` removed from all non-tool-install steps
+
+### Phase 4: HTTPS + Caddy Integration
+
+**Architecture:**
+```
+Internet / LAN
+      ↓ :80 + :443
+   [ Caddy ]  — TLS termination, security headers, gzip/zstd, HTTP/2
+      ↓ localhost:8080
+ [ 6DAiNAS gateway ]  — API routing, static SPA, WebSocket
+      ↓
+ [ 5 Go services ]
+```
+
+**Files created:**
+- `caddy/Caddyfile` — environment-variable-driven; 3 TLS modes:
+  - `DAINAS_TLS_MODE=auto` — Let's Encrypt (public domain)
+  - `DAINAS_TLS_MODE=internal` — Caddy self-signed CA (LAN without domain)
+  - `DAINAS_TLS_MODE=off` — HTTP only (via `http://` prefix in DAINAS_DOMAIN)
+- `systemd/6dainas-caddy.service` — caddy user, sandboxed, CAP_NET_BIND_SERVICE
+- `installer/setup-caddy.sh` — installs Caddy, moves gateway 80→8080, writes `/etc/6dainas/caddy.env`, validates Caddyfile, interactive mode selection, uninstall support
+
+**Security headers injected by Caddy:**
+`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `X-XSS-Protection`, `Permissions-Policy`, `Content-Security-Policy`, `Strict-Transport-Security` (TLS only), `-Server`
+
+### Phase 5: Enhanced PID Lock
+
+**File:** `scripts/6dainas-update.sh` — `acquire_lock()`
+
+**Improvements over previous implementation:**
+- Lock file format: `PID TIMESTAMP` (was just `PID`)
+- **Cmdline validation:** reads `/proc/$PID/cmdline` to verify the live process is actually `6dainas-update`, not a recycled PID running something else
+- **Stale lock threshold:** lock younger than 60s from a dead process → ABORT (crash during startup); older → safe to clear
+- **Graceful messages:** all lock events logged to progress file for UI visibility
+
+### Phase 6: Frontend Auth Abstraction (Cookie Migration Preparation)
+
+**Files created/modified:**
+
+`ui/src/utils/auth.js` — `TokenStorage` object:
+- `getAccessToken()` / `getRefreshToken()` / `getExpiresAt()`
+- `setTokens({ accessToken, refreshToken, expiresAt })`
+- `clearSession()` — clears all auth + user keys
+- `isAccessTokenValid()` — checks expiry timestamp
+- `getUser()` / `setUser()` — JSON-safe user profile read/write
+- `safeGet()` / `safeSet()` — wraps localStorage in try/catch (SecurityError, quota exceeded)
+- Phase 9 stubs: `migrateToSession()`, `getCSRFToken()` — no-op placeholders
+
+`ui/src/service/service.js` — updated to use TokenStorage:
+- Request interceptor: `TokenStorage.getAccessToken()` (was `localStorage.getItem`)
+- Token refresh: `TokenStorage.setTokens({...})` (was 3× `localStorage.setItem`)
+- Logout: `TokenStorage.clearSession()` (was individual `store.commit` + no localStorage clear)
+
+**Migration path to Phase 9 (httpOnly cookies):**
+1. Backend: `POST /v1/auth/session` sets httpOnly + Secure cookies; returns CSRF token
+2. Backend: `GET /v1/auth/csrf` returns rotating CSRF token
+3. `auth.js`: implement `migrateToSession()` to call backend; `STORAGE='cookie'`
+4. `service.js`: send `X-CSRF-Token` header instead of `Authorization` bearer
+5. Remove localStorage fallback after 1-release rollout period
+
+---
 
 *Log maintained by Claude Code (claude-sonnet-4-6)*

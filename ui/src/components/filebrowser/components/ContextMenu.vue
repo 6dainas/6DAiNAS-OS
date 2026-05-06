@@ -86,7 +86,7 @@
 						</b-dropdown-item>
 					</template>
 
-					<template v-if="!isShared && !isMounted">
+					<template v-if="!isShared && !isMounted && $store.state.role !== 'VIEWER'">
 						<hr class="dropdown-divider">
 						<b-dropdown-item v-if="!isConfirmed" aria-role="menuitem" class="has-text-danger"
 							@click="isConfirmed = true">
