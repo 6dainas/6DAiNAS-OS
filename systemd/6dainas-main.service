@@ -32,6 +32,7 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
+ReadWritePaths=/etc/6dainas /var/log/6dainas /var/lib/6dainas
 LockPersonality=yes
 RestrictRealtime=yes
 RestrictNamespaces=yes
