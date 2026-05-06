@@ -4,9 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
@@ -14,7 +12,14 @@ import (
 	"go.uber.org/zap"
 )
 
-var ErrRcloneNotAvailable = errors.New("rclone is not running (socket not found at " + rcloneSocket + ")")
+// rcloneRCAddr is the rclone RC API TCP address.
+// Rclone runs as a daemon via 6dainas-rclone.service with --rc-addr=127.0.0.1:5572.
+// Previously used a unix socket at /var/run/rclone/rclone.sock which required
+// a separate socket directory and had file-permission complications under
+// ProtectSystem=strict. TCP is simpler and works across all configurations.
+const rcloneRCAddr = "http://127.0.0.1:5572"
+
+var ErrRcloneNotAvailable = errors.New("rclone is not running (RC API not reachable at " + rcloneRCAddr + ")")
 
 type MountList struct {
 	MountPoints []MountPoints `json:"mountPoints"`
@@ -48,22 +53,19 @@ type RemotesResult struct {
 var UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.88 Safari/537.36"
 var DefaultTimeout = time.Second * 30
 
-const rcloneSocket = "/var/run/rclone/rclone.sock"
-
 func IsRcloneAvailable() bool {
-	_, err := os.Stat(rcloneSocket)
-	return err == nil
+	client := &http.Client{Timeout: 2 * time.Second}
+	resp, err := client.Post(rcloneRCAddr+"/rc/noop", "application/json", nil)
+	if err != nil {
+		return false
+	}
+	resp.Body.Close()
+	return resp.StatusCode == http.StatusOK
 }
 
 func NewRestyClient() *resty.Client {
-	transport := http.Transport{
-		Dial: func(_, _ string) (net.Conn, error) {
-			return net.Dial("unix", rcloneSocket)
-		},
-	}
-
 	client := resty.New()
-	client.SetTransport(&transport).SetBaseURL("http://localhost")
+	client.SetBaseURL(rcloneRCAddr)
 	client.SetRetryCount(3).SetRetryWaitTime(5*time.Second).SetTimeout(DefaultTimeout).SetHeader("User-Agent", UserAgent)
 	return client
 }

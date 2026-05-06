@@ -40,6 +40,7 @@ INSTALL_RCLONE=true
 SERVICES=(
   "6dainas-gateway"
   "6dainas-message-bus"
+  "6dainas-local-storage"
   "6dainas-user-service"
   "6dainas-app-management"
   "6dainas-main"
@@ -516,6 +517,13 @@ setup_directories() {
   install -d -o "${SVC_USER}" -g "${SVC_USER}" -m 0755 "${USER_DATA}/Media"
   install -d -o "${SVC_USER}" -g "${SVC_USER}" -m 0755 "${USER_DATA}/Backups"
 
+  # Rclone config and cache dirs
+  install -d -o root -g root -m 0755 /etc/rclone
+  install -d -o root -g root -m 0755 /var/cache/rclone
+  # Create empty rclone.conf if it doesn't exist (rclone rcd requires it)
+  [ -f /etc/rclone/rclone.conf ] || touch /etc/rclone/rclone.conf
+  chmod 600 /etc/rclone/rclone.conf
+
   success "Directories created."
 }
 
@@ -672,8 +680,22 @@ enable_and_start_services() {
   done
 
   echo ""
-  info "Starting services (ordered startup — gateway first)..."
+  info "Starting services (ordered startup — gateway → message-bus → local-storage → rest)..."
   echo ""
+
+  # Enable and start rclone RC daemon if binary exists
+  if command -v rclone >/dev/null 2>&1; then
+    if [ -f "${SYSTEMD_DIR}/6dainas-rclone.service" ]; then
+      systemctl enable 6dainas-rclone 2>/dev/null || true
+      printf "  ${CYAN}Starting${NC} %-35s" "6dainas-rclone..."
+      if systemctl start 6dainas-rclone 2>/dev/null; then
+        echo -e "${GREEN}OK${NC}"
+        sleep 2
+      else
+        echo -e "${YELLOW}WARN${NC} (rclone RC unavailable — cloud mounts disabled)"
+      fi
+    fi
+  fi
 
   # Start in dependency order with delays
   for svc in "${SERVICES[@]}"; do
@@ -686,9 +708,13 @@ enable_and_start_services() {
         warn "${svc} failed to start — check: journalctl -u ${svc} --no-pager -n 20"
       fi
 
-      # Gateway and message-bus need longer settle time
-      if [ "$svc" = "6dainas-gateway" ] || [ "$svc" = "6dainas-message-bus" ]; then
+      # Gateway and message-bus need longer settle time for downstream services
+      if [ "$svc" = "6dainas-gateway" ]; then
+        sleep 4
+      elif [ "$svc" = "6dainas-message-bus" ]; then
         sleep 3
+      elif [ "$svc" = "6dainas-local-storage" ]; then
+        sleep 2  # local-storage registers event types; user-service needs these
       else
         sleep 1
       fi
@@ -718,6 +744,77 @@ validate_services() {
     success "All services running."
   else
     warn "Some services failed. Run: journalctl -u 6dainas-* --no-pager -n 50"
+  fi
+}
+
+# ── Deep health checks ─────────────────────────────────────────────
+health_check_runtime() {
+  step "Running runtime health checks"
+
+  local health_ok=true
+  local settle=8
+  info "Waiting ${settle}s for services to initialize..."
+  sleep $settle
+
+  # ── Gateway ────────────────────────────────────────────────────────
+  printf "  ${CYAN}[ PING  ]${NC}  Gateway HTTP...             "
+  local gw_code
+  gw_code=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 5 "http://127.0.0.1/ping" 2>/dev/null || echo "000")
+  if [ "$gw_code" = "200" ]; then
+    echo -e "${GREEN}OK${NC}"
+  else
+    echo -e "${YELLOW}${gw_code}${NC} (may still be starting)"
+    health_ok=false
+  fi
+
+  # ── User service status ────────────────────────────────────────────
+  printf "  ${CYAN}[ CHECK ]${NC}  User service API...         "
+  local us_code
+  us_code=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 5 "http://127.0.0.1/v1/users/status" 2>/dev/null || echo "000")
+  if [ "$us_code" = "200" ]; then
+    echo -e "${GREEN}OK${NC}"
+  else
+    echo -e "${YELLOW}${us_code}${NC}"
+    health_ok=false
+  fi
+
+  # ── Message bus event types (local-storage seeded) ─────────────────
+  printf "  ${CYAN}[ CHECK ]${NC}  Message bus event types...  "
+  local mb_addr
+  mb_addr=$(cat /run/6dainas/message-bus.address 2>/dev/null || echo "")
+  if [ -n "$mb_addr" ]; then
+    local mb_code
+    mb_code=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 5 \
+      "${mb_addr}/v2/message_bus/event_type/local-storage" 2>/dev/null || echo "000")
+    if [ "$mb_code" = "200" ]; then
+      echo -e "${GREEN}OK (local-storage registered)${NC}"
+    else
+      echo -e "${YELLOW}${mb_code}${NC} (local-storage event types not yet registered)"
+      health_ok=false
+    fi
+  else
+    echo -e "${YELLOW}SKIP${NC} (message-bus.address not found yet)"
+  fi
+
+  # ── Rclone RC API ──────────────────────────────────────────────────
+  printf "  ${CYAN}[ CHECK ]${NC}  Rclone RC API...            "
+  local rclone_code
+  rclone_code=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 3 \
+    "http://127.0.0.1:5572/rc/noop" 2>/dev/null || echo "000")
+  if [ "$rclone_code" = "200" ]; then
+    echo -e "${GREEN}OK${NC}"
+  elif command -v rclone >/dev/null 2>&1; then
+    echo -e "${YELLOW}WARN${NC} (rclone installed but RC API not answering — cloud mounts unavailable)"
+  else
+    echo -e "${DIM}SKIP (rclone not installed)${NC}"
+  fi
+
+  echo ""
+  if $health_ok; then
+    success "Runtime health checks passed."
+  else
+    warn "Some runtime checks failed — services may still be initializing."
+    warn "Re-check in 30s: curl http://127.0.0.1/v1/users/status"
   fi
 }
 
@@ -818,6 +915,7 @@ main() {
 
   enable_and_start_services
   validate_services
+  health_check_runtime
   print_summary
 }
 

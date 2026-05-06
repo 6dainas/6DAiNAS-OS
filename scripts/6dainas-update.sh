@@ -35,8 +35,9 @@ SIGNING_KEY_PATH="/etc/6dainas/signing.pub"
 REPO="iampmpksamy/6dainas-os"
 
 # Services in restart order (gateway first — writes management.url)
-SERVICES="6dainas-gateway 6dainas-user-service 6dainas-message-bus 6dainas-app-management 6dainas-main"
-BINARIES="6dainas-main 6dainas-user-service 6dainas-app-management 6dainas-gateway 6dainas-message-bus"
+# local-storage must start after message-bus (registers event types) and before user-service (subscribes to them)
+SERVICES="6dainas-gateway 6dainas-message-bus 6dainas-local-storage 6dainas-user-service 6dainas-app-management 6dainas-main"
+BINARIES="6dainas-main 6dainas-user-service 6dainas-app-management 6dainas-gateway 6dainas-message-bus 6dainas-local-storage"
 
 # Runtime state for progress helpers
 LOG_MSGS=()
@@ -659,12 +660,15 @@ systemctl stop $SERVICES 2>/dev/null || true
 
 write_progress "restarting" 91 "Starting updated services..."
 
-# Gateway must come up first (writes management.url for other services)
+# Ordered restart: gateway first (writes management.url) → message-bus → local-storage → rest
+# local-storage must be up before user-service so "local-storage" event types are registered
 systemctl start 6dainas-gateway 2>/dev/null || true
+sleep 3
+systemctl start 6dainas-message-bus 2>/dev/null || true
 sleep 2
-systemctl start 6dainas-user-service 6dainas-message-bus 2>/dev/null || true
-sleep 1
-systemctl start 6dainas-app-management 6dainas-main 2>/dev/null || true
+systemctl start 6dainas-local-storage 2>/dev/null || true
+sleep 2
+systemctl start 6dainas-user-service 6dainas-app-management 6dainas-main 2>/dev/null || true
 
 write_progress "restarting" 96 "Services started. Running health check..."
 sleep 4

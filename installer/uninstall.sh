@@ -156,9 +156,11 @@ ALL_SVCS=(
   6dainas-main
   6dainas-app-management
   6dainas-user-service
+  6dainas-local-storage
   6dainas-message-bus
   6dainas-gateway
   6dainas-caddy
+  6dainas-rclone
 )
 for svc in "${ALL_SVCS[@]}"; do
   systemctl is-active --quiet "$svc" 2>/dev/null && svc_stop "$svc" || true
@@ -200,6 +202,10 @@ ALL_UNITS=(
   6dainas-update-check.timer
   6dainas-recovery
 )
+
+# ── Stop rclone (separate unit not in 6dainas namespace) ─────────────────────
+svc_stop rclone 2>/dev/null || true
+svc_disable rclone 2>/dev/null || true
 for unit in "${ALL_UNITS[@]}"; do
   systemctl is-enabled --quiet "$unit" 2>/dev/null && svc_disable "$unit" || true
 done
@@ -238,6 +244,8 @@ fi
 # ── Step 6: Remove configuration ─────────────────────────────────
 step "Removing configuration"
 do_remove "/etc/6dainas"
+do_remove "/etc/rclone"
+do_remove "/var/cache/rclone"
 
 # ── Step 7: Remove runtime state ─────────────────────────────────
 step "Removing runtime state"

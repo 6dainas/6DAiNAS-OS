@@ -1,0 +1,53 @@
+[Unit]
+Description=6DAiNAS Local Storage Service
+Documentation=https://github.com/iampmpksamy/6DAiNAS-OS
+After=network.target 6dainas-message-bus.service 6dainas-gateway.service
+Requires=6dainas-message-bus.service 6dainas-gateway.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+
+User=6dainas
+Group=6dainas
+
+ExecStartPre=+/bin/sh -c 'chown -R 6dainas:6dainas /etc/6dainas /var/lib/6dainas /var/log/6dainas 2>/dev/null || true'
+ExecStart=/usr/bin/6dainas-local-storage
+
+Restart=on-failure
+RestartSec=5
+StartLimitBurst=5
+StartLimitIntervalSec=60
+
+# ── Hardening ────────────────────────────────────────────────────────────────
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+
+# ── Writable paths ────────────────────────────────────────────────────────────
+# ConfigurationDirectory, StateDirectory, LogsDirectory create /etc/6dainas,
+# /var/lib/6dainas, /var/log/6dainas owned by User= — writable under ProtectSystem=strict.
+ConfigurationDirectory=6dainas
+ConfigurationDirectoryMode=0750
+StateDirectory=6dainas
+StateDirectoryMode=0750
+LogsDirectory=6dainas
+LogsDirectoryMode=0750
+UMask=0027
+
+# /run/6dainas is owned by gateway; local-storage needs write access for its address file.
+ReadWritePaths=/run/6dainas
+
+# udev / sysfs access for disk enumeration
+ReadOnlyPaths=/sys/block /sys/class/block /dev/disk
+
+# ── Resource limits ────────────────────────────────────────────────────────────
+MemoryMax=256M
+CPUQuota=40%
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target
