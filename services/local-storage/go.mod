@@ -1,6 +1,6 @@
 module github.com/iampmpksamy/6dainas-os/services/local-storage
 
-go 1.21
+go 1.22
 
 require github.com/iampmpksamy/6dainas-os/common v0.0.0
 

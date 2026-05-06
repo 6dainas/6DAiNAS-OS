@@ -1,0 +1,36 @@
+# 6DAiNAS-OS Local Storage Service — Configuration Sample
+# Copy to /etc/6dainas/local-storage.conf and adjust as needed.
+# The service reads this file on startup; it does NOT require a restart
+# for changes to take effect on the next API call.
+
+[common]
+# Runtime base path — must match -r flag and other service configs.
+# Changing this requires updating all service unit files (ExecStart= -r flag).
+RuntimePath=/run/6dainas
+
+# Log directory. Must be writable by the 6dainas user.
+LogPath=/var/log/6dainas
+
+[storage]
+# Maximum lsblk execution timeout (seconds).
+# Increase on systems with many attached block devices (SAN, USB hubs).
+LsblkTimeoutSecs=10
+
+# Maximum findmnt execution timeout (seconds).
+FindmntTimeoutSecs=10
+
+# Maximum df execution timeout (seconds).
+DfTimeoutSecs=10
+
+# Comma-separated list of filesystem types to EXCLUDE from storage stats.
+# This list is passed to df -x flags. Add NFS/CIFS if they cause df hangs.
+ExcludeFSTypes=tmpfs,devtmpfs,overlay,squashfs,efivarfs,proc
+
+[events]
+# Retry count for event type registration with message bus on startup.
+# Each retry waits 3 seconds. Total wait = RegisterRetries * 3 seconds.
+RegisterRetries=5
+
+# Maximum time (seconds) to wait for the message-bus.address file to appear.
+# Increase if message-bus takes longer than 60s to start on your hardware.
+MessageBusWaitSecs=60

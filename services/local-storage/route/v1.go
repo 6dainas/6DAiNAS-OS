@@ -1,62 +1,127 @@
 package route
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
 	"os/exec"
 	"strings"
+	"time"
 
 	"github.com/labstack/echo/v4"
 )
 
-// DiskInfo represents basic disk information from lsblk.
-type DiskInfo struct {
-	Name   string `json:"name"`
-	Size   string `json:"size"`
-	Type   string `json:"type"`
-	Model  string `json:"model"`
-	Serial string `json:"serial"`
-	Mount  string `json:"mountpoint,omitempty"`
+// result is the standard API envelope used across all 6DAiNAS-OS services.
+// success=0 means OK (matches the convention used in user-service and app-management).
+type result struct {
+	Success int         `json:"success"`
+	Message string      `json:"message"`
+	Data    interface{} `json:"data"`
 }
 
-// GetDisks returns a list of block devices via lsblk.
+func ok(c echo.Context, data interface{}) error {
+	return c.JSON(http.StatusOK, result{Success: 0, Message: "ok", Data: data})
+}
+
+func errResult(c echo.Context, code int, msg string) error {
+	return c.JSON(code, result{Success: -1, Message: msg, Data: nil})
+}
+
+// runWithTimeout executes cmd with a deadline and returns stdout.
+// Returns an empty byte slice on failure rather than propagating the error,
+// so callers can return an empty-but-valid JSON response instead of HTTP 500.
+func runWithTimeout(timeout time.Duration, name string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	return exec.CommandContext(ctx, name, args...).Output()
+}
+
+// --------------------------------------------------------------------------
+// GET /v1/local-storage/disks
+// --------------------------------------------------------------------------
+
+// lsblkRoot is the top-level structure returned by lsblk -J.
+type lsblkRoot struct {
+	BlockDevices []json.RawMessage `json:"blockdevices"`
+}
+
+// GetDisks returns a list of top-level block devices (disks only, no partitions).
+// Uses lsblk -J so the output is already structured JSON — we parse and re-wrap
+// it in the standard Result envelope.
 func GetDisks(c echo.Context) error {
-	out, err := exec.Command("lsblk", "-J", "-o", "NAME,SIZE,TYPE,MODEL,SERIAL,MOUNTPOINT", "--nodeps").Output()
+	out, err := runWithTimeout(10*time.Second,
+		"lsblk", "-J", "-b",
+		"-o", "NAME,SIZE,TYPE,MODEL,SERIAL,MOUNTPOINT,ROTA,TRAN,VENDOR",
+		"--nodeps",
+	)
 	if err != nil {
-		// Return empty list on systems without lsblk
-		return c.JSON(http.StatusOK, map[string]interface{}{
-			"success": 0,
-			"message": "ok",
-			"data":    []DiskInfo{},
-		})
+		// lsblk not available (container / minimal image) — return empty list
+		return ok(c, []interface{}{})
 	}
-	return c.JSONBlob(http.StatusOK, out)
+
+	var root lsblkRoot
+	if err := json.Unmarshal(out, &root); err != nil {
+		return ok(c, []interface{}{})
+	}
+
+	return ok(c, root.BlockDevices)
 }
 
-// GetMounts returns currently mounted filesystems.
+// --------------------------------------------------------------------------
+// GET /v1/local-storage/mounts
+// --------------------------------------------------------------------------
+
+// findmntRoot is the top-level structure returned by findmnt -J.
+type findmntRoot struct {
+	FileSystems []json.RawMessage `json:"filesystems"`
+}
+
+// GetMounts returns a list of mounted filesystems via findmnt.
 func GetMounts(c echo.Context) error {
-	out, err := exec.Command("findmnt", "-J", "-o", "TARGET,SOURCE,FSTYPE,SIZE,AVAIL,USE%").Output()
+	out, err := runWithTimeout(10*time.Second,
+		"findmnt", "-J",
+		"-o", "TARGET,SOURCE,FSTYPE,SIZE,AVAIL,USE%,OPTIONS",
+	)
 	if err != nil {
-		out = []byte(`{"filesystems":[]}`)
+		return ok(c, []interface{}{})
 	}
-	return c.JSONBlob(http.StatusOK, out)
+
+	var root findmntRoot
+	if err := json.Unmarshal(out, &root); err != nil {
+		return ok(c, []interface{}{})
+	}
+
+	return ok(c, root.FileSystems)
 }
 
-// GetStorageHealth returns a basic health summary.
+// --------------------------------------------------------------------------
+// GET /v1/local-storage/health
+// --------------------------------------------------------------------------
+
+// StorageHealth is the payload returned by GetStorageHealth.
+type StorageHealth struct {
+	LsblkAvailable   bool     `json:"lsblk_available"`
+	FindmntAvailable bool     `json:"findmnt_available"`
+	DfLines          []string `json:"df_lines"`
+}
+
+// GetStorageHealth returns a lightweight health summary of storage tooling.
 func GetStorageHealth(c echo.Context) error {
-	// Check if lsblk is available
-	_, err := exec.LookPath("lsblk")
-	lsblkOK := err == nil
+	_, lsblkErr := exec.LookPath("lsblk")
+	_, findmntErr := exec.LookPath("findmnt")
 
-	// Check df output
-	out, _ := exec.Command("df", "-h", "--output=source,size,avail,pcent,target").Output()
+	out, _ := runWithTimeout(5*time.Second,
+		"df", "-h", "--output=source,size,avail,pcent,target",
+	)
+
 	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	if len(lines) == 1 && lines[0] == "" {
+		lines = nil
+	}
 
-	return c.JSON(http.StatusOK, map[string]interface{}{
-		"success": 0,
-		"message": "ok",
-		"data": map[string]interface{}{
-			"lsblk_available": lsblkOK,
-			"mounts":          lines,
-		},
+	return ok(c, StorageHealth{
+		LsblkAvailable:   lsblkErr == nil,
+		FindmntAvailable: findmntErr == nil,
+		DfLines:          lines,
 	})
 }

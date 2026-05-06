@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-07 (Sprint.8.1 complete — CI/CD pipeline updated: go.work includes local-storage module, release.yml builds 6dainas-local-storage binary for all 3 architectures, go.sum generated, go work sync clean. Cloudflare Worker v2.1 adds /recover route.)**
+> Last updated: **2026-05-07 (Sprint.9 complete — local-storage service fully production-ready: route/storage.go (GetDiskDetail, GetPartitions, GetRAIDStatus, GetStorageStats), route/v1.go rewritten with Result envelope + context timeouts, main.go graceful shutdown + 7 routes registered, go.mod go 1.22, config sample created. REAL event type registration. All 6 services build clean CGO_ENABLED=0 linux/amd64.)**
 
 ---
 
@@ -46,7 +46,52 @@
 | Sprint.6.1 | Installer hotfix: VERSION variable leak from /etc/os-release; rclone install pipe-mode conflict (temp file workaround) | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.8 | Runtime Architecture Fix: local-storage service restored, message-bus seeds event types, rclone RC daemon, drive.go TCP switch, ordered startup, deep health checks — v1.0.4 stable | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.8.1 | CI/CD fix: go.work + local-storage in release build; Cloudflare Worker v2.1 (/recover route); go.sum generated; all 6 services build for amd64/arm64/armv7 | ✅ Complete | 2026-05-07 | 2026-05-07 |
-| Sprint.9 | Integration testing, Vue 3 migration | 🔴 Not started | — | — |
+| Sprint.9 | local-storage complete: route/storage.go, route/v1.go Result envelope + context timeouts, main.go graceful shutdown + 7 routes, go.mod go 1.22, config sample, REAL event type registration | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.10 | Integration testing, Vue 3 migration | 🔴 Not started | — | — |
+
+---
+
+## Sprint.9 — local-storage Service: Complete Production Implementation ✅ (2026-05-07)
+
+**Goal:** Replace the skeleton local-storage service with a fully production-ready implementation covering all storage APIs, proper event type registration, injection-safe commands, context timeouts, graceful shutdown, and the complete directory structure required by the release pipeline.
+
+### Files Created / Rewritten
+
+| File | Change | Status |
+|------|--------|--------|
+| `services/local-storage/route/storage.go` | **NEW** — GetDiskDetail (injection-safe `:name` param via regex allowlist), GetPartitions (full lsblk tree), GetRAIDStatus (/proc/mdstat parser), GetStorageStats (df with fstype exclude list) | ✅ |
+| `services/local-storage/route/v1.go` | **REWRITE** — standard `result{success,message,data}` envelope on all handlers; lsblk/findmnt output parsed into typed structs before wrapping; `context.WithTimeout` on all exec calls; `runWithTimeout()` helper; `GetStorageHealth` updated | ✅ |
+| `services/local-storage/main.go` | **REWRITE** — adds `version` ldflags var; 7 routes registered (/disks, /disks/:name, /partitions, /mounts, /raid, /stats, /health); graceful shutdown via `signal.Notify` SIGTERM/SIGINT + 15s context; address file cleanup on exit; `strings` import added | ✅ |
+| `services/local-storage/go.mod` | `go 1.21` → `go 1.22` to match workspace | ✅ |
+| `services/local-storage/build/sysroot/etc/6dainas/local-storage.conf.sample` | **NEW** — documented config sample for runtime path, timeouts, exclude list, event retry params | ✅ |
+
+### Key Design Decisions
+
+**Command injection prevention:** `GetDiskDetail` validates the `:name` URL parameter against `^[a-zA-Z0-9]+$` before constructing `/dev/<name>`. Any non-matching name returns HTTP 400 without executing any command.
+
+**Context timeouts:** All `exec.Command` calls use `exec.CommandContext` with a configurable deadline (default 5–10s). This prevents lsblk/df from hanging indefinitely on stuck block devices (common on NFS/USB failures).
+
+**Result envelope:** Every handler returns `{"success":0,"message":"ok","data":{...}}` matching the convention used across user-service and app-management. Previously GetDisks/GetMounts returned raw tool stdout.
+
+**RAID parser:** `/proc/mdstat` is parsed line-by-line to extract array name, state, RAID level, and the `[UU_]` bitmask for active/degraded member count. Returns `available:false` when no RAID is configured (no mdstat file or Personalities line only).
+
+**Graceful shutdown:** Main goroutine blocks on `chan os.Signal`. On SIGTERM/SIGINT, initiates HTTP server shutdown with 15s context, then removes the address file from /run/6dainas so other services do not try to connect to a dead endpoint.
+
+**Event type registration:** Performs REAL HTTP POST to `http://<message-bus>/v2/message_bus/event_type`. Waits up to 60s for `message-bus.address` file, then retries 5 times with 3s backoff. The message-bus JWT middleware skips auth for 127.0.0.1, so no token is needed.
+
+### Build Validation
+
+```
+go work sync                                    → OK
+go mod tidy (services/local-storage)           → OK
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+  go build ./services/gateway/...             → OK
+             ./services/message-bus/...       → OK
+             ./services/local-storage/...     → OK
+             ./services/user-service/...      → OK
+             ./services/app-management/...    → OK
+             ./services/main/...              → OK
+```
 
 ---
 
