@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🟢 Sprint.3 Enterprise Core Hardening Complete (2026-05-06) — Full cookie-only auth migration (all localStorage token ops removed), Prometheus instrumentation wired to all 5 services, stale management.url recovery with retry, config schema versioning, enhanced structured audit logging with IP/X-Request-ID/duration, /health + /ready endpoints on all services, X-Request-ID request tracing middleware. All 6 modules build clean.
+> **Status:** 🟢 Production Stabilization Complete (2026-05-07) — Sprint.3 enterprise hardening done, 3 live-deployment systemd bugs fixed: ProtectSystem=strict now has ReadWritePaths on all 7 units, app-management Group=docker crash removed, RuntimeDirectory race condition eliminated. First full clean install on AWS Ubuntu 22.04 confirmed. Install URL pattern working via GitHub Release assets.
 
 ---
 
@@ -11,6 +11,9 @@
 
 | Date | Entry | Category | Result |
 |------|-------|----------|--------|
+| 2026-05-07 | v1.0.6-Dev: Fix app-management Group=docker crash (216/GROUP exit when docker group absent) → Group=root; fix management.url race — RuntimeDirectory=6dainas wiped /var/run/6dainas on service stop, deleted gateway's management.url — removed RuntimeDirectory from 4 non-gateway units | Fix | ✅ |
+| 2026-05-07 | v1.0.5-Dev: Upload install.sh as GitHub Release asset (amd64 job); sync root install.sh with installer/ (arch detection, SHA256, path traversal audit, system user creation) | Fix | ✅ |
+| 2026-05-07 | v1.0.4-Dev: ReadWritePaths added to all 7 systemd units — ProtectSystem=strict blocked writes to /etc/6dainas (config) and /var/log/6dainas (logs); go.mod/go.sum committed (metrics/middleware deps) | Fix | ✅ |
 | 2026-05-06 | Sprint.3 Task 1+2: Full cookie-only auth migration — removed all localStorage token ops across 11 UI files; `authenticated: null/true/false` tri-state Vuex; `ensureAuthChecked` dedup | Security | ✅ |
 | 2026-05-06 | Sprint.3 Task 6: `common/utils/metrics/metrics.go` — full Prometheus text-format registry (Counter/Gauge/Histogram); wired to all 5 services with `/metrics` endpoint + `InstrumentHandler` middleware | Observability | ✅ |
 | 2026-05-06 | Sprint.3 Task 7: Stale management.url recovery — `pingManagement`, `NewManagementService` stale-file removal, `NewManagementServiceWithRetry(30s)`; all 4 callers updated | Reliability | ✅ |

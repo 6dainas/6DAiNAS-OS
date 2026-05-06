@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-06 (Enterprise Core Hardening Sprint complete — httpOnly cookie auth, CSRF double-submit, gateway rate limiting + body limits, Prometheus /metrics, common config validation. All 6 Go modules build clean.)**
+> Last updated: **2026-05-07 (Production Stabilization — 3 live-deployment systemd bugs fixed: ProtectSystem=strict ReadWritePaths, Group=docker crash, RuntimeDirectory race. First clean AWS Ubuntu 22.04 install confirmed. Gateway + message-bus + user-service active; app-management + main fix tagged v1.0.6-Dev.)**
 
 ---
 
@@ -39,7 +39,51 @@
 | Sprint.1 | Final Hardening Sprint — 6 phases of production foundation hardening | ✅ Complete | 2026-05-06 | 2026-05-06 |
 | Sprint.2 | Enterprise Core Hardening — httpOnly cookies, CSRF, rate limiting, metrics, config validation | ✅ Complete | 2026-05-06 | 2026-05-06 |
 | Sprint.3 | Enterprise Core Hardening (11 tasks) — full cookie-only auth, stale URL recovery, Prometheus wired to all services, config migration, audit logging, health/ready, X-Request-ID | ✅ Complete | 2026-05-06 | 2026-05-06 |
-| Sprint.4 | Integration testing, Vue 3 migration | 🔴 Not started | — | — |
+| Sprint.4 | Production Stabilization — systemd ProtectSystem=strict (ReadWritePaths), Group=docker crash, RuntimeDirectory race, install.sh release asset, arch-specific tarball URL fix | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.5 | Integration testing, Vue 3 migration | 🔴 Not started | — | — |
+
+---
+
+## Sprint.4 — Production Stabilization ✅ (2026-05-07)
+
+**Goal:** Fix all live-deployment failures found during first AWS Ubuntu 22.04 installation. First full clean install confirmed on v1.0.6-Dev.
+
+### Bug 1 — ProtectSystem=strict blocked all file writes (v1.0.4-Dev)
+
+`ProtectSystem=strict` makes the entire filesystem hierarchy read-only — including `/etc`, `/var/log`, and `/var/lib`. Services could not open config files (`/etc/6dainas/*.conf`) or write logs.
+
+| Fix | File | Status |
+|-----|------|--------|
+| `ReadWritePaths=/etc/6dainas /var/log/6dainas /var/lib/6dainas` added | 5 runtime service units | ✅ |
+| `ReadWritePaths=` extended for OTA: `/usr/bin /usr/local/bin /usr/share/6dainas /etc/systemd/system` | `6dainas-update.service` | ✅ |
+| `ReadWritePaths=/etc/6dainas /var/log/6dainas /var/lib/6dainas` | `6dainas-update-check.service` | ✅ |
+
+### Bug 2 — install.sh 404 / wrong arch-specific tarball URL (v1.0.5-Dev)
+
+`install.sh` was not uploaded as a release asset, and root `install.sh` was an old version missing arch detection (used `6dainas-${VERSION}.tar.gz` without arch suffix → 404 on all non-amd64 hosts).
+
+| Fix | File | Status |
+|-----|------|--------|
+| Added separate upload step (amd64 only) for `installer/install.sh` as release asset | `.github/workflows/release.yml` | ✅ |
+| Synced root `install.sh` with `installer/install.sh` — arch detection, SHA256, path-traversal audit, system user creation, OTA script install | `install.sh` | ✅ |
+| Committed `common/go.mod`, `common/go.sum`, `services/gateway/go.mod`, `services/user-service/go.mod` (metrics/middleware module deps) | go.mod/go.sum | ✅ |
+
+### Bug 3 — app-management Group=docker crash + management.url race (v1.0.6-Dev)
+
+Two bugs found from live `journalctl` output on v1.0.5-Dev install:
+
+**3a: `Group=docker` → exit 216/GROUP**  
+`docker` group does not exist on instances without Docker installed. systemd exits with status 216 before the binary is even spawned.
+
+**3b: `RuntimeDirectory=6dainas` wipes management.url**  
+All 5 services declared `RuntimeDirectory=6dainas`. Systemd removes the runtime directory on service stop or failure. When `app-management` failed and restarted repeatedly, it wiped `/var/run/6dainas/` — deleting `management.url` that gateway had written. `6dainas-main` then waited 30s and panicked.
+
+| Fix | File | Status |
+|-----|------|--------|
+| `Group=docker` → `Group=root`; removed `SupplementaryGroups=docker` (root owns docker socket as file owner) | `6dainas-app-management.service` | ✅ |
+| Removed `RuntimeDirectory=6dainas` + `RuntimeDirectoryMode=0750` from 4 non-gateway units — only gateway needs to own `/var/run/6dainas` | message-bus, user-service, app-management, main units | ✅ |
+
+**Build:** All 5 services build clean throughout Sprint.4. No Go code changes required.
 
 ---
 
