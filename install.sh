@@ -344,8 +344,11 @@ install_rclone() {
   fi
 
   info "Installing Rclone (cloud storage sync)..."
-  curl -fsSL https://rclone.org/install.sh | bash -s -- --yes 2>&1 | tail -5 || {
+  curl -fsSL https://rclone.org/install.sh > /tmp/6dainas-rclone-install.sh 2>/dev/null && \
+    bash /tmp/6dainas-rclone-install.sh </dev/null 2>&1 | tail -5 && \
+    rm -f /tmp/6dainas-rclone-install.sh || {
     warn "Rclone installation failed — cloud storage features disabled."
+    rm -f /tmp/6dainas-rclone-install.sh 2>/dev/null || true
     return 0
   }
   success "Rclone: $(rclone version 2>/dev/null | head -1 | awk '{print $2}')"
@@ -354,6 +357,8 @@ install_rclone() {
 # ── Version resolution ────────────────────────────────────────────
 resolve_version() {
   step "Resolving version"
+  # Reset VERSION — /etc/os-release sourced in detect_os() leaks VERSION into scope
+  VERSION=""
 
   if [ -n "$INSTALL_VERSION" ]; then
     VERSION="$INSTALL_VERSION"
