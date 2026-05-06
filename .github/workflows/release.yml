@@ -275,12 +275,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # Upload install.sh once (amd64 job only — same file for all arches)
-      - name: Upload install.sh
+      # Upload installer scripts once (amd64 job only — same files for all arches)
+      - name: Upload installer scripts
         if: matrix.suffix == 'amd64'
         uses: softprops/action-gh-release@v2
         with:
-          files: installer/install.sh
+          files: |
+            installer/install.sh
+            installer/uninstall.sh
           fail_on_unmatched_files: false
           overwrite_files: true
         env:

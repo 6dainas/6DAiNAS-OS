@@ -20,12 +20,13 @@ abort() { echo -e "\n${RED}Aborted.${NC}\n"; exit 1; }
 KEEP_DATA=false
 PURGE=false
 DRY_RUN=false
+EXPLICIT_MODE=false  # set true when any mode flag is passed; skips interactive prompts
 
 for arg in "$@"; do
   case "$arg" in
-    --keep-data)  KEEP_DATA=true ;;
-    --purge)      PURGE=true ;;
-    --dry-run)    DRY_RUN=true ;;
+    --keep-data)  KEEP_DATA=true;  EXPLICIT_MODE=true ;;
+    --purge)      PURGE=true;      EXPLICIT_MODE=true ;;
+    --dry-run)    DRY_RUN=true;    EXPLICIT_MODE=true ;;
     --help|-h)
       echo "Usage: sudo bash uninstall.sh [--keep-data | --purge | --dry-run]"
       exit 0 ;;
@@ -42,14 +43,25 @@ echo ""
 
 if [[ "$DRY_RUN" == "false" ]]; then
   echo -e "${RED}This will permanently remove 6DAiNAS-OS from this system.${NC}"
-  if [[ "$PURGE" == "false" && "$KEEP_DATA" == "false" ]]; then
-    echo -e "\nRemove user data at ${BOLD}/DATA${NC}? [y/N]"
-    read -r -t 30 answer || answer="n"
-    [[ "$answer" =~ ^[Yy]$ ]] && PURGE=true || KEEP_DATA=true
+  if [[ "$EXPLICIT_MODE" == "false" ]]; then
+    # Interactive mode — prompt for data retention and confirmation
+    if [[ "$PURGE" == "false" && "$KEEP_DATA" == "false" ]]; then
+      echo -e "\nRemove user data at ${BOLD}/DATA${NC}? [y/N]"
+      read -r -t 30 answer || answer="n"
+      [[ "$answer" =~ ^[Yy]$ ]] && PURGE=true || KEEP_DATA=true
+    fi
+    echo -e "\nContinue? [y/N]"
+    read -r -t 30 confirm || abort
+    [[ "$confirm" =~ ^[Yy]$ ]] || abort
+  else
+    # Non-interactive mode (flag passed) — announce what will happen and proceed
+    if [[ "$PURGE" == "true" ]]; then
+      echo -e "  Mode: ${RED}--purge${NC} (user data at /DATA will be deleted)"
+    elif [[ "$KEEP_DATA" == "true" ]]; then
+      echo -e "  Mode: ${YELLOW}--keep-data${NC} (user data at /DATA will be preserved)"
+    fi
+    echo -e "  Proceeding without interactive confirmation.\n"
   fi
-  echo -e "\nContinue? [y/N]"
-  read -r -t 30 confirm || abort
-  [[ "$confirm" =~ ^[Yy]$ ]] || abort
 fi
 
 remove() {
@@ -121,6 +133,7 @@ for bin in /usr/bin/6dainas-*; do
 done
 remove_file "/usr/local/bin/6dainas-update.sh"
 remove_file "/usr/local/bin/6dainas-update-check.sh"
+remove_file "/usr/local/bin/6dainas-update-recover.sh"
 
 # ── Step 4: Remove systemd unit files ────────────────────────────────────────
 step "Removing systemd units"
