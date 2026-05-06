@@ -68,6 +68,14 @@
 | Synced root `install.sh` with `installer/install.sh` — arch detection, SHA256, path-traversal audit, system user creation, OTA script install | `install.sh` | ✅ |
 | Committed `common/go.mod`, `common/go.sum`, `services/gateway/go.mod`, `services/user-service/go.mod` (metrics/middleware module deps) | go.mod/go.sum | ✅ |
 
+### Bug 4 — Gateway `permission denied` on gateway.ini (v1.0.8-Dev)
+
+The gateway binary opens `/etc/6dainas/gateway.ini` for writing on startup to save the auto-detected port. The installer runs `chown -R 6dainas:6dainas /etc/6dainas` at line 192, but all config files are installed afterward at lines 240–260 using `install(1)` which creates root:root owned files. The 6dainas user cannot write to root-owned files.
+
+| Fix | File | Status |
+|-----|------|--------|
+| Added `chown -R 6dainas:6dainas /etc/6dainas` immediately after all configs and signing.pub are written | `installer/install.sh`, `install.sh` | ✅ |
+
 ### Bug 3 — app-management Group=docker crash + management.url race (v1.0.6-Dev)
 
 Two bugs found from live `journalctl` output on v1.0.5-Dev install:

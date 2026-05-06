@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🟢 Production Stabilization Complete (2026-05-07) — Sprint.3 enterprise hardening done, 3 live-deployment systemd bugs fixed: ProtectSystem=strict now has ReadWritePaths on all 7 units, app-management Group=docker crash removed, RuntimeDirectory race condition eliminated. First full clean install on AWS Ubuntu 22.04 confirmed. Install URL pattern working via GitHub Release assets.
+> **Status:** 🟢 Production Stabilization Active (2026-05-07) — Sprint.3 enterprise hardening done. 5 live-deployment bugs squashed across v1.0.4–v1.0.8-Dev: ProtectSystem=strict ReadWritePaths, Group=docker crash, RuntimeDirectory race, install.sh/uninstall.sh as release assets, and installer chown ordering (config files were root:root, blocking gateway write-back). v1.0.8-Dev building — expected to be first fully clean install.
 
 ---
 
@@ -11,6 +11,8 @@
 
 | Date | Entry | Category | Result |
 |------|-------|----------|--------|
+| 2026-05-07 | v1.0.8-Dev: Fix gateway `permission denied` on gateway.ini — installer chown'd /etc/6dainas early but install(1) config files were root:root; re-apply chown after all configs written | Fix | ✅ |
+| 2026-05-07 | v1.0.7-Dev: Upload uninstall.sh as release asset; make pipe-safe (EXPLICIT_MODE skips interactive prompts when --purge/--keep-data/--dry-run passed); add recovery script cleanup | Fix | ✅ |
 | 2026-05-07 | v1.0.6-Dev: Fix app-management Group=docker crash (216/GROUP exit when docker group absent) → Group=root; fix management.url race — RuntimeDirectory=6dainas wiped /var/run/6dainas on service stop, deleted gateway's management.url — removed RuntimeDirectory from 4 non-gateway units | Fix | ✅ |
 | 2026-05-07 | v1.0.5-Dev: Upload install.sh as GitHub Release asset (amd64 job); sync root install.sh with installer/ (arch detection, SHA256, path traversal audit, system user creation) | Fix | ✅ |
 | 2026-05-07 | v1.0.4-Dev: ReadWritePaths added to all 7 systemd units — ProtectSystem=strict blocked writes to /etc/6dainas (config) and /var/log/6dainas (logs); go.mod/go.sum committed (metrics/middleware deps) | Fix | ✅ |
