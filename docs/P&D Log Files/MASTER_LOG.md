@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🚀 v1.0.4 STABLE RELEASE (2026-05-07) — Full production installer v2.0: ASCII banner, OS/arch/RAM/disk checks, Docker CE + Compose auto-install, Rclone, Samba, mergerfs, version channels (--stable/--dev/--version), SHA256+GPG verify, correct permission model (ConfigurationDirectory/StateDirectory + ReadWritePaths=/run/6dainas), Cloudflare Worker for install.6dainas.cloud. All previous Dev tags deleted. First stable production release. — v1.0.10-Dev: Sprint.5 introduced ReadWritePaths-less design for 4 non-gateway services but those services still write to /run/6dainas (address files, publicKey, SQLite DB). ProtectSystem=strict made /run/6dainas read-only → SQLITE_CANTOPEN (14) panic on message-bus startup. Fixed: ReadWritePaths=/run/6dainas on all 4 non-gateway units + message-bus ephemeral DB moved from tmpfs to StateDirectory. All 5 services build clean.
+> **Status:** 🚀 v1.0.4 STABLE RELEASE (2026-05-07) — Full production installer v2.0: ASCII banner, OS/arch/RAM/disk checks, Docker CE + Compose auto-install, Rclone, Samba, mergerfs, version channels (--stable/--dev/--version), SHA256+GPG verify, correct permission model (ConfigurationDirectory/StateDirectory + ReadWritePaths=/run/6dainas), Cloudflare Worker v2.1 for install.6dainas.cloud. Sprint.8.1 (2026-05-07): CI/CD pipeline now builds 6dainas-local-storage binary; go.work includes local-storage module; go.sum generated. All 6 services build cleanly in CI. All previous Dev tags deleted. First stable production release.
 
 ---
 
@@ -11,6 +11,7 @@
 
 | Date | Entry | Category | Result |
 |------|-------|----------|--------|
+| 2026-05-07 | Sprint.8.1: CI/CD pipeline — go.work extended with ./services/local-storage; release.yml build loop adds local-storage (6dainas-local-storage binary now ships in release tarballs); go mod tidy generates go.sum; go work sync passes; all 6 services build cleanly (linux/amd64, arm64, armv7); Cloudflare Worker v2.1 adds /recover route for 6dainas-update-recover.sh | CI/CD | ✅ |
 | 2026-05-07 | v1.0.4 STABLE: Runtime architecture restored — local-storage service (registers event types, gateway routes, disk APIs); message-bus seeds local-storage event types at startup (websocket HTTP 400 fixed); rclone RC daemon (6dainas-rclone.service, TCP 127.0.0.1:5572); drive.go unix socket → TCP; ordered startup gateway→message-bus→local-storage→user-service→rest; deep health checks in installer (gateway/user-API/message-bus event types/rclone RC); uninstall/update scripts updated | Architecture | ✅ |
 | 2026-05-07 | v1.0.3 hotfix: VERSION leak from /etc/os-release in resolve_version() → Ubuntu version string used as release tag; rclone pipe-mode conflict fixed with temp file | Fix | ✅ |
 | 2026-05-07 | v1.0.3 STABLE: Full production installer v2.0 — Docker CE, Rclone, Samba, mergerfs, version channels, Cloudflare Worker for install.6dainas.cloud; all Dev tags deleted; first stable release | Release | ✅ |

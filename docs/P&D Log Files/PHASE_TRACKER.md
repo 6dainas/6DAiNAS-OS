@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-07 (Sprint.8 complete — v1.0.4 stable: Runtime architecture fully restored. local-storage service created, message-bus seeds event types at startup, user-service websocket fixed, rclone RC daemon systemd unit, drive.go TCP switch, ordered startup gateway→message-bus→local-storage→user-service, deep health checks in installer.)**
+> Last updated: **2026-05-07 (Sprint.8.1 complete — CI/CD pipeline updated: go.work includes local-storage module, release.yml builds 6dainas-local-storage binary for all 3 architectures, go.sum generated, go work sync clean. Cloudflare Worker v2.1 adds /recover route.)**
 
 ---
 
@@ -45,7 +45,27 @@
 | Sprint.6 | Production Installer v2.0 — Docker CE, Rclone, Samba, mergerfs, version channels, Cloudflare Worker, ASCII branding, permission model, first stable release v1.0.3 | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.6.1 | Installer hotfix: VERSION variable leak from /etc/os-release; rclone install pipe-mode conflict (temp file workaround) | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.8 | Runtime Architecture Fix: local-storage service restored, message-bus seeds event types, rclone RC daemon, drive.go TCP switch, ordered startup, deep health checks — v1.0.4 stable | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.8.1 | CI/CD fix: go.work + local-storage in release build; Cloudflare Worker v2.1 (/recover route); go.sum generated; all 6 services build for amd64/arm64/armv7 | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.9 | Integration testing, Vue 3 migration | 🔴 Not started | — | — |
+
+---
+
+## Sprint.8.1 — CI/CD Pipeline + Cloudflare Worker v2.1 ✅ (2026-05-07)
+
+**Goal:** Ensure the new `services/local-storage` module created in Sprint.8 is fully integrated into the monorepo build system and ships as a binary in every release tarball. Without this, `6dainas-local-storage.service` would fail on fresh installs with "binary not found."
+
+| Fix | File | Status |
+|-----|------|--------|
+| `./services/local-storage` added to `go.work` `use()` block | `go.work` | ✅ |
+| `go mod tidy` run — `go.sum` generated for local-storage deps | `services/local-storage/go.sum` | ✅ |
+| `go work sync` passes cleanly across all 6 modules | workspace | ✅ |
+| `local-storage` added to `for svc in ...` build loop in CI | `.github/workflows/release.yml:143` | ✅ |
+| `local-storage` added to config-sample staging loop in CI | `.github/workflows/release.yml:163` | ✅ |
+| All 6 services verified: `CGO_ENABLED=0 go build ./services/...` clean | local build | ✅ |
+| Cloudflare Worker v2.1: added `/recover` route → `6dainas-update-recover.sh` | `installer/cloudflare-worker.js` | ✅ |
+| Worker help page updated: added recovery command, updated version example to v1.0.4 | `installer/cloudflare-worker.js` | ✅ |
+
+**Result:** Next CI release tag will produce tarballs containing all 6 binaries: `6dainas-gateway`, `6dainas-message-bus`, `6dainas-local-storage`, `6dainas-user-service`, `6dainas-app-management`, `6dainas-main`.
 
 ---
 

@@ -1,27 +1,32 @@
 /**
- * 6DAiNAS-OS Cloudflare Worker
+ * 6DAiNAS-OS Cloudflare Worker v2.1
  * Serves the installer at https://install.6dainas.cloud
  *
- * Setup:
- *   1. Deploy this Worker to Cloudflare Workers
- *   2. Add a custom domain: install.6dainas.cloud → this Worker
+ * Deploy:
+ *   Cloudflare Dashboard → Workers & Pages → Create Worker → paste this file → Save & Deploy
+ *   Then: Workers & Pages → your-worker → Settings → Triggers → Custom Domains → Add install.6dainas.cloud
  *
  * Routes:
- *   GET /             → install.sh (latest installer)
- *   GET /uninstall    → uninstall.sh
- *   GET /update       → 6dainas-update.sh
- *   GET /stable       → always latest stable installer
- *   GET /dev          → always latest dev installer
+ *   GET /                 → install.sh        (latest stable installer)
+ *   GET /install          → install.sh        (alias)
+ *   GET /uninstall        → uninstall.sh
+ *   GET /update           → 6dainas-update.sh (OTA update script)
+ *   GET /recover          → 6dainas-update-recover.sh (emergency recovery)
+ *   GET /health           → JSON health check
+ *   GET /<anything else>  → usage help page
+ *
+ * GitHub repo: https://github.com/iampmpksamy/6DAiNAS-OS
  */
 
 const GITHUB_RAW = "https://raw.githubusercontent.com/iampmpksamy/6DAiNAS-OS/main";
 const GITHUB_API = "https://api.github.com/repos/iampmpksamy/6DAiNAS-OS/releases";
 
 const ROUTES = {
-  "/":           { path: "install.sh",                  type: "installer" },
-  "/install":    { path: "install.sh",                  type: "installer" },
-  "/uninstall":  { path: "installer/uninstall.sh",      type: "script"    },
-  "/update":     { path: "scripts/6dainas-update.sh",   type: "script"    },
+  "/":           { path: "install.sh",                           type: "installer" },
+  "/install":    { path: "install.sh",                           type: "installer" },
+  "/uninstall":  { path: "installer/uninstall.sh",               type: "script"    },
+  "/update":     { path: "scripts/6dainas-update.sh",            type: "script"    },
+  "/recover":    { path: "scripts/6dainas-update-recover.sh",    type: "script"    },
 };
 
 addEventListener("fetch", event => {
@@ -70,7 +75,7 @@ async function handleRequest(request) {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "no-cache, no-store, must-revalidate",
-      "X-Installer-Version": "2.0",
+      "X-Installer-Version": "2.1",
       "X-Source": scriptUrl,
     }
   });
@@ -88,10 +93,13 @@ Install (dev channel):
   curl -fsSL https://install.6dainas.cloud | sudo bash -s -- --dev
 
 Install (specific version):
-  curl -fsSL https://install.6dainas.cloud | sudo bash -s -- --version v1.0.3
+  curl -fsSL https://install.6dainas.cloud | sudo bash -s -- --version v1.0.4
 
 Uninstall:
   curl -fsSL https://install.6dainas.cloud/uninstall | sudo bash
+
+Emergency Recovery (if update fails):
+  curl -fsSL https://install.6dainas.cloud/recover | sudo bash
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Powered by 6D AI NAS — India 🇮🇳
