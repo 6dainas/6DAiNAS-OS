@@ -249,24 +249,21 @@ func (ds *dockerService) GetContainer(id string) (types.Container, error) {
 
 // 获取我的应用列表
 func (ds *dockerService) GetContainerAppList(name, image, state *string) (*[]model.MyAppList, *[]model.MyAppList) {
+	localApps := []model.MyAppList{}
+	casaOSApps := []model.MyAppList{}
+
 	cli, err := client2.NewClientWithOpts(client2.FromEnv, client2.WithAPIVersionNegotiation(), client2.WithTimeout(time.Second*5))
 	if err != nil {
-		logger.Error("Failed to init client", zap.Any("err", err))
+		logger.Error("docker client init failed — returning empty app list", zap.Error(err))
+		return &casaOSApps, &localApps
 	}
 	defer cli.Close()
-	// fts := filters.NewArgs()
-	// fts.Add("label", "casaos=casaos")
-	// fts.Add("label", "casaos")
-	// fts.Add("casaos", "casaos")
+
 	containers, err := cli.ContainerList(context.Background(), types.ContainerListOptions{All: true})
 	if err != nil {
-		logger.Error("Failed to get container_list", zap.Any("err", err))
+		logger.Error("docker ContainerList failed — returning empty app list", zap.Error(err))
+		return &casaOSApps, &localApps
 	}
-	// 获取本地数据库应用
-
-	localApps := []model.MyAppList{}
-
-	casaOSApps := []model.MyAppList{}
 
 	for i, m := range containers {
 

@@ -491,7 +491,7 @@ func MyAppList(ctx echo.Context) error {
 	data["6dainas_apps"] = casaOSApps
 	data["local_apps"] = localApps
 
-	return ctx.JSON(common_err.SUCCESS, &modelCommon.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: data})
+	return ctx.JSON(http.StatusOK, &modelCommon.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: data})
 }
 
 // NOTE: the API is a temporary and internal API. It will be deleted in the future.
@@ -525,8 +525,7 @@ func ArchiveContainer(ctx echo.Context) error {
 // @Router /app/usage [get]
 func AppUsageList(ctx echo.Context) error {
 	list := service.MyService.Docker().GetContainerStats()
-	return ctx.JSON(common_err.SUCCESS, &modelCommon.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: list})
-	// return ctx.JSON(common_err.SUCCESS, &modelCommon.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: nil})
+	return ctx.JSON(http.StatusOK, &modelCommon.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: list})
 }
 
 func GetDockerDaemonConfiguration(ctx echo.Context) error {
@@ -541,10 +540,10 @@ func GetDockerDaemonConfiguration(ctx echo.Context) error {
 		buf := file.ReadFullFile(dockerRootDirFilePath)
 		err := json.Unmarshal(buf, &data)
 		if err != nil {
-			return ctx.JSON(common_err.CLIENT_ERROR, &modelCommon.Result{Success: common_err.CLIENT_ERROR, Message: common_err.GetMsg(common_err.INVALID_PARAMS), Data: err})
+			return ctx.JSON(http.StatusBadRequest, &modelCommon.Result{Success: common_err.CLIENT_ERROR, Message: common_err.GetMsg(common_err.INVALID_PARAMS), Data: err})
 		}
 	}
-	return ctx.JSON(common_err.SUCCESS, &modelCommon.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: data})
+	return ctx.JSON(http.StatusOK, &modelCommon.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: data})
 }
 
 func PutDockerDaemonConfiguration(ctx echo.Context) error {

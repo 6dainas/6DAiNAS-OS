@@ -61,9 +61,12 @@ export default {
 
 	methods: {
 		async checkSyncStatus() {
-			// const res = await this.$api.sys.getSystemApps()
-			const listRes = await this.$api.container.getMyAppList();
-			const systemApps = listRes.data ? listRes.data.data.casaos_apps : [];
+			let systemApps = [];
+			try {
+				const listRes = await this.$api.container.getMyAppList();
+				const d = listRes?.data?.data ?? {};
+				systemApps = d['6dainas_apps'] ?? d['casaos_apps'] ?? [];
+			} catch (_) { /* app-management unavailable — treat as no apps */ }
 			const is8384SyncInstalled = systemApps.some(app => {
 				return app.image.includes('syncthing') && app.port === 8384
 			})

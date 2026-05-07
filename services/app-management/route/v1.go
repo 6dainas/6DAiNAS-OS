@@ -1,6 +1,7 @@
 package route
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"net/http"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 	"github.com/iampmpksamy/6dainas-os/common/utils/jwt"
 	"github.com/iampmpksamy/6dainas-os/common/utils/metrics"
 	dainas_middleware "github.com/iampmpksamy/6dainas-os/common/utils/middleware"
+	dockerClient "github.com/docker/docker/client"
 	"github.com/labstack/echo/v4"
 	echo_middleware "github.com/labstack/echo/v4/middleware"
 )
@@ -37,9 +39,20 @@ func InitV1Router() http.Handler {
 	e.Use(dainas_middleware.RequestID())
 	e.Use(echo.WrapMiddleware(metrics.Default.InstrumentHandler("app_management")))
 
-	// Prometheus metrics and health probes — no auth
+	// Prometheus metrics and health probes — no auth, no JWT
 	e.GET("/metrics", echo.WrapHandler(metrics.Default.Handler()))
-	dainas_middleware.RegisterHealthRoutes(e)
+	dainas_middleware.RegisterHealthRoutes(e,
+		dainas_middleware.NewReadinessCheck("docker", func() error {
+			// lightweight ping — just initialise the client and ping the daemon
+			cli, err := dockerClient.NewClientWithOpts(dockerClient.FromEnv, dockerClient.WithAPIVersionNegotiation())
+			if err != nil {
+				return err
+			}
+			defer cli.Close()
+			_, err = cli.Ping(context.Background())
+			return err
+		}),
+	)
 
 	v1Group := e.Group("/v1")
 
@@ -76,27 +89,21 @@ func InitV1Router() http.Handler {
 		v1ContainerGroup := v1Group.Group("/container")
 		v1ContainerGroup.Use()
 		{
-
-			// v1ContainerGroup.GET("", v1.MyAppList) ///my/list
-			v1ContainerGroup.GET("/usage", v1.AppUsageList)
-			v1ContainerGroup.GET("/:id", v1.ContainerUpdateInfo)   ///update/:id/info
-			v1ContainerGroup.GET("/:id/compose", v1.ToComposeYAML) // /app/setting/:id
-			// v1ContainerGroup.GET("/:id/logs", v1.ContainerLog)        // /app/logs/:id
-			v1ContainerGroup.GET("/networks", v1.GetDockerNetworks)   // /app/install/config
-			v1ContainerGroup.PUT("/archive/:id", v1.ArchiveContainer) // /container/archive/:id
-
-			// v1ContainerGroup.GET("/:id/state", v1.GetContainerState) // app/state/:id ?state=install_progress
-			// there are problems, temporarily do not deal with
-			v1ContainerGroup.GET("/:id/terminal", v1.DockerTerminal) // app/terminal/:id
-			// v1ContainerGroup.POST("", v1.InstallApp)                 // app/install
-
-			v1ContainerGroup.PUT("/:id", v1.UpdateSetting) ///update/:id/setting
-
-			// v1ContainerGroup.PUT("/:id/state", v1.ChangAppState) // /app/state/:id
-			v1ContainerGroup.DELETE("/:id", v1.UninstallApp) // app/uninstall/:id
-
-			// v1ContainerGroup.GET("/info", v1.GetDockerDaemonConfiguration)
-			// v1ContainerGroup.PUT("/info", v1.PutDockerDaemonConfiguration)
+			v1ContainerGroup.GET("", v1.MyAppList)                     // GET /v1/container — full container list
+			v1ContainerGroup.POST("", v1.InstallApp)                   // POST /v1/container — install (v1)
+			v1ContainerGroup.GET("/usage", v1.AppUsageList)            // GET /v1/container/usage
+			v1ContainerGroup.GET("/networks", v1.GetDockerNetworks)    // GET /v1/container/networks
+			v1ContainerGroup.GET("/info", v1.GetDockerDaemonConfiguration) // GET /v1/container/info
+			v1ContainerGroup.PUT("/info", v1.PutDockerDaemonConfiguration) // PUT /v1/container/info
+			v1ContainerGroup.PUT("/archive/:id", v1.ArchiveContainer)  // PUT /v1/container/archive/:id
+			v1ContainerGroup.GET("/:id", v1.ContainerUpdateInfo)       // GET /v1/container/:id
+			v1ContainerGroup.PUT("/:id", v1.UpdateSetting)             // PUT /v1/container/:id
+			v1ContainerGroup.DELETE("/:id", v1.UninstallApp)           // DELETE /v1/container/:id
+			v1ContainerGroup.GET("/:id/state", v1.GetContainerState)   // GET /v1/container/:id/state
+			v1ContainerGroup.PUT("/:id/state", v1.ChangAppState)       // PUT /v1/container/:id/state
+			v1ContainerGroup.GET("/:id/logs", v1.ContainerLog)         // GET /v1/container/:id/logs
+			v1ContainerGroup.GET("/:id/compose", v1.ToComposeYAML)     // GET /v1/container/:id/compose
+			v1ContainerGroup.GET("/:id/terminal", v1.DockerTerminal)   // GET /v1/container/:id/terminal (WS)
 		}
 	}
 

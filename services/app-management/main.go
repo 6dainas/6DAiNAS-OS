@@ -145,7 +145,8 @@ func main() {
 				Path:   apiPath,
 				Target: "http://" + listener.Addr().String(),
 			}); err != nil {
-				panic(err)
+				logger.Error("failed to register route with gateway — service will still start but may be unreachable via gateway",
+					zap.String("path", apiPath), zap.Error(err))
 			}
 		}
 	}
@@ -157,10 +158,13 @@ func main() {
 
 	mux := &util_http.HandlerMultiplexer{
 		HandlerMap: map[string]http.Handler{
-			"v1":    v1Router,
-			"v2":    v2Router,
-			"v1doc": v1DocRouter,
-			"doc":   v2DocRouter,
+			"v1":      v1Router,
+			"v2":      v2Router,
+			"v1doc":   v1DocRouter,
+			"doc":     v2DocRouter,
+			"health":  v1Router, // /health and /ready probes registered directly on Echo
+			"ready":   v1Router,
+			"metrics": v1Router,
 		},
 	}
 

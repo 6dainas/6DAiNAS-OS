@@ -191,6 +191,7 @@ export default {
 		 */
 		getDockerUsage() {
 			this.$api.container.getHardwareUsage().then((res) => {
+				if (!Array.isArray(res?.data?.data)) return;
 				let id = 0;
 				this.containerCpuList = res.data.data.map((item) => {
 					let usage = 0;
@@ -235,7 +236,7 @@ export default {
 				});
 				this.containerCpuList = slice(orderBy(this.containerCpuList, ["usage"], ["desc"]), 0, 8);
 				this.containerRamList = slice(orderBy(this.containerRamList, ["usage"], ["desc"]), 0, 8);
-			});
+			}).catch(() => { /* docker unavailable — keep previous stats */ });
 		},
 
 		/**
