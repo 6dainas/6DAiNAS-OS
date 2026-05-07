@@ -40,6 +40,7 @@ func InitV1Router() http.Handler {
 	e.GET("/v1/system/health", v1.GetSystemHealth)                   // service health map — no auth
 	e.GET("/v1/system/runtime", v1.GetRuntimeStatus)               // runtime status + restart counts — no auth
 	e.GET("/v1/system/runtime/live", v1.GetRuntimeLive)            // Sprint.26 — real-time event bus + rclone metrics
+	e.GET("/v1/system/runtime-observability", v1.GetRuntimeObservability) // Sprint.27 — V2 observability stack
 	e.GET("/v1/system/node", v1.GetNodeIdentity)                   // node identity (cluster foundation)
 	e.GET("/v1/system/deep-health", v1.GetDeepHealth)              // 10-domain deep health — no auth
 	e.GET("/v1/system/storage-monitor", v1.GetStorageMonitorHandler) // Module D — storage runtime monitor
