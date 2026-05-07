@@ -157,7 +157,7 @@ export default {
         // },
       },
       searchKey: '',
-      currentCate: {},
+      currentCate: { name: 'All', id: 0, font: 'mdi-apps' },
       // currentAuthor: {},
       currentAuthor: { count: 0, font: 'author', id: 0, name: 'All' },
       currentSort: {},
@@ -452,7 +452,7 @@ export default {
             return item.count > 0
           }),
         )
-        this.currentCate = this.cateMenu.length > 0 ? this.cateMenu[0] : null
+        this.currentCate = this.cateMenu.length > 0 ? this.cateMenu[0] : { name: 'All', id: 0, font: 'mdi-apps' }
         this.currentSort = this.sortMenu[0]
         if (this.isFirst) {
           this.isFirst = false
@@ -502,8 +502,8 @@ export default {
       this.isLoading = true
 
       try {
-        const category = this.currentCate.name
-        const authorType = this.currentAuthor.name
+        const category = this.currentCate?.name || 'All'
+        const authorType = this.currentAuthor?.name || 'All'
         let res
         if (authorType !== 'All' && category !== 'All') {
           res = await this.$openAPI.appManagement.appStore
