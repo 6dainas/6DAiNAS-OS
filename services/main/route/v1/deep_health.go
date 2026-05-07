@@ -12,7 +12,6 @@ import (
 
 	"github.com/iampmpksamy/6dainas-os/services/main/pkg/config"
 	"github.com/iampmpksamy/6dainas-os/services/main/pkg/utils/common_err"
-	"github.com/iampmpksamy/6dainas-os/services/main/pkg/utils/httper"
 	"github.com/iampmpksamy/6dainas-os/services/main/service"
 	"github.com/labstack/echo/v4"
 )
