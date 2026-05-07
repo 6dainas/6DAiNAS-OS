@@ -166,6 +166,102 @@ export function debounce(fn, ms = 100) {
     }
 }
 
+// ── safeArray ─────────────────────────────────────────────────────────────────
+
+/**
+ * safeArray — ensures a value is always a usable array.
+ * Returns the value if it is already an array, otherwise returns fallback ([]).
+ * Never throws. Safe to call directly on any API response field.
+ *
+ * @param {*}     value
+ * @param {Array} fallback — default []
+ */
+export function safeArray(value, fallback = []) {
+    return Array.isArray(value) ? value : fallback
+}
+
+// ── safeObject ────────────────────────────────────────────────────────────────
+
+/**
+ * safeObject — ensures a value is always a usable plain object.
+ * Returns the value if it is a non-null object (and not an array),
+ * otherwise returns fallback ({}).
+ *
+ * @param {*}      value
+ * @param {object} fallback — default {}
+ */
+export function safeObject(value, fallback = {}) {
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        return value
+    }
+    return fallback
+}
+
+// ── normalizeApiResponse ──────────────────────────────────────────────────────
+
+/**
+ * normalizeApiResponse — normalises any Axios response into a canonical shape:
+ *   { success: boolean, data: any, message: string }
+ *
+ * Handles all known backend envelope variants:
+ *   { success: 0, data, message }    — standard 6DAiNAS envelope (success=0 means OK)
+ *   { data }                          — codegen OK structs (no success field)
+ *   bare array                        — message-bus GetEventTypes, etc.
+ *   null / undefined                  — error responses with no body
+ *
+ * @param {object} axiosResponse — the raw Axios response object
+ * @returns {{ success: boolean, data: any, message: string }}
+ */
+export function normalizeApiResponse(axiosResponse) {
+    const body = axiosResponse?.data
+    if (body === null || body === undefined) {
+        return { success: false, data: null, message: 'empty response' }
+    }
+    // Bare array (e.g. message-bus event_type endpoint)
+    if (Array.isArray(body)) {
+        return { success: true, data: body, message: '' }
+    }
+    if (typeof body !== 'object') {
+        return { success: false, data: null, message: String(body) }
+    }
+    // Standard 6DAiNAS envelope: success===0 means OK
+    if ('success' in body) {
+        return {
+            success: body.success === 0 || body.success === true,
+            data: body.data ?? null,
+            message: body.message ?? '',
+        }
+    }
+    // Codegen OK structs: { data, message? }
+    if ('data' in body) {
+        return { success: true, data: body.data ?? null, message: body.message ?? '' }
+    }
+    // Unrecognised but non-empty object — return as-is
+    return { success: true, data: body, message: '' }
+}
+
+// ── runtimeLog ───────────────────────────────────────────────────────────────
+
+/**
+ * runtimeLog — structured error logging that is always safe (never throws).
+ * In development: logs to console with structured context.
+ * In production: suppresses noisy stack traces but logs a one-liner.
+ *
+ * @param {string} module  — component/module name (e.g. 'AppPanel')
+ * @param {string} action  — what was being attempted (e.g. 'getCategoryList')
+ * @param {Error|*} err    — the error or message
+ * @param {object}  ctx    — optional extra context fields
+ */
+export function runtimeLog(module, action, err, ctx = {}) {
+    const ts = new Date().toISOString()
+    const msg = err instanceof Error ? err.message : String(err ?? 'unknown error')
+    if (process.env.NODE_ENV !== 'production') {
+        console.warn(`[6DAiNAS:${module}] ${action} failed at ${ts}:`, msg, ctx, err)
+    } else {
+        console.warn(`[6DAiNAS:${module}] ${action}: ${msg}`)
+    }
+}
+
 // ── installRuntimeGuards — Vue plugin ────────────────────────────────────────
 
 /**
@@ -175,12 +271,16 @@ export function debounce(fn, ms = 100) {
  * Call once in main.js:  installRuntimeGuards(Vue)
  */
 export function installRuntimeGuards(Vue) {
-    Vue.prototype.$safeApi        = safeApi
-    Vue.prototype.$safeJsonParse  = safeJsonParse
-    Vue.prototype.$runtimeGuard   = runtimeGuard
+    Vue.prototype.$safeApi          = safeApi
+    Vue.prototype.$safeJsonParse    = safeJsonParse
+    Vue.prototype.$runtimeGuard     = runtimeGuard
     Vue.prototype.$validateEnvelope = validateApiEnvelope
-    Vue.prototype.$safeGet        = safeGet
-    Vue.prototype.$formatBytes    = formatBytes
+    Vue.prototype.$safeGet          = safeGet
+    Vue.prototype.$formatBytes      = formatBytes
+    Vue.prototype.$safeArray        = safeArray
+    Vue.prototype.$safeObject       = safeObject
+    Vue.prototype.$normalizeApi     = normalizeApiResponse
+    Vue.prototype.$runtimeLog       = runtimeLog
 }
 
 // ── internal ─────────────────────────────────────────────────────────────────
@@ -194,8 +294,12 @@ function _warn(label, err) {
 export default {
     safeApi,
     safeJsonParse,
+    safeArray,
+    safeObject,
     runtimeGuard,
     validateApiEnvelope,
+    normalizeApiResponse,
+    runtimeLog,
     safeGet,
     formatBytes,
     debounce,

@@ -18,6 +18,7 @@ import axios  from 'axios'
 import router from '@/router'
 import store  from '@/store'
 import AuthManager from '@/utils/authManager'
+import { normalizeApiResponse } from '@/utils/runtime'
 
 // ── Main axios instance ───────────────────────────────────────────────────────
 const instance = axios.create({
@@ -90,9 +91,12 @@ function handleSessionExpired() {
     })
 }
 
-// ── Response interceptor: 401 → single refresh → queue drain ─────────────────
+// ── Response interceptor: normalize envelope + 401 → single refresh → queue drain ──
 instance.interceptors.response.use(
-    (response) => response,
+    (response) => {
+        response.data = normalizeApiResponse(response)
+        return response
+    },
     async (error) => {
         const config = error?.config
         const status = error?.response?.status

@@ -32,7 +32,11 @@ func (r *APIRoute) GetEventTypes(ctx echo.Context) error {
 	for _, eventType := range eventTypes {
 		results = append(results, out.EventTypeAdapter(eventType))
 	}
-	return ctx.JSON(http.StatusOK, results)
+	return ctx.JSON(http.StatusOK, struct {
+		Success int                  `json:"success"`
+		Data    []codegen.EventType  `json:"data"`
+		Message string               `json:"message"`
+	}{Success: 0, Data: results, Message: "ok"})
 }
 
 func (r *APIRoute) RegisterEventTypes(ctx echo.Context) error {

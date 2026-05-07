@@ -448,11 +448,11 @@ export default {
       this.isLoading = true
       try {
         this.cateMenu = await this.$openAPI.appManagement.appStore.categoryList().then(res =>
-          res.data.data.filter((item) => {
+          this.$safeArray(res.data.data).filter((item) => {
             return item.count > 0
           }),
         )
-        this.currentCate = this.cateMenu[0]
+        this.currentCate = this.cateMenu.length > 0 ? this.cateMenu[0] : null
         this.currentSort = this.sortMenu[0]
         if (this.isFirst) {
           this.isFirst = false
@@ -469,7 +469,7 @@ export default {
       try {
         const res = await this.$openAPI.appManagement.appStore
           .composeAppStoreInfoList(undefined, undefined, true)
-          .then(res => res.data.data.list)
+          .then(res => this.$safeObject(res.data?.data?.list))
 
         this.recommendList = Object.keys(res).map((id) => {
           const main_app_info = res[id]
@@ -526,7 +526,7 @@ export default {
             .then(res => res.data.data)
         }
 
-        const list = res.list
+        const list = this.$safeObject(res?.list)
         const listRes = Object.keys(list).map((id) => {
           const main_app_info = list[id]
           return {
@@ -544,7 +544,7 @@ export default {
           }
         })
         this.pageList = listRes
-        this.installedList = res.installed
+        this.installedList = this.$safeArray(res?.installed)
       }
       catch (e) {
         console.log('load store list error', e)
@@ -560,10 +560,11 @@ export default {
     async showAppDetial(id) {
       this.isLoading = true
       let { min_memory, compose } = await this.$openAPI.appManagement.appStore.composeApp(id).then((res) => {
-        // A district that is reserved for resource.
+        const composeData = this.$safeObject(res.data?.data?.compose)
+        const services = this.$safeObject(composeData.services)
         return {
-          min_memory: res.data.data.compose.services[id]?.deploy?.resources?.reservations?.memory || '0',
-          compose: res.data.data.compose,
+          min_memory: services[id]?.deploy?.resources?.reservations?.memory || '0',
+          compose: composeData,
         }
       })
 

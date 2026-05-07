@@ -132,8 +132,8 @@ export default {
 				const storageRes = await this.$api.storage.list();
 				const storageArray = [];
 				const usbStorageArray = [];
-				storageRes.data.data.forEach((item) => {
-					item.children.forEach((part) => {
+				this.$safeArray(storageRes.data.data).forEach((item) => {
+					this.$safeArray(item.children).forEach((part) => {
 						if (!mergeRes.find((mp) => mp === part.uuid))
 							if (item.type === "usb") {
 								usbStorageArray.push(part);

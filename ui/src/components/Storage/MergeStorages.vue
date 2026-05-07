@@ -240,8 +240,8 @@ export default {
 			const storageArray = []
 			const storageMissArray = []
 			let testMergeMiss = this.mergeStorageList
-			storageRes.data.data.forEach(item => {
-				item.children.forEach(part => {
+			this.$safeArray(storageRes.data.data).forEach(item => {
+				this.$safeArray(item.children).forEach(part => {
 					part.disk = item.path
 					part.diskName = item.disk_name
 					storageArray.push(part)

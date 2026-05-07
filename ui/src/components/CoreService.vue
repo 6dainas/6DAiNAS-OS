@@ -141,8 +141,8 @@ export default {
         console.log('socket failure', e)
       }
       socket.onmessage = (event) => {
-        const eventJson = JSON.parse(event.data)
-        this.patchTransform(eventJson)
+        const eventJson = this.$safeJsonParse(event.data, null)
+        if (eventJson) this.patchTransform(eventJson)
       }
       return socket
     },
@@ -174,8 +174,8 @@ export default {
       // this.$EventBus.$off('casaUI:openStorageManager');
     },
     triggerUIEventBus(event) {
-      const eventJson = JSON.parse(event)
-      this.$emit(eventJson.name, eventJson.propertyTypeList)
+      const eventJson = this.$safeJsonParse(event, null)
+      if (eventJson) this.$emit(eventJson.name, eventJson.propertyTypeList)
     },
     initMessageBus() {
       // config files
@@ -188,13 +188,13 @@ export default {
     },
     getMessageFromLetter() {
       this.$api.users.getLetter().then((res) => {
-        const sortedData = sortBy(res.data, ['timestamp'])
+        const sortedData = sortBy(this.$safeArray(res.data.data), ['timestamp'])
         sortedData.forEach((item) => {
           const json = {
             ...item,
-            properties: JSON.parse(item.properties),
+            properties: this.$safeJsonParse(item.properties, {}),
           }
-          if (json.properties.tran !== 'usb') {
+          if (json.properties?.tran !== 'usb') {
             this.patchTransform(json)
           }
         })

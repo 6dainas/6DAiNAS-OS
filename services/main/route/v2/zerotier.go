@@ -13,8 +13,7 @@ import (
 )
 
 func (s *CasaOS) SetZerotierNetworkStatus(ctx echo.Context, networkId string) error {
-
-	return ctx.JSON(http.StatusOK, nil)
+	return ctx.JSON(http.StatusOK, codegen.BaseResponse{Message: utils.Ptr("ok")})
 }
 func (s *CasaOS) GetZerotierInfo(ctx echo.Context) error {
 	info := codegen.GetZTInfoOK{}
