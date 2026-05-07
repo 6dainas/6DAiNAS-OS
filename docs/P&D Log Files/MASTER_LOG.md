@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🔧 v1.1.9 (2026-05-07) → Sprint.18 IN PROGRESS — Phase 3 service orchestration stabilization: message bus 400 fix (YSK endpoint), storage null guards, gateway 503 vs 404 for unregistered APIs, CasaService→SystemVersionService rename, system health endpoint, rclone log dir idempotency, samba config rebranding, icewhale_* fixture cleanup.
+> **Status:** ✅ v1.1.10 (2026-05-07) — Sprint.19 complete: socket event name mismatch fixed (casaos→6dainas), sys_disk added to periodical.go broadcast, crash guards on all res.data.data[0] accesses, division-by-zero guards in storage remapStorage, error handler optional chaining, ASCII banner updated to box format "6D Ai NAS IN".
 
 ---
 
@@ -11,6 +11,7 @@
 
 | Date | Entry | Category | Result |
 |------|-------|----------|--------|
+| 2026-05-07 | Sprint.19: Widget socket event name mismatch fixed (casaos:system:utilization → 6dainas:system:utilization) in Cpu.vue, Network.vue, FilePanel.vue. sys_disk + sys_usb added to periodical.go broadcast (was never sent — disk widget always 0). Optional chaining guards on all res.data.data[0] accesses (StorageCombination, StorageManagerPanel ×2, MergeStorages, FilePanel, MountList). Division-by-zero guard in storage.size > 0 check (StorageManagerPanel + MergeStorages). Error handlers hardened with optional chaining + fallback strings (MergeStorages ×4, FilePanel, StorageManagerPanel). ASCII banner replaced with box format "6D Ai NAS IN" in install.sh, installer/install.sh, installer/uninstall.sh. All 6 Go services build clean. Tagged v1.1.10. | Fix | ✅ |
 | 2026-05-07 | Sprint.18: Phase 3 service orchestration — message bus /events→/ysk fix (400 gone), /events/delete→/ysk/delete, storage null guards + safe hardwareInfo defaults in Vuex, gateway returns 503 (not 404) for unregistered API paths, CasaService→SystemVersionService rename, get.casaos.io update URL removed, GET /v1/system/health endpoint (gateway/messagebus/docker/storage/rclone/appmanagement), DriveModel fallback "Casa"→"6DAiNAS", smb.casa.conf→smb.6dainas.conf, IceWhale-RemoteAccess→6DAiNAS-RemoteAccess, rclone log dir idempotency in service file, icewhale_files/icewhale_settings fixture cleanup. All 6 services build clean. | Fix | ✅ |
 | 2026-05-07 | Sprint.17: Enterprise session architecture — AuthManager singleton (authManager.js), authChecked boot gate (main.js awaits checkAuth before mount), separate authInstance for refresh (no recursive interceptor), /logout uses native fetch (bypasses interceptor), router guard uses authChecked+authenticated, cookie Expires+MaxAge+Secure=false, PostUserInit sets cookies, Login/Welcome commit SET_AUTH_CHECKED, onboarding decoupled from auth failure. All 6 services build clean. | Fix | ✅ |
 | 2026-05-07 | Sprint.16: Systemd directive placement fix — `StartLimitIntervalSec` and `StartLimitBurst` moved from `[Service]` to `[Unit]` in all 10 service files. systemd 259 (Ubuntu 26.04) logs "Unknown key" warning on every parse event when these directives appear in `[Service]` — generating 10+ repeated log lines per service restart. | Fix | ✅ |
