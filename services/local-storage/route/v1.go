@@ -64,6 +64,9 @@ func GetDisks(c echo.Context) error {
 		return ok(c, []interface{}{})
 	}
 
+	if root.BlockDevices == nil {
+		return ok(c, []json.RawMessage{})
+	}
 	return ok(c, root.BlockDevices)
 }
 
@@ -91,6 +94,9 @@ func GetMounts(c echo.Context) error {
 		return ok(c, []interface{}{})
 	}
 
+	if root.FileSystems == nil {
+		return ok(c, []json.RawMessage{})
+	}
 	return ok(c, root.FileSystems)
 }
 

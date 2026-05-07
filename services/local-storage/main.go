@@ -92,7 +92,7 @@ func main() {
 		})
 	})
 
-	// ── Storage APIs ────────────────────────────────────────────────────────────
+	// ── V1 Storage APIs ──────────────────────────────────────────────────────────
 
 	// Block device list (top-level disks)
 	e.GET("/v1/local-storage/disks", route.GetDisks)
@@ -115,6 +115,35 @@ func main() {
 	// Storage tooling health check
 	e.GET("/v1/local-storage/health", route.GetStorageHealth)
 
+	// ── Compatibility routes (legacy CasaOS UI paths) ───────────────────────────
+
+	// GET /storage — partition layout (StorageManagerPanel, MergeStorages)
+	e.GET("/storage", route.GetStorageList)
+
+	// GET/DELETE /disks — disk list + umount
+	e.GET("/disks", route.GetDiskListCompat)
+	e.DELETE("/disks", route.GetDiskUmount)
+
+	// GET/DELETE /disks/usb — USB device list + umount
+	e.GET("/disks/usb", route.GetUsbList)
+	e.DELETE("/disks/usb", route.GetUsbUmount)
+
+	// ── V2 local_storage routes (mergerfs / merge storage UI) ──────────────────
+
+	// GET/POST/PUT/DELETE /v2/local_storage/mount — mergerfs mount management
+	e.GET("/v2/local_storage/mount", route.GetMergerfsMount)
+	e.POST("/v2/local_storage/mount", route.PostMergerfsMount)
+	e.PUT("/v2/local_storage/mount", route.PutMergerfsMount)
+	e.DELETE("/v2/local_storage/mount", route.DeleteMergerfsMount)
+
+	// GET/POST /v2/local_storage/merge/init — mergerfs initialization
+	e.GET("/v2/local_storage/merge/init", route.GetMergeInit)
+	e.POST("/v2/local_storage/merge/init", route.PostMergeInit)
+
+	// GET/POST /v2/local_storage/merge — mergerfs info
+	e.GET("/v2/local_storage/merge", route.GetMergeInfo)
+	e.POST("/v2/local_storage/merge", route.PostMergeInfo)
+
 	// ── Bind to a random localhost port ────────────────────────────────────────
 	listener, err := net.Listen("tcp", net.JoinHostPort(localhost, "0"))
 	if err != nil {
@@ -127,7 +156,12 @@ func main() {
 
 	// ── Step 4: Register routes with gateway ────────────────────────────────────
 	if gateway != nil {
-		for _, p := range []string{"/v1/local-storage"} {
+		for _, p := range []string{
+			"/v1/local-storage",
+			"/v2/local_storage",
+			"/storage",
+			"/disks",
+		} {
 			if rerr := gateway.CreateRoute(&model.Route{
 				Path:   p,
 				Target: listenAddr,

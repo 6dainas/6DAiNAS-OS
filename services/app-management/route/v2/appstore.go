@@ -118,9 +118,8 @@ func (a *AppManagement) ComposeAppStoreInfoList(ctx echo.Context, params codegen
 
 	catalog, err := service.MyService.AppStoreManagement().Catalog()
 	if err != nil {
-		message := err.Error()
-		logger.Error("failed to get catalog", zap.Error(err))
-		return ctx.JSON(http.StatusInternalServerError, codegen.ResponseInternalServerError{Message: &message})
+		logger.Warn("failed to get catalog, returning empty list", zap.Error(err))
+		catalog = map[string]*service.ComposeApp{}
 	}
 
 	if params.Category != nil {
@@ -136,9 +135,8 @@ func (a *AppManagement) ComposeAppStoreInfoList(ctx echo.Context, params codegen
 		// recommend
 		recommendedList, err := service.MyService.AppStoreManagement().Recommend()
 		if err != nil {
-			message := err.Error()
-			logger.Error("failed to get recommend list", zap.Error(err))
-			return ctx.JSON(http.StatusInternalServerError, codegen.ResponseInternalServerError{Message: &message})
+			logger.Warn("failed to get recommend list, skipping filter", zap.Error(err))
+			recommendedList = []string{}
 		}
 
 		catalog = FilterCatalogByAppStoreID(catalog, recommendedList)
@@ -338,8 +336,8 @@ func (a *AppManagement) ComposeApp(ctx echo.Context, id codegen.StoreAppIDString
 func (a *AppManagement) CategoryList(ctx echo.Context) error {
 	categoryMap, err := service.MyService.AppStoreManagement().CategoryMap()
 	if err != nil {
-		message := err.Error()
-		return ctx.JSON(http.StatusInternalServerError, codegen.ResponseInternalServerError{Message: &message})
+		logger.Warn("failed to get category map, returning empty list", zap.Error(err))
+		categoryMap = map[string]codegen.CategoryInfo{}
 	}
 
 	categoryList := lo.Values(categoryMap)

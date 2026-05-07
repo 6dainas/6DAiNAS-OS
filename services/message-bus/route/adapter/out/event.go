@@ -9,15 +9,14 @@ import (
 )
 
 func EventAdapter(event model.Event) codegen.Event {
-	// properties := make([]codegen.Property, 0)
-	// for _, property := range event.Properties {
-	// 	properties = append(properties, PropertyAdapter(property))
-	// }
-
+	props := event.Properties
+	if props == nil {
+		props = map[string]string{}
+	}
 	return codegen.Event{
 		SourceID:   event.SourceID,
 		Name:       event.Name,
-		Properties: event.Properties,
+		Properties: props,
 		Timestamp:  utils.Ptr(time.Unix(event.Timestamp, 0)),
 		Uuid:       &event.UUID,
 	}

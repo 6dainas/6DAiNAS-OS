@@ -9,10 +9,14 @@ import (
 )
 
 func ActionAdapter(action model.Action) codegen.Action {
+	props := action.Properties
+	if props == nil {
+		props = map[string]string{}
+	}
 	return codegen.Action{
 		SourceID:   action.SourceID,
 		Name:       action.Name,
-		Properties: action.Properties,
+		Properties: props,
 		Timestamp:  utils.Ptr(time.Unix(action.Timestamp, 0)),
 	}
 }

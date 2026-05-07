@@ -373,9 +373,17 @@ func GetUserAvatar(ctx echo.Context) error {
 
 	}
 	user.Avatar = "/var/lib/6dainas/www/avatar.svg"
-	ctx.Response().Header().Set("Content-Disposition", "attachment; filename*=utf-8''"+url2.PathEscape(path.Base(user.Avatar)))
+	if file.Exists(user.Avatar) {
+		ctx.Response().Header().Set("Content-Disposition", "attachment; filename*=utf-8''"+url2.PathEscape(path.Base(user.Avatar)))
+		ctx.Response().Header().Set("Cache-Control", "no-cache, no-store, max-age=0, must-revalidate, value")
+		return ctx.File(user.Avatar)
+	}
+
+	// Fallback: return an inline SVG avatar so the UI never gets a 404
+	const fallbackSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="32" fill="#4A90D9"/><circle cx="32" cy="24" r="12" fill="#fff"/><ellipse cx="32" cy="56" rx="20" ry="14" fill="#fff"/></svg>`
+	ctx.Response().Header().Set("Content-Type", "image/svg+xml")
 	ctx.Response().Header().Set("Cache-Control", "no-cache, no-store, max-age=0, must-revalidate, value")
-	return ctx.File(user.Avatar)
+	return ctx.String(http.StatusOK, fallbackSVG)
 }
 
 // @Summary edit user name
