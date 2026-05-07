@@ -93,34 +93,12 @@ export default {
 				if (res.data.success === 0) {
 					try {
 						if (this.shortcut) {
-							// get shortcut detail
-							// let shortcut = await this.$api.users.getShutcutDetail().then(v => v.data.data);
-							// let shortcut = await this.$store.dispatch('SET_SHORTCUT_DATA').then(v => v.data.data);
-							let shortcut = this.$store.state['shortcutData'];
-							// shortcut data preprocess
-							if (!shortcut) {
-								shortcut = []
-							}
-							// add new shortcut
-							shortcut.push({
-								name: this.folderName,
-								path: newPath,
-								type: 'folder'
-							})
-							// save shortcut
-							// await this.$api.users.saveShutcutDetail(shortcut);
-							// LURK BUG: shortcut data not update
+							let shortcut = this.$store.state['shortcutData'] || []
+							shortcut.push({ name: this.folderName, path: newPath, type: 'folder' })
 							await this.$store.dispatch('SET_SHORTCUT_DATA', shortcut);
 						}
-
 						if (this.shared) {
-							// set shared data
-							const data = [{
-								path: newPath,
-								anonymous: true
-							}]
-							// save shared data
-							await this.$api.samba.createShare(data)
+							await this.$api.samba.createShare([{ path: newPath, anonymous: true }])
 						}
 					} catch (e) {
 						console.log(e)
@@ -131,9 +109,12 @@ export default {
 					this.errorType = "is-danger"
 					this.errors = res.data.message
 				}
-				this.isloading = false
 			}).catch(err => {
 				console.log(err)
+				this.errorType = "is-danger"
+				this.errors = err?.response?.data?.message || 'Failed to create folder'
+			}).finally(() => {
+				this.isloading = false
 			})
 		},
 		// TODO refresh file list

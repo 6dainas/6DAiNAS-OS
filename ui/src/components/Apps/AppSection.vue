@@ -288,13 +288,14 @@ export default {
 				this.appListErrorMessage = ''
 			} catch (error) {
 				console.error(error)
-				this.isLoading = true
 				if (this.retryCount < 5) {
+					this.isLoading = true  // keep spinner active while retrying
 					setTimeout(() => {
 						this.retryCount++
 						this.getList()
 					}, 2000)
 				} else {
+					this.isLoading = false  // retries exhausted — stop spinning
 					this.appListErrorMessage = 'Failed to get app list.'
 					this.$buefy.toast.open({
 						message: this.$t(`Failed to load apps, please refresh later.`),

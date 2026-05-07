@@ -132,31 +132,35 @@ export default {
 	},
 	methods: {
 		saveChange() {
-			let data = {
-				path: this.path,
-				from: this.from
-			}
+			const data = { path: this.path, from: this.from }
 			this.isLoading = true
-			this.$api.users.setCustomStorage(wallpaperConfig, data).then(res => {
-				this.isLoading = false
-				if (res.data.success === 0) {
-					this.$messageBus('dashboardsetting_wallpaper', res.data.data.path.toString())
-					this.$emit("close")
-					setTimeout(() => {
-						this.$store.commit('SET_WALLPAPER', {
-							path: res.data.data.path,
-							from: res.data.data.from
+			this.$api.users.setCustomStorage(wallpaperConfig, data)
+				.then(res => {
+					if (res.data.success === 0) {
+						this.$messageBus('dashboardsetting_wallpaper', res.data.data.path.toString())
+						this.$emit("close")
+						setTimeout(() => {
+							this.$store.commit('SET_WALLPAPER', {
+								path: res.data.data.path,
+								from: res.data.data.from
+							})
+						}, 300)
+					} else {
+						this.$buefy.toast.open({
+							message: this.$t('Save failed, please try again!'),
+							type: 'is-danger'
 						})
-					}, 300)
-
-				} else {
+					}
+				})
+				.catch(() => {
 					this.$buefy.toast.open({
 						message: this.$t('Save failed, please try again!'),
 						type: 'is-danger'
 					})
-				}
-
-			})
+				})
+				.finally(() => {
+					this.isLoading = false
+				})
 		},
 		changeWallpaper(path) {
 			this.backgroundStyleObj.backgroundImage = `url(${this.parseUrl(path)})`

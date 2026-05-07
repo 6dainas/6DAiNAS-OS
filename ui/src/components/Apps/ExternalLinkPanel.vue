@@ -79,7 +79,11 @@ export default {
     connect() {
       this.isLoading = true
       this.checkStep(this.$refs.ob1).then(async (valid) => {
-        if (valid) {
+        if (!valid) {
+          this.isLoading = false
+          return
+        }
+        try {
           let listLinkApp = await this.getLinkAppList()
           if (!listLinkApp.find((item) => {
             if (item.name === this.name) {
@@ -98,7 +102,12 @@ export default {
             this.addIdToSessionStorage(this.name)
           }
           this.saveLinkApp(listLinkApp)
+        } catch (e) {
+          this.isLoading = false
+          console.log(e)
         }
+      }).catch(() => {
+        this.isLoading = false
       })
     },
 
