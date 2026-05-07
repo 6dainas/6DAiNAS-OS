@@ -96,6 +96,15 @@ export default {
 		this.getDiskInfo(this.$store.state.hardwareInfo?.sys_disk)
 		this.usbDisks = this.$store.state.hardwareInfo?.sys_usb ?? []
 	},
+	watch: {
+		'$store.state.hardwareInfo.sys_disk': {
+			handler(val) { if (val) this.getDiskInfo(val) },
+			deep: true,
+		},
+		'$store.state.hardwareInfo.sys_usb': {
+			handler(val) { this.usbDisks = val ?? [] },
+		},
+	},
 	methods: {
 		getDiskInfo(diskInfo) {
 			if (!diskInfo || !diskInfo.size) return
@@ -123,7 +132,7 @@ export default {
 		},
 	},
 	sockets: {
-		"casaos:system:utilization"(res) {
+		"6dainas:system:utilization"(res) {
 			try {
 				const data = res?.Properties ?? res?.properties ?? {}
 				if (data.sys_disk) this.getDiskInfo(typeof data.sys_disk === 'string' ? JSON.parse(data.sys_disk) : data.sys_disk)

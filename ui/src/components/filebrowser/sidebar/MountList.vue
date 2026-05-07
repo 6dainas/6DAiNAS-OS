@@ -166,7 +166,7 @@ export default {
 				});
 			} catch (error) {
 				this.isLoading = false;
-				console.log(error.reponse.message);
+				console.log(error?.response?.message ?? error?.message);
 			}
 
 			// Merger Storage
@@ -212,7 +212,7 @@ export default {
 				});
 			} catch (error) {
 				this.isLoading = false;
-				console.log(error.reponse.message);
+				console.log(error?.response?.message ?? error?.message);
 			}
 		},
 		// Network Storage
@@ -233,7 +233,7 @@ export default {
 				});
 			} catch (error) {
 				this.isLoading = false;
-				console.log(error.reponse.message);
+				console.log(error?.response?.message ?? error?.message);
 			}
 		},
 		// USB Storage
@@ -259,7 +259,7 @@ export default {
 				});
 			} catch (error) {
 				this.isLoading = false;
-				console.log(error.reponse.message);
+				console.log(error?.response?.message ?? error?.message);
 			}
 		},
 		// Cloud Storage
@@ -280,7 +280,7 @@ export default {
 					};
 				});
 			} catch (error) {
-				console.log(error.reponse.message);
+				console.log(error?.response?.message ?? error?.message);
 			}
 		},
 
@@ -418,7 +418,7 @@ export default {
 						});
 					})
 					.catch((error) => {
-						console.log(error.reponse.message);
+						console.log(error?.response?.message ?? error?.message);
 					});
 			}, 500);
 		},
