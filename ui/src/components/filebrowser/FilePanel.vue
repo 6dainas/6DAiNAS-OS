@@ -553,50 +553,50 @@ export default {
 		 * @param {String} path
 		 * @return {*}
 		 */
-		getFileList(path) {
+		async getFileList(path) {
 			this.isLoading = true;
-			// path = path.replace("//", "/")
 			this.pageType = "file";
 			this.currentPath = path;
 			this.$store.commit("SET_CURRENT_PATH", path);
-			this.$api.folder
-				.getList(path)
-				.then((res) => {
-					if (res.data.success === 0) {
-						this.isLoading = false;
-						this.currentPathName = path.split("/").pop();
-						const fileList = res.data.data.content;
-						const newFileList = fileList.map((item) => {
-							return {
-								date: item.date,
-								isSelected: false,
-								is_dir: item.is_dir,
-								name: item.name,
-								path: item.path,
-								size: item.size,
-								write: item.write,
-								extensions: item.extensions,
-							};
-						});
-						// filter hidden files
-						const filterList = newFileList.filter((item) => {
-							return !item.name.startsWith(".");
-						});
-						this.listData = orderBy(filterList, ["is_dir"], ["desc"]);
-						this.handelListChange(this.listData);
-						this.errorMsg = "";
-						this.isEmpty = true;
-					}
-				})
-				.catch((error) => {
-					this.isLoading = false;
-					this.isEmpty = false;
-					this.listData = [];
-					this.errorMsg = error?.response?.data?.data || error?.response?.data?.message || 'Failed to load files';
-					this.handelListChange(this.listData);
-				});
-
 			this.hideMobileSidebar();
+			try {
+				const res = await this.$api.folder.getList(path);
+				if (res.data.success === 0) {
+					this.currentPathName = (path || '').split("/").pop();
+					const fileList = res.data.data?.content ?? [];
+					const newFileList = fileList.map((item) => ({
+						date: item.date,
+						isSelected: false,
+						is_dir: item.is_dir,
+						name: item.name,
+						path: item.path,
+						size: item.size,
+						write: item.write,
+						extensions: item.extensions,
+					}));
+					this.listData = orderBy(
+						newFileList.filter((item) => !item.name.startsWith(".")),
+						["is_dir"],
+						["desc"]
+					);
+					this.errorMsg = "";
+					this.isEmpty = true;
+				} else {
+					this.listData = [];
+					this.isEmpty = false;
+					this.errorMsg = res.data?.message || 'Failed to load files';
+				}
+				this.handelListChange(this.listData);
+			} catch (error) {
+				this.listData = [];
+				this.isEmpty = false;
+				this.errorMsg = error?.response?.data?.data
+					|| error?.response?.data?.message
+					|| (error?.code === 'ECONNABORTED' ? 'Request timed out — server may be slow' : 'Failed to load files');
+				this.handelListChange(this.listData);
+			} finally {
+				this.isLoading = false;
+			}
 		},
 
 		/**

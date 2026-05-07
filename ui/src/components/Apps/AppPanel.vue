@@ -460,8 +460,10 @@ export default {
       }
       catch (error) {
         this.loadErrorStep = 1
-        this.isLoading = false
         this.isLoadError = true
+      }
+      finally {
+        this.isLoading = false
       }
     },
 
@@ -559,45 +561,40 @@ export default {
      */
     async showAppDetial(id) {
       this.isLoading = true
-      let { min_memory, compose } = await this.$openAPI.appManagement.appStore.composeApp(id).then((res) => {
-        const composeData = this.$safeObject(res.data?.data?.compose)
+      try {
+        const composeRes = await this.$openAPI.appManagement.appStore.composeApp(id)
+        const composeData = this.$safeObject(composeRes.data?.data?.compose)
         const services = this.$safeObject(composeData.services)
-        return {
-          min_memory: services[id]?.deploy?.resources?.reservations?.memory || '0',
-          compose: composeData,
-        }
-      })
+        let min_memory = services[id]?.deploy?.resources?.reservations?.memory || '0'
+        const compose = composeData
 
-      if (min_memory.includes('GB')) {
-        min_memory = min_memory.replace('GB', '') * 1024
+        if (String(min_memory).includes('GB')) {
+          min_memory = String(min_memory).replace('GB', '') * 1024
+        }
+        else if (String(min_memory).includes('MB')) {
+          min_memory = String(min_memory).replace('MB', '')
+        }
+        else {
+          min_memory = Number(min_memory) / 1024 / 1024
+        }
+
+        const infoRes = await this.$openAPI.appManagement.appStore.composeAppStoreInfo(id)
+        this.sidebarOpen = true
+        this.appDetailData = infoRes.data.data || {}
+        this.appDetailData.id = id
+        this.appDetailData.min_memory = min_memory
+        this.appDetailData.compose = compose
+        this.architectures = infoRes.data.data?.architectures || []
       }
-      else if (min_memory.includes('MB')) {
-        min_memory = min_memory.replace('MB', '')
+      catch (e) {
+        this.$buefy.toast.open({
+          message: e?.response?.data?.message || this.$t('There was an error loading the data, please try again!'),
+          type: 'is-danger',
+        })
       }
-      else {
-        min_memory = min_memory / 1024 / 1024
+      finally {
+        this.isLoading = false
       }
-      this.$openAPI.appManagement.appStore
-        .composeAppStoreInfo(id)
-        .then((res) => {
-          this.isLoading = false
-          this.sidebarOpen = true
-          this.appDetailData = res.data.data
-          this.appDetailData.id = id
-          this.appDetailData.min_memory = min_memory
-          this.appDetailData.compose = compose
-          this.architectures = res.data.data.architectures || []
-        })
-        .catch((e) => {
-          this.$buefy.toast.open({
-            message: e.response.data.message,
-            // message: this.$t(`There was an error loading the data, please try again!`),
-            type: 'is-danger',
-          })
-        })
-        .finally(() => {
-          this.isLoading = false
-        })
     },
 
     retry() {
@@ -831,23 +828,24 @@ export default {
             .update(this.id, this.settingData)
             .then((res) => {
               if (res.data.success === 0) {
-                this.isLoading = false
                 this.$emit('updateState')
               }
               else {
                 this.$buefy.toast.open({
-                  message: res.data.message.data,
+                  message: res.data.message?.data || res.data.message || 'Update failed',
                   type: 'is-warning',
                 })
               }
               this.$emit('close')
             })
             .catch((err) => {
-              this.isLoading = false
               this.$buefy.toast.open({
-                message: err.response.data.message,
+                message: err?.response?.data?.message || 'Update failed',
                 type: 'is-warning',
               })
+            })
+            .finally(() => {
+              this.isLoading = false
             })
         }
       })
@@ -1050,38 +1048,22 @@ export default {
 
     async submitInstallationLocation(val) {
       this.isLoading = true
-      let path = ''
-      if (val === '/') {
-        path = `${val}var/lib/docker`
-      }
-      else {
-        path = `${val}/docker`
-      }
+      const path = val === '/' ? `${val}var/lib/docker` : `${val}/docker`
       try {
         await this.$api.folder.create(path)
+        const data = await this.$api.container.putInstallationLocation(path)
+        this.isFirstInstall = data.data?.docker_root_dir
       }
       catch (e) {
         this.$buefy.toast.open({
-          message: this.$t('Error when creating installation path for apps'),
+          message: e?.message || this.$t('Error when creating installation path for apps'),
           type: 'is-danger',
         })
-        return
+        console.log(`${e} in submitInstallationLocation`)
       }
-
-      this.$api.container
-        .putInstallationLocation(path)
-        .then((data) => {
-          this.isLoading = false
-          this.isFirstInstall = data.data.docker_root_dir
-        })
-        .catch((err) => {
-          this.isLoading = false
-          console.log(`${err} in submitInstallationLocation`)
-          this.$buefy.toast.open({
-            message: err.message,
-            type: 'is-danger',
-          })
-        })
+      finally {
+        this.isLoading = false
+      }
     },
 
     installAppProgress(resData) {

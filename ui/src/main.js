@@ -17,6 +17,7 @@ import AuthManager from '@/utils/authManager'
 import { installRuntimeGuards } from '@/utils/runtime'
 import '@/plugins/apiSanitizer'
 import RuntimeGuardPlugin from '@/core/runtimeGuard'
+import { ApiClientPlugin } from '@/runtime/apiClient'
 
 // Import Styles
 import '@/assets/scss/app.scss'
@@ -63,7 +64,19 @@ Vue.use(VueDOMPurifyHTML, {
 Vue.config.productionTip = false
 
 Vue.config.errorHandler = (err, vm, info) => {
-	console.error('[GLOBAL UI ERROR]', err, info)
+	const name = vm?.$options?.name || vm?.$options?._componentTag || 'unknown'
+	console.error(`[GLOBAL UI ERROR] in <${name}> (${info}):`, err?.message || err)
+	// Unlock any loading state on the faulting component so the UI doesn't freeze
+	if (vm?.$data) {
+		if ('isLoading' in vm.$data) vm.$data.isLoading = false
+		if ('loading'   in vm.$data) vm.$data.loading   = false
+		if ('pending'   in vm.$data) vm.$data.pending   = false
+	}
+	// Expose to devtools: window.__6dainas_debug.lastError
+	try {
+		window.__6dainas_debug = window.__6dainas_debug || {}
+		window.__6dainas_debug.lastError = { component: name, info, message: err?.message, ts: Date.now() }
+	} catch (_) {}
 }
 
 Vue.config.warnHandler = (msg, vm, trace) => {
@@ -84,6 +97,7 @@ Vue.prototype.$messageBus = messageBus;
 // Install global runtime safety guards (Module 6 — Sprint.23)
 installRuntimeGuards(Vue)
 Vue.use(RuntimeGuardPlugin)
+Vue.use(ApiClientPlugin)  // Sprint.33 — $apiClient with per-category timeouts + debug ring
 
 /**
  * BOOT SEQUENCE — Phase 2: Auth-gated mount

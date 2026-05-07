@@ -23,7 +23,7 @@ import { normalizeApiResponse, trackApiCall } from '@/utils/runtime'
 // ── Main axios instance ───────────────────────────────────────────────────────
 const instance = axios.create({
     baseURL: '',
-    timeout: 60000,
+    timeout: 12000,  // 12s hard cap — prevents 60s spinner on hung backends
     headers: { 'Content-Type': 'application/json' },
     // Send httpOnly session cookies on every request (same-origin + CORS).
     withCredentials: true,
