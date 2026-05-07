@@ -15,7 +15,8 @@ Type=simple
 # --rc-addr       : TCP instead of unix socket (simpler, no permission issues)
 # --config        : shared rclone config file
 # --cache-dir     : persistent cache for VFS
-ExecStartPre=/bin/mkdir -p /etc/rclone /var/cache/rclone
+ExecStartPre=/bin/mkdir -p /etc/rclone /var/cache/rclone /var/log/6dainas
+ExecStartPre=/bin/bash -c "[ -f /etc/rclone/rclone.conf ] || touch /etc/rclone/rclone.conf"
 ExecStart=/usr/bin/rclone rcd \
   --rc-addr=127.0.0.1:5572 \
   --rc-no-auth \

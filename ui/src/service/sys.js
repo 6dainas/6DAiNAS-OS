@@ -129,5 +129,10 @@ const sys = {
 	power(data) {
 		return api.put(`${PREFIX}/state/${data}`);
 	},
+
+	// Service health map — gateway, messagebus, docker, storage, rclone, appmanagement
+	getSystemHealth() {
+		return api.get('/v1/system/health');
+	},
 }
 export default sys;

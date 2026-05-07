@@ -21,6 +21,7 @@ import (
 	"github.com/iampmpksamy/6dainas-os/services/main/pkg/config"
 	"github.com/iampmpksamy/6dainas-os/services/main/pkg/utils"
 	"github.com/iampmpksamy/6dainas-os/services/main/pkg/utils/common_err"
+	"github.com/iampmpksamy/6dainas-os/services/main/pkg/utils/httper"
 	"github.com/iampmpksamy/6dainas-os/services/main/pkg/utils/version"
 	"github.com/iampmpksamy/6dainas-os/services/main/service"
 	model2 "github.com/iampmpksamy/6dainas-os/services/main/service/model"
@@ -37,7 +38,7 @@ import (
 // @Success 200 {string} string "ok"
 // @Router /sys/version/check [get]
 func GetSystemCheckVersion(ctx echo.Context) error {
-	need, version := version.IsNeedUpdate(service.MyService.Casa().GetCasaosVersion())
+	need, version := version.IsNeedUpdate(service.MyService.SystemVersion().GetVersion())
 	if need {
 		installLog := model2.AppNotify{}
 		installLog.State = 0
@@ -63,7 +64,7 @@ func GetSystemCheckVersion(ctx echo.Context) error {
 // @Success 200 {string} string "ok"
 // @Router /sys/update [post]
 func SystemUpdate(ctx echo.Context) error {
-	need, version := version.IsNeedUpdate(service.MyService.Casa().GetCasaosVersion())
+	need, version := version.IsNeedUpdate(service.MyService.SystemVersion().GetVersion())
 	if need {
 		service.MyService.System().UpdateSystemVersion(version.Version)
 	}
@@ -87,15 +88,15 @@ func GetSystemConfigDebug(ctx echo.Context) error {
 	array := service.MyService.System().GetSystemConfigDebug()
 	disk := service.MyService.System().GetDiskInfo()
 	sys := service.MyService.System().GetSysInfo()
-	version := service.MyService.Casa().GetCasaosVersion()
+	version := service.MyService.SystemVersion().GetVersion()
 	var bugContent string = fmt.Sprintf(`
 	 - OS: %s
-	 - CasaOS Version: %s
-	 - Disk Total: %v 
-	 - Disk Used: %v 
+	 - 6DAiNAS-OS Version: %s
+	 - Disk Total: %v
+	 - Disk Used: %v
 	 - System Info: %s
 	 - Remote Version: %s
-	 - Browser: $Browser$ 
+	 - Browser: $Browser$
 	 - Version: $Version$
 `, sys.OS, common.VERSION, disk.Total>>20, disk.Used>>20, array, version.Version)
 
@@ -382,4 +383,70 @@ func GetSystemEntry(ctx echo.Context) error {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: entry, Data: json.RawMessage("[]")})
 	}
 	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: str})
+}
+
+// GetSystemHealth returns a service-by-service liveness map.
+// Callers (dashboard, ops scripts) can use this to display a health panel
+// without parsing individual service responses.
+func GetSystemHealth(ctx echo.Context) error {
+	runtimePath := config.CommonInfo.RuntimePath
+
+	checkAddr := func(filename string) bool {
+		addrFile := runtimePath + "/" + filename + ".url"
+		content, err := os.ReadFile(addrFile)
+		if err != nil || len(content) == 0 {
+			return false
+		}
+		addr := strings.TrimSpace(string(content))
+		client := &http.Client{Timeout: 2 * time.Second}
+		resp, err := client.Get(addr + "/ping")
+		if err != nil {
+			return false
+		}
+		resp.Body.Close()
+		return resp.StatusCode == http.StatusOK
+	}
+
+	checkDocker := func() bool {
+		client := &http.Client{
+			Timeout: 2 * time.Second,
+			Transport: &http.Transport{},
+		}
+		// Docker exposes a ping endpoint on the unix socket but we call via HTTP
+		resp, err := client.Get("http://localhost/v1.41/info")
+		if err != nil {
+			return false
+		}
+		resp.Body.Close()
+		return resp.StatusCode < 500
+	}
+
+	health := map[string]bool{
+		"gateway":       true, // if this handler runs, gateway is up
+		"messagebus":    checkAddr("message-bus"),
+		"user_service":  checkAddr("user-service"),
+		"appmanagement": checkAddr("app-management"),
+		"storage":       checkAddr("local-storage"),
+		"rclone":        httper.IsRcloneAvailable(),
+		"docker":        checkDocker(),
+	}
+
+	allOK := true
+	for _, v := range health {
+		if !v {
+			allOK = false
+			break
+		}
+	}
+
+	status := http.StatusOK
+	if !allOK {
+		status = http.StatusPartialContent // 206: some services degraded
+	}
+
+	return ctx.JSON(status, model.Result{
+		Success: common_err.SUCCESS,
+		Message: "health",
+		Data:    health,
+	})
 }

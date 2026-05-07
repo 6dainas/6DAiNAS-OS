@@ -20,9 +20,9 @@ const (
 )
 
 const (
-	FileIcon     YSKCardIcon = "/modules/icewhale_files/appicon.svg"
+	FileIcon     YSKCardIcon = "/src/assets/img/storage/storage.svg"
 	DiskIcon     YSKCardIcon = "/src/assets/img/storage/disk.png"
-	ZimaIcon     YSKCardIcon = "/src/assets/img/zima.svg"
+	ZimaIcon     YSKCardIcon = "/src/assets/img/storage/storage.svg"
 	StorageIcon  YSKCardIcon = "/src/assets/img/storage/storage.svg"
 	AppStoreIcon YSKCardIcon = "/src/assets/img/welcome/appstore.svg"
 )

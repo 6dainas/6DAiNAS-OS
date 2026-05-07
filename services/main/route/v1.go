@@ -37,6 +37,8 @@ func InitV1Router() http.Handler {
 	e.GET("/metrics", echo.WrapHandler(metrics.Default.Handler()))
 	dainas_middleware.RegisterHealthRoutes(e)
 
+	e.GET("/v1/system/health", v1.GetSystemHealth) // service health map — no auth required
+
 	e.GET("/v1/sys/debug", v1.GetSystemConfigDebug) // //debug
 
 	e.GET("/v1/sys/version/check", v1.GetSystemCheckVersion)

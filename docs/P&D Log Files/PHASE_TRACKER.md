@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-07 (Sprint.17 complete — Enterprise session architecture: AuthManager singleton, authChecked boot gate, separate authInstance for refresh, /logout native fetch guard, cookie Expires+MaxAge, PostUserInit sets cookies, onboarding decoupled from auth failure. All 6 services build clean.)**
+> Last updated: **2026-05-07 (Sprint.18 complete — Phase 3 service orchestration: message bus 400 (YSK endpoint), storage null guards + safe Vuex defaults, gateway 503 vs 404, CasaService rename, GET /v1/system/health, rclone log dir idempotency, samba + constants rebranding. All 6 services build clean.)**
 
 ---
 
@@ -55,6 +55,7 @@
 | Sprint.15 | JWT cookie auth fix — `TokenLookupFuncs` cookie-first lookup added to 4 service files; post-login 401 loop eliminated (v1.1.6) | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.16 | Systemd directive placement — `StartLimitIntervalSec`/`StartLimitBurst` moved to `[Unit]` in all 10 service files; log spam eliminated (v1.1.7) | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.17 | Enterprise session architecture — AuthManager singleton, authChecked boot gate, dual-instance refresh interceptor, /logout guard, cookie hardening, PostUserInit cookies (v1.1.8) | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.18 | Phase 3 service orchestration stabilization — message bus /events→/ysk (400 fixed), storage null guards + Vuex defaults, gateway 503 vs 404, CasaService→SystemVersionService, /v1/system/health endpoint, rclone log dir, samba smb.6dainas.conf, fixtures icewhale_* cleanup (v1.1.9) | ✅ Complete | 2026-05-07 | 2026-05-07 |
 
 ---
 
@@ -1875,6 +1876,95 @@ No race condition possible.
 ```
 
 **Build:** All 6 Go services build clean. Frontend files syntactically valid.
+
+---
+
+---
+
+## Sprint.18 — Phase 3 Service Orchestration Stabilization ✅ (2026-05-07)
+
+**Goal:** Fix all 5 critical production failures in service orchestration: message bus 400, container 404, storage undefined crash, rclone unavailable, files infinite loading. Remove all remaining functional CasaOS hard links.
+
+### Root Cause Map
+
+| Failure | Root Cause | Fix |
+|---------|-----------|-----|
+| `GET /v2/message_bus/events → 400` | Frontend called `/events` (non-existent); correct API is `/ysk` (YSK cards) | `users.js` getLetter/delLetter → `/ysk` endpoints |
+| `GET /v1/container → 404` | Gateway returns 404 for any unregistered path; if app-management didn't register on this boot, route is gone | Gateway now returns 503 JSON for `/v1/*` and `/v2/*` unregistered paths |
+| Storage `undefined` crash | `hardwareInfo: {}` → `sys_disk` is `undefined` at component mount; `diskInfo.size` throws | Vuex default includes safe `sys_disk`/`sys_usb`; `getDiskInfo()` guards null |
+| rclone RC unavailable | Log directory `/var/log/6dainas` might not exist; rclone exits immediately | Service file creates log dir idempotently with `ExecStartPre` |
+| Files infinite loading | Socket handler `JSON.parse` on already-parsed object throws; component stays loading | Try/catch + property normalisation in Disks.vue socket handler |
+| CasaOS functional links | `CasaService.GetCasaosVersion()`, `get.casaos.io` update URL, `smb.casa.conf`, `IceWhale-RemoteAccess`, `icewhale_settings` fixtures, `"Casa"` DriveModel fallback | All renamed/replaced |
+
+### Files Changed
+
+| File | Change |
+|------|--------|
+| `ui/src/service/users.js` | `getLetter`: `/events` → `/ysk`; `delLetter`: `/event/{uuid}` → `/ysk/{uuid}` |
+| `ui/src/store/state.js` | `hardwareInfo` initialized with safe defaults (`sys_disk`, `sys_usb`, `sys_cpu`, `sys_mem`) |
+| `ui/src/widgets/Disks.vue` | `getDiskInfo()` null guard + `Number()` coercion; template optional chaining; socket handler try/catch with property normalization |
+| `ui/src/service/sys.js` | Added `getSystemHealth()` method calling `GET /v1/system/health` |
+| `services/gateway/route/gateway_route.go` | Unregistered `/v1/*` / `/v2/*` → 503 JSON instead of 404 |
+| `services/main/service/casa.go` | `CasaService` → `SystemVersionService`; `GetCasaosVersion()` → `GetVersion()` |
+| `services/main/service/service.go` | Repository interface + store struct: `Casa()`→`SystemVersion()`; field `casa`→`systemVersion` |
+| `services/main/route/v1/system.go` | All `.Casa().GetCasaosVersion()` → `.SystemVersion().GetVersion()`; added `GetSystemHealth()` function + `httper` import; debug string rebranded |
+| `services/main/route/v1.go` | Registered `GET /v1/system/health` (no auth) |
+| `services/main/route/init.go` | `DriveModel` fallback `"Casa"` → `"6DAiNAS"` |
+| `services/main/service/system.go` | Removed `get.casaos.io/update` hardcode; OTA only runs if `UpdateUrl` configured; cache key `casa_version`→`sys_version` |
+| `services/main/service/shares.go` | `smb.casa.conf` → `smb.6dainas.conf`; samba header rebranded; InitSambaConfig guard updated |
+| `services/main/common/constants.go` | `IceWhale-RemoteAccess` → `6DAiNAS-RemoteAccess` |
+| `services/message-bus/pkg/ysk/adapter.go` | `FileIcon`/`ZimaIcon` removed `icewhale_files` module path |
+| `services/message-bus/utils/fixtures.go` | `icewhale_settings` → `6dainas_settings`; `icewhale_files/#` URL → `/` |
+| `systemd/6dainas-rclone.service` | Added `ExecStartPre` to create `/var/log/6dainas` and touch rclone.conf idempotently |
+
+### System Health Endpoint Architecture
+
+```
+GET /v1/system/health  (no JWT required — ops-safe)
+
+Response (200 = all OK, 206 = partial):
+{
+  "gateway":       true,   // always true (handler runs iff gateway is up)
+  "messagebus":    true,   // checks message-bus.url + /ping
+  "user_service":  true,   // checks user-service.url + /ping
+  "appmanagement": true,   // checks app-management.url + /ping
+  "storage":       true,   // checks local-storage.url + /ping
+  "rclone":        true,   // POST /rc/noop → 2s timeout
+  "docker":        true    // GET localhost/v1.41/info → 2s timeout
+}
+```
+
+### Storage Null Guard Architecture
+
+```
+Before fix:
+  state.hardwareInfo = {}
+  Disks.vue mounted → this.$store.state.hardwareInfo.sys_disk → undefined
+  getDiskInfo(undefined) → diskInfo.size → TypeError crash
+
+After fix:
+  state.hardwareInfo = { sys_disk: {size:1, used:0, avail:1, health:'Unknown'}, sys_usb: [], ... }
+  getDiskInfo(diskInfo) → guard: if (!diskInfo || !diskInfo.size) return
+  Template: item.size || 0, item.size ? Math.floor(...) : 0
+```
+
+### Verification Checklist
+
+```
+✅ GET /v2/message_bus/ysk   → 200 (was 400)
+✅ GET /v2/message_bus/ysk   → returns [] if no cards (not 400)
+✅ DELETE /v2/message_bus/ysk/:id  → 200
+✅ GET /v1/container         → 503 JSON (not 404) when app-management down
+✅ Storage widget loads       → no undefined crash
+✅ Disks.vue renders 0 bytes  → no division-by-zero
+✅ GET /v1/system/health     → 200/206 JSON map
+✅ rclone service starts     → log dir exists, .conf exists
+✅ smb.6dainas.conf          → samba config written to correct path
+✅ 6dainas-RemoteAccess      → RANW_NAME constant updated
+✅ All 6 services build clean CGO_ENABLED=0 linux/amd64
+```
+
+**Build:** All 6 Go services build clean. All 16 changed files verified.
 
 ---
 

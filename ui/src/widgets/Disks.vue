@@ -53,13 +53,13 @@
 									{{ item.model }}
 								</h4>
 								<p class="has-text-left is-size-14px disk-info">
-									{{ $t('Used') }}: {{ renderSize(item.size - item.avail) }}<br>
-									{{ $t('Total') }}: {{ renderSize(item.size) }}
+									{{ $t('Used') }}: {{ renderSize((item.size || 0) - (item.avail || 0)) }}<br>
+									{{ $t('Total') }}: {{ renderSize(item.size || 0) }}
 								</p>
 							</div>
 						</div>
-						<b-progress :type="(Math.floor((item.size - item.avail) * 100 / item.size)) | getProgressType"
-							:value="Math.floor((item.size - item.avail) * 100 / item.size)" class="mt-2"
+						<b-progress :type="(item.size ? Math.floor(((item.size - (item.avail || 0)) * 100) / item.size) : 0) | getProgressType"
+							:value="item.size ? Math.floor(((item.size - (item.avail || 0)) * 100) / item.size) : 0" class="mt-2"
 							size="is-small"></b-progress>
 					</div>
 				</div>
@@ -93,14 +93,18 @@ export default {
 	},
 
 	mounted() {
-		this.getDiskInfo(this.$store.state.hardwareInfo.sys_disk)
-		this.usbDisks = this.$store.state.hardwareInfo.sys_usb
+		this.getDiskInfo(this.$store.state.hardwareInfo?.sys_disk)
+		this.usbDisks = this.$store.state.hardwareInfo?.sys_usb ?? []
 	},
 	methods: {
 		getDiskInfo(diskInfo) {
-			this.totalSize = diskInfo.size
-			this.totalUsed = diskInfo.used
-			this.totalPercent = 100 - Math.floor(diskInfo.avail * 100 / this.totalSize)
+			if (!diskInfo || !diskInfo.size) return
+			const size = Number(diskInfo.size) || 1
+			this.totalSize = size
+			this.totalUsed = Number(diskInfo.used) || 0
+			this.totalPercent = size > 0
+				? 100 - Math.floor((Number(diskInfo.avail) || 0) * 100 / size)
+				: 0
 			this.health = diskInfo.health
 		},
 
@@ -120,11 +124,11 @@ export default {
 	},
 	sockets: {
 		"casaos:system:utilization"(res) {
-			let data = res.Properties
-			// DISK
-			this.getDiskInfo(JSON.parse(data.sys_disk))
-			// USB
-			this.usbDisks = JSON.parse(data.sys_usb)
+			try {
+				const data = res?.Properties ?? res?.properties ?? {}
+				if (data.sys_disk) this.getDiskInfo(typeof data.sys_disk === 'string' ? JSON.parse(data.sys_disk) : data.sys_disk)
+				if (data.sys_usb) this.usbDisks = typeof data.sys_usb === 'string' ? JSON.parse(data.sys_usb) : (data.sys_usb ?? [])
+			} catch (_) { /* malformed socket payload — ignore */ }
 		}
 	}
 }

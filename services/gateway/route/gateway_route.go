@@ -95,7 +95,15 @@ func (g *GatewayRoute) GetRoute() *http.ServeMux {
 		proxy := g.management.GetProxy(r.URL.Path)
 
 		if proxy == nil {
-			w.WriteHeader(http.StatusNotFound)
+			// API paths (/v1, /v2) return 503 — service not yet registered with gateway.
+			// 503 signals the downstream service is starting; 404 misleads callers.
+			if strings.HasPrefix(r.URL.Path, "/v1/") || strings.HasPrefix(r.URL.Path, "/v2/") {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusServiceUnavailable)
+				w.Write([]byte(`{"success":503,"message":"service unavailable — backend not registered"}`)) //nolint:errcheck
+			} else {
+				w.WriteHeader(http.StatusNotFound)
+			}
 			return
 		}
 

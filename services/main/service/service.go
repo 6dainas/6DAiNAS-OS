@@ -1,13 +1,3 @@
-/*
- * @Author: LinkLeong link@icewhale.com
- * @Date: 2022-07-12 09:48:56
- * @LastEditors: LinkLeong
- * @LastEditTime: 2022-09-02 22:10:05
- * @FilePath: /CasaOS/service/service.go
- * @Description:
- * @Website: https://www.casaos.io
- * Copyright (c) 2022 by icewhale, All Rights Reserved.
- */
 package service
 
 import (
@@ -33,7 +23,7 @@ var (
 )
 
 type Repository interface {
-	Casa() CasaService
+	SystemVersion() SystemVersionService
 	Connections() ConnectionsService
 	Gateway() external.ManagementService
 	Health() HealthService
@@ -54,34 +44,33 @@ func NewService(db *gorm.DB, RuntimePath string) Repository {
 	}
 
 	return &store{
-		casa:        NewCasaService(),
-		connections: NewConnectionsService(db),
-		gateway:     gatewayManagement,
-		notify:      NewNotifyService(db),
-		rely:        NewRelyService(db),
-		system:      NewSystemService(),
-		health:      NewHealthService(),
-		shares:      NewSharesService(db),
-		storage:     NewStorageService(),
-		other:       NewOtherService(),
-
-		peer: NewPeerService(db),
+		systemVersion: NewSystemVersionService(),
+		connections:   NewConnectionsService(db),
+		gateway:       gatewayManagement,
+		notify:        NewNotifyService(db),
+		rely:          NewRelyService(db),
+		system:        NewSystemService(),
+		health:        NewHealthService(),
+		shares:        NewSharesService(db),
+		storage:       NewStorageService(),
+		other:         NewOtherService(),
+		peer:          NewPeerService(db),
 	}
 }
 
 type store struct {
-	peer        PeerService
-	db          *gorm.DB
-	casa        CasaService
-	notify      NotifyServer
-	rely        RelyService
-	system      SystemService
-	shares      SharesService
-	connections ConnectionsService
-	gateway     external.ManagementService
-	storage     StorageService
-	health      HealthService
-	other       OtherService
+	peer          PeerService
+	db            *gorm.DB
+	systemVersion SystemVersionService
+	notify        NotifyServer
+	rely          RelyService
+	system        SystemService
+	shares        SharesService
+	connections   ConnectionsService
+	gateway       external.ManagementService
+	storage       StorageService
+	health        HealthService
+	other         OtherService
 }
 
 func (c *store) Storage() StorageService {
@@ -120,8 +109,8 @@ func (c *store) Notify() NotifyServer {
 	return c.notify
 }
 
-func (c *store) Casa() CasaService {
-	return c.casa
+func (c *store) SystemVersion() SystemVersionService {
+	return c.systemVersion
 }
 
 func (c *store) Health() HealthService {

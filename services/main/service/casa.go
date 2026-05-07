@@ -10,18 +10,14 @@ import (
 	"github.com/tidwall/gjson"
 )
 
-type CasaService interface {
-	GetCasaosVersion() model.Version
+type SystemVersionService interface {
+	GetVersion() model.Version
 }
 
-type casaService struct{}
+type systemVersionService struct{}
 
-/**
- * @description: get remote version
- * @return {model.Version}
- */
-func (o *casaService) GetCasaosVersion() model.Version {
-	keyName := "casa_version"
+func (o *systemVersionService) GetVersion() model.Version {
+	keyName := "sys_version"
 	var dataStr string
 	var version model.Version
 	if result, ok := Cache.Get(keyName); ok {
@@ -44,6 +40,6 @@ func (o *casaService) GetCasaosVersion() model.Version {
 	return version
 }
 
-func NewCasaService() CasaService {
-	return &casaService{}
+func NewSystemVersionService() SystemVersionService {
+	return &systemVersionService{}
 }

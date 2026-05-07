@@ -134,14 +134,14 @@ const users = {
 		return api.post(`${PREFIX}/current/custom/shortcut`, data);
 	},
 
-	// get user letter [OK]
+	// get YSK notification cards
 	getLetter() {
-		return api.get('/v2/message_bus/events');
+		return api.get('/v2/message_bus/ysk');
 	},
 
-	// delete letter [OK]
+	// dismiss a YSK notification card by id
 	delLetter(uuid) {
-		return api.delete(`/v2/message_bus/event/${uuid}`);
+		return api.delete(`/v2/message_bus/ysk/${uuid}`);
 	},
 
 	// save user avatar

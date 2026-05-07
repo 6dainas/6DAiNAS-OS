@@ -91,7 +91,7 @@ force user = root
 `
 	}
 	// write config file
-	file.WriteToPath([]byte(configStr), "/etc/samba", "smb.casa.conf")
+	file.WriteToPath([]byte(configStr), "/etc/samba", "smb.6dainas.conf")
 	// restart samba
 	command.OnlyExec("source " + config.AppInfo.ShellPath + "/helper.sh ;RestartSMBD")
 }
@@ -99,44 +99,13 @@ force user = root
 func (s *sharesStruct) InitSambaConfig() {
 	if file.Exists("/etc/samba/smb.conf") {
 		str := file.ReadLine(1, "/etc/samba/smb.conf")
-		if strings.Contains(str, "# Copyright (c) 2021-2022 CasaOS Inc. All rights reserved.") {
+		if strings.Contains(str, "# 6DAiNAS-OS Samba configuration") {
 			return
 		}
 		file.MoveFile("/etc/samba/smb.conf", "/etc/samba/smb.conf.bak")
 		smbConf := ""
-		smbConf += `# Copyright (c) 2021-2022 CasaOS Inc. All rights reserved.
-#
-#
-#                          ______     _______
-#                        (  __  \   (  ___  )
-#                        | (  \  )  | (   ) |
-#                        | |   ) |  | |   | |
-#                        | |   | |  | |   | |
-#                        | |   ) |  | |   | |
-#                        | (__/  )  | (___) |
-#                        (______/   (_______)
-#
-#                   _          _______   _________
-#                  ( (    /|  (  ___  )  \__   __/
-#                  |  \  ( |  | (   ) |     ) (
-#                  |   \ | |  | |   | |     | |
-#                  | (\ \) |  | |   | |     | |
-#                  | | \   |  | |   | |     | |
-#                  | )  \  |  | (___) |     | |
-#                  |/    )_)  (_______)     )_(
-#
-#   _______    _______    ______    _________   _______
-#  (       )  (  ___  )  (  __  \   \__   __/  (  ____ \  |\     /|
-#  | () () |  | (   ) |  | (  \  )     ) (     | (    \/  ( \   / )
-#  | || || |  | |   | |  | |   ) |     | |     | (__       \ (_) /
-#  | |(_)| |  | |   | |  | |   | |     | |     |  __)       \   /
-#  | |   | |  | |   | |  | |   ) |     | |     | (           ) (
-#  | )   ( |  | (___) |  | (__/  )  ___) (___  | )           | |
-#  |/     \|  (_______)  (______/   \_______/  |/            \_/
-#
-#
-# IMPORTANT: CasaOS will not provide technical support for any issues
-#            caused by unauthorized modification to the configuration.
+		smbConf += `# 6DAiNAS-OS Samba configuration
+# IMPORTANT: 6DAiNAS-OS will overwrite this file on configuration changes.
 
 [global]
 ## fruit settings
@@ -151,7 +120,7 @@ func (s *sharesStruct) InitSambaConfig() {
    fruit:wipe_intentionally_left_blank_rfork = yes
    fruit:delete_empty_adfiles = yes
    map to guest = bad user
-   include=/etc/samba/smb.casa.conf`
+   include=/etc/samba/smb.6dainas.conf`
 		file.WriteToPath([]byte(smbConf), "/etc/samba", "smb.conf")
 	}
 }
