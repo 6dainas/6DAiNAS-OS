@@ -87,7 +87,7 @@ export default {
 	computed: {
 		// get Last foler name for breadcrumb
 		lastFolder() {
-			return this.path.split("/").pop()
+			return (this.path || '').split("/").pop()
 		},
 		// check show breadcrumb
 		showPopUp() {
@@ -95,7 +95,7 @@ export default {
 		},
 		// check show breadcrumb dots
 		showDots() {
-			return this.path.split("/").length > 3
+			return (this.path || '').split("/").length > 3
 		},
 		// Root Name
 		rootName() {
@@ -103,7 +103,8 @@ export default {
 		},
 	},
 	created() {
-		this.path = (this.path == this.rootPath) ? this.path : this.path.split("/").length <= 2 ? '/' : dropRight(this.path.split("/"), 1).join("/")
+		const pathStr = this.path || ''
+		this.path = (pathStr == this.rootPath) ? pathStr : pathStr.split("/").length <= 2 ? '/' : dropRight(pathStr.split("/"), 1).join("/")
 		this.getFileList(this.path, true);
 	},
 
@@ -113,12 +114,11 @@ export default {
 			this.$api.folder.getList(path).then(res => {
 				if (res.data.success === 0) {
 					this.path = path
+					const content = this.$safeArray(res.data.data?.content)
 					if (this.showFile) {
-						this.fileList = res.data.data.content;
+						this.fileList = content
 					} else {
-						this.fileList = res.data.data.content.filter((item) => {
-							return item.is_dir
-						});
+						this.fileList = content.filter((item) => item.is_dir)
 					}
 					if (locate) {
 						this.locateFile();
@@ -140,7 +140,7 @@ export default {
 
 		// get parent list
 		getParentList() {
-			let backDir = dropRight(this.path.split("/"), 1).join("/");
+			let backDir = dropRight((this.path || '').split("/"), 1).join("/");
 			console.log('backDir', backDir)
 			if (backDir === "")
 				backDir = "/"

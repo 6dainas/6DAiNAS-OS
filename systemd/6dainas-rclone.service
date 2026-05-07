@@ -4,54 +4,43 @@ Documentation=https://rclone.org/rc/
 After=network-online.target
 Wants=network-online.target
 ConditionPathExists=/usr/bin/rclone
-
-StartLimitIntervalSec=120
+# Restart limit: 5 restarts in 60s, then stop trying (prevents infinite storm)
+StartLimitIntervalSec=60
 StartLimitBurst=5
 
 [Service]
 Type=simple
 
-# Rclone RC API at 127.0.0.1:5572
-# --rc-no-auth     : no auth for localhost-only API (gateway enforces auth upstream)
-# --rc-addr        : TCP instead of unix socket
-# --config         : shared rclone config file
-# --cache-dir      : persistent cache for VFS mounts
-# --transfers      : concurrent transfer limit to avoid saturating links
-ExecStartPre=/bin/mkdir -p /etc/rclone /var/cache/rclone /var/log/6dainas
-ExecStartPre=/bin/bash -c "[ -f /etc/rclone/rclone.conf ] || touch /etc/rclone/rclone.conf"
+# ── Directory / config setup ───────────────────────────────────────────────────
+ExecStartPre=/bin/mkdir -p /etc/6dainas/rclone
+ExecStartPre=/bin/mkdir -p /var/lib/6dainas/rclone/cache
+ExecStartPre=/bin/mkdir -p /var/log/6dainas
+ExecStartPre=/bin/bash -c "[ -f /etc/6dainas/rclone/rclone.conf ] || touch /etc/6dainas/rclone/rclone.conf"
+ExecStartPre=/bin/bash -c "[ -f /etc/rclone/rclone.conf ] && cp /etc/rclone/rclone.conf /etc/6dainas/rclone/rclone.conf || true"
+
+# ── Launch rclone RC daemon ────────────────────────────────────────────────────
+# NOTE: No --rc-web-gui flag (not available in all rclone versions).
+# NOTE: No ExecStartPost health-kill — that was causing the restart storm.
+#       Let rclone start and systemd will restart on failure via Restart=on-failure.
 ExecStart=/usr/bin/rclone rcd \
   --rc-addr=127.0.0.1:5572 \
   --rc-no-auth \
-  --rc-web-gui=false \
-  --config=/etc/rclone/rclone.conf \
-  --cache-dir=/var/cache/rclone \
+  --config=/etc/6dainas/rclone/rclone.conf \
+  --cache-dir=/var/lib/6dainas/rclone/cache \
   --log-level=INFO \
-  --log-file=/var/log/6dainas/rclone.log \
+  --log-file=/var/log/6dainas-rclone.log \
   --transfers=4 \
   --checkers=8
 
-# Health check: probe the RC API every 30s; restart if unreachable
-ExecStartPost=/bin/bash -c "\
-  for i in $(seq 1 10); do \
-    sleep 3 && curl -sf http://127.0.0.1:5572/rc/noop && exit 0; \
-  done; \
-  echo '[6DAiNAS] rclone RC API did not respond in 30s — killing'; \
-  kill -9 $MAINPID"
-
 Restart=on-failure
-RestartSec=15
-TimeoutStartSec=60
+RestartSec=5
+TimeoutStartSec=30
 
-# Run as root for FUSE mount capability
 User=root
 
 # ── Resource limits ────────────────────────────────────────────────────────────
 MemoryMax=512M
 CPUQuota=50%
-
-# ── Watchdog ───────────────────────────────────────────────────────────────────
-# systemd watchdog: if rclone stops responding, restart it
-WatchdogSec=120
 
 [Install]
 WantedBy=multi-user.target

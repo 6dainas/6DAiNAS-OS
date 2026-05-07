@@ -517,12 +517,16 @@ setup_directories() {
   install -d -o "${SVC_USER}" -g "${SVC_USER}" -m 0755 "${USER_DATA}/Media"
   install -d -o "${SVC_USER}" -g "${SVC_USER}" -m 0755 "${USER_DATA}/Backups"
 
-  # Rclone config and cache dirs
+  # Rclone config and cache dirs (new layout under /etc/6dainas and /var/lib/6dainas)
+  install -d -o root -g root -m 0755 /etc/6dainas/rclone
+  install -d -o root -g root -m 0755 /var/lib/6dainas/rclone/cache
+  # Migrate old /etc/rclone/rclone.conf if it exists
+  [ -f /etc/rclone/rclone.conf ] && cp /etc/rclone/rclone.conf /etc/6dainas/rclone/rclone.conf 2>/dev/null || true
+  [ -f /etc/6dainas/rclone/rclone.conf ] || touch /etc/6dainas/rclone/rclone.conf
+  chmod 600 /etc/6dainas/rclone/rclone.conf
+  # Keep legacy dir for backwards compat with existing installs
   install -d -o root -g root -m 0755 /etc/rclone
-  install -d -o root -g root -m 0755 /var/cache/rclone
-  # Create empty rclone.conf if it doesn't exist (rclone rcd requires it)
   [ -f /etc/rclone/rclone.conf ] || touch /etc/rclone/rclone.conf
-  chmod 600 /etc/rclone/rclone.conf
 
   success "Directories created."
 }

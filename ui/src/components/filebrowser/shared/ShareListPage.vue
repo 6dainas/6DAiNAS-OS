@@ -68,7 +68,7 @@ export default {
 				const list = await this.$api.samba.getShares();
 				this.isLoading = false;
 				this.list = this.$safeArray(list.data.data).map((item) => {
-					const name = item.path.split("/").pop();
+					const name = (item.path || '').split("/").pop();
 					return {
 						id: item.id,
 						date: "",
