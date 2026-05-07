@@ -37,10 +37,11 @@ func InitV1Router() http.Handler {
 	e.GET("/metrics", echo.WrapHandler(metrics.Default.Handler()))
 	dainas_middleware.RegisterHealthRoutes(e)
 
-	e.GET("/v1/system/health", v1.GetSystemHealth)       // service health map — no auth
-	e.GET("/v1/system/runtime", v1.GetRuntimeStatus)     // runtime status + restart counts — no auth
-	e.GET("/v1/system/node", v1.GetNodeIdentity)         // node identity (cluster foundation)
-	e.GET("/v1/system/deep-health", v1.GetDeepHealth)    // 10-domain deep health — no auth
+	e.GET("/v1/system/health", v1.GetSystemHealth)                   // service health map — no auth
+	e.GET("/v1/system/runtime", v1.GetRuntimeStatus)               // runtime status + restart counts — no auth
+	e.GET("/v1/system/node", v1.GetNodeIdentity)                   // node identity (cluster foundation)
+	e.GET("/v1/system/deep-health", v1.GetDeepHealth)              // 10-domain deep health — no auth
+	e.GET("/v1/system/storage-monitor", v1.GetStorageMonitorHandler) // Module D — storage runtime monitor
 
 	e.GET("/v1/sys/debug", v1.GetSystemConfigDebug) // //debug
 

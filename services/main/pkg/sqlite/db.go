@@ -37,8 +37,24 @@ func GetDb(dbPath string) *gorm.DB {
 
 	c, _ := db.DB()
 	c.SetMaxIdleConns(10)
+	// MaxOpenConns=1 serialises writes at the connection-pool level.
+	// WAL PRAGMAs below allow concurrent readers alongside the single writer.
 	c.SetMaxOpenConns(1)
 	c.SetConnMaxIdleTime(time.Second * 1000)
+
+	// Module E — WAL mode + performance PRAGMAs
+	for _, pragma := range []string{
+		"PRAGMA journal_mode=WAL",
+		"PRAGMA synchronous=NORMAL",
+		"PRAGMA cache_size=-32000",
+		"PRAGMA busy_timeout=5000",
+		"PRAGMA foreign_keys=ON",
+	} {
+		if _, err := c.Exec(pragma); err != nil {
+			fmt.Printf("[sqlite] PRAGMA warning: %s — %v\n", pragma, err)
+		}
+	}
+
 	gdb = db
 
 	err = db.AutoMigrate(&model2.AppNotify{}, model2.SharesDBModel{}, model2.ConnectionsDBModel{}, model2.PeerDriveDBModel{})

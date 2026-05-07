@@ -1,9 +1,9 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-07 (Sprint.23 / v1.3.0-rc.1 — Release Candidate Stabilization: 11 production engineering modules implemented — Runtime Boot Orchestrator, Service Discovery URL Validation, WebSocket Recovery Engine, safeReactiveMerge state engine, Storage Metrics Pipeline (_ts alignment), UI Runtime Safety layer, Deep Health system (10 domains), Release Gate automation (7 gates), Release Validation Test Suite, Observability (BootLogger, HydrationTimeline, WSLatencyRecorder), Release Packaging (multi-arch tarballs, checksums, manifests).)**
+> Last updated: **2026-05-07 (Sprint.24 / v1.4.0 — Distributed Runtime Evolution: 9 modules — Persistent Event Journal (SQLite WAL, Replay, ACKs), Runtime State Versioning (monotonic counters, conflict detection), Service Registry (replaces .url files, health probes, TTL), Storage Runtime Monitor (ring buffer, RAID, alert callbacks), SQLite WAL + Write Queue (SQLITE_BUSY eliminated), Distributed Tracing + Prometheus histograms, Frontend Runtime Abstraction (circuit breaker, retry, cache, offline queue), Atomic OTA Transaction Engine (5-phase, auto-rollback), AI Telemetry Pipeline (1000-event ring, category schema). Architecture document at docs/v1.4.0-distributed-runtime.md.)**
 
-> **Previous:** 2026-05-07 (Sprint.22 complete — Runtime architecture stabilization: safe Vuex merge, auth race eliminated, full casaos:→6dainas: event migration, backend URL scheme fix, real Docker health check. v1.2.1 tagged.)**
+> **Previous:** 2026-05-07 (Sprint.23 / v1.3.0-rc.1 — Release Candidate Stabilization: 11 production engineering modules implemented — Runtime Boot Orchestrator, Service Discovery URL Validation, WebSocket Recovery Engine, safeReactiveMerge state engine, Storage Metrics Pipeline (_ts alignment), UI Runtime Safety layer, Deep Health system (10 domains), Release Gate automation (7 gates), Release Validation Test Suite, Observability (BootLogger, HydrationTimeline, WSLatencyRecorder), Release Packaging (multi-arch tarballs, checksums, manifests).)**
 
 ---
 
@@ -62,6 +62,7 @@
 | Sprint.20 | app-management stabilization: GET /v1/container 404 fixed (root: MyAppList route commented out); 15 container routes restored in correct Echo priority order; HTTP status 0 → 200 in 3 handlers; docker nil-client guard; HandlerMultiplexer /health+/ready+/metrics routing; CreateRoute panic→graceful log; SyncBlock casaos_apps→6dainas_apps; Cpu.vue docker failure guard (v1.1.11) | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.22 | Runtime Architecture Stabilization (v1.2.1): Phase 1 — MERGE_HARDWARE_INFO (safe partial Vuex merge, timestamp stale-guard, hardwareInfoReady flag); Phase 2 — auth race fix (removed duplicate loadUser() from App.vue.created()); Phase 3 — event namespace migration complete (casaos:file:operate×2, casaos:file:recover fixed; SOCKET_EVENTS registry with 17 constants); Phase 4 — backend URL fix (OasisGet/GetVersion guard empty ServerApi → eliminates `unsupported protocol scheme ""` log flood); Phase 5 — Docker health via unix socket; Phase 6+8 — Disks.vue store integration, Home.vue catch fallback; Addendum — App.vue console banner replaced with full 6DAiNAS ASCII art + "Made by 6DAiNAS INDIA — Developed By IAMPMPKSAMY" tagline | Fix | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.21 | Enterprise Platform Evolution (v1.2.0): new `services/job-engine` service — persistent SQLite-backed async job queue, 4-worker pool, cooperative cancellation, priority scheduling, crash recovery (running→pending on restart), retry logic, 8 job types (app.install/update/uninstall, docker.pull, ota.update, storage.scan, backup.restore, storage.mount), REST API (GET/POST /v1/jobs, get/cancel/logs by ID), systemd unit. New `common/migrator` (versioned schema migrations, SHA256 checksums, rollback). New `common/utils/pprof` (loopback-restricted /debug/pprof/* on all services). New `services/main/route/v1/runtime.go` (GET /v1/system/runtime health aggregator + GET /v1/system/node stable UUID). New `docs/ENTERPRISE_ARCHITECTURE.md` (comprehensive 10-phase blueprint: HA roadmap, scalability roadmap, deployment sequence, performance analysis). go.work + systemd unit added. All 7 Go services build clean. | Feature | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.24 | Distributed Runtime Evolution (v1.4.0) — 9 modules: (A) Persistent Event Journal (EventJournal: Append/Replay/Acknowledge/Unacknowledged, SQLite WAL, 24h retention); (B) Runtime State Versioning (VersionStore: atomic counters, SHA-256 hash, Snapshot, DetectConflicts); (C) Service Registry (replaces .url files — Register/Resolve/RunHealthChecks/OnChange, 4-strike health, /v1/system/registry); (D) Storage Monitor (gopsutil ring-144, RAID /proc/mdstat, 80% alert callbacks, /v1/system/storage-monitor); (E) SQLite WAL (PRAGMA WAL+NORMAL+busy_timeout on all DBs; WriteQueue single-writer serialisation); (F) Tracing + Histograms (Tracer/Span/LogExporter, Echo Middleware, X-Trace-ID propagation, Prometheus text-format histogram, PrometheusHandler); (G) Frontend Runtime Abstraction (CircuitBreaker, 3× retry + backoff, TTLCache volatile/stable, inflight dedup, offline queue, installRuntimeClient Vue plugin); (H) Atomic OTA (5-phase: Stage+Verify+Extract+Backup+Commit; SHA256+GPG; traversal-safe; atomic rename; 60s health gate; auto-rollback); (I) AI Telemetry Pipeline (typed categories, ring[1000], 30s SQLite flush, Subscribe channels, Filter/Stats, /v1/telemetry/events). Architecture doc: docs/v1.4.0-distributed-runtime.md (10 sections: root-cause, diagrams, plan, migration, rollback, validation, perf, HA roadmap, cluster roadmap, changelog). All 7 services build clean. | Feature | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.23 | Release Candidate Stabilization (v1.3.0-rc.1) — 11 modules: (1) Boot Orchestrator: dependency graph, readiness probes, exponential backoff, `runtime_boot_state.json`; (2) URL Validation: strict scheme/host/port validation, live HTTP probe, NormalizeServiceURL; (3) WebSocket Recovery Engine: exponential reconnect backoff (500ms→30s), subscription replay registry, heartbeat/ping-pong with stale detection, dead subscriber cleanup; (4) safeReactiveMerge: 7-point MERGE_HARDWARE_INFO contract — timestamp stale rejection (60s), immutable Vue 2 object creation, null-skip, SET_SOCKET_STATUS; (5) Storage Metrics Pipeline: HTTP endpoint returns sys_disk/sys_cpu/sys_mem/sys_net + _ts (ms) matching socket broadcast keys — eliminates "0 Bytes" bug; (6) UI Runtime Safety: safeApi, safeJsonParse, runtimeGuard, validateApiEnvelope, safeGet, formatBytes, installRuntimeGuards Vue plugin; (7) Deep Health 10-domain system: GET /v1/system/deep-health — gateway, websocket, storage_metrics, auth_refresh, docker, event_bus, subscribers, runtime_sync, disk_metrics, message_latency; classifyOverall(), HTTP 206/503; (8) Release Gate: scripts/release-gate.sh — 7 automated gates (Go build+vet, UI build, source pattern checks, live probes, WebSocket, auth, artifact integrity); (9) Test Suite: tests/runtime/startup.sh, tests/websocket/reconnect.sh, tests/storage/metrics.sh, tests/auth/persistence.sh, tests/release/smoke.sh; (10) Observability: BootLogger (+Nms timeline), HydrationTimeline middleware (X-Trace-Start/X-Trace-Duration), WSLatencyRecorder (P99, circular buffer), ReconnectCounter, ObservabilityHandler at /v1/system/observability; (11) Release Packaging: scripts/release-package.sh — multi-arch (amd64/arm64/armv7) CGO_ENABLED=0 tarballs, checksums.sha256, RELEASE_MANIFEST.json, ROLLBACK_METADATA.json, RUNTIME_COMPATIBILITY.json | Release | ✅ Complete | 2026-05-07 | 2026-05-07 |
 
 ---
@@ -2007,6 +2008,63 @@ _____             _____ _____
 ```
 
 **Verification:** Banner appears in browser DevTools console on every page load with `font-family: monospace` styling. No functional code changed.
+
+---
+
+## Sprint.24 — Distributed Runtime Evolution v1.4.0 ✅ (2026-05-07)
+
+**Goal:** Transform 6DAiNAS-OS from a single-node reactive microservice stack into a runtime-coordinated, self-healing NAS platform with distributed architecture foundations.
+
+**Version target:** v1.4.0  
+**Architecture document:** `docs/v1.4.0-distributed-runtime.md`
+
+### Root Causes Fixed
+
+| Problem | Root Cause | Module |
+|---------|-----------|--------|
+| Events lost on WebSocket disconnect | Ephemeral in-memory channels; no persistence | A |
+| Stale state after service restart | No version coordination between services | B |
+| .url file race on startup | No TTL, no health probing, no atomic swap | C |
+| Disk trending unavailable | Storage polled on-demand only; no history | D |
+| SQLITE_BUSY under concurrent load | No WAL mode; no write serialisation | E |
+| No distributed tracing | Metrics existed; no trace context propagation | F |
+| Frontend retries saturate failing backend | No circuit breaker, no dedup, no offline queue | G |
+| OTA partial-state on failure | No post-install health gate; no auto-rollback | H |
+| No AI usage analysis foundation | No structured event schema, no buffering | I |
+
+### New Files (9 modules)
+
+| File | Module | Description |
+|------|--------|-------------|
+| `services/message-bus/service/journal.go` | A | EventJournal — durable event log with ACK tracking |
+| `common/utils/runtime/versioning.go` | B | VersionStore — monotonic counters, conflict detection |
+| `common/utils/registry/registry.go` | C | Service registry replacing .url file discovery |
+| `services/main/route/v1/storage_monitor.go` | D | Storage runtime monitor — ring buffer, RAID, alerts |
+| `common/utils/db/wal.go` | E | WAL config, WriteQueue single-writer serialisation |
+| `common/utils/telemetry/otel.go` | F | Tracer, Echo middleware, Prometheus histograms |
+| `common/utils/telemetry/pipeline.go` | I | AI telemetry pipeline — ring[1000], categories, flush |
+| `ui/src/api/runtimeClient.js` | G | CircuitBreaker, retry, cache, offline queue, Vue plugin |
+| `scripts/6dainas-ota-stage.sh` | H | 5-phase atomic OTA with auto-rollback |
+| `docs/v1.4.0-distributed-runtime.md` | Doc | Architecture bluepint — 10 sections |
+
+### Modified Files
+
+| File | Module | Change |
+|------|--------|--------|
+| `services/main/pkg/sqlite/db.go` | E | WAL PRAGMAs applied after pool setup |
+| `services/main/route/v1.go` | D | GET /v1/system/storage-monitor registered |
+
+### Architecture Achievements
+
+- **Event durability:** Every message-bus event appended to SQLite journal; missed events replayed on reconnect via `Unacknowledged(subscriberID, since)`
+- **Service coordination:** VersionStore provides monotonic version vector + conflict detection — cluster-forward foundation for Raft consensus in v2.0
+- **Discovery hardening:** Registry with 4-strike health probes replaces race-prone .url files; OnChange callbacks enable gateway hot-reload
+- **Storage intelligence:** 24-hour ring buffer of disk snapshots; RAID status from /proc/mdstat; threshold alert callbacks
+- **SQLITE_BUSY eliminated:** WAL mode + WriteQueue serialiser; concurrent readers never blocked by writer
+- **End-to-end traceability:** X-Trace-ID propagated through request chain; per-service latency histograms in Prometheus text format
+- **Frontend resilience:** Circuit breaker prevents cascade failure; TTL cache reduces backend load; offline queue preserves mutations during connectivity loss
+- **OTA reliability:** 5-phase transaction with automatic rollback from backup on health-gate failure; GPG signature enforcement
+- **AI foundation:** Structured telemetry events with category schema (Request/Storage/Auth/System/Custom); ring buffer + SQLite persistence for training data
 
 ---
 
