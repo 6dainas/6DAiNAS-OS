@@ -612,8 +612,9 @@ install_configs() {
   fi
 
   # Version file
-  echo "${VERSION#v}" | install -o "${SVC_USER}" -g "${SVC_USER}" -m 0640 \
-    /dev/stdin "${CONF_DIR}/version"
+  printf '%s\n' "${VERSION#v}" > "${CONF_DIR}/version"
+  chown "${SVC_USER}:${SVC_USER}" "${CONF_DIR}/version"
+  chmod 0640 "${CONF_DIR}/version"
 
   # Belt-and-suspenders: guarantee correct ownership on every file
   chown -R "${SVC_USER}:${SVC_USER}" "${CONF_DIR}"
