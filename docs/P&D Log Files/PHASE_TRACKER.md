@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-07 (Sprint.19 complete — socket event name fix, sys_disk broadcast, crash guards on all res.data.data[0] accesses, division-by-zero guards, error handler optional chaining, ASCII banner "6D Ai NAS IN". All 6 services build clean. v1.1.10 tagged.)**
+> Last updated: **2026-05-07 (Sprint.20 complete — GET /v1/container 404 fixed (7 commented-out routes restored), HTTP status 0 panic fixed, docker nil guard, HandlerMultiplexer health routing, gateway CreateRoute graceful degradation, SyncBlock key fix, Cpu.vue error guard. All 6 services build clean. v1.1.11 tagged.)**
 
 ---
 
@@ -57,6 +57,7 @@
 | Sprint.17 | Enterprise session architecture — AuthManager singleton, authChecked boot gate, dual-instance refresh interceptor, /logout guard, cookie hardening, PostUserInit cookies (v1.1.8) | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.18 | Phase 3 service orchestration stabilization — message bus /events→/ysk (400 fixed), storage null guards + Vuex defaults, gateway 503 vs 404, CasaService→SystemVersionService, /v1/system/health endpoint, rclone log dir, samba smb.6dainas.conf, fixtures icewhale_* cleanup (v1.1.9) | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.19 | Widget + broadcast fix: socket event casaos→6dainas in Cpu/Network/FilePanel; sys_disk added to periodical.go; optional chaining on all res.data.data[0] crash sites (6 components); division-by-zero guards in storage remapStorage; error handler hardening; ASCII banner → box "6D Ai NAS IN" (v1.1.10) | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.20 | app-management stabilization: GET /v1/container 404 fixed (root: MyAppList route commented out); 15 container routes restored in correct Echo priority order; HTTP status 0 → 200 in 3 handlers; docker nil-client guard; HandlerMultiplexer /health+/ready+/metrics routing; CreateRoute panic→graceful log; SyncBlock casaos_apps→6dainas_apps; Cpu.vue docker failure guard (v1.1.11) | ✅ Complete | 2026-05-07 | 2026-05-07 |
 
 ---
 
