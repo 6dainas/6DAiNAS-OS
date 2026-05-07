@@ -7,6 +7,9 @@ Documentation=https://github.com/iampmpksamy/6dainas-os
 # has not written the file, all downstream services panic on startup.
 After=network.target
 
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
 [Service]
 Type=notify
 ExecStart=/usr/bin/6dainas-gateway
@@ -31,8 +34,6 @@ ExecStartPre=+/bin/sh -c 'chown -R 6dainas:6dainas /etc/6dainas /var/lib/6dainas
 
 Restart=on-failure
 RestartSec=5s
-StartLimitBurst=5
-StartLimitIntervalSec=60s
 TimeoutStartSec=30s
 TimeoutStopSec=30s
 

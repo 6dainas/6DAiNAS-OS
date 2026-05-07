@@ -4,6 +4,9 @@ Documentation=https://github.com/iampmpksamy/6dainas-os
 After=network-online.target
 Wants=network-online.target
 
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/6dainas-update-check.sh
@@ -13,8 +16,6 @@ SyslogIdentifier=6dainas-update-check
 
 TimeoutStartSec=120
 Restart=no
-StartLimitBurst=5
-StartLimitIntervalSec=60s
 
 # Security hardening
 NoNewPrivileges=yes

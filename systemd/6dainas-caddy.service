@@ -8,6 +8,9 @@ Wants=network-online.target
 # Soft dependency — Caddy logs but does not crash if gateway is briefly down
 # (gateway will start before Caddy due to After=)
 
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
 [Service]
 Type=notify
 User=caddy
@@ -39,8 +42,6 @@ CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 # Restart policy
 Restart=on-abnormal
 RestartSec=5s
-StartLimitBurst=5
-StartLimitIntervalSec=60s
 
 TimeoutStartSec=30s
 TimeoutStopSec=30s

@@ -5,6 +5,9 @@ After=network-online.target 6dainas-main.service
 Wants=network-online.target
 ConditionPathExists=/usr/local/bin/6dainas-update.sh
 
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/6dainas-update.sh
@@ -17,8 +20,6 @@ TimeoutStartSec=600
 
 # Do NOT restart automatically — the script manages its own state
 Restart=no
-StartLimitBurst=5
-StartLimitIntervalSec=60s
 
 # Security hardening
 NoNewPrivileges=yes

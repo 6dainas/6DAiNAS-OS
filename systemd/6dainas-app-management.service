@@ -7,6 +7,9 @@ Requires=6dainas-gateway.service 6dainas-message-bus.service
 # and retries container operations once Docker becomes available
 Wants=docker.service
 
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
 [Service]
 Type=notify
 ExecStart=/usr/bin/6dainas-app-management -c /etc/6dainas/app-management.conf
@@ -34,8 +37,6 @@ ExecStartPre=+/bin/sh -c 'chown -R 6dainas:6dainas /etc/6dainas /var/lib/6dainas
 
 Restart=on-failure
 RestartSec=5s
-StartLimitBurst=5
-StartLimitIntervalSec=60s
 TimeoutStartSec=60s
 TimeoutStopSec=60s
 

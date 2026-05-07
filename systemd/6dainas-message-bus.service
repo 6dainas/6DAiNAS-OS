@@ -4,6 +4,9 @@ Documentation=https://github.com/iampmpksamy/6dainas-os
 After=network.target 6dainas-gateway.service
 Requires=6dainas-gateway.service
 
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
 [Service]
 Type=notify
 ExecStart=/usr/bin/6dainas-message-bus -c /etc/6dainas/message-bus.conf
@@ -27,8 +30,6 @@ ExecStartPre=+/bin/sh -c 'chown -R 6dainas:6dainas /etc/6dainas /var/lib/6dainas
 
 Restart=on-failure
 RestartSec=5s
-StartLimitBurst=5
-StartLimitIntervalSec=60s
 TimeoutStartSec=30s
 TimeoutStopSec=30s
 

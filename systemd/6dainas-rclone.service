@@ -4,6 +4,9 @@ Documentation=https://rclone.org/rc/
 After=network-online.target
 Wants=network-online.target
 
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
 [Service]
 Type=simple
 
@@ -24,8 +27,6 @@ ExecStart=/usr/bin/rclone rcd \
 
 Restart=on-failure
 RestartSec=10
-StartLimitBurst=3
-StartLimitIntervalSec=60
 
 # rclone needs to mount FUSE filesystems — run as root for now
 # TODO: switch to User=6dainas with CAP_SYS_ADMIN + allow_other fuse option

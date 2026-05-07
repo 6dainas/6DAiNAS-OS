@@ -4,6 +4,9 @@ Documentation=https://github.com/iampmpksamy/6DAiNAS-OS
 After=network.target 6dainas-message-bus.service 6dainas-gateway.service
 Requires=6dainas-message-bus.service 6dainas-gateway.service
 
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
 [Service]
 Type=notify
 NotifyAccess=main
@@ -16,8 +19,6 @@ ExecStart=/usr/bin/6dainas-local-storage
 
 Restart=on-failure
 RestartSec=5
-StartLimitBurst=5
-StartLimitIntervalSec=60
 
 # ── Hardening ────────────────────────────────────────────────────────────────
 NoNewPrivileges=yes
