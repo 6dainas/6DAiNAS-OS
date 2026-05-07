@@ -3,6 +3,15 @@ dist/
 ui/dist/
 release/
 
+# Go compiled service binaries (built to workspace root by `go build`)
+/app-management
+/gateway
+/job-engine
+/local-storage
+/main
+/message-bus
+/user-service
+
 # Node
 node_modules/
 
