@@ -2,10 +2,12 @@ package v1
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"io/ioutil"
+	"net"
 	"net/http"
 	"os"
 	"runtime"
@@ -408,17 +410,18 @@ func GetSystemHealth(ctx echo.Context) error {
 	}
 
 	checkDocker := func() bool {
-		client := &http.Client{
-			Timeout: 2 * time.Second,
-			Transport: &http.Transport{},
+		transport := &http.Transport{
+			DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+				return (&net.Dialer{Timeout: 2 * time.Second}).DialContext(ctx, "unix", "/var/run/docker.sock")
+			},
 		}
-		// Docker exposes a ping endpoint on the unix socket but we call via HTTP
-		resp, err := client.Get("http://localhost/v1.41/info")
+		client := &http.Client{Timeout: 2 * time.Second, Transport: transport}
+		resp, err := client.Get("http://docker/_ping")
 		if err != nil {
 			return false
 		}
 		resp.Body.Close()
-		return resp.StatusCode < 500
+		return resp.StatusCode == http.StatusOK
 	}
 
 	health := map[string]bool{

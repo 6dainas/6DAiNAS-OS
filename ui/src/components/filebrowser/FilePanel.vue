@@ -1105,14 +1105,17 @@ export default {
 		},
 	},
 	sockets: {
-		"casaos:file:operate"(res) {
-			const file_operate = JSON.parse(res.Properties.file_operate);
-			const taskList = file_operate.data;
-			taskList.forEach((task) => {
-				if (task.finished && task.to === this.currentPath) {
-					this.reload();
-				}
-			});
+		"6dainas:file:operate"(res) {
+			const raw = res?.Properties?.file_operate
+			if (!raw) return
+			try {
+				const { data: taskList = [] } = JSON.parse(raw)
+				taskList.forEach((task) => {
+					if (task.finished && task.to === this.currentPath) {
+						this.reload()
+					}
+				})
+			} catch (_) { /* malformed payload — ignore */ }
 		},
 		"6dainas:system:utilization"() {
 			// USB hotplug handled by local-storage events

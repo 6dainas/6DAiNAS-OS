@@ -17,9 +17,15 @@ type SystemVersionService interface {
 type systemVersionService struct{}
 
 func (o *systemVersionService) GetVersion() model.Version {
+	var version model.Version
+
+	// Guard: no remote version check if ServerApi is not configured.
+	if config.ServerInfo.ServerApi == "" {
+		return version
+	}
+
 	keyName := "sys_version"
 	var dataStr string
-	var version model.Version
 	if result, ok := Cache.Get(keyName); ok {
 		dataStr, ok = result.(string)
 		if ok {

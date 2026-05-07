@@ -161,8 +161,13 @@ export default {
       this.$api.sys.getUtilization().then((res) => {
         if (res?.data?.data) {
           this.hardwareInfoLoading = false
+          // MERGE (not replace) so sys_disk/sys_usb defaults are preserved
+          // until the socket delivers those specific fields.
           this.$store.commit('SET_HARDWARE_INFO', res.data.data)
         }
+      }).catch(() => {
+        // utilization unavailable — keep defaults; socket will populate later
+        this.hardwareInfoLoading = false
       })
     },
 

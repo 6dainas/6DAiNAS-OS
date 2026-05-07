@@ -124,7 +124,9 @@ _____             _____ _____
 `, `font-family: monospace`);
 
 		this.$buefy.config.setOptions(customIconConfig)
-		this.loadUser()
+		// Auth hydration is handled exclusively by checkAuth() in main.js before
+		// Vue mounts. A second getUserInfo() call here races the initial hydration
+		// and causes duplicate 401→refresh cycles on every page load.
 	},
 	mounted() {
 		this.setInitLang();
@@ -134,21 +136,6 @@ _____             _____ _____
 		this["vh"] = `${vh}px`;
 	},
 	methods: {
-		async loadUser() {
-			// Cookie-based auth: always attempt to fetch user.
-			// service.js withCredentials:true sends httpOnly cookies automatically.
-			// The router's ensureAuthChecked() handles the SET_AUTHENTICATED commit;
-			// this call re-syncs the user profile on every page load.
-			try {
-				const res = await this.$api.users.getUserInfo()
-				if (!res?.data?.data) return
-				this.$store.commit('SET_USER', res.data.data)
-				this.$store.commit('SET_AUTHENTICATED', true)
-			} catch (_) {
-				// 401/network — interceptor handles refresh; unauthenticated state
-				// handled by router guard.  No action needed here.
-			}
-		},
 		onOnboardingDone() {
 			this.$store.commit('SET_ONBOARDING_COMPLETED', true)
 		},

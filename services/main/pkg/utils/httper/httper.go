@@ -136,20 +136,28 @@ func ZeroTierGet(url string, head map[string]string) (content string, code int) 
 	return
 }
 
-// 发送GET请求
-// url:请求地址
-// response:请求返回的内容
+// OasisGet issues an authenticated GET to url using the configured ServerApi token endpoint.
+// Returns empty string if url is empty or ServerApi is not configured.
 func OasisGet(url string) (response string) {
+	if url == "" {
+		return ""
+	}
+	// Guard: ServerApi must be a valid absolute URL before attempting token fetch.
+	serverAPI := config.ServerInfo.ServerApi
+	if serverAPI == "" || (!hasPrefix(serverAPI, "http://") && !hasPrefix(serverAPI, "https://")) {
+		return ""
+	}
+
 	head := make(map[string]string)
-
-	t := make(chan string)
-
+	t := make(chan string, 1)
 	go func() {
-		str := Get(config.ServerInfo.ServerApi+"/token", nil)
-
+		str := Get(serverAPI+"/token", nil)
 		t <- gjson.Get(str, "data").String()
 	}()
 	head["Authorization"] = <-t
-
 	return Get(url, head)
+}
+
+func hasPrefix(s, prefix string) bool {
+	return len(s) >= len(prefix) && s[:len(prefix)] == prefix
 }

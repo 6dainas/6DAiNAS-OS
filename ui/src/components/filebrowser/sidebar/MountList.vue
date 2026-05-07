@@ -422,7 +422,7 @@ export default {
 					});
 			}, 500);
 		},
-		"casaos:file:recover"(data) {
+		"6dainas:file:recover"(data) {
 			data = data.Properties;
 			let toastType;
 			const reg = /^["|'](.*)["|']$/g;

@@ -135,8 +135,14 @@ export default {
 		"6dainas:system:utilization"(res) {
 			try {
 				const data = res?.Properties ?? res?.properties ?? {}
-				if (data.sys_disk) this.getDiskInfo(typeof data.sys_disk === 'string' ? JSON.parse(data.sys_disk) : data.sys_disk)
-				if (data.sys_usb) this.usbDisks = typeof data.sys_usb === 'string' ? JSON.parse(data.sys_usb) : (data.sys_usb ?? [])
+				const disk = data.sys_disk ? (typeof data.sys_disk === 'string' ? JSON.parse(data.sys_disk) : data.sys_disk) : null
+				const usb  = data.sys_usb  ? (typeof data.sys_usb  === 'string' ? JSON.parse(data.sys_usb)  : data.sys_usb)  : null
+				if (disk) {
+					this.$store.commit('MERGE_HARDWARE_INFO', { sys_disk: disk, _ts: Date.now() })
+				}
+				if (usb) {
+					this.$store.commit('MERGE_HARDWARE_INFO', { sys_usb: usb, _ts: Date.now() })
+				}
 			} catch (_) { /* malformed socket payload — ignore */ }
 		}
 	}

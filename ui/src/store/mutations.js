@@ -108,8 +108,33 @@ const mutations = {
     state.rssSwitch = val
   },
 
+  // MERGE_HARDWARE_INFO performs a safe partial update:
+  // - never wipes keys absent in the payload (API returns partial data; socket returns other keys)
+  // - ignores null/undefined values from the source
+  // - timestamp-guards against applying stale socket payloads
+  MERGE_HARDWARE_INFO(state, val) {
+    if (!val || typeof val !== 'object') return
+    const incomingTs = val._ts || 0
+    if (incomingTs && state.hardwareInfo._ts && incomingTs < state.hardwareInfo._ts) return
+    const merged = Object.assign({}, state.hardwareInfo)
+    for (const [key, v] of Object.entries(val)) {
+      if (key === '_ts') continue
+      if (v !== null && v !== undefined) merged[key] = v
+    }
+    if (incomingTs) merged._ts = incomingTs
+    state.hardwareInfo = merged
+    state.hardwareInfoReady = true
+  },
+
+  // SET_HARDWARE_INFO routes through safe merge — no longer overwrites the whole object.
   SET_HARDWARE_INFO(state, val) {
-    state.hardwareInfo = val
+    if (!val || typeof val !== 'object') return
+    const merged = Object.assign({}, state.hardwareInfo)
+    for (const [key, v] of Object.entries(val)) {
+      if (v !== null && v !== undefined) merged[key] = v
+    }
+    state.hardwareInfo = merged
+    state.hardwareInfoReady = true
   },
 
   SET_CURRENT_PATH(state, val) {

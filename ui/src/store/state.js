@@ -50,11 +50,15 @@ const state = {
   siteLoading: true,
   needInitialization: false,
   hardwareInfo: {
+    _ts: 0,
     sys_disk: { size: 1, used: 0, avail: 1, health: 'Unknown' },
     sys_usb: [],
     sys_cpu: { percent: 0, num: 1, temperature: 0, model: 'arm' },
     sys_mem: { total: 1, used: 0, available: 1, usedPercent: 0 },
+    net: [],
   },
+  // true once the first real hardware metrics arrive (API or socket)
+  hardwareInfoReady: false,
   isMobile: false,
 
   // Files

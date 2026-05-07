@@ -68,12 +68,13 @@ export default {
 		}
 	},
 	sockets: {
-		"casaos:file:operate"(res) {
-			const file_operate = JSON.parse(res.Properties.file_operate)
-			const taskList = file_operate.data
-			this.taskList = taskList.filter(task => {
-				return !task.finished
-			})
+		"6dainas:file:operate"(res) {
+			const raw = res?.Properties?.file_operate
+			if (!raw) return
+			try {
+				const { data: taskList = [] } = JSON.parse(raw)
+				this.taskList = taskList.filter(task => !task.finished)
+			} catch (_) { /* malformed payload — ignore */ }
 		}
 	}
 }
