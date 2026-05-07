@@ -2,13 +2,17 @@ package route
 
 import (
 	"crypto/ecdsa"
+	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"net/url"
+	"os"
 	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/iampmpksamy/6dainas-os/services/main/codegen"
 	"github.com/iampmpksamy/6dainas-os/services/main/pkg/config"
@@ -148,27 +152,89 @@ func InitV2DocRouter(docHTML string, docYAML string) http.Handler {
 
 func InitFile() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		filePath := r.URL.Query().Get("path")
+		if filePath == "" {
+			filePath = "/"
+		}
+
+		// If path is a directory: return JSON listing (no token needed for browsing).
+		// The Files panel chunk calls GET /v3/file?path=<dir> and expects
+		// {"success":0,"data":[...array of file objects...]} — data must be an array.
+		if stat, err := os.Stat(filePath); err == nil && stat.IsDir() {
+			serveV3DirListing(w, filePath)
+			return
+		}
+
+		// File download path — require JWT token
 		token := r.URL.Query().Get("token")
 		if len(token) == 0 {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusUnauthorized)
-			w.Write([]byte(`{"message": "token not found"}`))
+			w.Write([]byte(`{"message": "token not found"}`)) //nolint:errcheck
 			return
 		}
-
 		valid, _, errs := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(config.CommonInfo.RuntimePath) })
 		if errs != nil || !valid {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusUnauthorized)
-			w.Write([]byte(`{"message": "validation failure"}`))
+			w.Write([]byte(`{"message": "validation failure"}`)) //nolint:errcheck
 			return
 		}
-		filePath := r.URL.Query().Get("path")
 		fileName := path.Base(filePath)
 		w.Header().Add("Content-Disposition", "attachment; filename*=utf-8''"+url.PathEscape(fileName))
 		http.ServeFile(w, r, filePath)
-		// http.ServeFile(w, r, filePath)
 	})
+}
+
+// serveV3DirListing writes a JSON directory listing in the format the Files panel expects.
+// Response: {"success":0,"message":"ok","data":[{name,size,is_dir,modified,path,type},...]}
+func serveV3DirListing(w http.ResponseWriter, dirPath string) {
+	entries, err := os.ReadDir(dirPath)
+	w.Header().Set("Content-Type", "application/json")
+	if err != nil {
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprintf(w, `{"success":-1,"message":%q,"data":[]}`, err.Error())
+		return
+	}
+
+	type fileItem struct {
+		Name     string    `json:"name"`
+		Size     int64     `json:"size"`
+		IsDir    bool      `json:"is_dir"`
+		Modified time.Time `json:"modified"`
+		Path     string    `json:"path"`
+		Type     int       `json:"type"`
+	}
+	items := make([]fileItem, 0, len(entries))
+	for _, entry := range entries {
+		if entry.Name() == ".temp" && entry.IsDir() {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			continue
+		}
+		t := 0
+		if entry.IsDir() {
+			t = 1
+		}
+		items = append(items, fileItem{
+			Name:     entry.Name(),
+			Size:     info.Size(),
+			IsDir:    entry.IsDir(),
+			Modified: info.ModTime(),
+			Path:     filepath.Join(dirPath, entry.Name()),
+			Type:     t,
+		})
+	}
+
+	data, _ := json.Marshal(map[string]interface{}{
+		"success": 0,
+		"message": "ok",
+		"data":    items,
+	})
+	w.WriteHeader(http.StatusOK)
+	w.Write(data) //nolint:errcheck
 }
 
 func InitDir() http.Handler {
