@@ -19,7 +19,9 @@
 package service
 
 import (
+	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"sync"
 	"sync/atomic"
@@ -29,6 +31,12 @@ import (
 	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
 	"go.uber.org/zap"
 )
+
+// ErrEngineStopped is returned by write() when the engine has been closed.
+var ErrEngineStopped = errors.New("event_engine_v3: engine stopped")
+
+// writeTimeout caps how long a caller blocks waiting for the write goroutine.
+const writeTimeout = 10 * time.Second
 
 const (
 	maxDeliveryAttempts = 5
@@ -43,10 +51,13 @@ type EventEngineV3 struct {
 
 	writeQueue chan v3WriteJob
 	stopCh     chan struct{}
+	closeOnce  sync.Once
 
-	totalWritten  atomic.Int64
-	totalReplayed atomic.Int64
-	deadLettered  atomic.Int64
+	totalWritten   atomic.Int64
+	totalReplayed  atomic.Int64
+	deadLettered   atomic.Int64
+	droppedWrites  atomic.Int64 // queue-full or engine-stopped drops
+	panicRecovered atomic.Int64 // write goroutine panic recoveries
 }
 
 type v3WriteJob struct {
@@ -258,19 +269,57 @@ func (e *EventEngineV3) Stats() (written, replayed, deadLettered int64) {
 	return e.totalWritten.Load(), e.totalReplayed.Load(), e.deadLettered.Load()
 }
 
-// Close flushes and closes the engine.
+// Close flushes pending writes and closes the engine.
+// Safe to call multiple times.
 func (e *EventEngineV3) Close() error {
-	close(e.stopCh)
+	e.closeOnce.Do(func() { close(e.stopCh) })
 	return e.db.Close()
 }
 
+// DroppedWrites returns the count of writes dropped due to queue-full or engine-stopped.
+func (e *EventEngineV3) DroppedWrites() int64 { return e.droppedWrites.Load() }
+
+// PanicRecovered returns the count of panics caught inside the write goroutine.
+func (e *EventEngineV3) PanicRecovered() int64 { return e.panicRecovered.Load() }
+
+// write enqueues fn to the single-writer goroutine with a 10-second timeout.
+// Returns ErrEngineStopped if the engine has been closed before the write completes.
 func (e *EventEngineV3) write(fn func(*sql.DB) error) error {
 	result := make(chan error, 1)
-	e.writeQueue <- v3WriteJob{fn: fn, result: result}
-	return <-result
+	ctx, cancel := context.WithTimeout(context.Background(), writeTimeout)
+	defer cancel()
+
+	select {
+	case e.writeQueue <- v3WriteJob{fn: fn, result: result}:
+	case <-e.stopCh:
+		e.droppedWrites.Add(1)
+		return ErrEngineStopped
+	case <-ctx.Done():
+		e.droppedWrites.Add(1)
+		return fmt.Errorf("event_engine_v3: write queue full (timeout): %w", ctx.Err())
+	}
+
+	select {
+	case err := <-result:
+		return err
+	case <-e.stopCh:
+		e.droppedWrites.Add(1)
+		return ErrEngineStopped
+	case <-ctx.Done():
+		e.droppedWrites.Add(1)
+		return fmt.Errorf("event_engine_v3: write result timeout: %w", ctx.Err())
+	}
 }
 
 func (e *EventEngineV3) runWriter() {
+	defer func() {
+		if r := recover(); r != nil {
+			e.panicRecovered.Add(1)
+			logger.Error("event_engine_v3: writer goroutine panic — restarting",
+				zap.Any("recover", r))
+			go e.runWriter() // restart writer after panic
+		}
+	}()
 	for {
 		select {
 		case <-e.stopCh:

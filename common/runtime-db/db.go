@@ -81,15 +81,17 @@ type WriteFn func(db *sql.DB) error
 
 // WriteQueue serialises all writes through a single goroutine.
 type WriteQueue struct {
-	db      *sql.DB
-	queue   chan writeJob
-	stopped chan struct{}
-	cfg     Config
+	db        *sql.DB
+	queue     chan writeJob
+	stopped   chan struct{}
+	closeOnce sync.Once
+	cfg       Config
 
 	submitted   atomic.Int64
 	completed   atomic.Int64
 	errors      atomic.Int64
 	slowQueries atomic.Int64
+	dropped     atomic.Int64
 }
 
 type writeJob struct {
@@ -109,12 +111,40 @@ func NewWriteQueue(db *sql.DB, cfg Config) *WriteQueue {
 	return q
 }
 
+// ErrQueueStopped is returned by Submit when the WriteQueue has been closed.
+var ErrQueueStopped = fmt.Errorf("runtimedb: write queue stopped")
+
+// submitTimeout caps how long Submit waits for queue capacity.
+const submitTimeout = 10 * time.Second
+
 // Submit enqueues a write and blocks until it completes.
+// Returns ErrQueueStopped if Close() has been called.
 func (q *WriteQueue) Submit(fn WriteFn) error {
 	result := make(chan error, 1)
-	q.queue <- writeJob{fn: fn, result: result}
+	ctx, cancel := context.WithTimeout(context.Background(), submitTimeout)
+	defer cancel()
+
+	select {
+	case q.queue <- writeJob{fn: fn, result: result}:
+	case <-q.stopped:
+		q.dropped.Add(1)
+		return ErrQueueStopped
+	case <-ctx.Done():
+		q.dropped.Add(1)
+		return fmt.Errorf("runtimedb: write queue full (timeout): %w", ctx.Err())
+	}
 	q.submitted.Add(1)
-	return <-result
+
+	select {
+	case err := <-result:
+		return err
+	case <-q.stopped:
+		q.dropped.Add(1)
+		return ErrQueueStopped
+	case <-ctx.Done():
+		q.dropped.Add(1)
+		return fmt.Errorf("runtimedb: write result timeout: %w", ctx.Err())
+	}
 }
 
 // SubmitAsync enqueues without waiting; errors are logged.
@@ -150,14 +180,15 @@ func (q *WriteQueue) run() {
 }
 
 // Close drains the queue and stops the write goroutine.
+// Safe to call multiple times.
 func (q *WriteQueue) Close() {
-	close(q.queue)
+	q.closeOnce.Do(func() { close(q.queue) })
 	<-q.stopped
 }
 
 // Metrics returns queue health counters.
-func (q *WriteQueue) Metrics() (submitted, completed, errors, slowQueries int64) {
-	return q.submitted.Load(), q.completed.Load(), q.errors.Load(), q.slowQueries.Load()
+func (q *WriteQueue) Metrics() (submitted, completed, errors, slowQueries, dropped int64) {
+	return q.submitted.Load(), q.completed.Load(), q.errors.Load(), q.slowQueries.Load(), q.dropped.Load()
 }
 
 // CheckIntegrity runs PRAGMA integrity_check; returns nil when the database is healthy.

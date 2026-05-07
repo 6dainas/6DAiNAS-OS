@@ -213,7 +213,7 @@ main() {
     log "6DAiNAS-OS OTA V2 — upgrading to ${VERSION}"
     [[ "${DRY_RUN}" == "--dry-run" ]] && log "Running in DRY-RUN mode"
 
-    mkdir -p "${SNAPSHOT_DIR}"
+    dry_check mkdir -p "${SNAPSHOT_DIR}"
 
     local pkg
     pkg=$(stage_download)

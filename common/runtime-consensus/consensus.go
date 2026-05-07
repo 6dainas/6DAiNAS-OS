@@ -47,6 +47,8 @@ type ConflictEvent struct {
 // ConflictHandler is called on each detected conflict.
 type ConflictHandler func(ConflictEvent)
 
+const consensusMaxKeys = 50_000 // hard cap: evict LRU on overflow
+
 // ConsensusAuthority is the runtime state version authority.
 // It is safe for concurrent use.
 type ConsensusAuthority struct {
@@ -106,6 +108,11 @@ func (ca *ConsensusAuthority) Propose(key, source string, version uint64, payloa
 		}
 	}
 
+	// Hard-cap: evict the oldest (by UpdatedAt) entry to stay within bound.
+	if _, exists := ca.state[key]; !exists && len(ca.state) >= consensusMaxKeys {
+		ca.evictOldest()
+	}
+
 	ca.state[key] = &StateEntry{
 		Key:       key,
 		Version:   version,
@@ -115,6 +122,22 @@ func (ca *ConsensusAuthority) Propose(key, source string, version uint64, payloa
 		Payload:   payload,
 	}
 	return true
+}
+
+// evictOldest removes the entry with the smallest UpdatedAt timestamp.
+// Must be called with ca.mu held for write.
+func (ca *ConsensusAuthority) evictOldest() {
+	var oldest string
+	var oldestTs int64 = -1
+	for k, e := range ca.state {
+		if oldestTs < 0 || e.UpdatedAt < oldestTs {
+			oldest = k
+			oldestTs = e.UpdatedAt
+		}
+	}
+	if oldest != "" {
+		delete(ca.state, oldest)
+	}
 }
 
 // CurrentVersion returns the current authority version for key (0 if unknown).
