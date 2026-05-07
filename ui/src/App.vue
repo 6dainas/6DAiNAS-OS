@@ -27,6 +27,9 @@
 		<router-view/>
 		<!-- Router View End -->
 
+		<!-- Runtime Status Banner — shows only when services are degraded/failed -->
+		<runtime-status></runtime-status>
+
 	</div>
 </template>
 
@@ -35,6 +38,8 @@ import BrandBar       from './components/BrandBar.vue'
 import ContactBar     from './components/ContactBar.vue'
 import CasaWallpaper  from './components/wallpaper/CasaWallpaper.vue'
 import OnboardingModal from './components/OnboardingModal.vue'
+import RuntimeStatus  from './components/RuntimeStatus.vue'
+import { startDegradedModePolling, stopDegradedModePolling } from './composables/useDegradedMode'
 import {mixin}        from './mixins/mixin';
 
 const customIconConfig = {
@@ -73,7 +78,8 @@ export default {
 		BrandBar,
 		ContactBar,
 		CasaWallpaper,
-		OnboardingModal
+		OnboardingModal,
+		RuntimeStatus,
 	},
 	mixins: [mixin],
 	data() {
@@ -135,6 +141,12 @@ export default {
 		this.onWindowResize();
 		let vh = window.innerHeight * 0.01;
 		this["vh"] = `${vh}px`;
+		// Start non-blocking degraded-mode polling (30s interval, 4s timeout per probe).
+		// Must be started after mount so fetch is available in the browser context.
+		startDegradedModePolling();
+	},
+	beforeDestroy() {
+		stopDegradedModePolling();
 	},
 	methods: {
 		onOnboardingDone() {

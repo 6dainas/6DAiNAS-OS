@@ -6,6 +6,7 @@ Requires=6dainas-gateway.service
 
 StartLimitIntervalSec=60s
 StartLimitBurst=5
+StartLimitAction=none
 
 [Service]
 Type=notify

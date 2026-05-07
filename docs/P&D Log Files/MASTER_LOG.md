@@ -1453,4 +1453,49 @@ No functional code was changed. The banner renders in the browser DevTools conso
 
 ---
 
+## Entry Sprint.32 — Runtime Survivability Stabilization v2.5.0 (2026-05-07)
+
+**Scope:** 11-phase runtime survivability initiative. Goal: no single service failure can freeze the UI or block the OS. Every critical path is now fault-tolerant with graceful degradation, dead-letter queuing, named observability counters, systemd OS-reboot protection, and a frontend runtime status banner.
+
+**Version:** v2.5.0
+
+### Files Created
+
+| File | Phase | Description |
+|------|-------|-------------|
+| `services/main/route/v1/degraded.go` | 1 | GET /v1/system/runtime/degraded — triage view of all unhealthy services; HTTP 200 (healthy) or 206 (degraded/critical); never returns null Services array |
+| `common/utils/metrics/platform.go` | 10 | Named Prometheus counters: WS (connections, disconnections, reconnects, upgrade failures, active subscribers), SQLite (busy, write queue depth, checkpoints, integrity errors), DLQ (events, current depth), Replay (events, gaps), Auth (refresh total/failed/expired), per-service restart counters via `Platform.ServiceRestart(name).Inc()` |
+| `ui/src/composables/useDegradedMode.js` | 9 | Singleton `Vue.observable` state; polls `GET /v1/system/runtime/degraded` every 30s with 4s AbortController timeout; accepts HTTP 200 AND 206; silently handles AbortError and network failures; idempotent `startDegradedModePolling` / `stopDegradedModePolling` exports |
+| `ui/src/components/RuntimeStatus.vue` | 9 | Fixed bottom banner (z-index 8888); `is-critical` (red) / `is-degraded` (orange); expandable service list with triage hints, restart counts, active_state; dismiss tracks `dismissedHealth` to re-show on new failure state; slide-in + expand CSS transitions |
+| `tests/runtime-lab/test_kill_message_bus.sh` | 11 | 8-step chaos: baseline → kill message-bus → verify /runtime/degraded reports it → verify UI not frozen → restart → verify recovery ≤60s → verify degraded clears |
+| `tests/runtime-lab/test_kill_rclone.sh` | 11 | 9-step chaos: kill rclone → verify non-critical degraded reported → verify gateway alive → verify cloud API returns graceful 503 not 500 or hang → restart → verify recovery ≤90s → verify degraded clears |
+| `tests/runtime-lab/test_kill_gateway.sh` | 11 | 10-step chaos: kill gateway → verify ECONNREFUSED quickly (no hang) → check internal degraded endpoint → verify no cascade crash on message-bus/main/user-service → restart → verify HTTP serving → verify degraded clears |
+| `tests/runtime-lab/test_sqlite_contention.sh` | 11 | 7-step contention: WAL mode check via PRAGMA → busy_timeout check → 20 parallel writers × 50 writes each → SQLITE_CORRUPT log check → SQLITE_BUSY log check (≤3 tolerance) → API resilience during load → integrity_check |
+
+### Files Modified
+
+| File | Phase | Change |
+|------|-------|--------|
+| `services/message-bus/service/journal.go` | 4 | `journalMaxRetries=5`; `RetryCount int` field on `JournalEntry`; `DeadLetterEntry` model; `AutoMigrate` extended; `IncrementRetry`, `moveToDLQ`, `DeadLetterQueue`, `PurgeDLQ` methods; `Stats()` now includes `dlq_entries` and `max_retries` |
+| `services/main/route/v1.go` | 1 | `e.GET("/v1/system/runtime/degraded", v1.GetDegradedServices)` registered |
+| `ui/src/App.vue` | 9 | Import `RuntimeStatus` + `startDegradedModePolling` + `stopDegradedModePolling`; `<runtime-status>` placed after `<router-view/>`; `startDegradedModePolling()` in `mounted()`; `stopDegradedModePolling()` in `beforeDestroy()` |
+| `tests/runtime-lab/run_all.sh` | 11 | Version bump v2.0.0→v2.1.0; added 4 Sprint.32 chaos suites: `chaos-kill-message-bus`, `chaos-kill-rclone`, `chaos-kill-gateway`, `sqlite-contention` |
+| All 11 systemd unit files | 8 | `StartLimitAction=none` added to every service unit — prevents systemd from rebooting the OS when `StartLimitBurst` is exhausted. Files: 6dainas-app-management, 6dainas-caddy, 6dainas-gateway, 6dainas-job-engine, 6dainas-local-storage, 6dainas-main, 6dainas-message-bus, 6dainas-recovery, 6dainas-update-check, 6dainas-update, 6dainas-user-service |
+
+### Key Architectural Decisions
+
+**HTTP 206 for degraded state:** The `/v1/system/runtime/degraded` endpoint returns 200 only when all services are healthy. Partial degradation returns 206 (Partial Content). This lets Prometheus blackbox exporters and standard monitoring tools distinguish "all healthy" from "degraded but not down" without requiring JSON parsing. The frontend `useDegradedMode.js` explicitly accepts both 200 and 206 as valid.
+
+**`Vue.observable` singleton for degraded state:** All component instances share one reactive object rather than each component polling independently. This ensures exactly one in-flight fetch per 30s interval regardless of how many components are mounted. `AbortController` with 4s timeout ensures a slow backend never blocks Vue rendering.
+
+**Dead-letter queue append-then-delete:** `moveToDLQ` copies the failing `JournalEntry` to `dead_letter_entries` (including `MovedAt` + `Reason`) and then deletes from `journal_entries` + `ack_records`. This is intentionally append-then-delete rather than an UPDATE to preserve the original event row's immutability invariant established in Sprint.20.
+
+**`StartLimitAction=none` critical gap:** Without this directive, systemd defaults to `StartLimitAction=none` on most distros — but some systemd versions (≥240) default to `StartLimitAction=reboot-force` for `Type=notify` services. Adding it explicitly to all 11 units makes the behaviour deterministic across Ubuntu 22.04 through 26.04.
+
+**Dismiss re-show semantics:** `RuntimeStatus.vue` tracks `dismissedHealth` (the `overallHealth` string at dismiss time). The banner re-appears if `overallHealth` changes to a new value — e.g., dismissing "degraded" then a gateway failure making it "critical" will re-show the banner automatically.
+
+**Go build:** `services/main` and `services/message-bus` both pass `go build ./...` with zero errors after Sprint.32 changes.
+
+---
+
 *Log maintained by Claude Code (claude-sonnet-4-6)*

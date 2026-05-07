@@ -6,6 +6,7 @@ Wants=network-online.target
 
 StartLimitIntervalSec=60s
 StartLimitBurst=5
+StartLimitAction=none
 
 [Service]
 Type=oneshot

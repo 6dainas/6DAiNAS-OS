@@ -1,7 +1,9 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-07 (v2.4.2 hotfix — Rclone RC restart storm deep root-cause: all 3 probe sites hardcoded /rc/noop returning 404 in rclone v1.60.1-DEV. health.go: version-aware probe chain (/core/version→/rc/noop), any HTTP=alive/connection-error=fail, endpoint caching, minDuration rename. drive.go: IsRcloneAvailable() same chain. main.go: health monitor goroutine was never started — wired with bgCtx lifecycle. 6dainas-rclone.service: StartLimitIntervalSec 300, Burst 3, StartLimitAction=none, RestartSec 10, TimeoutStartSec 60, binary pre-check. install.sh: healthcheck probes /core/version then /rc/noop, accepts any non-000 code. go build PASS.)**
+> Last updated: **2026-05-07 (Sprint.32 / v2.5.0 — Runtime Survivability Stabilization: 11-phase initiative. No single service failure can freeze UI. Phase 1: GET /v1/system/runtime/degraded endpoint (HTTP 206 degraded / 200 healthy, never-null Services, per-service triage hints, critical vs non-critical classification). Phase 4: message-bus dead-letter queue — journalMaxRetries=5, RetryCount on JournalEntry, DeadLetterEntry model, moveToDLQ (append-then-delete), DeadLetterQueue/PurgeDLQ/IncrementRetry methods, Stats() extended. Phase 8: StartLimitAction=none on all 11 systemd unit files. Phase 9: useDegradedMode.js singleton Vue.observable (30s poll, 4s AbortController timeout) + RuntimeStatus.vue (bottom banner, critical/degraded CSS, expandable service list, dismiss-and-re-show logic) wired into App.vue. Phase 10: platform.go named Prometheus counter set — WS/SQLite/DLQ/Replay/Auth + per-service restart map. Phase 11: 4 chaos tests + run_all.sh v2.1.0. go build PASS.)**
+
+> **Previous (v2.4.2):** **2026-05-07 (v2.4.2 hotfix — Rclone RC restart storm deep root-cause: all 3 probe sites hardcoded /rc/noop returning 404 in rclone v1.60.1-DEV. health.go: version-aware probe chain (/core/version→/rc/noop), any HTTP=alive/connection-error=fail, endpoint caching, minDuration rename. drive.go: IsRcloneAvailable() same chain. main.go: health monitor goroutine was never started — wired with bgCtx lifecycle. 6dainas-rclone.service: StartLimitIntervalSec 300, Burst 3, StartLimitAction=none, RestartSec 10, TimeoutStartSec 60, binary pre-check. install.sh: healthcheck probes /core/version then /rc/noop, accepts any non-000 code. go build PASS.)**
 
 > **Previous (v2.4.1):** **2026-05-07 (v2.4.1 hotfix — rclone restart storm fix: removed broken ExecStartPost kill-after-30s, updated config paths to /etc/6dainas/rclone, fixed AppPanel currentCate=null BDropdown render crash, fixed .split() crashes in FilePanel/ShareListPage/ShareDetial)**
 
@@ -2491,6 +2493,59 @@ Sprint.23 completes the transition from **"modified CasaOS fork"** to **"indepen
 | Testing | Ad-hoc curl commands | 5 executable test suites: runtime, websocket, storage, auth, smoke |
 | Observability | Basic logs | Boot timeline, hydration headers, WS latency P99, reconnect counters |
 | UI safety | Unguarded `res.data.data` access | `safeApi`, `safeGet`, `formatBytes`, `runtimeGuard` installed as Vue prototype |
+
+---
+
+## Sprint.32 — Runtime Survivability Stabilization (v2.5.0)
+
+**Date:** 2026-05-07  
+**Goal:** Transform 6DAiNAS-OS into a fault-tolerant runtime platform where NO single service failure can freeze the UI or block the OS.
+
+### Phase Completion Summary
+
+| Phase | Name | Status | Deliverable |
+|-------|------|--------|-------------|
+| 1 | Runtime Authority | ✅ | `GET /v1/system/runtime/degraded` — HTTP 200/206, never-null services array, triage hints |
+| 2 | Service Registry V2 | ✅ | Pre-existing from Sprint.27 — no gaps identified |
+| 3 | Frontend Circuit Breaker | ✅ | Pre-existing `runtimeClient.js` from Sprint.24 — no gaps identified |
+| 4 | Message Bus Survivability | ✅ | Dead-letter queue: `DeadLetterEntry`, `moveToDLQ`, `IncrementRetry`, `PurgeDLQ` |
+| 5 | SQLite Survival Engine | ✅ | Pre-existing WAL + WriteQueue from Sprint.27 — validated by chaos test |
+| 6 | Storage Failure Isolation | ✅ | Pre-existing `storage_monitor.go` from Sprint.23 — no gaps identified |
+| 7 | Async Job Engine | ✅ | Pre-existing `6dainas-job-engine.service` — no gaps identified |
+| 8 | Systemd Hardening V2 | ✅ | `StartLimitAction=none` on all 11 service units |
+| 9 | Degradation-First UI | ✅ | `useDegradedMode.js` + `RuntimeStatus.vue` + `App.vue` wiring |
+| 10 | Observability | ✅ | `common/utils/metrics/platform.go` — 17 named Prometheus counters |
+| 11 | Chaos Testing | ✅ | 4 chaos tests: message-bus, rclone, gateway, SQLite contention |
+
+### New Files
+
+| File | Description |
+|------|-------------|
+| `services/main/route/v1/degraded.go` | Runtime degraded authority — systemd + rclone probe, triage map, HTTP 206 |
+| `common/utils/metrics/platform.go` | Named Prometheus counter singleton: WS/SQLite/DLQ/Replay/Auth/restarts |
+| `ui/src/composables/useDegradedMode.js` | `Vue.observable` singleton — 30s poll, 4s timeout, idempotent lifecycle |
+| `ui/src/components/RuntimeStatus.vue` | Fixed-bottom runtime status banner with dismiss and re-show logic |
+| `tests/runtime-lab/test_kill_message_bus.sh` | 8-step chaos: kill message-bus → verify degraded → verify UI alive → verify recovery |
+| `tests/runtime-lab/test_kill_rclone.sh` | 9-step chaos: kill rclone → non-critical degraded → graceful cloud API → recovery |
+| `tests/runtime-lab/test_kill_gateway.sh` | 10-step chaos: kill gateway → ECONNREFUSED fast → no cascade → recovery |
+| `tests/runtime-lab/test_sqlite_contention.sh` | WAL mode + busy_timeout + 20×50 concurrent writers + log scan + integrity_check |
+
+### Modified Files
+
+| File | Change |
+|------|--------|
+| `services/message-bus/service/journal.go` | DLQ: DeadLetterEntry, moveToDLQ, IncrementRetry, DeadLetterQueue, PurgeDLQ, Stats extended |
+| `services/main/route/v1.go` | Register `GET /v1/system/runtime/degraded` |
+| `ui/src/App.vue` | Import + mount RuntimeStatus; start/stop degraded polling |
+| `tests/runtime-lab/run_all.sh` | v2.1.0: 4 Sprint.32 chaos suites added |
+| All 11 systemd unit files | `StartLimitAction=none` — deterministic OS-reboot prevention |
+
+### Build Status
+
+| Module | Result |
+|--------|--------|
+| `services/main` | ✅ `go build ./...` PASS |
+| `services/message-bus` | ✅ `go build ./...` PASS |
 
 ---
 

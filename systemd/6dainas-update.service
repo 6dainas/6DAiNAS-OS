@@ -7,6 +7,7 @@ ConditionPathExists=/usr/local/bin/6dainas-update.sh
 
 StartLimitIntervalSec=60s
 StartLimitBurst=5
+StartLimitAction=none
 
 [Service]
 Type=oneshot
