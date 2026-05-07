@@ -2551,4 +2551,73 @@ Sprint.23 completes the transition from **"modified CasaOS fork"** to **"indepen
 
 ---
 
+## Sprint.33 — Frontend Runtime Hardening (v2.6.0)
+
+**Date:** 2026-05-08  
+**Goal:** Eliminate every infinite spinner, blank screen, and frozen UI in the 6DAiNAS-OS frontend. Root cause: 241 catch blocks vs 19 finally blocks (12.7:1 ratio) — `isLoading` was never guaranteed to reset on error paths.
+
+### Root Cause Taxonomy
+
+| Pattern | Files Affected | Fix Applied |
+|---------|---------------|-------------|
+| `isLoading=false` inside `if (success === 0)` only | `FilePanel.vue`, `AppPanel.vue` | Moved to `finally` block |
+| No `finally` on async method | `AppPanel.getCategoryList`, `NewFolderModal.vue`, `WallpaperModal.vue` | Added `try/catch/finally` |
+| Unhandled promise rejection before `.finally()` | `AppPanel.showAppDetial` | Unified to single `await` chain |
+| Early `return` in `catch` before cleanup | `AppPanel.submitInstallationLocation` | Flattened with `finally` |
+| Validation-fail path skips `isLoading=false` | `ExternalLinkPanel.vue connect()` | Added explicit guard on `if (!valid)` |
+| Retry-exhaustion never clears spinner | `AppSection.vue` | Added `else { isLoading = false }` after 5 retries |
+| Unguarded array index after socket reconnect | `Network.vue networks[networkId]` | Bounds check + `if (netSeries)` guard |
+| Global error handler doesn't reset loading flags | `main.js Vue.config.errorHandler` | Added `vm.$data.isLoading/loading/pending = false` |
+| 60s axios default timeout | `service.js` | Reduced to 12s hard cap |
+
+### Phase Completion Summary
+
+| Phase | Name | Status | Deliverable |
+|-------|------|--------|-------------|
+| 1 | Axios timeout hardening | ✅ | `service.js` — timeout 60000→12000ms |
+| 2 | FilePanel async/await rewrite | ✅ | `FilePanel.vue getFileList()` — full try/catch/finally |
+| 3 | AppPanel 4-bug fix | ✅ | `getCategoryList`, `showAppDetial`, `updateContainer`, `submitInstallationLocation` |
+| 4 | Network.vue bounds check | ✅ | `networks[networkId]` — guard + index clamp |
+| 5 | Global error handler | ✅ | `main.js` — resets isLoading/loading/pending on any faulting component |
+| 6 | API client with per-category timeouts | ✅ | `ui/src/runtime/apiClient.js` — 8s/15s/10s + GET dedup + debug ring |
+| 7 | Comprehensive audit — 4 additional bugs | ✅ | `NewFolderModal.vue`, `WallpaperModal.vue`, `ExternalLinkPanel.vue`, `AppSection.vue` |
+| 8 | Frontend resilience test suite | ✅ | `tests/runtime-lab/test_frontend_resilience.sh` — 10 automated checks |
+
+### New Files
+
+| File | Description |
+|------|-------------|
+| `ui/src/runtime/apiClient.js` | Per-category timeouts (standard 8s / filesystem 15s / appstore 10s), GET in-flight dedup, 50-entry debug ring at `window.__6dainas_debug.requests` |
+| `tests/runtime-lab/test_frontend_resilience.sh` | 10-step resilience suite: timeout probe, malformed JSON, empty payload, 5xx, files API, app store, /runtime/degraded liveness, WebSocket, bundle check, static isLoading audit |
+
+### Modified Files
+
+| File | Change |
+|------|--------|
+| `ui/src/service/service.js` | `timeout: 60000 → 12000` |
+| `ui/src/components/filebrowser/FilePanel.vue` | `getFileList()` rewritten as async/await with finally |
+| `ui/src/components/Apps/AppPanel.vue` | 4 spinner bugs fixed; `showAppDetial` unified await chain |
+| `ui/src/widgets/Network.vue` | `networkId` bounds clamp; `if (netSeries)` null guard |
+| `ui/src/main.js` | `Vue.config.errorHandler` resets loading flags + `window.__6dainas_debug.lastError`; `Vue.use(ApiClientPlugin)` |
+| `ui/src/components/filebrowser/modals/NewFolderModal.vue` | `.catch` + `.finally(() => isloading = false)` added |
+| `ui/src/components/wallpaper/WallpaperModal.vue` | `.catch` added; `isLoading=false` moved to `.finally` |
+| `ui/src/components/Apps/ExternalLinkPanel.vue` | Validation-fail guard: `if (!valid) { isLoading=false; return }` |
+| `ui/src/components/Apps/AppSection.vue` | Retry-exhaustion guard: `isLoading=false` + error state after 5 failures |
+| `tests/runtime-lab/run_all.sh` | v2.2.0: `frontend-resilience` suite added |
+
+### Build Status
+
+| Module | Result |
+|--------|--------|
+| `pnpm build` (ui) | ✅ PASS — Hash f19dd8b5b12a6101 |
+| Static analysis | ✅ All .vue files with `isLoading=true` have at least one `finally` block |
+
+### Runtime Debug Interface
+
+`window.__6dainas_debug` is now available in the browser console:
+- `.lastError` — last Vue component error with component name, info, message, and timestamp
+- `.requests` — 50-entry ring buffer of API calls: `{ method, url, status, durationMs, timedOut, ts }`
+
+---
+
 *Tracker maintained by Claude Code (claude-sonnet-4-6)*

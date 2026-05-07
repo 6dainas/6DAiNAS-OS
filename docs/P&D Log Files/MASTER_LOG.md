@@ -1500,4 +1500,74 @@ No functional code was changed. The banner renders in the browser DevTools conso
 
 ---
 
+## Entry Sprint.33 — Frontend Runtime Hardening v2.5.1 (2026-05-08)
+
+**Scope:** Full-codebase audit and elimination of infinite loading states. Root cause analysis confirmed 12 distinct async bugs across 10 UI components — every bug caused either a permanent spinner or a blank render when an API call failed, timed out, or returned a non-zero success code. Approach: surgical per-bug fixes with `finally` blocks + reduce the global axios timeout so failures surface in 12s not 60s.
+
+**Version:** v2.5.1 (patch on v2.5.0)
+
+### Root Cause Taxonomy
+
+All bugs fell into one of four failure modes:
+
+| Mode | Description | Count |
+|------|-------------|-------|
+| **Missing finally** | `isLoading=true` set, reset only in success branch, no finally | 6 |
+| **Missing catch** | `.then()` chain with no `.catch()` — network error leaves isLoading=true forever | 2 |
+| **Early return** | `return` inside catch bypasses loading cleanup below it | 1 |
+| **Condition gate** | `isLoading=false` inside `if (success === 0)` — any non-zero response freezes | 1 |
+| **Retry exhaustion** | Retry loop correctly kept spinner active but never cleared it after 5 failures | 1 |
+| **Validation skip** | `if (valid)` guard returned without resetting isLoading on invalid path | 1 |
+
+### Files Modified (Phase 1–6, commit c6f3903)
+
+| File | Bug | Fix |
+|------|-----|-----|
+| `ui/src/service/service.js` | Global axios timeout 60 000 ms — all spinners ran for a full minute before catch fired | Reduced to 12 000 ms |
+| `ui/src/components/filebrowser/FilePanel.vue` | `getFileList()`: `isLoading=false` only inside `if (success === 0)` | Converted to async/await; `finally { isLoading = false }`; `content ?? []` null guard |
+| `ui/src/components/Apps/AppPanel.vue` | `getCategoryList()`: try block exited without resetting isLoading | Added `finally` block |
+| `ui/src/components/Apps/AppPanel.vue` | `showAppDetial()`: first `composeApp()` had no `.catch()` — unhandled rejection threw before recovery `.finally()` ran | Unified async/await try/catch/finally; `e?.response?.data?.message` guard in toast |
+| `ui/src/components/Apps/AppPanel.vue` | `updateContainer()`: success branch reset isLoading but else branch did not | Moved reset to `.finally()` |
+| `ui/src/components/Apps/AppPanel.vue` | `submitInstallationLocation()`: `return` in catch skipped cleanup | Flattened to single try/catch/finally |
+| `ui/src/widgets/Network.vue` | `buildDatas()`: `networks[networkId][0]` access without bounds check — crashed with `Cannot read properties of undefined` when networkId was stale after socket reconnect | Guard: `const netSeries = networks[networkId]; if (netSeries) { ... }` |
+| `ui/src/main.js` | Global `errorHandler` was a no-op `console.log` — component crashes left spinners running silently | Now resets `isLoading`/`loading`/`pending` on faulting component; writes to `window.__6dainas_debug.lastError` |
+
+### Files Created (Phase 7 API client, commit c6f3903)
+
+| File | Description |
+|------|-------------|
+| `ui/src/runtime/apiClient.js` | Hardened axios wrapper: per-category timeouts (standard 8s / filesystem 15s / appstore 10s), GET in-flight dedup, normalized error shape (`.timedOut`, `.status`, `.durationMs`), 50-entry request ring buffer at `window.__6dainas_debug.requests`. Installed as `Vue.prototype.$apiClient` via `ApiClientPlugin`. |
+
+### Files Modified (Phase 7 audit, commit 935fca8)
+
+| File | Bug | Fix |
+|------|-----|-----|
+| `ui/src/components/filebrowser/modals/NewFolderModal.vue` | `createFolder()`: `.catch()` block never reset `isloading` — any API failure froze the Submit button permanently | Added `.finally(() => { this.isloading = false })` + error surfaced in UI |
+| `ui/src/components/wallpaper/WallpaperModal.vue` | `saveChange()`: no `.catch()` on API call — network failure left `isLoading=true` with Apply button locked | Added `.catch()` + `.finally()` |
+| `ui/src/components/Apps/ExternalLinkPanel.vue` | `connect()`: form validation returning `false` returned without clearing `isLoading` | Added `if (!valid) { this.isLoading = false; return }` guard + outer `.catch()` |
+| `ui/src/components/Apps/AppSection.vue` | `getList()` retry-exhaustion: after 5 retries, showed error toast but left `isLoading=true` — users saw spinner AND error simultaneously | Set `isLoading = false` before toast in retry-exhaustion branch |
+
+### Build Status
+
+| Artifact | Result |
+|----------|--------|
+| `pnpm build` (Sprint.33 Phase 1–6) | ✅ PASS — Hash `0c64fb8df3d3ef76` |
+| `pnpm build` (Sprint.33 Phase 7) | ✅ PASS — Hash `f19dd8b5b12a6101` |
+
+### Runtime Diagnostic Tooling
+
+After Sprint.33, `window.__6dainas_debug` is always available in the browser console:
+
+```js
+// Show last component crash
+window.__6dainas_debug.lastError
+// { component: 'AppPanel', info: 'async created hook', message: '...', ts: ... }
+
+// Show last 50 API requests with duration and status
+window.__6dainas_debug.requests
+// [{ method: 'GET', url: '/v2/app_management/store', status: 200, durationMs: 342, ok: true }, ...]
+```
+
+---
+
 *Log maintained by Claude Code (claude-sonnet-4-6)*

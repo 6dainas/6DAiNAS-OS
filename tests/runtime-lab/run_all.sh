@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 6DAiNAS-OS Runtime Test Lab — orchestrator (v2.1.0 Sprint.32)
+# 6DAiNAS-OS Runtime Test Lab — orchestrator (v2.2.0 Sprint.33)
 #
 # Runs all runtime-lab test suites and aggregates results.
 # Each suite script exits 0 on pass, non-zero on failure.
@@ -74,6 +74,9 @@ run_suite "chaos-kill-message-bus" "${LAB_DIR}/test_kill_message_bus.sh"
 run_suite "chaos-kill-rclone"      "${LAB_DIR}/test_kill_rclone.sh"
 run_suite "chaos-kill-gateway"     "${LAB_DIR}/test_kill_gateway.sh"
 run_suite "sqlite-contention"      "${LAB_DIR}/test_sqlite_contention.sh"
+
+# Sprint.33 — Frontend Runtime Hardening resilience tests (no root required)
+run_suite "frontend-resilience"    "${LAB_DIR}/test_frontend_resilience.sh"
 
 log "======================================="
 log "Results:"
