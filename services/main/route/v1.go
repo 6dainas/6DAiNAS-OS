@@ -64,11 +64,17 @@ func InitV1Router() http.Handler {
 			return claims, nil
 		},
 		TokenLookupFuncs: []echo_middleware.ValuesExtractor{
-			func(ctx echo.Context) ([]string, error) {
-				if len(ctx.Request().Header.Get(echo.HeaderAuthorization)) > 0 {
-					return []string{ctx.Request().Header.Get(echo.HeaderAuthorization)}, nil
+			func(c echo.Context) ([]string, error) {
+				if ck, err := c.Cookie("6dainas_access_token"); err == nil && ck.Value != "" {
+					return []string{ck.Value}, nil
 				}
-				return []string{ctx.QueryParam("token")}, nil
+				if h := c.Request().Header.Get(echo.HeaderAuthorization); h != "" {
+					return []string{h}, nil
+				}
+				if t := c.QueryParam("token"); t != "" {
+					return []string{t}, nil
+				}
+				return []string{""}, nil
 			},
 		},
 	}))

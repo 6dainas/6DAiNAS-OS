@@ -82,7 +82,16 @@ func NewAPIRouter(swagger *openapi3.T, services *service.Services) (http.Handler
 		},
 		TokenLookupFuncs: []echo_middleware.ValuesExtractor{
 			func(c echo.Context) ([]string, error) {
-				return []string{c.Request().Header.Get(echo.HeaderAuthorization)}, nil
+				if ck, err := c.Cookie("6dainas_access_token"); err == nil && ck.Value != "" {
+					return []string{ck.Value}, nil
+				}
+				if h := c.Request().Header.Get(echo.HeaderAuthorization); h != "" {
+					return []string{h}, nil
+				}
+				if t := c.QueryParam("token"); t != "" {
+					return []string{t}, nil
+				}
+				return []string{""}, nil
 			},
 		},
 	}))
