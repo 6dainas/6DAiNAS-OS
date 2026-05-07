@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🚀 v1.1.0 STABLE (2026-05-07) → Sprint.12 COMPLETE — WebSocket channel buffer hardening: subscriber 1→64, inbound unbuffered→256, backpressure logging, write deadlines 10s. All 6 services build clean: CGO_ENABLED=0 GOOS=linux GOARCH=amd64.
+> **Status:** 🔧 v1.1.1 (2026-05-07) → Sprint.13 COMPLETE — WebSocket Hijack root-cause fix (metrics responseWriter missing Hijack/Unwrap broke WS upgrade producing HTTP 500 "feature not supported"); frontend CSP eval fix (removed runtimeCompiler:true from vue.config.js). All services build clean.
 
 ---
 
@@ -11,6 +11,7 @@
 
 | Date | Entry | Category | Result |
 |------|-------|----------|--------|
+| 2026-05-07 | Sprint.13: WebSocket Hijack root-cause fix — `metrics.responseWriter` missing `Hijack()` + `Unwrap()` caused `http.ResponseController.Hijack()` to return "feature not supported" (HTTP 500) on every WS upgrade. Added both methods to `common/utils/metrics/metrics.go`. Separately removed `runtimeCompiler: true` from `ui/vue.config.js` — eliminated `unsafe-eval` CSP violation blanking the UI. All 6 services + metrics package build clean. | Fix | ✅ |
 | 2026-05-07 | Sprint.12: WebSocket channel buffer hardening — subscriber channels 1→64, inbound unbuffered→256, backpressure logging in Publish/Trigger and dispatch loops, write deadlines (10s) on all ws writes in api_route_event.go; all services build clean | Reliability | ✅ |
 | 2026-05-07 | Sprint.11: v1.1.0 production hardening — panic/os.Exit removal, graceful SIGTERM (5 services), HTTP server timeouts (30s/60s/90s), rate-limiter hourly cleanup, EventListen context propagation, SQLite sync.Once, vet pointer-receiver fix | Reliability | ✅ |
 | 2026-05-07 | Sprint.10: Message-bus WebSocket fix (pre-upgrade Subscribe, Gzip skipper for WS), local-storage events.go rebranding (PropertyNameLookupMaps, EventPropertyDefs, AdditionalProperties), test-websocket.sh created | Fix | ✅ |

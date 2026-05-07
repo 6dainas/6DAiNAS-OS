@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-07 (Sprint.12 complete — WebSocket channel buffer hardening: subscriber channels 1→64, inbound channels unbuffered→256, backpressure logging for dropped events/actions, write deadlines (10s) on all ws writes. Build: all services clean. Tagged v1.1.0.)**
+> Last updated: **2026-05-07 (Sprint.13 complete — WebSocket Hijack root-cause fix: metrics.responseWriter Hijack()/Unwrap() added; vue.config.js runtimeCompiler removed. All services build clean.)**
 
 ---
 
@@ -50,6 +50,7 @@
 | Sprint.10 | Message-Bus WebSocket Fix (pre-upgrade Subscribe, Gzip skipper for WS) + local-storage events.go rebranding + test-websocket.sh | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.11 | v1.1.0 Production Hardening: graceful shutdown (5 services), HTTP timeouts, rate-limiter memory leak, EventListen context, SQLite sync.Once, vet errors | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.12 | WebSocket channel buffer hardening: subscriber 1→64, inbound unbuffered→256, backpressure logging, write deadlines 10s | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.13 | WebSocket Hijack fix (metrics responseWriter Hijack/Unwrap) + frontend CSP fix (remove runtimeCompiler) | ✅ Complete | 2026-05-07 | 2026-05-07 |
 
 ---
 
@@ -1499,6 +1500,50 @@ func init() {
 **Write deadlines:** Each write call sets a fresh 10s deadline — if the client stalls (e.g. kernel TCP buffer full, dead connection not yet detected), the write fails and the goroutine exits cleanly, unsubscribing the channel.
 
 **Build:** `go build ./services/message-bus/...` + `go vet ./services/message-bus/...` + all other services — all clean.
+
+---
+
+## Sprint.13 — WebSocket Hijack Fix + Frontend CSP Fix ✅ (2026-05-07)
+
+**Goal:** Fix the two production-blocking bugs reported after v1.1.0 deployment: HTTP 500 "feature not supported" on every WebSocket upgrade, and blank UI screen from Content-Security-Policy `unsafe-eval` violation.
+
+### Root Cause Analysis
+
+**Bug 1 — WebSocket "feature not supported" (HTTP 500)**
+
+Execution path through Echo's middleware stack:
+
+1. `echo.WrapMiddleware(metrics.InstrumentHandler(...))` is called for every request
+2. Inside WrapMiddleware, `metrics.InstrumentHandler` wraps `c.Response()` with `&responseWriter{ResponseWriter: c.Response(), status: 200}`
+3. WrapMiddleware then calls `c.SetResponse(NewResponse(rw, c.Echo()))` — replacing `c.Response().Writer` with the metrics `responseWriter`
+4. WebSocket handler calls `ws.UpgradeHTTP(c.Request(), c.Response())`
+5. gobwas/ws v1.1.0 does `hj, ok := c.Response().(http.Hijacker)` → ok=true (Echo's Response implements Hijacker)
+6. gobwas/ws calls `hj.Hijack()` → `echo.Response.Hijack()` → `responseControllerHijack(c.Response().Writer)` where `c.Response().Writer` = metrics `responseWriter`
+7. `http.NewResponseController(metrics_rw).Hijack()` loops looking for `http.Hijacker` or `Unwrap()` on metrics `responseWriter` — finds neither → returns `http.ErrNotSupported` ("feature not supported")
+8. gobwas/ws receives the error and writes `HTTP 500 "feature not supported"` to the client
+
+**Bug 2 — CSP `unsafe-eval` / blank UI**
+
+`runtimeCompiler: true` in `ui/vue.config.js` includes Vue's template compiler in the production bundle. The template compiler uses `new Function(...)` internally to compile string templates at runtime, which requires `eval` — blocked by the application's Content-Security-Policy.
+
+### Fixes Applied
+
+| File | Change |
+|------|--------|
+| `common/utils/metrics/metrics.go` | Added `Hijack() (net.Conn, *bufio.ReadWriter, error)` to `responseWriter` — delegates to inner `ResponseWriter` via type assertion |
+| `common/utils/metrics/metrics.go` | Added `Unwrap() http.ResponseWriter` to `responseWriter` — exposes inner writer for `http.ResponseController` chain traversal (Go 1.20+ convention) |
+| `common/utils/metrics/metrics.go` | Added `bufio` and `net` imports to support new method signatures |
+| `ui/vue.config.js` | Removed `runtimeCompiler: true` — all `.vue` SFCs use pre-compiled templates; runtime compiler is not needed and violates CSP |
+
+### Why `Unwrap()` matters
+
+Go 1.20+ `http.ResponseController.Hijack()` traverses the ResponseWriter chain by checking for `http.Hijacker` (direct) or `interface{ Unwrap() http.ResponseWriter }` (indirect). Without `Unwrap()`, the traversal stops at the metrics wrapper and returns "feature not supported" even though a real Hijacker exists deeper in the chain. With `Unwrap()`, the chain resolves: metrics rw → old Echo Response → Go's internal `*http.response` (implements Hijacker) → TCP connection.
+
+### Post-fix behavior
+
+After this fix, gobwas/ws successfully hijacks the TCP connection, calls `conn.SetDeadline(time.Time{})` (clearing all HTTP server timeouts), and returns the raw `net.Conn`. Subsequent WebSocket frames use the per-write 10s deadline set in `api_route_event.go` (from Sprint.12).
+
+**Build:** `go build ./common/utils/metrics/...` → OK. `go build ./services/message-bus/...` → OK. `go vet ./services/message-bus/...` → OK. All 6 services build clean.
 
 ---
 

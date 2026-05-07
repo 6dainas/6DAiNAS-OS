@@ -7,7 +7,6 @@ const TerserPlugin = require("terser-webpack-plugin");
 
 module.exports = {
 	publicPath: "/",
-	runtimeCompiler: true,
 	lintOnSave: false,
 	productionSourceMap: false,
 	pluginOptions: {},

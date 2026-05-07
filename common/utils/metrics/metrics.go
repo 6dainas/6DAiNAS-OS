@@ -11,8 +11,10 @@
 package metrics
 
 import (
+	"bufio"
 	"fmt"
 	"math"
+	"net"
 	"net/http"
 	"runtime"
 	"sort"
@@ -335,4 +337,19 @@ type responseWriter struct {
 func (rw *responseWriter) WriteHeader(status int) {
 	rw.status = status
 	rw.ResponseWriter.WriteHeader(status)
+}
+
+// Hijack delegates to the underlying ResponseWriter so that WebSocket upgrades
+// work correctly when this middleware wraps the connection.
+func (rw *responseWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	if hj, ok := rw.ResponseWriter.(http.Hijacker); ok {
+		return hj.Hijack()
+	}
+	return nil, nil, fmt.Errorf("%w", http.ErrNotSupported)
+}
+
+// Unwrap exposes the inner ResponseWriter so that http.ResponseController can
+// traverse the wrapper chain (Go 1.20+ net/http convention).
+func (rw *responseWriter) Unwrap() http.ResponseWriter {
+	return rw.ResponseWriter
 }
