@@ -20,6 +20,12 @@ module.exports = {
 		},
 	},
 
+	configureWebpack: {
+		output: {
+			globalObject: "globalThis",
+		},
+	},
+
 	chainWebpack: (config) => {
 		config.module
 			.rule("mjs")
