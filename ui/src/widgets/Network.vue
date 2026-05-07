@@ -231,10 +231,13 @@ export default {
 		// 	this.initNetwork = data.data
 		// 	this.buildDatas(this.initNetwork)
 		// },
-		"casaos:system:utilization"(res) {
-			let data = res.Properties
-			this.initNetwork = JSON.parse(data.sys_net)
-			this.buildDatas(this.initNetwork)
+		"6dainas:system:utilization"(res) {
+			try {
+				const data = res?.Properties ?? res?.properties ?? {}
+				if (!data.sys_net) return
+				this.initNetwork = typeof data.sys_net === 'string' ? JSON.parse(data.sys_net) : data.sys_net
+				if (Array.isArray(this.initNetwork)) this.buildDatas(this.initNetwork)
+			} catch (_) { /* malformed payload — ignore */ }
 		}
 	}
 }

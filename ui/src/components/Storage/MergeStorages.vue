@@ -273,7 +273,7 @@ export default {
 					fsType: storage.type,
 					size: storage.size,
 					availSize: storage.avail,
-					usePercent: 100 - Math.floor(storage.avail * 100 / storage.size),
+					usePercent: storage.size > 0 ? 100 - Math.floor(storage.avail * 100 / storage.size) : 0,
 					diskName: storage.drive_name,
 					path: storage.path,
 					mount_point: storage.mount_point,
@@ -290,7 +290,7 @@ export default {
 					fsType: storage.type,
 					size: storage.size,
 					availSize: storage.avail,
-					usePercent: 100 - Math.floor(storage.avail * 100 / storage.size),
+					usePercent: storage.size > 0 ? 100 - Math.floor(storage.avail * 100 / storage.size) : 0,
 					diskName: storage.drive_name,
 					path: storage.path,
 					mount_point: storage.mount_point,
@@ -335,7 +335,7 @@ export default {
 					this.$EventBus.$emit(events.RELOAD_APP_LIST)
 				}).catch(e => {
 					this.$buefy.toast.open({
-						message: e.response.data.data || e.response.data.message,
+						message: e?.response?.data?.data || e?.response?.data?.message || 'Operation failed',
 						type: "is-danger",
 						position: "is-top",
 						duration: 5000,
@@ -362,7 +362,7 @@ export default {
 		async getMerageStorage() {
 			try {
 				// TODO merge can't be used
-				this.mergeInfo = await this.$api.local_storage.getMergerfsInfo().then(res => res.data.data[0]["source_volume_uuids"]).catch(() => [])
+				this.mergeInfo = await this.$api.local_storage.getMergerfsInfo().then(res => res?.data?.data?.[0]?.["source_volume_uuids"] ?? []).catch(() => [])
 				this.checkBoxGroup.push(...this.mergeInfo)
 			} catch (e) {
 				console.log(e)
@@ -379,7 +379,7 @@ export default {
 				return res.data.data
 			}).catch(e => {
 				this.$buefy.toast.open({
-					message: e.response.data.data || e.response.data.message,
+					message: e?.response?.data?.data || e?.response?.data?.message || 'Operation failed',
 					type: "is-danger",
 					position: "is-top",
 					duration: 5000,
@@ -447,7 +447,7 @@ export default {
 							}).catch(e => {
 								this.isConnecting = false
 								this.$buefy.toast.open({
-									message: e.response.data.data || e.response.data.message,
+									message: e?.response?.data?.data || e?.response?.data?.message || 'Operation failed',
 									type: "is-danger",
 									position: "is-top",
 									duration: 5000,
@@ -462,7 +462,7 @@ export default {
 					this.isConnecting = false
 					this.$buefy.toast.open({
 						duration: 5000,
-						message: e.response.data.data || e.response.data.message,
+						message: e?.response?.data?.data || e?.response?.data?.message || 'Operation failed',
 						position: "is-top",
 						type: 'is-danger'
 					})

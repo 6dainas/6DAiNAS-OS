@@ -121,7 +121,7 @@ export default {
 			try {
 				mergeRes = await this.$api.local_storage
 					.getMergerfsInfo()
-					.then((res) => res.data.data[0].source_volume_uuids);
+					.then((res) => res?.data?.data?.[0]?.source_volume_uuids ?? []);
 			} catch (error) {
 				mergeRes = [];
 				console.log(error);

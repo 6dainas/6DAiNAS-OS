@@ -592,7 +592,7 @@ export default {
 					this.isLoading = false;
 					this.isEmpty = false;
 					this.listData = [];
-					this.errorMsg = error.response.data.data;
+					this.errorMsg = error?.response?.data?.data || error?.response?.data?.message || 'Failed to load files';
 					this.handelListChange(this.listData);
 				});
 
@@ -1073,7 +1073,7 @@ export default {
 			try {
 				mergeStorageList = await this.$api.local_storage
 					.getMergerfsInfo()
-					.then((res) => res.data.data[0]["source_volume_uuids"]);
+					.then((res) => res?.data?.data?.[0]?.["source_volume_uuids"] ?? []);
 			} catch (e) {
 				mergeStorageList = [];
 				console.log(e);
@@ -1114,9 +1114,8 @@ export default {
 				}
 			});
 		},
-		"casaos:system:utilization"() {
-			// USB
-			// this.usbDisks = data.body.sys_usb
+		"6dainas:system:utilization"() {
+			// USB hotplug handled by local-storage events
 		},
 		storage_status() {
 			// Storage

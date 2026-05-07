@@ -287,7 +287,7 @@ export default {
 				this.diskData = diskRes.data.data.disks
 				this.unDiskData = diskRes.data.data.avail
 			} catch (error) {
-				console.log(error.response.message);
+				console.log(error?.response?.data?.message);
 			}
 
 			// get storage list
@@ -296,7 +296,7 @@ export default {
 			// 获取merge信息
 			let mergeStorageList
 			try {
-				mergeStorageList = await this.$api.local_storage.getMergerfsInfo().then((res) => res.data.data[0]['source_volume_uuids'])
+				mergeStorageList = await this.$api.local_storage.getMergerfsInfo().then((res) => res?.data?.data?.[0]?.['source_volume_uuids'] ?? [])
 			} catch (e) {
 				mergeStorageList = []
 				console.log(e)
@@ -349,7 +349,7 @@ export default {
 						fsType: storage.type,
 						size: storage.size,
 						availSize: storage.avail,
-						usePercent: 100 - Math.floor(storage.avail * 100 / storage.size),
+						usePercent: storage.size > 0 ? 100 - Math.floor(storage.avail * 100 / storage.size) : 0,
 						diskName: storage.drive_name,
 						path: storage.path,
 						mount_point: storage.mount_point,
@@ -439,7 +439,7 @@ export default {
 			// 获取merge信息
 			let mergeStorageList
 			try {
-				mergeStorageList = await this.$api.local_storage.getMergerfsInfo().then((res) => res.data.data[0]['source_volume_uuids'])
+				mergeStorageList = await this.$api.local_storage.getMergerfsInfo().then((res) => res?.data?.data?.[0]?.['source_volume_uuids'] ?? [])
 			} catch (e) {
 				mergeStorageList = []
 				console.log(e)

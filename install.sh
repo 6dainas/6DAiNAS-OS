@@ -70,17 +70,13 @@ dim()     { echo -e "  ${DIM}$*${NC}"; }
 print_banner() {
   echo ""
   echo -e "${BOLD}${CYAN}"
-  cat <<'BANNER'
-   __   ____    _    _ _   _    _    ____
-  / /_ |  _ \  / \  | | \ | |  / \  / ___|
- | '_ \| | | |/ _ \ | |  \| | / _ \ \___ \
- | (_) | |_| / ___ \| | |\  |/ ___ \ ___) |
-  \___/|____/_/   \_\_|_| \_/_/   \_\____/
-BANNER
+  echo -e "  ╔══════════════════════════════╗"
+  echo -e "  ║        6D Ai NAS IN         ║"
+  echo -e "  ╚══════════════════════════════╝"
   echo -e "${NC}"
   echo -e "${BOLD}  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-  echo -e "       ${WHITE}Powered by 6D AI NAS — INDIA ${NC}🇮🇳"
-  echo -e "       ${WHITE}Developed by IAMPMPKSAMY ${NC}🇮🇳"
+  echo -e "       ${WHITE}Powered by 6D AI NAS — INDIA ${NC}"
+  echo -e "       ${WHITE}Developed by IAMPMPKSAMY ${NC}"
   echo -e "${BOLD}  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
   echo ""
 }

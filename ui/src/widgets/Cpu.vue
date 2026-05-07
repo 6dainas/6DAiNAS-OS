@@ -260,11 +260,13 @@ export default {
 		},
 	},
 	sockets: {
-		"casaos:system:utilization"(res) {
-			let data = res.Properties;
-			let cpu = JSON.parse(data.sys_cpu);
-			let mem = JSON.parse(data.sys_mem);
-			this.updateCharts(cpu, mem);
+		"6dainas:system:utilization"(res) {
+			try {
+				const data = res?.Properties ?? res?.properties ?? {}
+				const cpu = data.sys_cpu ? (typeof data.sys_cpu === 'string' ? JSON.parse(data.sys_cpu) : data.sys_cpu) : null
+				const mem = data.sys_mem ? (typeof data.sys_mem === 'string' ? JSON.parse(data.sys_mem) : data.sys_mem) : null
+				if (cpu && mem) this.updateCharts(cpu, mem)
+			} catch (_) { /* malformed payload — ignore */ }
 		},
 	},
 };

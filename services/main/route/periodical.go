@@ -58,13 +58,21 @@ func SendAllHardwareStatusBySocket() {
 
 	memInfo := service.MyService.System().GetMemInfo()
 
+	diskInfo := service.MyService.System().GetDiskInfo()
+
 	body := make(map[string]interface{})
 
 	body["sys_mem"] = memInfo
-
 	body["sys_cpu"] = cpuData
-
 	body["sys_net"] = newNet
+	body["sys_disk"] = map[string]interface{}{
+		"size":   diskInfo.Total,
+		"used":   diskInfo.Used,
+		"avail":  diskInfo.Free,
+		"health": "Healthy",
+	}
+	body["sys_usb"] = []interface{}{} // USB hotplug handled by local-storage events
+
 	systemTempMap := service.MyService.Notify().GetSystemTempMap()
 	systemTempMap.Range(func(key, value interface{}) bool {
 		body[key.(string)] = value
