@@ -1,7 +1,9 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-07 (Sprint.24 / v1.4.0 — Distributed Runtime Evolution: 9 modules — Persistent Event Journal (SQLite WAL, Replay, ACKs), Runtime State Versioning (monotonic counters, conflict detection), Service Registry (replaces .url files, health probes, TTL), Storage Runtime Monitor (ring buffer, RAID, alert callbacks), SQLite WAL + Write Queue (SQLITE_BUSY eliminated), Distributed Tracing + Prometheus histograms, Frontend Runtime Abstraction (circuit breaker, retry, cache, offline queue), Atomic OTA Transaction Engine (5-phase, auto-rollback), AI Telemetry Pipeline (1000-event ring, category schema). Architecture document at docs/v1.4.0-distributed-runtime.md.)**
+> Last updated: **2026-05-07 (Sprint.25 / v1.5.0 — Distributed Consistency Engine: 5 artifacts — Global Event Identity System (eventid.go: time-ordered hex EventID + NewCorrelationID + ExtractTimestamp; runtime_event.go: RuntimeEvent canonical envelope + SeqGen lock-free monotonic generator), Sliding-Window Dedup Filter (dedup.go: DedupFilter 2-min window, 10k-entry cap, background eviction goroutine, IsDuplicate O(1) lookup), Per-Source Sequence Gap Detector (sequencer.go: Sequencer accepts per-sourceNode monotonic sequence, reports Duplicate/Gap/Missing on every event), Ghost Session Registry (ghost.go: SessionRegistry track/flush per-WebSocket-session channels enabling bulk unsubscribe on disconnect), Event Service Wiring (event_service_websocket.go: UUID assigned in Publish, IsDuplicate dedup at dispatch, heartbeat fan-out deduplicated to unique channel set eliminating N×M duplicate delivery, SubscribeSession+UnsubscribeSession lifecycle methods, DedupFilter.Start wired to service context). All 7 services build clean.)**
+
+> **Previous:** 2026-05-07 (Sprint.24 / v1.4.0 — Distributed Runtime Evolution: 9 modules — Persistent Event Journal (SQLite WAL, Replay, ACKs), Runtime State Versioning (monotonic counters, conflict detection), Service Registry (replaces .url files, health probes, TTL), Storage Runtime Monitor (ring buffer, RAID, alert callbacks), SQLite WAL + Write Queue (SQLITE_BUSY eliminated), Distributed Tracing + Prometheus histograms, Frontend Runtime Abstraction (circuit breaker, retry, cache, offline queue), Atomic OTA Transaction Engine (5-phase, auto-rollback), AI Telemetry Pipeline (1000-event ring, category schema). Architecture document at docs/v1.4.0-distributed-runtime.md.)
 
 > **Previous:** 2026-05-07 (Sprint.23 / v1.3.0-rc.1 — Release Candidate Stabilization: 11 production engineering modules implemented — Runtime Boot Orchestrator, Service Discovery URL Validation, WebSocket Recovery Engine, safeReactiveMerge state engine, Storage Metrics Pipeline (_ts alignment), UI Runtime Safety layer, Deep Health system (10 domains), Release Gate automation (7 gates), Release Validation Test Suite, Observability (BootLogger, HydrationTimeline, WSLatencyRecorder), Release Packaging (multi-arch tarballs, checksums, manifests).)**
 
@@ -62,8 +64,55 @@
 | Sprint.20 | app-management stabilization: GET /v1/container 404 fixed (root: MyAppList route commented out); 15 container routes restored in correct Echo priority order; HTTP status 0 → 200 in 3 handlers; docker nil-client guard; HandlerMultiplexer /health+/ready+/metrics routing; CreateRoute panic→graceful log; SyncBlock casaos_apps→6dainas_apps; Cpu.vue docker failure guard (v1.1.11) | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.22 | Runtime Architecture Stabilization (v1.2.1): Phase 1 — MERGE_HARDWARE_INFO (safe partial Vuex merge, timestamp stale-guard, hardwareInfoReady flag); Phase 2 — auth race fix (removed duplicate loadUser() from App.vue.created()); Phase 3 — event namespace migration complete (casaos:file:operate×2, casaos:file:recover fixed; SOCKET_EVENTS registry with 17 constants); Phase 4 — backend URL fix (OasisGet/GetVersion guard empty ServerApi → eliminates `unsupported protocol scheme ""` log flood); Phase 5 — Docker health via unix socket; Phase 6+8 — Disks.vue store integration, Home.vue catch fallback; Addendum — App.vue console banner replaced with full 6DAiNAS ASCII art + "Made by 6DAiNAS INDIA — Developed By IAMPMPKSAMY" tagline | Fix | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.21 | Enterprise Platform Evolution (v1.2.0): new `services/job-engine` service — persistent SQLite-backed async job queue, 4-worker pool, cooperative cancellation, priority scheduling, crash recovery (running→pending on restart), retry logic, 8 job types (app.install/update/uninstall, docker.pull, ota.update, storage.scan, backup.restore, storage.mount), REST API (GET/POST /v1/jobs, get/cancel/logs by ID), systemd unit. New `common/migrator` (versioned schema migrations, SHA256 checksums, rollback). New `common/utils/pprof` (loopback-restricted /debug/pprof/* on all services). New `services/main/route/v1/runtime.go` (GET /v1/system/runtime health aggregator + GET /v1/system/node stable UUID). New `docs/ENTERPRISE_ARCHITECTURE.md` (comprehensive 10-phase blueprint: HA roadmap, scalability roadmap, deployment sequence, performance analysis). go.work + systemd unit added. All 7 Go services build clean. | Feature | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.25 | Distributed Consistency Engine (v1.5.0) — 5 artifacts: (1) eventid.go — NewEventID() 13-hex-ms+16-hex-random time-ordered ID, NewCorrelationID() 24-hex, ExtractTimestamp() parser; (2) runtime_event.go — RuntimeEvent canonical envelope (EventID/CorrelationID/SourceNode/Sequence/Timestamp/Type/Data), SeqGen lock-free monotonic generator (atomic.Uint64, Next/NextWithCorrelation/NodeID/Counter); (3) dedup.go — DedupFilter sliding-window seen-set (2-min default, 10k cap, background eviction goroutine, IsDuplicate O(1), Size()); (4) sequencer.go — Sequencer per-source sequence tracker (Accept→AcceptResult{Duplicate,Gap,Missing}, LastSequence, KnownSources, Reset); (5) ghost.go — SessionRegistry ghost-session tracker (Track, Flush bulk-returns all subs for disconnect cleanup, ActiveSessions/ActiveChannels); event_service_websocket.go wired: UUID populated in Publish() via NewEventID(), dedup gate in dispatch loop, heartbeat fan-out deduped to unique channel set (N×M→1× per channel), SubscribeSession+UnsubscribeSession lifecycle, DedupFilter.Start wired to Start() context. All 7 services build clean. | Feature | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.24 | Distributed Runtime Evolution (v1.4.0) — 9 modules: (A) Persistent Event Journal (EventJournal: Append/Replay/Acknowledge/Unacknowledged, SQLite WAL, 24h retention); (B) Runtime State Versioning (VersionStore: atomic counters, SHA-256 hash, Snapshot, DetectConflicts); (C) Service Registry (replaces .url files — Register/Resolve/RunHealthChecks/OnChange, 4-strike health, /v1/system/registry); (D) Storage Monitor (gopsutil ring-144, RAID /proc/mdstat, 80% alert callbacks, /v1/system/storage-monitor); (E) SQLite WAL (PRAGMA WAL+NORMAL+busy_timeout on all DBs; WriteQueue single-writer serialisation); (F) Tracing + Histograms (Tracer/Span/LogExporter, Echo Middleware, X-Trace-ID propagation, Prometheus text-format histogram, PrometheusHandler); (G) Frontend Runtime Abstraction (CircuitBreaker, 3× retry + backoff, TTLCache volatile/stable, inflight dedup, offline queue, installRuntimeClient Vue plugin); (H) Atomic OTA (5-phase: Stage+Verify+Extract+Backup+Commit; SHA256+GPG; traversal-safe; atomic rename; 60s health gate; auto-rollback); (I) AI Telemetry Pipeline (typed categories, ring[1000], 30s SQLite flush, Subscribe channels, Filter/Stats, /v1/telemetry/events). Architecture doc: docs/v1.4.0-distributed-runtime.md (10 sections: root-cause, diagrams, plan, migration, rollback, validation, perf, HA roadmap, cluster roadmap, changelog). All 7 services build clean. | Feature | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.23 | Release Candidate Stabilization (v1.3.0-rc.1) — 11 modules: (1) Boot Orchestrator: dependency graph, readiness probes, exponential backoff, `runtime_boot_state.json`; (2) URL Validation: strict scheme/host/port validation, live HTTP probe, NormalizeServiceURL; (3) WebSocket Recovery Engine: exponential reconnect backoff (500ms→30s), subscription replay registry, heartbeat/ping-pong with stale detection, dead subscriber cleanup; (4) safeReactiveMerge: 7-point MERGE_HARDWARE_INFO contract — timestamp stale rejection (60s), immutable Vue 2 object creation, null-skip, SET_SOCKET_STATUS; (5) Storage Metrics Pipeline: HTTP endpoint returns sys_disk/sys_cpu/sys_mem/sys_net + _ts (ms) matching socket broadcast keys — eliminates "0 Bytes" bug; (6) UI Runtime Safety: safeApi, safeJsonParse, runtimeGuard, validateApiEnvelope, safeGet, formatBytes, installRuntimeGuards Vue plugin; (7) Deep Health 10-domain system: GET /v1/system/deep-health — gateway, websocket, storage_metrics, auth_refresh, docker, event_bus, subscribers, runtime_sync, disk_metrics, message_latency; classifyOverall(), HTTP 206/503; (8) Release Gate: scripts/release-gate.sh — 7 automated gates (Go build+vet, UI build, source pattern checks, live probes, WebSocket, auth, artifact integrity); (9) Test Suite: tests/runtime/startup.sh, tests/websocket/reconnect.sh, tests/storage/metrics.sh, tests/auth/persistence.sh, tests/release/smoke.sh; (10) Observability: BootLogger (+Nms timeline), HydrationTimeline middleware (X-Trace-Start/X-Trace-Duration), WSLatencyRecorder (P99, circular buffer), ReconnectCounter, ObservabilityHandler at /v1/system/observability; (11) Release Packaging: scripts/release-package.sh — multi-arch (amd64/arm64/armv7) CGO_ENABLED=0 tarballs, checksums.sha256, RELEASE_MANIFEST.json, ROLLBACK_METADATA.json, RUNTIME_COMPATIBILITY.json | Release | ✅ Complete | 2026-05-07 | 2026-05-07 |
+
+---
+
+## Sprint.25 — Distributed Consistency Engine ✅ (v1.5.0 / 2026-05-07)
+
+**Goal:** Eliminate six categories of distributed consistency bugs: duplicate heartbeats, replay storms, stale runtime overwrites, ghost subscriber sessions, inconsistent event sequencing, and race conditions in the event dispatch loop.
+
+### Root Causes Fixed
+
+| Bug | Root Cause | Fix |
+|-----|-----------|-----|
+| Duplicate heartbeats (N×M) | Ticker iterated all (source, name) slots; one channel registered for N names received N heartbeats per tick | Collect unique channel set, send once per channel |
+| No dedup at ingest | `model.Event.UUID` was never populated; dispatcher had no seen-set | `Publish()` sets UUID via `NewEventID()`; `DedupFilter.IsDuplicate()` gates dispatch |
+| Ghost sessions | `Subscribe()` appended channels without cleanup; channels persisted after WebSocket disconnect | `SessionRegistry.Track()` records per-session channels; `UnsubscribeSession()` bulk-flushes on disconnect |
+| No sequence tracking | Events had no monotonic counter; gaps and duplicates were invisible | `SeqGen.Next()` stamps `Sequence`; `Sequencer.Accept()` reports `Duplicate`/`Gap`/`Missing` per source |
+| No correlation | Multi-event operations (OTA, upload) were unlinkable in logs | `NewCorrelationID()` + `SeqGen.NextWithCorrelation()` tie related events |
+
+### Files Created
+
+| File | Purpose |
+|------|---------|
+| `common/utils/runtime/eventid.go` | `NewEventID()` — 13-hex-ms + 16-hex-random time-ordered ID; `NewCorrelationID()`; `ExtractTimestamp()` |
+| `common/utils/runtime/runtime_event.go` | `RuntimeEvent` canonical envelope; `SeqGen` lock-free monotonic generator (`atomic.Uint64`) |
+| `common/utils/runtime/dedup.go` | `DedupFilter` — sliding-window seen-set, 2-min default, 10k-entry cap, background eviction |
+| `common/utils/runtime/sequencer.go` | `Sequencer` — per-source sequence gap/duplicate detector; `AcceptResult{Duplicate,Gap,Missing}` |
+| `services/message-bus/service/ghost.go` | `SessionRegistry` — ghost-session tracker; `Track`, `Flush` (bulk unsubscribe), `ActiveSessions`, `ActiveChannels` |
+
+### Files Modified
+
+| File | Change |
+|------|--------|
+| `services/message-bus/service/event_service_websocket.go` | UUID populated in `Publish()` via `NewEventID()`; `IsDuplicate` dedup gate at dispatch; heartbeat fan-out deduplicated to unique channel set; `SubscribeSession`/`UnsubscribeSession` lifecycle methods; `DedupFilter`/`Sequencer`/`SessionRegistry` wired in `NewEventServiceWS` + `Start` |
+
+### Architecture Achievement
+
+```
+Before (broken):
+  Publish(event)  → UUID=""  → dispatcher sends to ALL subscribers × ALL names
+  Heartbeat tick  → N×M sends per subscriber (one per event-name slot)
+  WS disconnect   → channels orphaned in subscriberChannels (ghost sessions)
+
+After (fixed):
+  Publish(event)  → UUID=NewEventID() → IsDuplicate gate → dispatch once per channel
+  Heartbeat tick  → unique-channel dedup → exactly 1 heartbeat per subscriber per tick
+  WS disconnect   → UnsubscribeSession → all channels flushed from subscriberChannels
+```
 
 ---
 
