@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🔧 v1.1.1 (2026-05-07) → Sprint.13 COMPLETE — WebSocket Hijack root-cause fix (metrics responseWriter missing Hijack/Unwrap broke WS upgrade producing HTTP 500 "feature not supported"); frontend CSP eval fix (removed runtimeCompiler:true from vue.config.js). All services build clean.
+> **Status:** 🔧 v1.1.5 (2026-05-07) → Sprint.14 COMPLETE — CSP eval root cause fixed: `.env.production` had `NODE_ENV=prod` instead of `NODE_ENV=production`, causing Vue CLI to use dev devtool (eval-cheap-module-source-map) wrapping every module in `eval()`. One-line fix unblocks entire UI load.
 
 ---
 
@@ -11,6 +11,7 @@
 
 | Date | Entry | Category | Result |
 |------|-------|----------|--------|
+| 2026-05-07 | Sprint.14: CSP eval root cause — `.env.production` had `NODE_ENV=prod`; Vue CLI treats `prod` as non-production so kept `eval-cheap-module-source-map` devtool, wrapping every module in `eval()` → blocked by CSP. Fix: `NODE_ENV=production` in `.env.production`. All prior CSP workarounds (globalObject, runtimeCompiler removal) remain valid guards. | Fix | ✅ |
 | 2026-05-07 | Sprint.13: WebSocket Hijack root-cause fix — `metrics.responseWriter` missing `Hijack()` + `Unwrap()` caused `http.ResponseController.Hijack()` to return "feature not supported" (HTTP 500) on every WS upgrade. Added both methods to `common/utils/metrics/metrics.go`. Separately removed `runtimeCompiler: true` from `ui/vue.config.js` — eliminated `unsafe-eval` CSP violation blanking the UI. All 6 services + metrics package build clean. | Fix | ✅ |
 | 2026-05-07 | Sprint.12: WebSocket channel buffer hardening — subscriber channels 1→64, inbound unbuffered→256, backpressure logging in Publish/Trigger and dispatch loops, write deadlines (10s) on all ws writes in api_route_event.go; all services build clean | Reliability | ✅ |
 | 2026-05-07 | Sprint.11: v1.1.0 production hardening — panic/os.Exit removal, graceful SIGTERM (5 services), HTTP server timeouts (30s/60s/90s), rate-limiter hourly cleanup, EventListen context propagation, SQLite sync.Once, vet pointer-receiver fix | Reliability | ✅ |
