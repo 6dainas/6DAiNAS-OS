@@ -850,8 +850,8 @@ print_summary() {
   local SETUP_NEEDED=false
   local SERVICES_UNREACHABLE=false
 
-  check_first_time_setup
-  local rc=$?
+  local rc=0
+  check_first_time_setup || rc=$?
   [ $rc -eq 2 ] && SETUP_NEEDED=true
   [ $rc -eq 1 ] && SERVICES_UNREACHABLE=true
 
