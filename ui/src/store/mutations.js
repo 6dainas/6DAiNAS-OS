@@ -110,7 +110,7 @@ const mutations = {
 
   // ── Hardware info reactive merge ───────────────────────────────────────────
   //
-  // safeReactiveMerge contract (Module 4 — Sprint.23):
+  // safeReactiveMerge contract (Sprint.23 Module 4 + Sprint.26 Phase 6):
   //   1. Timestamp reconciliation: incoming payload with older _ts is silently dropped.
   //   2. Immutable merge safety: always creates a NEW object (triggers Vue reactivity).
   //   3. Stale state rejection: _ts must be within 60s of now unless it is 0 (API).
@@ -118,6 +118,7 @@ const mutations = {
   //   5. Async hydration protection: hardwareInfoReady flag gates widget rendering.
   //   6. WebSocket-safe: designed for high-frequency socket updates without race conditions.
   //   7. Reactive integrity: each call produces a new object reference (Vue 2 compatible).
+  //   8. Sequence guard (Sprint.26): incoming _seq <= current _seq is rejected (stale).
 
   MERGE_HARDWARE_INFO(state, val) {
     if (!val || typeof val !== 'object') return
@@ -127,6 +128,12 @@ const mutations = {
     if (incomingTs && state.hardwareInfo._ts && incomingTs < state.hardwareInfo._ts) return
     // Reject payloads more than 60 s old (prevents replay of ancient socket events).
     if (incomingTs && (now - incomingTs) > 60_000) return
+    // Sprint.26 Phase 6 — sequence-based stale rejection.
+    // If the server embeds a monotonic _seq in the payload, only accept it when
+    // it is strictly greater than the last accepted sequence.
+    const incomingSeq = val._seq || 0
+    const currentSeq = state.hardwareInfo._seq || 0
+    if (incomingSeq > 0 && incomingSeq <= currentSeq) return
     // Build a NEW object so Vue 2 reactivity triggers correctly.
     const merged = Object.assign({}, state.hardwareInfo)
     for (const [key, v] of Object.entries(val)) {
@@ -134,6 +141,7 @@ const mutations = {
       if (v !== null && v !== undefined) merged[key] = v
     }
     if (incomingTs) merged._ts = incomingTs
+    if (incomingSeq > 0) merged._seq = incomingSeq
     state.hardwareInfo = merged
     state.hardwareInfoReady = true
   },

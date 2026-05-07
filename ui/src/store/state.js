@@ -51,6 +51,7 @@ const state = {
   needInitialization: false,
   hardwareInfo: {
     _ts: 0,
+    _seq: 0, // Sprint.26: monotonic sequence for stale-state rejection
     sys_disk: { size: 1, used: 0, avail: 1, health: 'Unknown' },
     sys_usb: [],
     sys_cpu: { percent: 0, num: 1, temperature: 0, model: 'arm' },

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"path/filepath"
 
 	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
 	"github.com/iampmpksamy/6dainas-os/services/message-bus/model"
@@ -20,6 +21,12 @@ type Services struct {
 	SocketIOService *SocketIOService
 
 	YSKService *YSKService
+
+	// Sprint.26 — distributed consistency components
+	DedupCache    *DedupCache
+	Ownership     *OwnershipRegistry
+	ACKReplay     *ACKReplay
+	Dispatcher    *PriorityDispatcher
 }
 
 var (
@@ -65,10 +72,33 @@ func (s *Services) Start(ctx *context.Context) {
 	go s.SocketIOService.Start(ctx)
 }
 
-func NewServices(repository *repository.Repository) Services {
-	eventTypeService := NewEventTypeService(repository)
-	actionTypeService := NewActionTypeService(repository)
+// NewServices creates and wires all message-bus services.
+// dbBasePath is the directory where the ACK offsets DB will be created
+// (typically the same directory as the main events DB).
+func NewServices(repo *repository.Repository, dbBasePath string) Services {
+	eventTypeService := NewEventTypeService(repo)
+	actionTypeService := NewActionTypeService(repo)
 
+	stopCh := make(chan struct{}) // owned by the process; never closed in normal operation
+	dedupCache := NewDedupCache()
+	dedupCache.Start(stopCh)
+
+	ownership := NewOwnershipRegistry(stopCh)
+
+	var ackReplay *ACKReplay
+	if dbBasePath != "" {
+		ackPath := filepath.Join(dbBasePath, "message-bus-offsets.db")
+		var err error
+		ackReplay, err = NewACKReplay(ackPath)
+		if err != nil {
+			logger.Warn("ack_replay: failed to open offsets DB (replay cursor disabled)",
+				zap.String("path", ackPath),
+				zap.Error(err),
+			)
+		}
+	}
+
+	dispatcher := NewPriorityDispatcher()
 	eventServiceWS := NewEventServiceWS(eventTypeService)
 
 	return Services{
@@ -78,6 +108,11 @@ func NewServices(repository *repository.Repository) Services {
 
 		ActionTypeService: actionTypeService,
 		ActionServiceWS:   NewActionServiceWS(actionTypeService),
-		YSKService:        NewYSKService(repository, eventServiceWS, eventTypeService),
+		YSKService:        NewYSKService(repo, eventServiceWS, eventTypeService),
+
+		DedupCache: dedupCache,
+		Ownership:  ownership,
+		ACKReplay:  ackReplay,
+		Dispatcher: dispatcher,
 	}
 }

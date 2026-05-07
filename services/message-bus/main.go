@@ -88,7 +88,8 @@ func main() {
 	defer repository.Close()
 
 	// service
-	services := service.NewServices(&repository)
+	ackDBBasePath := filepath.Join(config.AppInfo.DBPath, "db")
+	services := service.NewServices(&repository, ackDBBasePath)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
