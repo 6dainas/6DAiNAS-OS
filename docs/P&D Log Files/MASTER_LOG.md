@@ -3,7 +3,7 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** 🔧 v1.1.5 (2026-05-07) → Sprint.14 COMPLETE — CSP eval root cause fixed: `.env.production` had `NODE_ENV=prod` instead of `NODE_ENV=production`, causing Vue CLI to use dev devtool (eval-cheap-module-source-map) wrapping every module in `eval()`. One-line fix unblocks entire UI load.
+> **Status:** 🔧 v1.1.8 (2026-05-07) → Sprint.17 IN PROGRESS — Complete enterprise session architecture: cookie hardening (no Domain, Secure=false, Expires+MaxAge), AuthManager singleton, authChecked boot gate, separate authInstance for refresh (no recursive interceptor), /logout guard with native fetch, router authChecked gate, PostUserInit sets cookies. All 6 services build clean.
 
 ---
 
@@ -11,6 +11,9 @@
 
 | Date | Entry | Category | Result |
 |------|-------|----------|--------|
+| 2026-05-07 | Sprint.17: Enterprise session architecture — AuthManager singleton (authManager.js), authChecked boot gate (main.js awaits checkAuth before mount), separate authInstance for refresh (no recursive interceptor), /logout uses native fetch (bypasses interceptor), router guard uses authChecked+authenticated, cookie Expires+MaxAge+Secure=false, PostUserInit sets cookies, Login/Welcome commit SET_AUTH_CHECKED, onboarding decoupled from auth failure. All 6 services build clean. | Fix | ✅ |
+| 2026-05-07 | Sprint.16: Systemd directive placement fix — `StartLimitIntervalSec` and `StartLimitBurst` moved from `[Service]` to `[Unit]` in all 10 service files. systemd 259 (Ubuntu 26.04) logs "Unknown key" warning on every parse event when these directives appear in `[Service]` — generating 10+ repeated log lines per service restart. | Fix | ✅ |
+| 2026-05-07 | Sprint.15: JWT cookie auth fix — `TokenLookupFuncs` updated in 4 service route files (main, app-management v1, app-management v2, message-bus) to read from `6dainas_access_token` cookie before Authorization header. Root cause of post-login 401 loop: services only read from Authorization header; browser sent only cookie (set by user-service login handler in Sprint.2). | Fix | ✅ |
 | 2026-05-07 | Sprint.14: CSP eval root cause — `.env.production` had `NODE_ENV=prod`; Vue CLI treats `prod` as non-production so kept `eval-cheap-module-source-map` devtool, wrapping every module in `eval()` → blocked by CSP. Fix: `NODE_ENV=production` in `.env.production`. All prior CSP workarounds (globalObject, runtimeCompiler removal) remain valid guards. | Fix | ✅ |
 | 2026-05-07 | Sprint.13: WebSocket Hijack root-cause fix — `metrics.responseWriter` missing `Hijack()` + `Unwrap()` caused `http.ResponseController.Hijack()` to return "feature not supported" (HTTP 500) on every WS upgrade. Added both methods to `common/utils/metrics/metrics.go`. Separately removed `runtimeCompiler: true` from `ui/vue.config.js` — eliminated `unsafe-eval` CSP violation blanking the UI. All 6 services + metrics package build clean. | Fix | ✅ |
 | 2026-05-07 | Sprint.12: WebSocket channel buffer hardening — subscriber channels 1→64, inbound unbuffered→256, backpressure logging in Publish/Trigger and dispatch loops, write deadlines (10s) on all ws writes in api_route_event.go; all services build clean | Reliability | ✅ |

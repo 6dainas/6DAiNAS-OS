@@ -2,6 +2,7 @@ import Vue       from 'vue'
 import VueRouter from 'vue-router'
 import api       from '@/service/api'
 import store     from '@/store'
+import AuthManager from '@/utils/authManager'
 import route     from './route.js'
 
 Vue.use(VueRouter)
@@ -12,13 +13,17 @@ const router = new VueRouter({
 	routes: route,
 })
 
-// Suppress duplicate-navigation errors (harmless in Vue Router 3).
+// Suppress duplicate-navigation NavigationDuplicated errors (harmless in Vue Router 3).
 const originalPush = VueRouter.prototype.push
 VueRouter.prototype.push = function push(location) {
 	return originalPush.call(this, location).catch((err) => err)
 }
+const originalReplace = VueRouter.prototype.replace
+VueRouter.prototype.replace = function replace(location) {
+	return originalReplace.call(this, location).catch((err) => err)
+}
 
-// ── Initialization check ──────────────────────────────────────────────────────
+// ── First-time setup check ─────────────────────────────────────────────────
 const needInit = async () => {
 	if (store.state.needInitialization) return true
 	try {
@@ -34,18 +39,6 @@ const needInit = async () => {
 	}
 }
 
-// ── Auth check — deduped promise so page load only hits the API once ──────────
-let _authCheckPromise = null
-const ensureAuthChecked = () => {
-	if (store.state.authenticated !== null) return Promise.resolve()
-	if (!_authCheckPromise) {
-		_authCheckPromise = store.dispatch('checkAuth').finally(() => {
-			_authCheckPromise = null
-		})
-	}
-	return _authCheckPromise
-}
-
 // ── Role helper ───────────────────────────────────────────────────────────────
 const getRole = () => {
 	const r = store.state.role
@@ -56,68 +49,129 @@ const getRole = () => {
 	} catch (_) { return '' }
 }
 
-const ADMIN_ONLY      = ['/create-user', '/settings', '/apps']
-const USER_BLOCKED    = ['/apps', '/settings']
+const ADMIN_ONLY           = ['/create-user', '/settings', '/apps']
+const USER_BLOCKED         = ['/apps', '/settings']
 const ONBOARDING_WHITELIST = ['/login', '/logout', '/welcome']
 
 // ── Navigation guard ──────────────────────────────────────────────────────────
 router.beforeEach(async (to, from, next) => {
 
-	// ── Logout route: clear local state, invalidate server cookies, redirect ──
+	// ── /logout — user-initiated logout only ─────────────────────────────────
+	// Auth failures redirect to /login directly (not /logout) to prevent
+	// the recursive loop: logout → api call → 401 → interceptor → logout.
+	//
+	// Guard with _isLoggingOut to prevent re-entry if the route is somehow
+	// triggered twice (e.g. concurrent navigation calls).
 	if (to.path === '/logout') {
-		try { await api.users.logout() } catch (_) {}
-		localStorage.removeItem('user')
-		localStorage.removeItem('wallpaper')
-		localStorage.removeItem('version')
-		localStorage.removeItem('onboardingCompleted')
-		store.commit('SET_AUTHENTICATED', false)
-		store.commit('SET_ROLE', '')
-		store.commit('SET_ONBOARDING_COMPLETED', false)
+		console.log('[Router] /logout: clearing session state')
+		if (!AuthManager._isLoggingOut) {
+			AuthManager._isLoggingOut = true
+
+			// Clear local state first — user is logged out immediately
+			store.commit('SET_AUTHENTICATED', false)
+			store.commit('SET_AUTH_CHECKED', true)
+			store.commit('SET_ROLE', '')
+			store.commit('SET_ONBOARDING_COMPLETED', false)
+			localStorage.removeItem('user')
+			localStorage.removeItem('onboardingCompleted')
+			localStorage.removeItem('wallpaper')
+			localStorage.removeItem('version')
+
+			// Fire-and-forget server cookie expiry via native fetch.
+			// Using fetch (not the axios instance) prevents the axios response
+			// interceptor from intercepting this POST and triggering a refresh →
+			// recursive logout loop.
+			fetch('/v1/users/logout', {
+				method: 'POST',
+				credentials: 'include',
+				headers: { 'Content-Type': 'application/json' },
+			}).catch(() => {}).finally(() => {
+				AuthManager._isLoggingOut = false
+			})
+		}
+		console.log('[Router] /logout → /login')
 		next('/login')
 		return
 	}
 
-	// ── First-time setup check ─────────────────────────────────────────────────
+	// ── Already at /login — avoid redirect loop ────────────────────────────
+	// If the interceptor has already navigated here, just render the page.
+	if (to.path === '/login' && from.path === '/login') {
+		next()
+		return
+	}
+
+	// ── First-time setup check ─────────────────────────────────────────────
 	const needInitRes = await needInit()
 
-	if (to.path !== '/welcome') {
-		if (needInitRes) { next('/welcome'); return }
+	if (to.path === '/welcome') {
+		if (needInitRes) { next() } else { next('/login') }
+		return
+	}
 
-		// ── Validate auth state via httpOnly cookie ────────────────────────────
-		await ensureAuthChecked()
-		const isAuthenticated = store.state.authenticated
-		const requireAuth = to.matched.some(record => record.meta.requireAuth)
+	if (needInitRes) {
+		next('/welcome')
+		return
+	}
 
-		if (requireAuth && !isAuthenticated) {
-			next('/login')
+	// ── Auth gate ──────────────────────────────────────────────────────────
+	// main.js awaits checkAuth before mounting, so authChecked is always true
+	// when this guard fires for the initial navigation.  The fallback dispatch
+	// is a safety net for programmatic navigations triggered before boot.
+	if (!store.state.authChecked) {
+		console.log('[Router] authChecked=false — waiting for checkAuth (safety fallback)')
+		await store.dispatch('checkAuth')
+	}
+
+	const isAuthenticated = store.state.authenticated
+	const requireAuth     = to.matched.some(record => record.meta.requireAuth)
+
+	console.log(`[Router] ${to.path} requireAuth=${requireAuth} authenticated=${isAuthenticated}`)
+
+	if (requireAuth && !isAuthenticated) {
+		console.log('[Router] unauthenticated → /login')
+		next('/login')
+		return
+	}
+
+	if (to.path === '/login' && isAuthenticated) {
+		console.log('[Router] already authenticated → /')
+		next('/')
+		return
+	}
+
+	// ── Onboarding block ──────────────────────────────────────────────────
+	// Only block non-root routes; / (dashboard) is allowed while onboarding
+	// so the OnboardingModal can render over it.
+	if (isAuthenticated && requireAuth && !ONBOARDING_WHITELIST.includes(to.path)) {
+		if (!store.state.onboardingCompleted && to.path !== '/') {
+			console.log('[Router] onboarding incomplete — blocking navigation to', to.path)
+			next(false)
 			return
 		}
+	}
 
-		if (to.path === '/login' && isAuthenticated) {
+	// ── Role-based route guard ────────────────────────────────────────────
+	if (isAuthenticated && requireAuth) {
+		const role = getRole()
+		if (role === 'VIEWER' && to.path !== '/') {
+			console.log('[Router] VIEWER role — redirecting to /')
 			next('/')
 			return
 		}
-
-		// ── Onboarding block ──────────────────────────────────────────────────
-		if (isAuthenticated && requireAuth && !ONBOARDING_WHITELIST.includes(to.path)) {
-			if (!store.state.onboardingCompleted && to.path !== '/') {
-				next(false)
-				return
-			}
+		if (role === 'USER' && USER_BLOCKED.includes(to.path)) {
+			console.log('[Router] USER role — blocked from', to.path)
+			next('/')
+			return
 		}
-
-		// ── Role-based route guard ────────────────────────────────────────────
-		if (isAuthenticated && requireAuth) {
-			const role = getRole()
-			if (role === 'VIEWER' && to.path !== '/') { next('/'); return }
-			if (role === 'USER' && USER_BLOCKED.includes(to.path)) { next('/'); return }
-			if (ADMIN_ONLY.includes(to.path) && role !== 'ADMIN') { next('/'); return }
+		if (ADMIN_ONLY.includes(to.path) && role !== 'ADMIN') {
+			console.log('[Router] ADMIN-only route — redirecting to /')
+			next('/')
+			return
 		}
-
-		next()
-	} else {
-		if (needInitRes) { next() } else { next('/login') }
 	}
+
+	next()
 })
 
 export default router

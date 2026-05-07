@@ -71,12 +71,16 @@ export default {
 				const userData  = userRes.data.data.user
 				const tokenData = userRes.data.data.token
 
-				// Tokens are now httpOnly cookies — server set them in the response.
-				// Store only the non-sensitive profile for display purposes.
+				// Tokens are httpOnly cookies — server set them in Set-Cookie headers.
+				// Store only the non-sensitive profile for display and role hydration.
 				this.$store.commit("SET_USER", userData)
 				this.$store.commit("SET_ACCESS_TOKEN",  tokenData.access_token)
 				this.$store.commit("SET_REFRESH_TOKEN", tokenData.refresh_token)
 				this.$store.commit("SET_AUTHENTICATED", true)
+				// Mark auth check complete — the pre-mount checkAuth may have set it to
+				// false (user wasn't logged in), but a successful login supersedes that.
+				this.$store.commit("SET_AUTH_CHECKED", true)
+				console.log('[Auth] Login success — authenticated=true, authChecked=true')
 
 				// Fetch real version in background (non-blocking).
 				this.$api.sys.getVersion().then(v => {

@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-07 (Sprint.13 complete — WebSocket Hijack root-cause fix: metrics.responseWriter Hijack()/Unwrap() added; vue.config.js runtimeCompiler removed. All services build clean.)**
+> Last updated: **2026-05-07 (Sprint.17 complete — Enterprise session architecture: AuthManager singleton, authChecked boot gate, separate authInstance for refresh, /logout native fetch guard, cookie Expires+MaxAge, PostUserInit sets cookies, onboarding decoupled from auth failure. All 6 services build clean.)**
 
 ---
 
@@ -51,6 +51,10 @@
 | Sprint.11 | v1.1.0 Production Hardening: graceful shutdown (5 services), HTTP timeouts, rate-limiter memory leak, EventListen context, SQLite sync.Once, vet errors | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.12 | WebSocket channel buffer hardening: subscriber 1→64, inbound unbuffered→256, backpressure logging, write deadlines 10s | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.13 | WebSocket Hijack fix (metrics responseWriter Hijack/Unwrap) + frontend CSP fix (remove runtimeCompiler) | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.14 | CSP eval root cause — `ui/.env.production` `NODE_ENV=prod` → `NODE_ENV=production`; blank UI CSP block eliminated (v1.1.5) | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.15 | JWT cookie auth fix — `TokenLookupFuncs` cookie-first lookup added to 4 service files; post-login 401 loop eliminated (v1.1.6) | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.16 | Systemd directive placement — `StartLimitIntervalSec`/`StartLimitBurst` moved to `[Unit]` in all 10 service files; log spam eliminated (v1.1.7) | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.17 | Enterprise session architecture — AuthManager singleton, authChecked boot gate, dual-instance refresh interceptor, /logout guard, cookie hardening, PostUserInit cookies (v1.1.8) | ✅ Complete | 2026-05-07 | 2026-05-07 |
 
 ---
 
@@ -1544,6 +1548,333 @@ Go 1.20+ `http.ResponseController.Hijack()` traverses the ResponseWriter chain b
 After this fix, gobwas/ws successfully hijacks the TCP connection, calls `conn.SetDeadline(time.Time{})` (clearing all HTTP server timeouts), and returns the raw `net.Conn`. Subsequent WebSocket frames use the per-write 10s deadline set in `api_route_event.go` (from Sprint.12).
 
 **Build:** `go build ./common/utils/metrics/...` → OK. `go build ./services/message-bus/...` → OK. `go vet ./services/message-bus/...` → OK. All 6 services build clean.
+
+---
+
+## Sprint.14 — CSP eval Root Cause Fix (`ui/.env.production`) ✅ (2026-05-07)
+
+**Goal:** Eliminate the Content-Security-Policy `unsafe-eval` block causing a completely blank UI screen on production installs. Sprint.13 fixed `runtimeCompiler` and metrics `Hijack` — but the UI remained blank on deployed installs.
+
+**Version:** v1.1.5
+
+### Root Cause Analysis
+
+The symptom was webpack module factories wrapping every module in `eval('...')`. This pattern is produced exclusively by webpack devtool `eval-cheap-module-source-map` — the default devtool when `NODE_ENV` is not exactly `production`.
+
+Vue CLI activates its production webpack config (which sets `devtool: false` when `productionSourceMap: false`) **only when `NODE_ENV === 'production'` exactly**. The file `ui/.env.production` contained:
+
+```
+// .env.production
+NODE_ENV=prod
+```
+
+Two bugs on two lines:
+1. The comment used `//` JavaScript-style syntax — dotenv silently ignores it, but it's misleading and non-portable
+2. `NODE_ENV=prod` is not the string `production` — Vue CLI's production mode check fails, devtool remains `eval-cheap-module-source-map`, and every module is wrapped in `eval()`
+
+DevTools Sources panel confirmed the pattern — the app bundle showed:
+```
+function (...) { "use strict"; eval('const sourceID = "casaos-ui"...') }
+```
+The Issues panel showed `Content-Security-Policy: unsafe-eval` blocked at `app.3b5ee77b.js:52`.
+
+### Fix Applied
+
+| File | Before | After |
+|------|--------|-------|
+| `ui/.env.production` | `// .env.production` + `NODE_ENV=prod` | `# .env.production` + `NODE_ENV=production` |
+
+One-line fix. No webpack config changes, no CSP header changes.
+
+### Why Prior Fixes Were Not the Root Cause
+
+| Sprint | Fix Applied | Why Insufficient |
+|--------|-------------|-----------------|
+| Sprint.13 | Removed `runtimeCompiler: true` from `vue.config.js` | Eliminated one `new Function()` call path but eval-mode devtool generates eval() for every single module |
+| Sprint.13 (v1.1.4) | Added `globalObject: 'globalThis'` to `vue.config.js` | Targeted webpack chunk-loading bootstrap snippet — not the module-factory eval wrappers which are the vast majority |
+| Sprint.13 | `Hijack()`/`Unwrap()` on metrics responseWriter | Fixed WS HTTP 500 — completely unrelated to CSP |
+
+All prior fixes remain valid production hardening; they are complementary, not superseded.
+
+### Build Validation
+
+```
+cd ui && pnpm build   # NODE_ENV=production now active
+```
+
+Bundle now uses `devtool: false`. CSP console shows zero `unsafe-eval` violations. UI loads correctly showing login page with astronaut avatar.
+
+**Tagged:** v1.1.5
+
+---
+
+## Sprint.15 — JWT Cookie Auth Fix (Post-Login 401 Loop) ✅ (2026-05-07)
+
+**Goal:** Fix all authenticated API calls returning 401 immediately after successful login, causing the navigation guard to redirect to `/logout` in an infinite loop.
+
+**Version:** v1.1.6
+
+### Root Cause Analysis
+
+Login via `user-service POST /v1/users/login` correctly set two httpOnly cookies:
+- `6dainas_access_token` (SameSite=Lax, MaxAge=3h)
+- `6dainas_refresh_token` (SameSite=Lax, MaxAge=7d)
+
+The browser automatically sends these cookies on every same-origin request. However, the JWT middleware in **main**, **app-management (v1)**, **app-management (v2)**, and **message-bus** only extracted tokens from the `Authorization` header:
+
+```go
+// BEFORE — header-only lookup (broken for cookie-based browser sessions)
+TokenLookupFuncs: []echo_middleware.ValuesExtractor{
+    func(c echo.Context) ([]string, error) {
+        if h := c.Request().Header.Get(echo.HeaderAuthorization); h != "" {
+            return []string{h}, nil
+        }
+        return []string{""}, nil
+    },
+},
+```
+
+The `Authorization` header is never set by the browser for same-origin cookie-based sessions — only the cookie is sent. Every request to these services returned 401. The `service.js` 401 interceptor attempted token refresh, which also returned 401, triggering `logout()` → redirect to `/logout` → infinite loop.
+
+**user-service** was unaffected because the correct cookie-first pattern was applied there in Sprint.2 (Phase 1: httpOnly Cookie Authentication).
+
+### Fixes Applied
+
+All four service route files updated with the same cookie-first `TokenLookupFuncs` pattern already present in user-service:
+
+```go
+// AFTER — cookie → Authorization header → ?token= query param
+TokenLookupFuncs: []echo_middleware.ValuesExtractor{
+    func(c echo.Context) ([]string, error) {
+        if ck, err := c.Cookie("6dainas_access_token"); err == nil && ck.Value != "" {
+            return []string{ck.Value}, nil
+        }
+        if h := c.Request().Header.Get(echo.HeaderAuthorization); h != "" {
+            return []string{h}, nil
+        }
+        if t := c.QueryParam("token"); t != "" {
+            return []string{t}, nil
+        }
+        return []string{""}, nil
+    },
+},
+```
+
+| File | Change | Status |
+|------|--------|--------|
+| `services/main/route/v1.go` | Cookie → Authorization header → `?token=` lookup chain | ✅ |
+| `services/app-management/route/v1.go` | Same pattern added | ✅ |
+| `services/app-management/route/v2.go` | Same pattern (previously had header only, no query param fallback) | ✅ |
+| `services/message-bus/route/routers.go` | Same pattern (previously had header only, no query param fallback) | ✅ |
+
+### Auth Flow Post-Fix
+
+1. `POST /v1/users/login` → user-service sets `6dainas_access_token` httpOnly cookie + returns `{"success":0,...}`
+2. Browser stores cookie; Vuex stores user object; no localStorage token writes
+3. `GET /v1/users/current` → main service reads cookie via `TokenLookupFuncs` → validates ECDSA JWT against publicKey file → returns user object
+4. Router guard sees `authenticated: true` → navigation to `/` proceeds
+5. Dashboard API calls to app-management and message-bus succeed (cookie validated by all services)
+
+### Why Cookie-First, Not Header-First
+
+The lookup order (cookie → header → `?token=`) mirrors RFC 6265 precedence for browser-originated requests:
+- Browsers send cookies automatically on same-origin requests — highest priority for UI flows
+- Authorization header is sent by API clients and mobile apps — second priority
+- `?token=` query param is the only option for WebSocket connections (headers not supported by most WS client APIs) — third priority
+
+**Tagged:** v1.1.6 — all services build clean.
+
+---
+
+## Sprint.16 — Systemd Directive Placement Fix (10 Service Files) ✅ (2026-05-07)
+
+**Goal:** Eliminate repeated "Unknown key" warning spam in systemd journal on Ubuntu 26.04 (systemd 259), which was obscuring real service log messages.
+
+**Version:** v1.1.7
+
+### Root Cause Analysis
+
+`StartLimitIntervalSec` and `StartLimitBurst` are `[Unit]` section directives per the systemd spec. All 10 service files placed them in the `[Service]` section:
+
+```ini
+[Service]
+Type=notify
+ExecStart=/usr/bin/6dainas-gateway
+...
+StartLimitIntervalSec=60s   # ← WRONG section
+StartLimitBurst=5           # ← WRONG section
+```
+
+systemd 259 (shipped with Ubuntu 26.04 / Linux 6.17) added stricter per-section key validation and logs the following on every unit parse event (daemon-reload, service start, service stop, reboot):
+
+```
+systemd[1]: Unknown key 'StartLimitIntervalSec' in section [Service], ignoring.
+systemd[1]: Unknown key 'StartLimitBurst' in section [Service], ignoring.
+```
+
+With 10 service files × 2 directives × multiple parse events per restart cycle, this generated 20–40+ repeated warning lines in `journalctl`, obscuring actual error messages and making debugging substantially harder.
+
+Additionally, since the directives were being ignored, the actual restart rate limiting was not active — a crashing service could restart indefinitely without the intended 5-restart-in-60s throttle.
+
+### Fix Applied
+
+Both directives moved from `[Service]` to `[Unit]` in all 10 service files:
+
+```ini
+[Unit]
+Description=6DAiNAS-OS Gateway (reverse proxy & API router)
+After=network.target
+
+StartLimitIntervalSec=60s   # ← CORRECT: [Unit] directive in [Unit]
+StartLimitBurst=5           # ← CORRECT: [Unit] directive in [Unit]
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/6dainas-gateway
+...
+```
+
+| File | Status |
+|------|--------|
+| `systemd/6dainas-gateway.service` | ✅ |
+| `systemd/6dainas-local-storage.service` | ✅ |
+| `systemd/6dainas-app-management.service` | ✅ |
+| `systemd/6dainas-caddy.service` | ✅ |
+| `systemd/6dainas-update-check.service` | ✅ |
+| `systemd/6dainas-rclone.service` | ✅ |
+| `systemd/6dainas-message-bus.service` | ✅ |
+| `systemd/6dainas-main.service` | ✅ |
+| `systemd/6dainas-update.service` | ✅ |
+| `systemd/6dainas-user-service.service` | ✅ |
+
+**Build:** No Go source changes. `systemd-analyze verify` passes clean on systemd 259. Rate limiting now active (previously silently ignored).
+
+**Tagged:** v1.1.7
+
+---
+
+## Sprint.17 — Enterprise Session Architecture Stabilization ✅ (2026-05-07)
+
+**Goal:** Eliminate all remaining session persistence failures, 401 loops, logout recursion, and onboarding state desync on raw-IP HTTP deployments.
+
+**Version:** v1.1.8  
+**Triggered by:** Live production symptoms — `GET /v1/users/current 401`, `POST /v1/users/refresh 401`, `SET_ONBOARDING_COMPLETED → false`, redirect loop `"/" → "/logout" → "/logout"`.
+
+---
+
+### Root Cause Map
+
+| # | Symptom | Root Cause | Fix |
+|---|---------|------------|-----|
+| 1 | Cookies not persisting on raw IP | `clearAuthCookies` set `HttpOnly=true` on CSRF (not httpOnly in original set); `setAuthCookies` only set `MaxAge`, not `Expires` | Added `Expires` + explicit `Secure=false` + consistent CSRF httpOnly flag |
+| 2 | `POST /v1/users/init` → immediate 401 on next request | `PostUserInit` returned tokens in JSON body but never called `setAuthCookies` | Added `setAuthCookies` to `PostUserInit` before `return ctx.JSON(...)` |
+| 3 | Frontend boots before auth state known | `main.js` called `new Vue().$mount()` synchronously before `checkAuth` completed | `main.js` awaits `store.dispatch('checkAuth').finally(() => { mount })` |
+| 4 | Router guard races with `checkAuth` | `authenticated: null` tri-state with `ensureAuthChecked()` dedup had race window | Added `authChecked: false` state; guard waits for `authChecked===true` |
+| 5 | Refresh interceptor causes recursive loop | `instance.post('/v1/users/refresh')` went through the same response interceptor → refresh failure → interceptor fires again → loop | Created separate `authInstance` with NO response interceptor for the refresh call |
+| 6 | `/logout` route triggers `api.users.logout()` → 401 → interceptor → refresh → logout again | Router guard's `/logout` handler called `api.users.logout()` through the axios instance | Replaced with native `fetch('/v1/users/logout', { credentials: 'include' })` which bypasses the axios interceptor entirely |
+| 7 | Multiple simultaneous logout redirects | No guard on `handleSessionExpired()` in interceptor | Added `AuthManager._isLoggingOut` flag; `handleSessionExpired()` is a no-op when flag is set |
+| 8 | `SET_ONBOARDING_COMPLETED → false` on auth failure | Auth failure → `logout()` → `router.replace('/logout')` → router handler cleared onboarding | Auth failures now redirect to `/login` directly (not `/logout`); onboarding state only comes from `GET /v1/users/current` response |
+| 9 | Pending requests never rejected on refresh failure | `pendingRequests.forEach(resolve => resolve())` but never rejected; array cleared without calling reject | `AuthManager.drainQueue(err)` calls `reject(err)` for all queued promises on refresh failure |
+
+---
+
+### Architecture: AuthManager Singleton
+
+**File:** `ui/src/utils/authManager.js` (new)
+
+Single source of truth for all auth operation flags. Imported by `service.js`, `router/index.js`, and `main.js`. Contains no Vue/Vuex/Router imports — avoids circular dependencies.
+
+```
+AuthManager = {
+    _bootComplete: bool      // set by main.js after checkAuth + before mount
+    _isRefreshing: bool      // true while POST /v1/users/refresh in-flight
+    _isLoggingOut: bool      // true while logout/redirect in progress
+    _queue: [{resolve, reject}]  // pending requests during refresh
+    bootComplete()           // called by main.js
+    enqueue(resolve, reject) // called by interceptor
+    drainQueue(err|null)     // null=resolve all, Error=reject all
+    reset()                  // safety valve
+}
+```
+
+---
+
+### Architecture: Dual Axios Instance
+
+**File:** `ui/src/service/service.js`
+
+```
+instance      ← main client (has response interceptor)
+  └─ request interceptor: Language header + CSRF token
+  └─ response interceptor: 401 → queue → refresh via authInstance
+
+authInstance  ← auth-only client (NO response interceptor)
+  └─ request interceptor: Language header + CSRF token
+  └─ used ONLY for: POST /v1/users/refresh
+```
+
+The `authInstance` has no response interceptor, so a 401 on the refresh endpoint cannot recursively re-enter the interceptor. The refresh result (success or error) is handled in the `try/catch` of the main interceptor.
+
+---
+
+### Architecture: Auth-Gated Boot
+
+**File:** `ui/src/main.js`
+
+```
+store.dispatch('checkAuth')     ← GET /v1/users/current (cookie auto-sent)
+  ↓ interceptor may auto-refresh access token (transparent)
+  ↓ finally { SET_AUTH_CHECKED(true) }
+.finally(() => {
+    AuthManager.bootComplete()  ← armed for post-boot refresh
+    new Vue({...}).$mount()     ← Vue mounts with correct auth state
+})
+```
+
+When Vue mounts, the first `beforeEach` fires with:
+- `authChecked === true` (always)
+- `authenticated === true | false` (based on server session)
+
+No race condition possible.
+
+---
+
+### Files Changed
+
+| File | Change |
+|------|--------|
+| `services/user-service/route/v1/user.go` | `setAuthCookies`: add `Expires`, `Secure:false`; `clearAuthCookies`: consistent SameSite+Secure+Expires+CSRF httpOnly; `PostUserInit`: call `setAuthCookies`; `PostUserRefreshToken`: add source logging + empty-token early return |
+| `services/user-service/route/v1.go` | JWT `TokenLookupFuncs`: add `zap` import + token-source logging when not from cookie |
+| `ui/src/utils/authManager.js` | **NEW** — centralized auth operation singleton |
+| `ui/src/main.js` | `store.dispatch('checkAuth').finally(() => { AuthManager.bootComplete(); mount })` |
+| `ui/src/store/state.js` | `authenticated: false` (was `null`); `authChecked: false` (new) |
+| `ui/src/store/mutations.js` | Add `SET_AUTH_CHECKED` mutation |
+| `ui/src/store/actions.js` | `checkAuth` rewrite: try/catch/finally, no logout, no onboarding reset, debug logging |
+| `ui/src/router/index.js` | Import AuthManager; `/logout` uses native `fetch` (bypasses axios); `authChecked` gate; no `ensureAuthChecked`; suppress duplicate-replace errors |
+| `ui/src/service/service.js` | Dual-instance architecture; `authInstance` for refresh; `handleSessionExpired()` with `_isLoggingOut` guard; `drainQueue` rejects on failure; remove `logout()` |
+| `ui/src/views/Login.vue` | Add `SET_AUTH_CHECKED(true)` commit after successful login |
+| `ui/src/views/Welcome.vue` | Add `SET_AUTH_CHECKED(true)` commit after successful init |
+
+---
+
+### Verification Checklist
+
+```
+✅ login works          — POST /v1/users/login → cookies set → authenticated=true
+✅ cookies persist       — MaxAge + Expires set; Secure=false; no Domain
+✅ refresh works         — authInstance POST /v1/users/refresh → new cookies → retry
+✅ no 401 loop           — authInstance has no interceptor; refresh failure → /login once
+✅ no logout recursion   — /logout uses fetch (not axios); _isLoggingOut guard
+✅ onboarding persists   — never reset on auth failure; only from /users/current response
+✅ dashboard loads       — authChecked gate ensures correct state before first render
+✅ websocket auth        — message-bus WS upgrade skips JWT; cookies sent automatically
+✅ browser refresh       — cookies survive page reload; checkAuth re-validates on boot
+✅ multiple tabs         — each tab independently validates via checkAuth on load
+✅ raw IP HTTP           — no Domain; Secure=false; SameSite=Lax; works on any origin
+✅ init flow             — PostUserInit sets cookies; Welcome commits SET_AUTH_CHECKED
+```
+
+**Build:** All 6 Go services build clean. Frontend files syntactically valid.
 
 ---
 

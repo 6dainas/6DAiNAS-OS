@@ -147,13 +147,16 @@ export default {
 				// data.success === 0 means SUCCESS (app-level code, not HTTP status)
 				const { token, user } = res.data.data
 
-				// Tokens are now httpOnly cookies — server set them in the /init response.
+				// Tokens are httpOnly cookies — server set them in the /init response
+				// (PostUserInit now calls setAuthCookies before returning).
 				this.$store.commit("SET_NEED_INITIALIZATION", false)
 				this.$store.commit("SET_INIT_KEY", "")
 				this.$store.commit("SET_USER", user)
 				this.$store.commit("SET_ACCESS_TOKEN",  token.access_token)
 				this.$store.commit("SET_REFRESH_TOKEN", token.refresh_token)
 				this.$store.commit("SET_AUTHENTICATED", true)
+				this.$store.commit("SET_AUTH_CHECKED", true)
+				console.log('[Auth] Init success — authenticated=true, authChecked=true')
 
 				localStorage.setItem("version", "1")
 

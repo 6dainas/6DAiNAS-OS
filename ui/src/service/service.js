@@ -1,125 +1,152 @@
-import axios from 'axios'
+/**
+ * Axios instance + auth interceptors for 6DAiNAS-OS (Sprint.17)
+ *
+ * Architecture:
+ *   • `instance`     — main axios client used by all API helpers.
+ *                      Has a response interceptor that handles 401 with token
+ *                      refresh and queues concurrent requests.
+ *   • `authInstance` — a SEPARATE axios client used ONLY for
+ *                      POST /v1/users/refresh.  It has NO response interceptor
+ *                      so a failed refresh cannot recursively trigger another
+ *                      refresh → preventing the infinite-loop bug.
+ *
+ * Auth state machine lives in AuthManager (utils/authManager.js).
+ * Router operations (redirect to /login) happen inside this file using the
+ * router singleton — avoiding the need for the router to import service.js.
+ */
+import axios  from 'axios'
 import router from '@/router'
-import store from '@/store'
+import store  from '@/store'
+import AuthManager from '@/utils/authManager'
 
-const axiosBaseURL = ``
-
+// ── Main axios instance ───────────────────────────────────────────────────────
 const instance = axios.create({
-    baseURL: axiosBaseURL,
+    baseURL: '',
     timeout: 60000,
-    headers: {
-        "Content-Type": "application/json",
-    },
-    // Phase 9: send httpOnly session cookies on every request.
-    // Same-origin requests (through Caddy) always include cookies; this flag
-    // ensures they are sent for cross-origin fetch calls too.
+    headers: { 'Content-Type': 'application/json' },
+    // Send httpOnly session cookies on every request (same-origin + CORS).
     withCredentials: true,
 })
 
-// ── Language helper ───────────────────────────────────────────────────────────
+// ── Separate instance for token refresh — NO response interceptor ─────────────
+// This prevents the recursive interception loop:
+//   refresh fails with 401 → interceptor fires → tries refresh again → loop
+const authInstance = axios.create({
+    baseURL: '',
+    timeout: 15000,
+    headers: { 'Content-Type': 'application/json' },
+    withCredentials: true,
+})
+
+// ── Language helper ────────────────────────────────────────────────────────────
 const getLangFromBrowser = () => {
     let lang = navigator.language || navigator.userLanguage
-    lang = lang.toLowerCase().replace("-", "_")
+    lang = lang.toLowerCase().replace('-', '_')
     return lang
 }
 const getInitLang = () => localStorage.getItem('lang') || getLangFromBrowser()
 
-// ── CSRF: read the JS-readable csrf cookie (set by server) ───────────────────
-// Used in the double-submit cookie pattern (Phase 2 / Task 3).
+// ── CSRF: read the JS-readable csrf cookie set by the server ──────────────────
 const getCsrfToken = () => {
     const match = document.cookie.match(/(?:^|; )6dainas_csrf=([^;]*)/)
     return match ? decodeURIComponent(match[1]) : ''
 }
 
-// ── Request interceptor ───────────────────────────────────────────────────────
-// Tokens are now httpOnly cookies — browser sends them automatically.
-// We only need to: (a) set the Language header and (b) inject the CSRF token
-// for state-changing methods.
-instance.interceptors.request.use(
-    (config) => {
-        config.headers.common["Language"] = getInitLang()
+// ── Shared request interceptor factory ────────────────────────────────────────
+function applyRequestInterceptor(axiosInstance) {
+    axiosInstance.interceptors.request.use(
+        (config) => {
+            config.headers.common['Language'] = getInitLang()
+            // CSRF double-submit for mutating methods
+            const method = (config.method || 'get').toLowerCase()
+            if (['post', 'put', 'delete', 'patch'].includes(method)) {
+                const csrf = getCsrfToken()
+                if (csrf) config.headers['X-CSRF-Token'] = csrf
+            }
+            return config
+        },
+        (error) => Promise.reject(error)
+    )
+}
+applyRequestInterceptor(instance)
+applyRequestInterceptor(authInstance)
 
-        // CSRF double-submit: add X-CSRF-Token for all mutating methods.
-        // Exempt paths (login, register, refresh, logout) tolerate a missing
-        // CSRF cookie because the server's csrfMiddleware skips them.
-        const method = (config.method || 'get').toLowerCase()
-        if (['post', 'put', 'delete', 'patch'].includes(method)) {
-            const csrf = getCsrfToken()
-            if (csrf) config.headers['X-CSRF-Token'] = csrf
-        }
-
-        return config
-    },
-    (error) => Promise.reject(error)
-)
-
-// ── Response interceptor: handles 401 with cookie-based token refresh ─────────
-let isRefreshing = false
-let pendingRequests = []
-
-function logout() {
-    store.commit("SET_AUTHENTICATED", false)
-    store.commit("SET_ACCESS_TOKEN", "")
-    store.commit("SET_REFRESH_TOKEN", "")
-    // Fire-and-forget server logout to expire the httpOnly cookies.
-    // We don't await this — the redirect happens immediately so the user
-    // cannot make further authenticated requests regardless.
-    instance.post("/v1/users/logout").catch(() => {})
-    router.replace({ path: '/logout' })
+// ── Session-expired redirect ───────────────────────────────────────────────────
+// Called when the refresh token is also expired or missing.
+// Uses AuthManager._isLoggingOut to prevent multiple simultaneous redirects.
+function handleSessionExpired() {
+    if (AuthManager._isLoggingOut) {
+        console.log('[Auth] Session expired: redirect already in progress — skipping')
+        return
+    }
+    AuthManager._isLoggingOut = true
+    console.warn('[Auth] Session fully expired — clearing state and redirecting to /login')
+    store.commit('SET_AUTHENTICATED', false)
+    store.commit('SET_AUTH_CHECKED', true)
+    // Navigate to /login — NOT /logout — to avoid triggering the logout route
+    // guard (which calls the logout API, creating another potential 401 loop).
+    router.replace('/login').catch(() => {}).finally(() => {
+        AuthManager._isLoggingOut = false
+    })
 }
 
+// ── Response interceptor: 401 → single refresh → queue drain ─────────────────
 instance.interceptors.response.use(
     (response) => response,
     async (error) => {
-        const originalConfig = error?.config
+        const config = error?.config
+        const status = error?.response?.status
 
-        // Only intercept 401s from protected endpoints.
-        if (originalConfig?.url !== "/users/register"
-            && error?.response?.status === 401) {
+        // Only intercept HTTP 401s.
+        if (status !== 401) return Promise.reject(error)
 
-            // The refresh endpoint itself returned 401 — cookies are fully expired.
-            if (originalConfig?.url === "/v1/users/refresh") {
-                isRefreshing = false
-                pendingRequests = []
-                logout()
-                return Promise.reject(error)
-            }
+        const url = config?.url || ''
 
-            if (!isRefreshing) {
-                isRefreshing = true
+        // Skip refresh for endpoints that MUST NOT trigger another refresh attempt.
+        // logout — already clearing session; register/init/status — pre-auth endpoints.
+        const skipRefresh = [
+            '/users/logout',
+            '/users/register',
+            '/users/init',
+            '/users/status',
+        ].some(suffix => url.endsWith(suffix))
 
-                // No body needed: the server reads the httpOnly refresh cookie.
-                instance.post("/v1/users/refresh", {}).then(tokenRes => {
-                    if (tokenRes.data.data) {
-                        // Server has set new cookies via Set-Cookie headers.
-                        // Update in-memory Vuex store for display purposes only.
-                        const { access_token, refresh_token } = tokenRes.data.data
-                        store.commit("SET_ACCESS_TOKEN", access_token)
-                        store.commit("SET_REFRESH_TOKEN", refresh_token)
-
-                        isRefreshing = false
-                        // Drain queued requests — cookies are now refreshed.
-                        pendingRequests.forEach(resolve => resolve())
-                        pendingRequests = []
-                    } else {
-                        isRefreshing = false
-                        pendingRequests = []
-                        logout()
-                    }
-                }).catch(() => {
-                    isRefreshing = false
-                    pendingRequests = []
-                    logout()
-                })
-            }
-
-            // Queue the failed request to retry after refresh completes.
-            return new Promise(resolve => {
-                pendingRequests.push(() => resolve(instance(originalConfig)))
-            })
+        if (skipRefresh) {
+            console.log(`[Auth] 401 on ${url} — refresh skipped (pre-auth or logout endpoint)`)
+            return Promise.reject(error)
         }
 
-        return Promise.reject(error)
+        // If a refresh is already in-flight, queue this request.
+        // It will be retried (resolve) or failed (reject) when refresh settles.
+        if (AuthManager._isRefreshing) {
+            console.log(`[Auth] Queuing request: ${url} (refresh in-flight)`)
+            return new Promise((resolve, reject) => {
+                AuthManager.enqueue(resolve, reject)
+            }).then(() => instance(config))
+        }
+
+        // ── Initiate refresh ─────────────────────────────────────────────────
+        AuthManager._isRefreshing = true
+        console.log(`[Auth] 401 on ${url} — starting token refresh`)
+
+        try {
+            // Use authInstance (no response interceptor) to POST the refresh.
+            // The browser automatically sends the httpOnly 6dainas_refresh_token
+            // cookie; no body payload is required.
+            await authInstance.post('/v1/users/refresh', {})
+            console.log('[Auth] Token refresh succeeded — retrying queued requests')
+            AuthManager._isRefreshing = false
+            AuthManager.drainQueue(null) // resolve all queued requests
+            // Retry the original failed request — cookies are now refreshed.
+            return instance(config)
+        } catch (refreshErr) {
+            const refreshStatus = refreshErr?.response?.status
+            console.warn(`[Auth] Token refresh failed (HTTP ${refreshStatus || 'network'}) — session expired`)
+            AuthManager._isRefreshing = false
+            AuthManager.drainQueue(refreshErr) // reject all queued requests
+            handleSessionExpired()
+            return Promise.reject(refreshErr)
+        }
     }
 )
 
@@ -166,4 +193,4 @@ const api = {
     },
 }
 
-export { api, instance }
+export { api, instance, authInstance }

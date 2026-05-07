@@ -11,14 +11,16 @@ import (
 	"time"
 
 	"github.com/iampmpksamy/6dainas-os/common/utils/jwt"
+	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
 	"github.com/iampmpksamy/6dainas-os/common/utils/metrics"
 	dainas_middleware "github.com/iampmpksamy/6dainas-os/common/utils/middleware"
-	v1 "github.com/iampmpksamy/6dainas-os/services/user-service/route/v1"
 	rbac "github.com/iampmpksamy/6dainas-os/services/user-service/route/middleware"
+	v1 "github.com/iampmpksamy/6dainas-os/services/user-service/route/v1"
 	"github.com/iampmpksamy/6dainas-os/services/user-service/pkg/sqlite"
 	"github.com/iampmpksamy/6dainas-os/services/user-service/service"
 	"github.com/labstack/echo/v4"
 	echo_middleware "github.com/labstack/echo/v4/middleware"
+	"go.uber.org/zap"
 )
 
 // ── Phase 2: CSRF token helpers (double-submit cookie pattern) ────────────────
@@ -176,18 +178,28 @@ func InitRouter() http.Handler {
 		},
 		TokenLookupFuncs: []echo_middleware.ValuesExtractor{
 			func(c echo.Context) ([]string, error) {
-				// 1. Phase 1: httpOnly cookie (browser-based sessions)
+				// 1. httpOnly cookie — primary source for browser sessions
 				if ck, err := c.Cookie(v1.CookieAccessToken); err == nil && ck.Value != "" {
 					return []string{ck.Value}, nil
 				}
-				// 2. Authorization header (API clients, mobile apps)
+				// 2. Authorization header — API clients, mobile apps
 				if h := c.Request().Header.Get(echo.HeaderAuthorization); h != "" {
+					logger.Info("jwt: token from Authorization header (not cookie)",
+						zap.String("path", c.Request().URL.Path))
 					return []string{h}, nil
 				}
-				// 3. ?token= query param (WebSocket connections)
+				// 3. ?token= query param — WebSocket upgrade fallback
 				if t := c.QueryParam("token"); t != "" {
+					logger.Info("jwt: token from ?token= query param",
+						zap.String("path", c.Request().URL.Path))
 					return []string{t}, nil
 				}
+				// No token found — JWT middleware will return 401
+				logger.Info("jwt: no token in cookie/header/query — 401 will follow",
+					zap.String("path", c.Request().URL.Path),
+					zap.String("ip", c.RealIP()),
+					zap.String("cookie_header", c.Request().Header.Get("Cookie")),
+				)
 				return []string{""}, nil
 			},
 		},

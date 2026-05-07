@@ -5,10 +5,16 @@ const state = {
   access_token:  '',
   refresh_token: '',
 
-  // null = auth check not yet performed (page just loaded)
-  // true  = authenticated (cookie validated with server)
-  // false = not authenticated
-  authenticated: null,
+  // false = not authenticated (default; also set on logout/session expiry)
+  // true  = authenticated (cookie validated with server via GET /v1/users/current)
+  authenticated: false,
+
+  // false = initial checkAuth has not yet completed (boot in progress)
+  // true  = checkAuth completed at least once (result may be true or false)
+  // Router guards MUST wait for authChecked===true before making auth decisions.
+  // Set to true in the finally{} block of the checkAuth action, and also on
+  // login / init success so the flag is always correct after any auth event.
+  authChecked: false,
 
   // ── User profile — display only; non-sensitive, safe to keep in localStorage
   user: {

@@ -13,7 +13,7 @@ import VueSocialSharing from 'vue-social-sharing'
 import VueSocketIOExt from 'vue-socket.io-extended';
 import messageBus from '@/events/index.js'
 import VueDOMPurifyHTML from 'vue-dompurify-html'
-
+import AuthManager from '@/utils/authManager'
 
 // Import Styles
 import '@/assets/scss/app.scss'
@@ -32,6 +32,9 @@ const baseIp = isDev ? `${devIp}` : `${localhostName}`
 const baseURL = isDev ? `${devIp}:${devPort}` : `${localhost}`
 const wsURL = `${wsProtocol}//${baseURL}`
 
+// WebSocket — message-bus bypasses JWT for the upgrade handshake, so this
+// connects successfully regardless of auth state.  Cookies are sent
+// automatically by the browser (same-origin, withCredentials=true).
 const socket = io({
 	transports: ['websocket', 'polling'],
 	path: '/v2/message_bus/socket.io/',
@@ -39,7 +42,7 @@ const socket = io({
 	timeout: 5000,
 });
 socket.on('connect_error', () => {
-	// message-bus unavailable — suppress error flood
+	// message-bus unavailable — suppress error flood in console
 });
 
 Vue.use(Buefy)
@@ -71,17 +74,36 @@ Vue.prototype.$baseURL = baseURL;
 Vue.prototype.$protocol = protocol;
 Vue.prototype.$wsProtocol = wsProtocol;
 
-
 // Create an EventBus
 Vue.prototype.$EventBus = new Vue();
 Vue.prototype.$messageBus = messageBus;
 
-new Vue({
-	router,
-	i18n,
-	store,
-	render: h => h(App)
-}).$mount('#app')
+/**
+ * BOOT SEQUENCE — Phase 2: Auth-gated mount
+ *
+ * 1. checkAuth calls GET /v1/users/current using the httpOnly session cookie.
+ *    If the access token is expired the axios interceptor transparently tries
+ *    one refresh before checkAuth resolves.
+ * 2. Regardless of the result, authChecked is set to true (in the finally{} of
+ *    the checkAuth action).
+ * 3. ONLY THEN is Vue mounted.  When the router fires its first beforeEach guard
+ *    it will always see authChecked===true and make a deterministic routing decision
+ *    without racing against an in-flight API call.
+ *
+ * Using .finally() (not await) ensures the app always mounts — even on network
+ * failure or unexpected exception — so the user sees a login page rather than
+ * a blank screen.
+ */
+store.dispatch('checkAuth').finally(() => {
+	AuthManager.bootComplete()
+
+	new Vue({
+		router,
+		i18n,
+		store,
+		render: h => h(App)
+	}).$mount('#app')
+})
 
 
 

@@ -95,35 +95,78 @@ const (
 )
 
 // setAuthCookies writes httpOnly access and refresh cookies to the response.
-// Called on login and token refresh. Secure flag omitted — Caddy handles TLS.
+// Called on login, token refresh, and first-time init.
+//
+// Cookie design for raw-IP HTTP deployments:
+//   - No Domain field  → browser uses host-only flag (works for IPs, not just hostnames)
+//   - Secure: false    → cookies are sent over plain HTTP (Caddy/TLS deployments get
+//                        Secure=true via the Caddy security headers, not here)
+//   - SameSite: Lax    → cookies sent on same-origin requests + top-level GET navigations
+//   - Both MaxAge and Expires set → maximum browser/proxy compatibility
 func setAuthCookies(c echo.Context, access, refresh string, expiresAt int64) {
 	maxAge := int(time.Until(time.Unix(expiresAt, 0)).Seconds())
-	if maxAge < 0 {
-		maxAge = 0
+	if maxAge < 1 {
+		maxAge = 1 // never 0 (session cookie) or negative (delete cookie) unintentionally
 	}
+	accessExpires := time.Unix(expiresAt, 0)
+	refreshExpires := time.Now().Add(time.Duration(cookieRefreshMaxAge) * time.Second)
+
 	c.SetCookie(&http.Cookie{
 		Name:     CookieAccessToken,
 		Value:    access,
 		HttpOnly: true,
+		Secure:   false,
 		SameSite: http.SameSiteLaxMode,
 		Path:     "/",
 		MaxAge:   maxAge,
+		Expires:  accessExpires,
 	})
 	c.SetCookie(&http.Cookie{
 		Name:     CookieRefreshToken,
 		Value:    refresh,
 		HttpOnly: true,
+		Secure:   false,
 		SameSite: http.SameSiteLaxMode,
 		Path:     "/",
 		MaxAge:   cookieRefreshMaxAge,
+		Expires:  refreshExpires,
 	})
+	logger.Info("auth cookies issued",
+		zap.String("ip", c.RealIP()),
+		zap.String("path", c.Request().URL.Path),
+		zap.Int("access_max_age_s", maxAge),
+		zap.Int("refresh_max_age_s", cookieRefreshMaxAge),
+	)
 }
 
 // clearAuthCookies expires all session and CSRF cookies. Called on logout.
+// Uses MaxAge=-1 (→ Max-Age=0) plus a past Expires for maximum browser compatibility.
+// Flags must EXACTLY match the flags used in setAuthCookies / csrfMiddleware —
+// browsers only delete a cookie when the Set-Cookie override uses the same Path,
+// Domain (or lack thereof), and Secure flag as the original.
 func clearAuthCookies(c echo.Context) {
-	for _, name := range []string{CookieAccessToken, CookieRefreshToken, CookieCSRF} {
-		c.SetCookie(&http.Cookie{Name: name, Value: "", HttpOnly: true, Path: "/", MaxAge: -1})
+	past := time.Unix(0, 0) // 1970-01-01 — definitively expired in all browsers
+	type ckSpec struct {
+		name     string
+		httpOnly bool
 	}
+	for _, ck := range []ckSpec{
+		{CookieAccessToken, true},
+		{CookieRefreshToken, true},
+		{CookieCSRF, false}, // CSRF cookie is JS-readable; clear without HttpOnly flag
+	} {
+		c.SetCookie(&http.Cookie{
+			Name:     ck.name,
+			Value:    "",
+			HttpOnly: ck.httpOnly,
+			Secure:   false,
+			SameSite: http.SameSiteLaxMode,
+			Path:     "/",
+			MaxAge:   -1,
+			Expires:  past,
+		})
+	}
+	logger.Info("auth cookies cleared", zap.String("ip", c.RealIP()))
 }
 
 // PostUserLogout clears all session cookies.
@@ -804,11 +847,26 @@ func PostUserRefreshToken(ctx echo.Context) error {
 	js := make(map[string]string)
 	ctx.Bind(&js)
 	refresh := js["refresh_token"]
-	// Phase 1: fall back to httpOnly cookie if body field is absent
+	tokenSource := "body"
+	// Fall back to httpOnly cookie if body field is absent (standard browser flow)
 	if refresh == "" {
-		if ck, err := ctx.Cookie(CookieRefreshToken); err == nil {
+		tokenSource = "cookie-missing"
+		if ck, err := ctx.Cookie(CookieRefreshToken); err == nil && ck.Value != "" {
 			refresh = ck.Value
+			tokenSource = "cookie"
 		}
+	}
+	logger.Info("refresh token request",
+		zap.String("ip", ctx.RealIP()),
+		zap.String("source", tokenSource),
+		zap.Bool("token_present", refresh != ""),
+	)
+	if refresh == "" {
+		logger.Info("refresh rejected: no token in body or cookie", zap.String("ip", ctx.RealIP()))
+		return ctx.JSON(http.StatusUnauthorized, model.Result{
+			Success: common_err.VERIFICATION_FAILURE,
+			Message: "no refresh token provided",
+		})
 	}
 
 	privateKey, _ := service.MyService.User().GetKeyPair()
@@ -911,6 +969,11 @@ func PostUserInit(ctx echo.Context) error {
 	}
 
 	user.Password = ""
+	initExpiresAt := time.Now().Add(3 * time.Hour).Unix()
+	// Set httpOnly session cookies immediately — same as login.
+	// Without this, the browser has no cookie after init and the very next
+	// authenticated request (e.g. GET /v1/users/current) would return 401.
+	setAuthCookies(ctx, accessToken, refreshToken, initExpiresAt)
 	logger.Info("first user created via /init", zap.String("username", user.Username))
 	return ctx.JSON(http.StatusOK, model.Result{
 		Success: common_err.SUCCESS,
@@ -920,7 +983,7 @@ func PostUserInit(ctx echo.Context) error {
 			"token": system_model.VerifyInformation{
 				AccessToken:  accessToken,
 				RefreshToken: refreshToken,
-				ExpiresAt:    time.Now().Add(3 * time.Hour).Unix(),
+				ExpiresAt:    initExpiresAt,
 			},
 		},
 	})

@@ -3,7 +3,15 @@ const mutations = {
   // SET_AUTHENTICATED drives ALL route guards.  Tokens live in httpOnly cookies
   // (server-managed); in-memory fields are for display/debugging only.
   SET_AUTHENTICATED(state, val) {
-    state.authenticated = val  // null | true | false
+    state.authenticated = !!val
+  },
+
+  // SET_AUTH_CHECKED marks that the initial session check (GET /v1/users/current)
+  // has completed.  Router guards must not make auth decisions until this is true.
+  // It is set in the finally{} block of the checkAuth action and also explicitly
+  // after any login/init so it is always accurate.
+  SET_AUTH_CHECKED(state, val) {
+    state.authChecked = !!val
   },
 
   // In-memory only — never written to localStorage.
