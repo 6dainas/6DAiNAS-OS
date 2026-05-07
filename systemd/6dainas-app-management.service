@@ -16,6 +16,10 @@ ExecStart=/usr/bin/6dainas-app-management -c /etc/6dainas/app-management.conf
 WorkingDirectory=/var/lib/6dainas
 
 EnvironmentFile=-/etc/6dainas/env
+# Docker SDK v24 negotiates at API 1.43; Docker 25+ requires minimum 1.44.
+# Setting DOCKER_API_VERSION gives FromEnv a 1.44 starting point so
+# WithAPIVersionNegotiation() succeeds against modern daemons.
+Environment=DOCKER_API_VERSION=1.44
 
 # systemd-managed directories — created owned by 6dainas:6dainas; implicitly writable
 # even under ProtectSystem=strict (no ReadWritePaths= needed for these paths).
