@@ -49,7 +49,7 @@ export default {
 	},
 
 	async created() {
-		this.appDetailData = JSON.parse(this.$route.query.appDetailData)
+		this.appDetailData = this.$safeJsonParse(this.$route.query.appDetailData, {})
 		const startRes = await this.startContainer()
 		this.timer && clearInterval(this.timer)
 		this.timer = setInterval(this.check, 1000)

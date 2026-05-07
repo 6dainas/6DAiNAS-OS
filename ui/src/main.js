@@ -15,6 +15,8 @@ import messageBus from '@/events/index.js'
 import VueDOMPurifyHTML from 'vue-dompurify-html'
 import AuthManager from '@/utils/authManager'
 import { installRuntimeGuards } from '@/utils/runtime'
+import '@/plugins/apiSanitizer'
+import RuntimeGuardPlugin from '@/core/runtimeGuard'
 
 // Import Styles
 import '@/assets/scss/app.scss'
@@ -81,6 +83,7 @@ Vue.prototype.$messageBus = messageBus;
 
 // Install global runtime safety guards (Module 6 — Sprint.23)
 installRuntimeGuards(Vue)
+Vue.use(RuntimeGuardPlugin)
 
 /**
  * BOOT SEQUENCE — Phase 2: Auth-gated mount

@@ -174,8 +174,8 @@ export default {
 				this.mergeStorageList = [];
 				const storageRes = await this.$api.storage.list();
 				let storageList = [];
-				storageRes.data.data.forEach((item) => {
-					item.children.forEach((part) => {
+				this.$safeArray(storageRes.data.data).forEach((item) => {
+					this.$safeArray(item.children).forEach((part) => {
 						part.disk = item.path;
 						part.diskName = item.disk_name;
 						storageList.push(part);
@@ -219,7 +219,7 @@ export default {
 		async getNetworkStorage() {
 			try {
 				const networkRes = await this.$api.samba.getConnections();
-				this.networkStorageList = networkRes.data.data.map((storage) => {
+				this.networkStorageList = this.$safeArray(networkRes.data.data).map((storage) => {
 					return {
 						id: storage.id,
 						name: storage.host,
@@ -241,8 +241,8 @@ export default {
 			try {
 				const usbListRes = await this.$api.disks.getUsbs();
 				const usbStorageArray = [];
-				usbListRes.data.data.forEach((item) => {
-					item.children.forEach((part) => {
+				this.$safeArray(usbListRes.data.data).forEach((item) => {
+					this.$safeArray(item.children).forEach((part) => {
 						usbStorageArray.push(part);
 					});
 				});
@@ -266,7 +266,7 @@ export default {
 		async getCloudStorage() {
 			try {
 				const cloudRes = await this.$api.cloud.list();
-				this.cloudStorageList = cloudRes.data.data.map((storage) => {
+				this.cloudStorageList = this.$safeArray(cloudRes.data.data).map((storage) => {
 					return {
 						id: storage.fs,
 						name: storage.name,
@@ -400,8 +400,8 @@ export default {
 					.list()
 					.then((res) => {
 						const storageArray = [];
-						res.data.data.forEach((item) => {
-							item.children.forEach((part) => {
+						this.$safeArray(res.data.data).forEach((item) => {
+							this.$safeArray(item.children).forEach((part) => {
 								storageArray.push(part);
 							});
 						});

@@ -450,7 +450,7 @@ export default {
   },
   sockets: {
     'app:apply-changes-begin': function (res) {
-      const title = ice_i18n(JSON.parse(res.Properties['app:title']))
+      const title = ice_i18n(this.$safeJsonParse(res.Properties?.['app:title'], ''))
       this.transformAppInstallationProgress({
         finished: false,
         name: res.Properties['app:name'],
@@ -493,7 +493,7 @@ export default {
       })
     },
     'app:install-begin': function (res) {
-      const title = ice_i18n(JSON.parse(res.Properties['app:title']))
+      const title = ice_i18n(this.$safeJsonParse(res.Properties?.['app:title'], ''))
       this.transformAppInstallationProgress({
         finished: false,
         name: res.Properties['app:name'],
@@ -547,7 +547,7 @@ export default {
       })
     },
     'app:install-progress': function (res) {
-      const title = ice_i18n(JSON.parse(res.Properties['app:title']))
+      const title = ice_i18n(this.$safeJsonParse(res.Properties?.['app:title'], ''))
       this.transformAppInstallationProgress({
         finished: false,
         name: res.Properties['app:name'],

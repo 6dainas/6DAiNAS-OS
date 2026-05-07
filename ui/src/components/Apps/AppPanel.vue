@@ -673,7 +673,7 @@ export default {
     formatTips(data) {
       let html = ''
       if (!isNull(data) && data != '') {
-        JSON.parse(data).forEach((item) => {
+        this.$safeArray(this.$safeJsonParse(data, [])).forEach((item) => {
           html += `<span class=' is-size-14px un-break-word'>${item.content}</span>`
           if (item.value != '') {
             html += `<span class='tag is-primary ml-1'>${item.value}</span>`
@@ -1000,8 +1000,8 @@ export default {
       try {
         const storageRes = await this.$api.storage.list({ system: 'show' })
         const storageArray = []
-        storageRes.data.data.forEach((item) => {
-          item.children.forEach((part) => {
+        this.$safeArray(storageRes.data.data).forEach((item) => {
+          this.$safeArray(item.children).forEach((part) => {
             part.disk = item.path
             part.diskName = item.disk_name
             storageArray.push(part)
