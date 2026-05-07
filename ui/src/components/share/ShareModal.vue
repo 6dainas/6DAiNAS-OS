@@ -87,13 +87,13 @@ export default {
 			this.updateTimer = setInterval(() => {
 				this.$api.file.getContent(`/var/log/casaos/upgrade.log`).then(res => {
 
-					this.updateLogs = res.data.data;
-					if (this.updateLogs.includes(`CasaOS upgrade successfully`)) {
+					this.updateLogs = res.data.data || '';
+					if (this.updateLogs.includes(`6DAiNAS-OS upgrade successfully`)) {
 						clearInterval(this.updateTimer);
 						setTimeout(() => {
 							location.reload();
 						}, 1000);
-					} else if (this.updateLogs.includes(`CasaOS upgrade failed`)) {
+					} else if (this.updateLogs.includes(`6DAiNAS-OS upgrade failed`)) {
 						this.$buefy.toast.open({
 							message: this.$t(`There seems to be a problem with the upgrade process, please try again!`),
 							type: 'is-danger'

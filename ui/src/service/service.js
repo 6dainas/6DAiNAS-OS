@@ -18,7 +18,7 @@ import axios  from 'axios'
 import router from '@/router'
 import store  from '@/store'
 import AuthManager from '@/utils/authManager'
-import { normalizeApiResponse } from '@/utils/runtime'
+import { normalizeApiResponse, trackApiCall } from '@/utils/runtime'
 
 // ── Main axios instance ───────────────────────────────────────────────────────
 const instance = axios.create({
@@ -76,24 +76,31 @@ applyRequestInterceptor(authInstance)
 // Called when the refresh token is also expired or missing.
 // Uses AuthManager._isLoggingOut to prevent multiple simultaneous redirects.
 function handleSessionExpired() {
-    if (AuthManager._isLoggingOut) {
+    if (!AuthManager.onExpired('handleSessionExpired')) {
         console.log('[Auth] Session expired: redirect already in progress — skipping')
         return
     }
-    AuthManager._isLoggingOut = true
     console.warn('[Auth] Session fully expired — clearing state and redirecting to /login')
     store.commit('SET_AUTHENTICATED', false)
     store.commit('SET_AUTH_CHECKED', true)
-    // Navigate to /login — NOT /logout — to avoid triggering the logout route
-    // guard (which calls the logout API, creating another potential 401 loop).
-    router.replace('/login').catch(() => {}).finally(() => {
-        AuthManager._isLoggingOut = false
-    })
+    router.replace('/login').catch(() => {})
 }
 
-// ── Response interceptor: normalize envelope + 401 → single refresh → queue drain ──
+// ── Request interceptor: stamp start time for latency tracking ────────────────
+instance.interceptors.request.use(
+    (config) => {
+        config._6dainas_t0 = Date.now()
+        return config
+    },
+    (error) => Promise.reject(error)
+)
+
+// ── Response interceptor: normalize envelope + latency tracking + 401 → refresh ──
 instance.interceptors.response.use(
     (response) => {
+        const url = response.config?.url || 'unknown'
+        const durationMs = response.config?._6dainas_t0 ? Date.now() - response.config._6dainas_t0 : 0
+        trackApiCall(url, durationMs, false)
         response.data = normalizeApiResponse(response)
         return response
     },
@@ -101,10 +108,13 @@ instance.interceptors.response.use(
         const config = error?.config
         const status = error?.response?.status
 
+        // Track failed requests for observability
+        const url = config?.url || ''
+        const durationMs = config?._6dainas_t0 ? Date.now() - config._6dainas_t0 : 0
+        if (status !== 401) trackApiCall(url, durationMs, true)
+
         // Only intercept HTTP 401s.
         if (status !== 401) return Promise.reject(error)
-
-        const url = config?.url || ''
 
         // Skip refresh for endpoints that MUST NOT trigger another refresh attempt.
         // logout — already clearing session; register/init/status — pre-auth endpoints.
@@ -130,7 +140,7 @@ instance.interceptors.response.use(
         }
 
         // ── Initiate refresh ─────────────────────────────────────────────────
-        AuthManager._isRefreshing = true
+        AuthManager.startRefresh()
         console.log(`[Auth] 401 on ${url} — starting token refresh`)
 
         try {
@@ -139,15 +149,13 @@ instance.interceptors.response.use(
             // cookie; no body payload is required.
             await authInstance.post('/v1/users/refresh', {})
             console.log('[Auth] Token refresh succeeded — retrying queued requests')
-            AuthManager._isRefreshing = false
-            AuthManager.drainQueue(null) // resolve all queued requests
+            AuthManager.onRefreshSuccess() // → authenticated + drainQueue(null)
             // Retry the original failed request — cookies are now refreshed.
             return instance(config)
         } catch (refreshErr) {
             const refreshStatus = refreshErr?.response?.status
             console.warn(`[Auth] Token refresh failed (HTTP ${refreshStatus || 'network'}) — session expired`)
-            AuthManager._isRefreshing = false
-            AuthManager.drainQueue(refreshErr) // reject all queued requests
+            AuthManager.onRefreshFailed(refreshErr) // → expired + drainQueue(err)
             handleSessionExpired()
             return Promise.reject(refreshErr)
         }

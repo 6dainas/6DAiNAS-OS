@@ -308,8 +308,8 @@ export default {
 				let storageArray = []
 				let mergeConbinations = []
 				let testMergeMiss = mergeStorageList
-				storageRes.forEach(item => {
-					item.children.forEach(part => {
+				this.$safeArray(storageRes).forEach(item => {
+					this.$safeArray(item.children).forEach(part => {
 						part.disk = item.path
 						part.diskName = item.disk_name
 						// storageArray.push(part)
@@ -360,8 +360,8 @@ export default {
 				this.mergeConbinationsStorageData = mergeConbinationsSort.map(remapStorage);
 
 				let diskNumArray = this.storageData.map(storage => {
-					if (storage.name.includes("Storage")) {
-						let diskNum = storage.name.replace("Storage", "")
+					if ((storage.name || '').includes("Storage")) {
+						let diskNum = (storage.name || '').replace("Storage", "")
 						return (/^\d+$/.test(diskNum)) ? Number(diskNum) : 0
 					} else {
 						return 0
@@ -420,8 +420,8 @@ export default {
 			this.$messageBus('storagemanager_createstorage');
 			this.creatIsShow = true
 			let diskNumArray = this.storageData.map(disk => {
-				if (disk.name.includes("Storage")) {
-					let diskNum = disk.name.replace("Storage", "")
+				if ((disk.name || '').includes("Storage")) {
+					let diskNum = (disk.name || '').replace("Storage", "")
 					return (/^\d+$/.test(diskNum)) ? Number(diskNum) : 0
 				} else {
 					return 0

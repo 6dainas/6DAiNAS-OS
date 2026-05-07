@@ -101,16 +101,30 @@ Vue.use(RuntimeGuardPlugin)
  * failure or unexpected exception — so the user sees a login page rather than
  * a blank screen.
  */
-store.dispatch('checkAuth').finally(() => {
-	AuthManager.bootComplete()
+AuthManager.startCheck()  // booting → checking
 
-	new Vue({
-		router,
-		i18n,
-		store,
-		render: h => h(App)
-	}).$mount('#app')
-})
+store.dispatch('checkAuth')
+	.then(() => {
+		if (store.state.authenticated) {
+			AuthManager.onAuthenticated()  // checking → authenticated
+		} else {
+			// Not authenticated yet — expired or fresh install; router will redirect
+			AuthManager.onExpired('checkAuth: unauthenticated on boot')
+		}
+	})
+	.catch(() => {
+		AuthManager.onExpired('checkAuth: error')
+	})
+	.finally(() => {
+		AuthManager.bootComplete()  // authenticated → ready (no-op if expired/onboarding)
+
+		new Vue({
+			router,
+			i18n,
+			store,
+			render: h => h(App)
+		}).$mount('#app')
+	})
 
 
 

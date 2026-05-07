@@ -65,7 +65,7 @@ router.beforeEach(async (to, from, next) => {
 	if (to.path === '/logout') {
 		console.log('[Router] /logout: clearing session state')
 		if (!AuthManager._isLoggingOut) {
-			AuthManager._isLoggingOut = true
+			AuthManager.onExpired('user-initiated logout')  // → expired state (dedup guard)
 
 			// Clear local state first — user is logged out immediately
 			store.commit('SET_AUTHENTICATED', false)
@@ -86,7 +86,7 @@ router.beforeEach(async (to, from, next) => {
 				credentials: 'include',
 				headers: { 'Content-Type': 'application/json' },
 			}).catch(() => {}).finally(() => {
-				AuthManager._isLoggingOut = false
+				AuthManager.reset()  // → booting, ready for next login cycle
 			})
 		}
 		console.log('[Router] /logout → /login')

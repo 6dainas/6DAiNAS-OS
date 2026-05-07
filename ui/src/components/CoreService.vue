@@ -206,7 +206,7 @@ export default {
     },
     patchTransform(eventJson) {
       // only show which is disk from local-storage
-      const notShow = eventJson.name.split(':')[1] !== 'disk'
+      const notShow = (eventJson.name || '').split(':')[1] !== 'disk'
       if (notShow) {
         // delete letter which is partition!
         this.$api.users.delLetter(eventJson.uuid)
@@ -221,7 +221,7 @@ export default {
         eventType = ''
       }
 
-      const operateType = eventJson.name.split(':')[2]
+      const operateType = (eventJson.name || '').split(':')[2]
       if (eventJson.name === 'local-storage:disk:added' && !this._isValidDiskEvent(eventJson)) {
         // delete letter which is invalid disk event!
         this.$api.users.delLetter(eventJson.uuid)
@@ -241,9 +241,9 @@ export default {
       }
     },
     transformUSB(eventJson) {
-      const eventType = eventJson.properties.tran
-      const operateType = eventJson.name.split(':')[2]
-      const entityUUID = eventJson.properties.serial || eventJson.properties['local-storage:uuid']
+      const eventType = eventJson.properties?.tran
+      const operateType = (eventJson.name || '').split(':')[2]
+      const entityUUID = eventJson.properties?.serial || eventJson.properties?.['local-storage:uuid']
       if (!this.noticesData[eventType]) {
         this.$set(this.noticesData, eventType, {
           prelude: {
@@ -288,9 +288,9 @@ export default {
     },
     transformLocalStorage(eventJson /* operateType */) {
       // let eventType = eventJson.properties['tran']
-      const operateType = eventJson.name.split(':')[2]
-      const driveType = eventJson.name.split(':')[1]
-      const entityUUID = eventJson.properties.serial || eventJson.properties['local-storage:uuid']
+      const operateType = (eventJson.name || '').split(':')[2]
+      const driveType = (eventJson.name || '').split(':')[1]
+      const entityUUID = eventJson.properties?.serial || eventJson.properties?.['local-storage:uuid']
       if (!this.noticesData[driveType]) {
         this.$set(this.noticesData, driveType, {
           prelude: {

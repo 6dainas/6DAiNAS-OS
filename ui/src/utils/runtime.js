@@ -262,6 +262,46 @@ export function runtimeLog(module, action, err, ctx = {}) {
     }
 }
 
+// ── apiLatency — structured latency tracker ───────────────────────────────────
+
+/**
+ * apiLatency — lightweight in-memory API call tracker.
+ * Tracks per-endpoint: count, total ms, and last error.
+ * Access via Vue.prototype.$apiStats or window.__6dainas_api_stats in devtools.
+ */
+const _latencyBuckets = Object.create(null)
+
+export function trackApiCall(endpoint, durationMs, isError = false) {
+    if (!_latencyBuckets[endpoint]) {
+        _latencyBuckets[endpoint] = { count: 0, totalMs: 0, errors: 0, lastErrorAt: null }
+    }
+    const b = _latencyBuckets[endpoint]
+    b.count += 1
+    b.totalMs += durationMs
+    if (isError) {
+        b.errors += 1
+        b.lastErrorAt = new Date().toISOString()
+    }
+}
+
+export function getApiStats() {
+    const result = {}
+    for (const [ep, b] of Object.entries(_latencyBuckets)) {
+        result[ep] = {
+            count: b.count,
+            avgMs: b.count > 0 ? Math.round(b.totalMs / b.count) : 0,
+            errors: b.errors,
+            lastErrorAt: b.lastErrorAt,
+        }
+    }
+    return result
+}
+
+// Expose in devtools — never runs in SSR (guard for window)
+if (typeof window !== 'undefined') {
+    window.__6dainas_api_stats = getApiStats
+}
+
 // ── installRuntimeGuards — Vue plugin ────────────────────────────────────────
 
 /**
@@ -281,6 +321,7 @@ export function installRuntimeGuards(Vue) {
     Vue.prototype.$safeObject       = safeObject
     Vue.prototype.$normalizeApi     = normalizeApiResponse
     Vue.prototype.$runtimeLog       = runtimeLog
+    Vue.prototype.$apiStats         = getApiStats
 }
 
 // ── internal ─────────────────────────────────────────────────────────────────
@@ -303,5 +344,7 @@ export default {
     safeGet,
     formatBytes,
     debounce,
+    trackApiCall,
+    getApiStats,
     install: installRuntimeGuards,
 }

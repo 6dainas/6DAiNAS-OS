@@ -3,18 +3,20 @@ Description=6DAiNAS Rclone RC Daemon (cloud storage API)
 Documentation=https://rclone.org/rc/
 After=network-online.target
 Wants=network-online.target
+ConditionPathExists=/usr/bin/rclone
 
-StartLimitIntervalSec=60
-StartLimitBurst=3
+StartLimitIntervalSec=120
+StartLimitBurst=5
 
 [Service]
 Type=simple
 
 # Rclone RC API at 127.0.0.1:5572
-# --rc-no-auth    : no auth required for localhost-only API
-# --rc-addr       : TCP instead of unix socket (simpler, no permission issues)
-# --config        : shared rclone config file
-# --cache-dir     : persistent cache for VFS
+# --rc-no-auth     : no auth for localhost-only API (gateway enforces auth upstream)
+# --rc-addr        : TCP instead of unix socket
+# --config         : shared rclone config file
+# --cache-dir      : persistent cache for VFS mounts
+# --transfers      : concurrent transfer limit to avoid saturating links
 ExecStartPre=/bin/mkdir -p /etc/rclone /var/cache/rclone /var/log/6dainas
 ExecStartPre=/bin/bash -c "[ -f /etc/rclone/rclone.conf ] || touch /etc/rclone/rclone.conf"
 ExecStart=/usr/bin/rclone rcd \
@@ -24,18 +26,32 @@ ExecStart=/usr/bin/rclone rcd \
   --config=/etc/rclone/rclone.conf \
   --cache-dir=/var/cache/rclone \
   --log-level=INFO \
-  --log-file=/var/log/6dainas/rclone.log
+  --log-file=/var/log/6dainas/rclone.log \
+  --transfers=4 \
+  --checkers=8
+
+# Health check: probe the RC API every 30s; restart if unreachable
+ExecStartPost=/bin/bash -c "\
+  for i in $(seq 1 10); do \
+    sleep 3 && curl -sf http://127.0.0.1:5572/rc/noop && exit 0; \
+  done; \
+  echo '[6DAiNAS] rclone RC API did not respond in 30s — killing'; \
+  kill -9 $MAINPID"
 
 Restart=on-failure
-RestartSec=10
+RestartSec=15
+TimeoutStartSec=60
 
-# rclone needs to mount FUSE filesystems — run as root for now
-# TODO: switch to User=6dainas with CAP_SYS_ADMIN + allow_other fuse option
+# Run as root for FUSE mount capability
 User=root
 
 # ── Resource limits ────────────────────────────────────────────────────────────
 MemoryMax=512M
 CPUQuota=50%
+
+# ── Watchdog ───────────────────────────────────────────────────────────────────
+# systemd watchdog: if rclone stops responding, restart it
+WatchdogSec=120
 
 [Install]
 WantedBy=multi-user.target

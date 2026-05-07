@@ -609,8 +609,8 @@ func GetUserCustomConf(ctx echo.Context) error {
 	filePath := config.AppInfo.UserDataPath + "/" + id + "/" + name + ".json"
 
 	data := file.ReadFullFile(filePath)
-	if !gjson.ValidBytes(data) {
-		return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: string(data)})
+	if len(data) == 0 || !gjson.ValidBytes(data) {
+		return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: nil})
 	}
 	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: json2.RawMessage(string(data))})
 }
