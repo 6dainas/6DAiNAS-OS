@@ -1,0 +1,59 @@
+[Unit]
+Description=6DAiNAS-OS Job Engine (async task queue and worker pool)
+Documentation=https://github.com/iampmpksamy/6dainas-os
+After=network.target 6dainas-gateway.service 6dainas-message-bus.service
+Requires=6dainas-gateway.service 6dainas-message-bus.service
+
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/6dainas-job-engine \
+    -runtime /run/6dainas \
+    -db /var/lib/6dainas/job-engine.db \
+    -workers 4
+WorkingDirectory=/var/lib/6dainas
+
+EnvironmentFile=-/etc/6dainas/env
+
+ConfigurationDirectory=6dainas
+ConfigurationDirectoryMode=0750
+StateDirectory=6dainas
+StateDirectoryMode=0750
+LogsDirectory=6dainas
+LogsDirectoryMode=0750
+UMask=0027
+
+ReadWritePaths=/run/6dainas
+
+ExecStartPre=+/bin/sh -c 'chown -R 6dainas:6dainas /etc/6dainas /var/lib/6dainas /var/log/6dainas 2>/dev/null || true'
+
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=60s
+TimeoutStopSec=30s
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=6dainas-job-engine
+
+User=6dainas
+Group=6dainas
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+MemoryMax=512M
+CPUQuota=80%
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

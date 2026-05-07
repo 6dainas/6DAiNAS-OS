@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-07 (Sprint.20 complete — GET /v1/container 404 fixed (7 commented-out routes restored), HTTP status 0 panic fixed, docker nil guard, HandlerMultiplexer health routing, gateway CreateRoute graceful degradation, SyncBlock key fix, Cpu.vue error guard. All 6 services build clean. v1.1.11 tagged.)**
+> Last updated: **2026-05-07 (Sprint.21 complete — Enterprise Platform Evolution: job-engine service (async queue, worker pool, 8 job types, REST API), migration engine, pprof middleware, runtime status + node identity endpoints, enterprise architecture doc. All 7 services build clean. v1.2.0 tagged.)**
 
 ---
 
@@ -58,6 +58,7 @@
 | Sprint.18 | Phase 3 service orchestration stabilization — message bus /events→/ysk (400 fixed), storage null guards + Vuex defaults, gateway 503 vs 404, CasaService→SystemVersionService, /v1/system/health endpoint, rclone log dir, samba smb.6dainas.conf, fixtures icewhale_* cleanup (v1.1.9) | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.19 | Widget + broadcast fix: socket event casaos→6dainas in Cpu/Network/FilePanel; sys_disk added to periodical.go; optional chaining on all res.data.data[0] crash sites (6 components); division-by-zero guards in storage remapStorage; error handler hardening; ASCII banner → box "6D Ai NAS IN" (v1.1.10) | ✅ Complete | 2026-05-07 | 2026-05-07 |
 | Sprint.20 | app-management stabilization: GET /v1/container 404 fixed (root: MyAppList route commented out); 15 container routes restored in correct Echo priority order; HTTP status 0 → 200 in 3 handlers; docker nil-client guard; HandlerMultiplexer /health+/ready+/metrics routing; CreateRoute panic→graceful log; SyncBlock casaos_apps→6dainas_apps; Cpu.vue docker failure guard (v1.1.11) | ✅ Complete | 2026-05-07 | 2026-05-07 |
+| Sprint.21 | Enterprise Platform Evolution (v1.2.0): new `services/job-engine` service — persistent SQLite-backed async job queue, 4-worker pool, cooperative cancellation, priority scheduling, crash recovery (running→pending on restart), retry logic, 8 job types (app.install/update/uninstall, docker.pull, ota.update, storage.scan, backup.restore, storage.mount), REST API (GET/POST /v1/jobs, get/cancel/logs by ID), systemd unit. New `common/migrator` (versioned schema migrations, SHA256 checksums, rollback). New `common/utils/pprof` (loopback-restricted /debug/pprof/* on all services). New `services/main/route/v1/runtime.go` (GET /v1/system/runtime health aggregator + GET /v1/system/node stable UUID). New `docs/ENTERPRISE_ARCHITECTURE.md` (comprehensive 10-phase blueprint: HA roadmap, scalability roadmap, deployment sequence, performance analysis). go.work + systemd unit added. All 7 Go services build clean. | Feature | ✅ Complete | 2026-05-07 | 2026-05-07 |
 
 ---
 

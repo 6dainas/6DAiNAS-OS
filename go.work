@@ -4,6 +4,7 @@ use (
 	./common
 	./services/app-management
 	./services/gateway
+	./services/job-engine
 	./services/local-storage
 	./services/main
 	./services/message-bus
