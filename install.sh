@@ -70,9 +70,13 @@ dim()     { echo -e "  ${DIM}$*${NC}"; }
 print_banner() {
   echo ""
   echo -e "${BOLD}${CYAN}"
-  echo -e "  ╔══════════════════════════════╗"
-  echo -e "  ║        6D Ai NAS IN         ║"
-  echo -e "  ╚══════════════════════════════╝"
+  cat <<'BANNER'
+_____             _____ _____
+|     |___ ___ ___|     |   __|
+|   --| .'|_ -| .'|  |  |__   |
+|_____|__,|___|__,|_____|_____|
+-- Made by 6DAiNAS --
+BANNER
   echo -e "${NC}"
   echo -e "${BOLD}  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
   echo -e "       ${WHITE}Powered by 6D AI NAS — INDIA ${NC}"

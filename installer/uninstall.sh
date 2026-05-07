@@ -35,9 +35,13 @@ abort()   { echo -e "\n${RED}Aborted.${NC}\n"; exit 1; }
 print_banner() {
   echo ""
   echo -e "${BOLD}${RED}"
-  echo -e "  ╔══════════════════════════════╗"
-  echo -e "  ║        6D Ai NAS IN         ║"
-  echo -e "  ╚══════════════════════════════╝"
+  cat <<'BANNER'
+_____             _____ _____
+|     |___ ___ ___|     |   __|
+|   --| .'|_ -| .'|  |  |__   |
+|_____|__,|___|__,|_____|_____|
+-- Made by 6DAiNAS --
+BANNER
   echo -e "${NC}"
   echo -e "${BOLD}${RED}  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
   echo -e "  ${BOLD}6DAiNAS-OS Uninstaller${NC}"
