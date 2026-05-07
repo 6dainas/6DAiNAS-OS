@@ -3,9 +3,9 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** ✅ v1.2.1 (2026-05-07) — Sprint.22 complete: Runtime architecture stabilization (10 phases): safe Vuex merge (MERGE_HARDWARE_INFO with timestamp guard — no more sys_disk wipeout), duplicate auth race eliminated (loadUser removed from App.vue), full event namespace migration (3 remaining casaos: → 6dainas: listeners fixed + centralized SOCKET_EVENTS registry in events.js), backend URL resolution fix (OasisGet/GetVersion guard against empty ServerApi — eliminates `unsupported protocol scheme ""` log flood), real Docker health check via unix socket, Disks.vue reactive store integration. All 7 services build clean.
+> **Status:** ✅ v1.3.0-rc.1 (2026-05-07) — Sprint.23 complete: 11-module Release Candidate Stabilization — Boot Orchestrator (dependency graph, `runtime_boot_state.json`), URL Validation engine, WebSocket Recovery Engine (exponential backoff, subscription replay, heartbeat), safeReactiveMerge (7-point contract, 60s stale rejection), Storage Metrics Pipeline (_ts alignment, sys_disk/sys_cpu/sys_mem/sys_net key unification), UI Runtime Safety (safeApi/formatBytes/runtimeGuard Vue plugin), Deep Health 10-domain system (GET /v1/system/deep-health, HTTP 206/503), Release Gate automation (7 gates), Release Validation Test Suite (5 scripts), Observability (BootLogger, HydrationTimeline, WSLatencyRecorder), Release Packaging (multi-arch CGO_ENABLED=0 tarballs + manifests).
 
-> **Previous:** ✅ v1.2.0 (2026-05-07) — Sprint.21 complete: Enterprise Platform Evolution — job-engine service (persistent SQLite-backed async job queue, 4-worker pool, cooperative cancellation, 8 job types, REST API), migration engine (versioned schemas, SHA256 checksums, rollback), pprof middleware (loopback-restricted /debug/pprof/*), runtime status + node identity endpoints (GET /v1/system/runtime + /v1/system/node), comprehensive enterprise architecture doc (10-phase design: orchestration, event bus V2, storage transactions, docker lifecycle, observability, cluster foundation, security hardening V2, frontend enterprise sync). All 7 Go services build clean.
+> **Previous:** ✅ v1.2.1 (2026-05-07) — Sprint.22 complete: Runtime architecture stabilization (10 phases): safe Vuex merge (MERGE_HARDWARE_INFO with timestamp guard — no more sys_disk wipeout), duplicate auth race eliminated (loadUser removed from App.vue), full event namespace migration (3 remaining casaos: → 6dainas: listeners fixed + centralized SOCKET_EVENTS registry in events.js), backend URL resolution fix (OasisGet/GetVersion guard against empty ServerApi — eliminates `unsupported protocol scheme ""` log flood), real Docker health check via unix socket, Disks.vue reactive store integration. All 7 services build clean.
 
 ---
 
@@ -13,6 +13,8 @@
 
 | Date | Entry | Category | Result |
 |------|-------|----------|--------|
+| 2026-05-07 | Sprint.23 / v1.3.0-rc.1: Release Candidate Stabilization — 11 modules: Boot Orchestrator (`common/utils/bootorchestrator/`), URL Validation (`common/utils/validation/url.go`), WebSocket Recovery Engine (`ui/src/utils/socketManager.js` — exponential backoff 500ms→30s, subscription replay, heartbeat stale detection), safeReactiveMerge (MERGE_HARDWARE_INFO 7-point contract: 60s stale rejection, immutable Vue 2 objects, null-skip, SET_SOCKET_STATUS), Storage Metrics Pipeline (`sys_disk`/`sys_cpu`/`sys_mem`/`sys_net`/`_ts` key alignment between HTTP endpoint and socket broadcast — eliminates "0 Bytes"), UI Runtime Safety (`ui/src/utils/runtime.js` — safeApi, safeJsonParse, runtimeGuard, validateApiEnvelope, safeGet, formatBytes, installRuntimeGuards), Deep Health 10-domain endpoint (`GET /v1/system/deep-health` — gateway/websocket/storage_metrics/auth_refresh/docker/event_bus/subscribers/runtime_sync/disk_metrics/message_latency; HTTP 206 degraded, 503 critical), Release Gate (`scripts/release-gate.sh` — 7 gates: Go build+vet, UI build, source patterns, live probes, WebSocket, auth, artifact integrity), Test Suite (5 scripts: tests/runtime/startup.sh, tests/websocket/reconnect.sh, tests/storage/metrics.sh, tests/auth/persistence.sh, tests/release/smoke.sh), Observability (`common/utils/middleware/observability.go` — BootLogger, HydrationTimeline middleware, WSLatencyRecorder P99, ReconnectCounter), Release Packaging (`scripts/release-package.sh` — multi-arch amd64/arm64/armv7 CGO_ENABLED=0 tarballs, checksums.sha256, RELEASE_MANIFEST.json, ROLLBACK_METADATA.json, RUNTIME_COMPATIBILITY.json). | Release | ✅ |
+| 2026-05-07 | Sprint.22 addendum: App.vue `created()` console banner replaced — legacy box-style ASCII art removed; full 6DAiNAS logo art applied (5-line font-family:monospace banner in DevTools console); tagline updated to "Made by 6DAiNAS INDIA----Developed By IAMPMPKSAMY". Single file changed: `ui/src/App.vue`. | Branding | ✅ |
 | 2026-05-07 | Sprint.22: Runtime architecture stabilization v1.2.1. Phase 1: Vuex MERGE_HARDWARE_INFO — safe partial update with timestamp stale-guard; SET_HARDWARE_INFO now routes through merge (API returns cpu/mem, socket returns sys_disk/sys_usb — they must merge not replace). Phase 2: removed duplicate loadUser() from App.vue created() — was racing checkAuth() in main.js causing double 401→refresh cycles. Phase 3: event namespace migration complete — "casaos:file:operate" fixed in FilePanel.vue + OperationStatusBar.vue; "casaos:file:recover" fixed in MountList.vue; centralized SOCKET_EVENTS registry (17 constants) added to events.js; zero casaos: socket strings remain in frontend. Phase 4: httper.go OasisGet guards against empty ServerApi (was building "/token" relative URL → unsupported protocol scheme ""); casa.go GetVersion early-returns if ServerApi="". Phase 5: Docker health check now uses unix socket /var/run/docker.sock + /_ping (was TCP localhost which always failed). Phase 6+8: Disks.vue socket commits MERGE_HARDWARE_INFO; Home.vue getHardwareInfo has .catch fallback. state.js: hardwareInfoReady flag + _ts timestamp. All 7 services build clean. | Fix | ✅ |
 | 2026-05-07 | Sprint.21: Enterprise Platform Evolution — v1.2.0. New service: `services/job-engine` (SQLite-backed async job queue, 4-worker pool, cooperative cancellation via IsCancelled+ctx.Done, priority ORDER BY, crash recovery restores running→pending on startup, retry with exponential jitter, 8 job types: app.install/update/uninstall, docker.pull, ota.update, storage.scan, backup.restore, storage.mount, REST API: GET/POST /v1/jobs, GET /v1/jobs/:id, DELETE /v1/jobs/:id/cancel, GET /v1/jobs/:id/logs). New: `common/migrator/migrator.go` (versioned DB migrations, SHA256 checksums, rollback, Status()). New: `common/utils/pprof/pprof.go` (loopback-restricted /debug/pprof/* — 127.0.0.1/::1 only). New: `services/main/route/v1/runtime.go` (GET /v1/system/runtime — 7-service health + NRestarts + degraded detection; GET /v1/system/node — stable UUID from /etc/machine-id). New: `systemd/6dainas-job-engine.service`. New: `docs/ENTERPRISE_ARCHITECTURE.md` (comprehensive blueprint: topology, dependency matrix, HA roadmap, zero-downtime upgrade strategy, scalability roadmap v1.2→v3.0, performance bottleneck table, 10-phase design). `go.work` extended with `./services/job-engine`. All 7 Go services build clean. | Feature | ✅ |
 | 2026-05-07 | Sprint.20: Root cause GET /v1/container → 404: v1ContainerGroup.GET("", MyAppList) was commented out in route/v1.go — the container list route was never registered while all sub-routes were active. Fix: restored all 15 container routes in correct Echo priority order (static before parameterized). Additional: fixed HTTP status code 0 (common_err.SUCCESS used as HTTP code) → http.StatusOK in MyAppList, AppUsageList, GetDockerDaemonConfiguration — invalid in Go 1.20+ net/http. Added nil-client guard + early return in GetContainerAppList (was nil-dereference panic when Docker unavailable). Extended HandlerMultiplexer with "health","ready","metrics" keys so /health probe is reachable. Gateway CreateRoute panic → logged error (graceful degradation). SyncBlock.vue: fixed casaos_apps → 6dainas_apps key mismatch + try/catch guard. Cpu.vue: Array.isArray guard + .catch() on getHardwareUsage. All 6 Go services build clean. Tagged v1.1.11. | Fix | ✅ |
@@ -1285,6 +1287,92 @@ Internet / LAN
 **Heartbeat drops:** Not logged — heartbeats are best-effort and noise-logging them would obscure real event drops.
 
 **Build:** `go build ./services/message-bus/...` + `go vet ./services/message-bus/...` — clean. All other services unaffected.
+
+---
+
+## Entry Sprint.22 Addendum — 2026-05-07 | App.vue Console Banner Update
+
+**Scope:** Replace the legacy box-style ASCII banner in `ui/src/App.vue` `created()` with the canonical 6DAiNAS ASCII art and proper attribution tagline.
+
+### Root cause
+
+The banner in `App.vue` was a holdover from an earlier sprint that used a simple box character logo. The project's installer scripts (install.sh, installer/install.sh, installer/uninstall.sh) had already been updated to the full 6DAiNAS ASCII art in Sprint.19, but the browser DevTools banner was never updated to match.
+
+Additionally the tagline "Made by 6DAiNAS" lacked the full attribution required by the project (6DAiNAS INDIA, IAMPMPKSAMY).
+
+### Change
+
+| File | Change |
+|------|--------|
+| `ui/src/App.vue` | `created()` — `console.log` banner replaced with full 6DAiNAS ASCII art + tagline |
+
+**Before:**
+```
+_____             _____ _____
+|     |___ ___ ___|     |   __|
+|   --| .'|_ -| .'|  |  |__   |
+|_____|__,|___|__,|_____|_____|
+-- Made by 6DAiNAS --
+```
+
+**After:**
+```
+   __   ____    _    _ _   _    _    ____
+  / /_ |  _ \  / \  | | \ | |  / \  / ___|
+ | '_\ | | | |/ _ \ | |  \| | / _ \ \___ \
+ | (_) | |_| / ___ \| | |\  |/ ___ \ ___) |
+  \___/|____/_/   \_\_|_| \_/_/   \_\____/
+-- Made by 6DAiNAS INDIA----Developed By IAMPMPKSAMY--
+```
+
+No functional code was changed. The banner renders in the browser DevTools console on every page load with `font-family: monospace` styling.
+
+---
+
+## Entry Sprint.23 — Release Candidate Stabilization v1.3.0-rc.1 (2026-05-07)
+
+**Scope:** 11-module engineering effort to transform v1.2.1 from "functional fork" into "release-grade independent NAS platform." All modules written from scratch; no existing files deleted.
+
+**Version:** v1.3.0-rc.1
+
+### Files Created
+
+| File | Module | Description |
+|------|--------|-------------|
+| `common/utils/bootorchestrator/orchestrator.go` | 1 | Boot orchestrator: dependency graph, probes, exponential backoff, runtime_boot_state.json |
+| `common/utils/validation/url.go` | 2 | Strict URL validation: scheme, hostname, port, live probe, normalise/resolve helpers |
+| `ui/src/utils/socketManager.js` | 3 | WebSocket lifecycle: exponential reconnect, subscription replay, heartbeat, state reconcile |
+| `ui/src/utils/runtime.js` | 6 | Runtime safety: safeApi, safeJsonParse, runtimeGuard, formatBytes, installRuntimeGuards |
+| `services/main/route/v1/deep_health.go` | 7 | 10-domain deep health: gateway/ws/storage/auth/docker/eventbus/subscribers/sync/disk/latency |
+| `scripts/release-gate.sh` | 8 | 7-gate release automation: build, patterns, live probes, websocket, auth, artifact integrity |
+| `tests/runtime/startup.sh` | 9 | Systemd state + URL file + HTTP ping + boot state + restart count |
+| `tests/websocket/reconnect.sh` | 9 | socket.io pre/post-restart + message-bus restart + 15s recovery |
+| `tests/storage/metrics.sh` | 9 | sys_disk/sys_cpu/sys_mem presence, size > 0, _ts age < 60s |
+| `tests/auth/persistence.sh` | 9 | Auth status, 401 without auth, init idempotency, cookie, invalid token |
+| `tests/release/smoke.sh` | 9 | Full golden-path: ping, UI, version, auth, sys_disk, WebSocket, app-mgmt, deep-health, file API |
+| `common/utils/middleware/observability.go` | 10 | BootLogger, HydrationTimeline middleware, WSLatencyRecorder P99, ReconnectCounter |
+| `scripts/release-package.sh` | 11 | Multi-arch release builder: amd64/arm64/armv7 tarballs + 4 JSON/checksum artifacts |
+
+### Files Modified
+
+| File | Module | Change |
+|------|--------|--------|
+| `ui/src/store/state.js` | 3 | Added `socketStatus: 'disconnected'` |
+| `ui/src/store/mutations.js` | 4 | MERGE_HARDWARE_INFO 7-point safeReactiveMerge + SET_SOCKET_STATUS |
+| `services/main/route/v1/system.go` | 5 | Rewritten: sys_disk/sys_cpu/sys_mem/sys_net/_ts key alignment |
+| `services/main/route/periodical.go` | 5 | Nil guards + disk health logic + `_ts` in socket broadcast |
+| `ui/src/main.js` | 6 | Added `installRuntimeGuards(Vue)` |
+| `services/main/route/v1.go` | 7 | Registered `GET /v1/system/deep-health` route |
+
+### Key Architectural Decisions
+
+**_ts millisecond alignment:** Both the HTTP poll path (`/v1/sys/utilization`) and the socket broadcast (`periodical.go`) now emit `_ts` as `time.Now().UnixMilli()`. The frontend `MERGE_HARDWARE_INFO` mutation uses this timestamp for stale rejection. Previously the two paths used different key names (`cpu` vs `sys_cpu`) so the merge guard never matched — root cause of "0 Bytes" persisting after page load.
+
+**Deep health HTTP 206:** Monitoring systems can distinguish `200` (healthy), `206` (degraded/warning — one or more domains non-critical), and `503` (critical — any domain critical). Standard curl-based monitors treat 206 as non-error so they don't false-alert; Prometheus blackbox exporters can be configured to expect 2xx OR check the JSON `overall` field.
+
+**CGO_ENABLED=0 static binaries:** All 7 Go services built with CGO disabled, producing fully static ELF binaries. This means the release tarballs can be extracted to any Linux distribution without glibc version concerns — correct for a NAS OS that runs on Ubuntu 22.04 through 26.04 and Raspberry Pi OS.
+
+**Subscription replay design:** `socketManager.register(event, handler, vm)` stores `{event, handler, vmRef: new WeakRef(vm)}` (or direct ref if WeakRef unavailable). On reconnect, `_replaySubscriptions()` filters destroyed VMs and re-calls `socket.on(event, handler)` for all surviving subscriptions. This ensures dashboard widgets never silently stop updating after a network glitch.
 
 ---
 

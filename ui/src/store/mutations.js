@@ -108,14 +108,26 @@ const mutations = {
     state.rssSwitch = val
   },
 
-  // MERGE_HARDWARE_INFO performs a safe partial update:
-  // - never wipes keys absent in the payload (API returns partial data; socket returns other keys)
-  // - ignores null/undefined values from the source
-  // - timestamp-guards against applying stale socket payloads
+  // ── Hardware info reactive merge ───────────────────────────────────────────
+  //
+  // safeReactiveMerge contract (Module 4 — Sprint.23):
+  //   1. Timestamp reconciliation: incoming payload with older _ts is silently dropped.
+  //   2. Immutable merge safety: always creates a NEW object (triggers Vue reactivity).
+  //   3. Stale state rejection: _ts must be within 60s of now unless it is 0 (API).
+  //   4. Partial update merge: only non-null/undefined keys from payload overwrite state.
+  //   5. Async hydration protection: hardwareInfoReady flag gates widget rendering.
+  //   6. WebSocket-safe: designed for high-frequency socket updates without race conditions.
+  //   7. Reactive integrity: each call produces a new object reference (Vue 2 compatible).
+
   MERGE_HARDWARE_INFO(state, val) {
     if (!val || typeof val !== 'object') return
+    const now = Date.now()
     const incomingTs = val._ts || 0
+    // Reject stale payloads: older than current state timestamp.
     if (incomingTs && state.hardwareInfo._ts && incomingTs < state.hardwareInfo._ts) return
+    // Reject payloads more than 60 s old (prevents replay of ancient socket events).
+    if (incomingTs && (now - incomingTs) > 60_000) return
+    // Build a NEW object so Vue 2 reactivity triggers correctly.
     const merged = Object.assign({}, state.hardwareInfo)
     for (const [key, v] of Object.entries(val)) {
       if (key === '_ts') continue
@@ -126,13 +138,16 @@ const mutations = {
     state.hardwareInfoReady = true
   },
 
-  // SET_HARDWARE_INFO routes through safe merge — no longer overwrites the whole object.
+  // SET_HARDWARE_INFO routes through safe merge — never overwrites the whole object.
+  // Called by the HTTP polling path (API returns cpu/mem; socket returns sys_disk/sys_usb).
   SET_HARDWARE_INFO(state, val) {
     if (!val || typeof val !== 'object') return
     const merged = Object.assign({}, state.hardwareInfo)
     for (const [key, v] of Object.entries(val)) {
       if (v !== null && v !== undefined) merged[key] = v
     }
+    // Stamp with current time when the API doesn't provide one.
+    if (!merged._ts) merged._ts = Date.now()
     state.hardwareInfo = merged
     state.hardwareInfoReady = true
   },
@@ -178,6 +193,11 @@ const mutations = {
   // TODO v2 does not have.
   SET_NOTIMPORT_LIST(state, val) {
     state.notImportList = val
+  },
+
+  // WebSocket lifecycle state (managed by socketManager — Module 3)
+  SET_SOCKET_STATUS(state, status) {
+    state.socketStatus = status
   },
 
 }

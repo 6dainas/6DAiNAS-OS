@@ -14,6 +14,7 @@ import VueSocketIOExt from 'vue-socket.io-extended';
 import messageBus from '@/events/index.js'
 import VueDOMPurifyHTML from 'vue-dompurify-html'
 import AuthManager from '@/utils/authManager'
+import { installRuntimeGuards } from '@/utils/runtime'
 
 // Import Styles
 import '@/assets/scss/app.scss'
@@ -77,6 +78,9 @@ Vue.prototype.$wsProtocol = wsProtocol;
 // Create an EventBus
 Vue.prototype.$EventBus = new Vue();
 Vue.prototype.$messageBus = messageBus;
+
+// Install global runtime safety guards (Module 6 — Sprint.23)
+installRuntimeGuards(Vue)
 
 /**
  * BOOT SEQUENCE — Phase 2: Auth-gated mount

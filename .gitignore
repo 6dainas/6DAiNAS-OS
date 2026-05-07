@@ -1,7 +1,7 @@
 # Build outputs
 dist/
 ui/dist/
-release/
+/release/
 
 # Go compiled service binaries (built to workspace root by `go build`)
 /app-management

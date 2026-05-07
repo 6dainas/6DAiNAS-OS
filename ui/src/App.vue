@@ -116,11 +116,12 @@ export default {
 
 	created() {
 		console.log(`%c
-_____             _____ _____
-|     |___ ___ ___|     |   __|
-|   --| .'|_ -| .'|  |  |__   |
-|_____|__,|___|__,|_____|_____|
--- Made by 6DAiNAS --
+   __   ____    _    _ _   _    _    ____
+  / /_ |  _ \\  / \\  | | \\ | |  / \\  / ___|
+ | '_\\ | | | |/ _ \\ | |  \\| | / _ \\ \\___ \\
+ | (_) | |_| / ___ \\| | |\\  |/ ___ \\ ___) |
+  \\___/|____/_/   \\_\\_|_| \\_/_/   \\_\\____/
+-- Made by 6DAiNAS INDIA----Developed By IAMPMPKSAMY--
 `, `font-family: monospace`);
 
 		this.$buefy.config.setOptions(customIconConfig)

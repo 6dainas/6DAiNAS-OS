@@ -62,16 +62,31 @@ func SendAllHardwareStatusBySocket() {
 
 	body := make(map[string]interface{})
 
-	body["sys_mem"] = memInfo
-	body["sys_cpu"] = cpuData
-	body["sys_net"] = newNet
+	health := "Healthy"
+	if diskInfo != nil && diskInfo.UsedPercent > 95 {
+		health = "Warning"
+	}
+	var diskTotal, diskUsed, diskFree uint64
+	if diskInfo != nil {
+		diskTotal = diskInfo.Total
+		diskUsed = diskInfo.Used
+		diskFree = diskInfo.Free
+	} else {
+		diskTotal = 1
+	}
+
+	body["sys_mem"]  = memInfo
+	body["sys_cpu"]  = cpuData
+	body["sys_net"]  = newNet
 	body["sys_disk"] = map[string]interface{}{
-		"size":   diskInfo.Total,
-		"used":   diskInfo.Used,
-		"avail":  diskInfo.Free,
-		"health": "Healthy",
+		"size":   diskTotal,
+		"used":   diskUsed,
+		"avail":  diskFree,
+		"health": health,
 	}
 	body["sys_usb"] = []interface{}{} // USB hotplug handled by local-storage events
+	// _ts in milliseconds so the Vuex stale-guard can compare with Date.now().
+	body["_ts"] = time.Now().UnixMilli()
 
 	systemTempMap := service.MyService.Notify().GetSystemTempMap()
 	systemTempMap.Range(func(key, value interface{}) bool {

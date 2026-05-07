@@ -202,29 +202,44 @@ func GetSystemHardwareInfo(ctx echo.Context) error {
 // @Security ApiKeyAuth
 // @Success 200 {string} string "ok"
 // @Router /sys/utilization [get]
+//
+// NOTE: response keys are intentionally aligned with the socket broadcast
+// (6dainas:system:utilization) so that SET_HARDWARE_INFO and MERGE_HARDWARE_INFO
+// in the Vuex store use the same key namespace.  Both the CPU widget (reads
+// sys_cpu) and the Disk widget (reads sys_disk) are populated by this endpoint.
 func GetSystemUtilization(ctx echo.Context) error {
+	now := time.Now()
 	data := make(map[string]interface{})
-	cpu := service.MyService.System().GetCpuPercent()
+
+	// ── CPU ──────────────────────────────────────────────────────────────────
+	cpuPct := service.MyService.System().GetCpuPercent()
 	num := service.MyService.System().GetCpuCoreNum()
 	cpuModel := "arm"
-	if cpu := service.MyService.System().GetCpuInfo(); len(cpu) > 0 {
-		if strings.Count(strings.ToLower(strings.TrimSpace(cpu[0].ModelName)), "intel") > 0 {
+	if cpuList := service.MyService.System().GetCpuInfo(); len(cpuList) > 0 {
+		lower := strings.ToLower(strings.TrimSpace(cpuList[0].ModelName))
+		if strings.Contains(lower, "intel") {
 			cpuModel = "intel"
-		} else if strings.Count(strings.ToLower(strings.TrimSpace(cpu[0].ModelName)), "amd") > 0 {
+		} else if strings.Contains(lower, "amd") {
 			cpuModel = "amd"
 		}
 	}
-	cpuData := make(map[string]interface{})
-	cpuData["percent"] = cpu
-	cpuData["num"] = num
-	cpuData["temperature"] = service.MyService.System().GetCPUTemperature()
-	cpuData["power"] = service.MyService.System().GetCPUPower()
-	cpuData["model"] = cpuModel
-
+	cpuData := map[string]interface{}{
+		"percent":     cpuPct,
+		"num":         num,
+		"temperature": service.MyService.System().GetCPUTemperature(),
+		"power":       service.MyService.System().GetCPUPower(),
+		"model":       cpuModel,
+	}
+	data["sys_cpu"] = cpuData
+	// Legacy key kept for backward compat with older widget versions.
 	data["cpu"] = cpuData
-	data["mem"] = service.MyService.System().GetMemInfo()
 
-	// 拼装网络信息
+	// ── Memory ───────────────────────────────────────────────────────────────
+	memInfo := service.MyService.System().GetMemInfo()
+	data["sys_mem"] = memInfo
+	data["mem"] = memInfo
+
+	// ── Network ──────────────────────────────────────────────────────────────
 	netList := service.MyService.System().GetNetInfo()
 	newNet := []model.IOCountersStat{}
 	nets := service.MyService.System().GetNet(true)
@@ -233,20 +248,51 @@ func GetSystemUtilization(ctx echo.Context) error {
 			if n.Name == netCardName {
 				item := *(*model.IOCountersStat)(unsafe.Pointer(&n))
 				item.State = strings.TrimSpace(service.MyService.System().GetNetState(n.Name))
-				item.Time = time.Now().Unix()
+				item.Time = now.Unix()
 				newNet = append(newNet, item)
 				break
 			}
 		}
 	}
-
+	data["sys_net"] = newNet
 	data["net"] = newNet
+
+	// ── Disk (sys_disk + sys_usb) ─────────────────────────────────────────
+	// Populated here so the initial HTTP load shows real disk data without
+	// waiting for the first socket broadcast (~2s after mount).
+	if diskInfo := service.MyService.System().GetDiskInfo(); diskInfo != nil {
+		health := "Healthy"
+		if diskInfo.UsedPercent > 95 {
+			health = "Warning"
+		}
+		data["sys_disk"] = map[string]interface{}{
+			"size":   diskInfo.Total,
+			"used":   diskInfo.Used,
+			"avail":  diskInfo.Free,
+			"health": health,
+		}
+	} else {
+		data["sys_disk"] = map[string]interface{}{
+			"size": uint64(1), "used": uint64(0), "avail": uint64(1), "health": "Unknown",
+		}
+	}
+	data["sys_usb"] = []interface{}{} // USB hotplug delivered by local-storage events
+
+	// ── SystemTempMap (additional broadcasted keys) ───────────────────────
 	systemMap := service.MyService.Notify().GetSystemTempMap()
 	systemMap.Range(func(key, value interface{}) bool {
 		data[key.(string)] = value
 		return true
 	})
-	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: data})
+
+	// Timestamp so Vuex stale-guard can compare against socket payload _ts.
+	data["_ts"] = now.UnixMilli()
+
+	return ctx.JSON(http.StatusOK, model.Result{
+		Success: common_err.SUCCESS,
+		Message: common_err.GetMsg(common_err.SUCCESS),
+		Data:    data,
+	})
 }
 
 // @Summary get cpu info

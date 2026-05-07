@@ -81,5 +81,8 @@ const state = {
   access_id: 'dsdad',
   casaos_lang: 'zh',
   notImportList: [],
+
+  // WebSocket runtime state (managed by socketManager)
+  socketStatus: 'disconnected', // 'connected' | 'disconnected'
 }
 export default state
