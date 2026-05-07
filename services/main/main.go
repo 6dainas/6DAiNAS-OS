@@ -26,6 +26,7 @@ import (
 	"github.com/iampmpksamy/6dainas-os/services/main/common"
 	"github.com/iampmpksamy/6dainas-os/services/main/pkg/cache"
 	"github.com/iampmpksamy/6dainas-os/services/main/pkg/config"
+	"github.com/iampmpksamy/6dainas-os/services/main/pkg/rclone"
 	"github.com/iampmpksamy/6dainas-os/services/main/pkg/sqlite"
 	"github.com/iampmpksamy/6dainas-os/services/main/pkg/utils/file"
 	"github.com/iampmpksamy/6dainas-os/services/main/route"
@@ -202,6 +203,16 @@ func main() {
 		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       90 * time.Second,
 	}
+
+	// Background context for optional subsystem monitors (rclone, etc.).
+	// Cancelled on clean shutdown so goroutines exit gracefully.
+	bgCtx, bgCancel := context.WithCancel(context.Background())
+	defer bgCancel()
+
+	// Start rclone RC health monitor — cloud storage is optional and non-fatal.
+	// The monitor probes 127.0.0.1:5572 every 15s; after 3 consecutive
+	// connection failures it triggers `systemctl restart 6dainas-rclone`.
+	go rclone.NewRcloneHealth().Start(bgCtx)
 
 	// Serve in background; block on SIGTERM/SIGINT or unexpected server error.
 	quit := make(chan os.Signal, 1)

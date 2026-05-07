@@ -802,14 +802,26 @@ health_check_runtime() {
   fi
 
   # ── Rclone RC API ──────────────────────────────────────────────────
+  # Version-aware probe: rclone v1.60.x-DEV returns 404 for /rc/noop but
+  # /core/version is available in all rclone RC builds. Accept any HTTP
+  # response (including non-200) as "daemon alive" — 404 is not a failure.
   printf "  ${CYAN}[ CHECK ]${NC}  Rclone RC API...            "
-  local rclone_code
-  rclone_code=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 3 \
-    "http://127.0.0.1:5572/rc/noop" 2>/dev/null || echo "000")
-  if [ "$rclone_code" = "200" ]; then
-    echo -e "${GREEN}OK${NC}"
-  elif command -v rclone >/dev/null 2>&1; then
-    echo -e "${YELLOW}WARN${NC} (rclone installed but RC API not answering — cloud mounts unavailable)"
+  if command -v rclone >/dev/null 2>&1; then
+    local rclone_ok=false
+    for _ep in "/core/version" "/rc/noop"; do
+      local _code
+      _code=$(curl -s -o /dev/null -w "%{http_code}" -X POST --connect-timeout 3 \
+        "http://127.0.0.1:5572${_ep}" 2>/dev/null || echo "000")
+      if [ "$_code" != "000" ]; then
+        rclone_ok=true
+        break
+      fi
+    done
+    if $rclone_ok; then
+      echo -e "${GREEN}OK${NC}"
+    else
+      echo -e "${YELLOW}WARN${NC} (rclone installed but RC API not answering — cloud mounts unavailable)"
+    fi
   else
     echo -e "${DIM}SKIP (rclone not installed)${NC}"
   fi

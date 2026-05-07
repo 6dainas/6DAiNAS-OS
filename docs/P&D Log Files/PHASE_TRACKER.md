@@ -1,7 +1,9 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-07 (v2.4.1 hotfix — rclone restart storm fix: removed broken ExecStartPost kill-after-30s, updated config paths to /etc/6dainas/rclone, fixed AppPanel currentCate=null BDropdown render crash, fixed .split() crashes in FilePanel/ShareListPage/ShareDetial)**
+> Last updated: **2026-05-07 (v2.4.2 hotfix — Rclone RC restart storm deep root-cause: all 3 probe sites hardcoded /rc/noop returning 404 in rclone v1.60.1-DEV. health.go: version-aware probe chain (/core/version→/rc/noop), any HTTP=alive/connection-error=fail, endpoint caching, minDuration rename. drive.go: IsRcloneAvailable() same chain. main.go: health monitor goroutine was never started — wired with bgCtx lifecycle. 6dainas-rclone.service: StartLimitIntervalSec 300, Burst 3, StartLimitAction=none, RestartSec 10, TimeoutStartSec 60, binary pre-check. install.sh: healthcheck probes /core/version then /rc/noop, accepts any non-000 code. go build PASS.)**
+
+> **Previous (v2.4.1):** **2026-05-07 (v2.4.1 hotfix — rclone restart storm fix: removed broken ExecStartPost kill-after-30s, updated config paths to /etc/6dainas/rclone, fixed AppPanel currentCate=null BDropdown render crash, fixed .split() crashes in FilePanel/ShareListPage/ShareDetial)**
 
 > **Previous (Sprint.31):** **2026-05-07 (Sprint.31 / v2.4.0 — Production-Grade Hardening: 7-state auth FSM + complete null safety + CSP + rclone hardening + API latency telemetry + cleanup — authManager.js rebuilt as proper FSM (booting→checking→authenticated→refreshing→expired→onboarding→ready) with _refreshingFlag dedup guard, FSM methods in service.js/main.js/router, CoreService.vue .split(':') guards, StorageManagerPanel.vue double-forEach+.includes guards, ShareModal null-safe .includes, GetUserCustomConf returns null not "" on missing file, connect-src CSP gains Google Analytics domains, trackApiCall+getApiStats observability layer, 消息来了→[6DAiNAS MessageBus] cleanup. Build: pnpm PASS. go build PASS.)**
 

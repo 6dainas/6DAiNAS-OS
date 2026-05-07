@@ -3,25 +3,38 @@ Description=6DAiNAS Rclone RC Daemon (cloud storage API)
 Documentation=https://rclone.org/rc/
 After=network-online.target
 Wants=network-online.target
+# Cloud storage is optional — only start if rclone binary is present.
 ConditionPathExists=/usr/bin/rclone
-# Restart limit: 5 restarts in 60s, then stop trying (prevents infinite storm)
-StartLimitIntervalSec=60
-StartLimitBurst=5
+
+# ── Restart storm prevention ──────────────────────────────────────────────────
+# Allow 3 automatic restarts within a 5-minute window, then give up.
+# 6dainas-main's RcloneHealth monitor handles long-term recovery via
+# systemctl restart with exponential back-off (5s → 5m).
+# IMPORTANT: StartLimitAction=none prevents systemd from rebooting the OS.
+StartLimitIntervalSec=300
+StartLimitBurst=3
+StartLimitAction=none
 
 [Service]
 Type=simple
 
-# ── Directory / config setup ───────────────────────────────────────────────────
+# ── Pre-flight: ensure required directories and config exist ─────────────────
 ExecStartPre=/bin/mkdir -p /etc/6dainas/rclone
 ExecStartPre=/bin/mkdir -p /var/lib/6dainas/rclone/cache
 ExecStartPre=/bin/mkdir -p /var/log/6dainas
 ExecStartPre=/bin/bash -c "[ -f /etc/6dainas/rclone/rclone.conf ] || touch /etc/6dainas/rclone/rclone.conf"
-ExecStartPre=/bin/bash -c "[ -f /etc/rclone/rclone.conf ] && cp /etc/rclone/rclone.conf /etc/6dainas/rclone/rclone.conf || true"
+ExecStartPre=/bin/bash -c "[ -f /etc/rclone/rclone.conf ] && cp /etc/rclone/rclone.conf /etc/6dainas/rclone/rclone.conf 2>/dev/null || true"
+# Verify the rclone binary is functional before attempting to start the daemon.
+ExecStartPre=/bin/bash -c "rclone version >/dev/null 2>&1 || { echo '[6DAiNAS] rclone binary not functional — aborting start'; exit 1; }"
 
-# ── Launch rclone RC daemon ────────────────────────────────────────────────────
-# NOTE: No --rc-web-gui flag (not available in all rclone versions).
-# NOTE: No ExecStartPost health-kill — that was causing the restart storm.
-#       Let rclone start and systemd will restart on failure via Restart=on-failure.
+# ── Launch rclone RC daemon ───────────────────────────────────────────────────
+# NOTES:
+#   - No ExecStartPost health-kill: that pattern caused the v2.4.0 restart storm
+#     (killing $MAINPID before the RC port bound → systemd restart → infinite loop).
+#   - No WatchdogSec: rclone does not call sd_notify(WATCHDOG=1).
+#   - No --rc-web-gui=false: flag not available in rclone ≤ v1.60.x.
+#   - Type=simple: systemd considers the service started once ExecStart begins;
+#     TimeoutStartSec only governs the ExecStartPre + process launch phase.
 ExecStart=/usr/bin/rclone rcd \
   --rc-addr=127.0.0.1:5572 \
   --rc-no-auth \
@@ -32,13 +45,17 @@ ExecStart=/usr/bin/rclone rcd \
   --transfers=4 \
   --checkers=8
 
+# ── Restart policy ────────────────────────────────────────────────────────────
 Restart=on-failure
-RestartSec=5
-TimeoutStartSec=30
+# 10s gap between restarts; systemd provides a flat delay — the RcloneHealth
+# monitor in 6dainas-main.service adds the exponential component on top.
+RestartSec=10
+# Extra time for ExecStartPre scripts on slow storage hardware.
+TimeoutStartSec=60
 
 User=root
 
-# ── Resource limits ────────────────────────────────────────────────────────────
+# ── Resource limits ───────────────────────────────────────────────────────────
 MemoryMax=512M
 CPUQuota=50%
 

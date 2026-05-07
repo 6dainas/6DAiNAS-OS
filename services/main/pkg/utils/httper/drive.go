@@ -21,6 +21,14 @@ const rcloneRCAddr = "http://127.0.0.1:5572"
 
 var ErrRcloneNotAvailable = errors.New("rclone is not running (RC API not reachable at " + rcloneRCAddr + ")")
 
+// rcloneProbeEndpoints: tried in order by IsRcloneAvailable.
+// Any HTTP response (including non-200) means the daemon is alive.
+// /rc/noop returns 404 on rclone v1.60.x-DEV; /core/version is universally available.
+var rcloneProbeEndpoints = []string{
+	"/core/version", // available in all rclone RC builds
+	"/rc/noop",      // available in select rclone builds
+}
+
 type MountList struct {
 	MountPoints []MountPoints `json:"mountPoints"`
 }
@@ -53,14 +61,22 @@ type RemotesResult struct {
 var UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.88 Safari/537.36"
 var DefaultTimeout = time.Second * 30
 
+// IsRcloneAvailable returns true if the rclone RC daemon is reachable.
+//
+// Uses a version-aware probe chain: any HTTP response (including 404, 405, …)
+// counts as "alive" — only a connection-level failure (ECONNREFUSED / timeout)
+// returns false. This is required because rclone v1.60.x-DEV returns 404 for
+// /rc/noop but the daemon IS running and accepts other RC commands normally.
 func IsRcloneAvailable() bool {
 	client := &http.Client{Timeout: 2 * time.Second}
-	resp, err := client.Post(rcloneRCAddr+"/rc/noop", "application/json", nil)
-	if err != nil {
-		return false
+	for _, ep := range rcloneProbeEndpoints {
+		resp, err := client.Post(rcloneRCAddr+ep, "application/json", nil)
+		if err == nil {
+			resp.Body.Close()
+			return true // any HTTP response = daemon alive
+		}
 	}
-	resp.Body.Close()
-	return resp.StatusCode == http.StatusOK
+	return false
 }
 
 func NewRestyClient() *resty.Client {
