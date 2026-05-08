@@ -40,10 +40,12 @@ export default {
       },
       rss_switch: false,
       updateInfo: {
-        current_version: '0',
-        need_update: false,
-        version: null,
+        current:          '0',
+        latest:           '',
+        update_available: false,
+        change_log:       '',
       },
+      _versionCheckTimer: null,
       isUpdating: false,
       latestText: 'Currently at the latest version',
       updateText: 'A new version is available!',
@@ -139,9 +141,15 @@ export default {
   },
   mounted() {
     this.checkVersion()
+    // Re-check every 30 minutes so the badge appears without a page reload
+    this._versionCheckTimer = setInterval(this.checkVersion, 30 * 60 * 1000)
     this.getUserInfo()
     this.getUsbStatus()
     this.getHardwareInfo()
+  },
+
+  beforeDestroy() {
+    if (this._versionCheckTimer) clearInterval(this._versionCheckTimer)
   },
 
   methods: {
@@ -306,12 +314,17 @@ export default {
      * @return {*} void
      */
     checkVersion() {
-      this.$api.sys.getVersion().then((res) => {
-        if (res?.data?.data) {
-          this.updateInfo = res.data.data
-          if (res.data.data.need_update) {
-            this.$messageBus('dashboardsetting_versionavailable_show', 'true')
-          }
+      this.$api.sys.getVersionInfo().then((res) => {
+        const d = res?.data?.data
+        if (!d) return
+        this.updateInfo = {
+          current:          d.current          || '0',
+          latest:           d.latest           || '',
+          update_available: !!d.update_available,
+          change_log:       d.change_log       || '',
+        }
+        if (d.update_available) {
+          this.$messageBus('dashboardsetting_versionavailable_show', 'true')
         }
       }).catch(() => {})
     },
@@ -331,7 +344,7 @@ export default {
         scroll: 'keep',
         animation: 'zoom-in',
         props: {
-          changeLog: this.updateInfo?.version?.change_log,
+          changeLog: this.updateInfo?.change_log || '',
         },
       })
     },
@@ -535,7 +548,7 @@ export default {
           >
             <p role="button">
               <b-icon
-                :class="{ 'update-icon-dot': updateInfo.need_update }"
+                :class="{ 'update-icon-dot': updateInfo.update_available }"
                 class="picon"
                 icon="control-outline"
                 pack="casa"
@@ -757,16 +770,16 @@ export default {
             <div class="is-flex is-align-items-center">
               <div class="is-flex is-align-items-center is-flex-grow-1 _is-normal">
                 <b-icon class="mr-1 ml-2" icon="update-outline" pack="casa" size="is-20" />
-                <div :class="{ 'update-text-dot': updateInfo.need_update }">
+                <div :class="{ 'update-text-dot': updateInfo.update_available }">
                   {{ $t("Update") }}
                 </div>
               </div>
               <div class="_has-text-gray">
-                v{{ updateInfo.current_version }}
+                v{{ updateInfo.current }}
               </div>
             </div>
 
-            <div v-if="!updateInfo.need_update" class="is-flex is-align-items-center pl-55 ml-1 is-size-7">
+            <div v-if="!updateInfo.update_available" class="is-flex is-align-items-center pl-55 ml-1 is-size-7">
               {{ $t(latestText) }}
               <b-icon class="ml-1" custom-size="mdi-18px" icon="check" type="is-success" />
             </div>

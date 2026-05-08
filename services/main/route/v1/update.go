@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"sync"
 	"time"
 
 	"github.com/iampmpksamy/6dainas-os/services/main/common"
@@ -67,9 +68,27 @@ type ghRelease struct {
 	Body    string `json:"body"`
 }
 
+// releaseCache caches the last GitHub release check for 30 minutes to stay
+// within the 60 req/hour GitHub public API rate limit.
+var releaseCache struct {
+	sync.Mutex
+	tag       string
+	changelog string
+	fetchedAt time.Time
+}
+
+const releaseCacheTTL = 30 * time.Minute
+
 // fetchLatestRelease calls GitHub releases API with a 5s timeout.
-// Returns empty strings on any error — callers treat that as "version unknown".
+// Results are cached for 30 minutes. Returns empty strings on any error.
 func fetchLatestRelease() (tag, changelog string) {
+	releaseCache.Lock()
+	defer releaseCache.Unlock()
+
+	if time.Since(releaseCache.fetchedAt) < releaseCacheTTL && releaseCache.tag != "" {
+		return releaseCache.tag, releaseCache.changelog
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -93,6 +112,10 @@ func fetchLatestRelease() (tag, changelog string) {
 	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
 		return "", ""
 	}
+
+	releaseCache.tag = rel.TagName
+	releaseCache.changelog = rel.Body
+	releaseCache.fetchedAt = time.Now()
 	return rel.TagName, rel.Body
 }
 
