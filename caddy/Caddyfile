@@ -184,68 +184,6 @@
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Telemetry endpoint — telemetry.6dainas.cloud
-# ─────────────────────────────────────────────────────────────────────────────
-# Receives onboarding registration POSTs from every 6DAiNAS-OS installation
-# and proxies them to the local analytics service (port 7000).
-#
-# DNS: A record → 183.83.186.53, proxied through Cloudflare (orange cloud).
-# TLS: Caddy obtains a Let's Encrypt cert via HTTP-01 — Cloudflare forwards
-#      the ACME challenge to the origin on port 80.
-# Cloudflare SSL mode must be set to "Full (strict)" so Cloudflare verifies
-# Caddy's real cert rather than accepting a self-signed one.
-#
-# POST /api/v1/os/register  — open (any 6DAiNAS-OS install can submit)
-# GET  /api/v1/*            — protected by X-API-Key header (telemetry service)
-# GET  /health              — always open
-# ─────────────────────────────────────────────────────────────────────────────
-telemetry.6dainas.cloud {
-
-    # Proxy everything to the local analytics service
-    reverse_proxy localhost:7000 {
-        transport http {
-            dial_timeout            5s
-            response_header_timeout 30s
-            keepalive               30s
-        }
-        header_up X-Real-IP        {remote_host}
-        header_up X-Forwarded-For  {remote_host}
-        header_up X-Forwarded-Proto {scheme}
-    }
-
-    # Security headers
-    header {
-        X-Frame-Options          "DENY"
-        X-Content-Type-Options   "nosniff"
-        Referrer-Policy          "strict-origin-when-cross-origin"
-        Permissions-Policy       "geolocation=(), microphone=(), camera=()"
-        -Server
-        -X-Powered-By
-    }
-
-    # HSTS — only injected when TLS is active
-    @tls_active `{tls_version} != ""`
-    header @tls_active Strict-Transport-Security "max-age=31536000"
-
-    # Compression
-    encode {
-        zstd
-        gzip 6
-        minimum_length 1024
-    }
-
-    # Access log (separate file from main dashboard)
-    log {
-        output file /var/log/6dainas/telemetry-access.log {
-            roll_size    10MiB
-            roll_keep    7
-            roll_keep_for 168h
-        }
-        format json
-    }
-}
-
-# ─────────────────────────────────────────────────────────────────────────────
 # Self-signed internal CA configuration (LAN mode without a domain)
 # ─────────────────────────────────────────────────────────────────────────────
 # When DAINAS_TLS_MODE=internal, Caddy generates a local CA and issues a
