@@ -114,7 +114,7 @@ func syncToAnalytics(req struct {
 	}
 
 	client := &http.Client{Timeout: 10 * time.Second}
-	httpReq, err := http.NewRequest(http.MethodPost, analyticsURL+"/api/v1/register", bytes.NewReader(body))
+	httpReq, err := http.NewRequest(http.MethodPost, analyticsURL+"/api/v1/os/register", bytes.NewReader(body))
 	if err != nil {
 		return
 	}
