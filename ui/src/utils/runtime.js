@@ -224,10 +224,14 @@ export function normalizeApiResponse(axiosResponse) {
     if (typeof body !== 'object') {
         return { success: false, data: null, message: String(body) }
     }
-    // Standard 6DAiNAS envelope: success===0 means OK
+    // Standard 6DAiNAS envelope: success===0 means OK.
+    // Legacy main-service uses success===200 (CasaOS HTTP-status convention).
+    // Normalize to 0 for success so all components can use `=== 0` uniformly.
     if ('success' in body) {
+        const rawSuccess = body.success
+        const isOk = rawSuccess === 0 || rawSuccess === 200 || rawSuccess === true
         return {
-            success: body.success === 0 || body.success === true,
+            success: isOk ? 0 : (typeof rawSuccess === 'number' ? rawSuccess : -1),
             data: body.data ?? null,
             message: body.message ?? '',
         }
