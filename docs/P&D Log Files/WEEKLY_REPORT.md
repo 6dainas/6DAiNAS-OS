@@ -2,7 +2,55 @@
 
 > **Project:** CasaOS → 6DAiNAS-OS rebuild  
 > **Report cadence:** Weekly (Friday)  
-> **Last updated:** 2026-05-08 (Week 19 Sessions 17–19 added — Phase 5.14: analytics stack; Phase 5.15: 13 runtime bugs fixed; Phase 5.16: 5 critical UI features fixed — App Store, Storage Manager, file dialogs, Network widget)
+> **Last updated:** 2026-05-09 (Week 20 — Product Launch Session: v2.9.10/v2.9.11/v2.9.12 released, own app store wired, EC2 validated)
+
+---
+
+## Week 20 — 2026-05-09 *(Current)*
+
+### Summary
+
+Product launch readiness session. Shifted focus from feature development to real-world deployment: fixing remaining UI bugs blocking App Store, setting up own app store catalog, verifying the installer works on a fresh server, and establishing EC2 as the standard test environment.
+
+### Session — Product Launch Readiness (2026-05-09)
+
+| Task | File | Status |
+|------|------|--------|
+| Fix App Store blank — counterPatchGetStoreList++ after isFirst=false | `ui/src/components/Apps/AppPanel.vue:459` | ✅ |
+| Fix getLinkAppList returning undefined on error — return [] in catch | `ui/src/mixins/app/Business_LinkApp.js:29` | ✅ |
+| Fix AppSection null-safe custom storage access | `ui/src/components/Apps/AppSection.vue:267` | ✅ |
+| Fix mock API custom storage — return {data:{data:[]}} 3-level nesting | `ui/mock-api.js` | ✅ |
+| Update dev proxy — ws:true, cookieDomainRewrite, /v3 route | `ui/vue.config.js` | ✅ |
+| Wire own App Store — build-appstore job in release workflow | `.github/workflows/release.yml` | ✅ |
+| Change appstore URL — update.sh from CasaOS CDN to 6DAiNAS releases | `scripts/6dainas-update.sh:647` | ✅ |
+| Register appstore URL on fresh install | `installer/install.sh` | ✅ |
+| Fix app-management.conf.sample — replace CasaOS URL with 6DAiNAS URL | `services/app-management/build/sysroot/etc/6dainas/app-management.conf.sample` | ✅ |
+| Fix installer — use sed -i to replace any existing appstore URL | `installer/install.sh` | ✅ |
+| Tag + release v2.9.10 | GitHub | ✅ |
+| Tag + release v2.9.11 (160-app store zip included) | GitHub | ✅ |
+| Tag + release v2.9.12 (appstore URL fix) | GitHub | ✅ |
+| EC2 fresh install test — v2.9.11, all 6 services verified | EC2 13.201.118.190 | ✅ |
+
+### Key Findings
+
+| Finding | Impact |
+|---------|--------|
+| App Store blank root cause: isFirst guard in AppPanel.vue prevented first getStoreList() call | High — App Store empty for all users |
+| CasaOS URL baked into conf.sample overrode installer's append logic | High — fresh installs got CasaOS catalog |
+| pnpm build OOM-crashes NAS server (10.0.0.2) mid-compile | Medium — need EC2 for all production builds |
+| App install paths: /var/lib/6dainas/apps/ (compose), /var/lib/docker/ (images) | Info — disk planning needed for EC2 |
+| Auth 401 boot loop persists on live NAS — CasaOS cookie name mismatch | Medium — cosmetic, auth still recovers |
+
+### Next Steps
+
+| Priority | Task |
+|----------|------|
+| 🔴 High | Replace CasaOS backend with 6DAiNAS-OS backend on live NAS device |
+| 🟡 Medium | Verify App Store loads 160 apps on EC2 after v2.9.12 install |
+| 🟡 Medium | Audit docker-compose volume paths — ensure apps write to /DATA/ not system disk |
+| 🟢 Low | Add more mock routes to ui/mock-api.js (sys utilization, version-info, hardware) |
+
+---
 
 ---
 

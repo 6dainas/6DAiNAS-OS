@@ -1,7 +1,9 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-08 (Sprint.38 / v2.5.3 — CasaOS audit critical bug + stub fixes: (1) Samba init check: samba.go was checking CasaOS copyright string; 6DAiNAS never writes it → Samba always "Not Initialized"; fixed to check 6DAiNAS marker. (2) GET /v1/users/name: moved outside JWT auth group so Login/Welcome UI can call it without 401; added to csrfExempt list. (3) Storage write ops: POST/PUT/DELETE /storage + /v1/storage implemented with real parted+mkfs.ext4+mount in new storage_write.go; strict allowlist validation prevents command injection. (4) Mergerfs: 8 stubs replaced with real CLI calls (list from /proc/mounts, mount/umount, fstab persist, runtime branch-add xattr). (5) OTA script: release-package.sh now deploys scripts/6dainas-*.sh to /usr/local/bin/ in release tarball. go build PASS all services.)**
+> Last updated: **2026-05-09 (Product Launch Session — v2.9.10/v2.9.11/v2.9.12: App Store blank fix, own app catalog wired, EC2 install validated)**
+
+> **Previous:** 2026-05-08 (Sprint.38 / v2.5.3 — CasaOS audit critical bug + stub fixes: (1) Samba init check: samba.go was checking CasaOS copyright string; 6DAiNAS never writes it → Samba always "Not Initialized"; fixed to check 6DAiNAS marker. (2) GET /v1/users/name: moved outside JWT auth group so Login/Welcome UI can call it without 401; added to csrfExempt list. (3) Storage write ops: POST/PUT/DELETE /storage + /v1/storage implemented with real parted+mkfs.ext4+mount in new storage_write.go; strict allowlist validation prevents command injection. (4) Mergerfs: 8 stubs replaced with real CLI calls (list from /proc/mounts, mount/umount, fstab persist, runtime branch-add xattr). (5) OTA script: release-package.sh now deploys scripts/6dainas-*.sh to /usr/local/bin/ in release tarball. go build PASS all services.)**
 
 > **Previous (Sprint.35/v2.8.0):** **2026-05-08 (Sprint.35 / v2.8.0 — HomeLab Analytics Stack: Replaced Google Forms (401 Unauthorized) with self-hosted analytics. NEW: services/analytics/ — Echo server port 7000, SQLite+GORM, POST /api/v1/register (CORS open), GET /api/v1/registrations + /stats (X-API-Key protected), embedded Chart.js dashboard at GET /; device_id from SHA256(/etc/machine-id); upsert on re-install; systemd/6dainas-analytics.service. user-service onboarding: background goroutine syncToAnalytics() POSTs to ANALYTICS_URL (default localhost:7000) after local SQLite save — never blocks the HTTP response. OnboardingModal.vue: removed GOOGLE_FORM_URL + submitToGoogleForm(), submit() now calls submitToBackend() directly. go.work: ./services/analytics added. go build PASS all services.)**
 
@@ -59,7 +61,13 @@
 | 5.17 | System Stabilization — APIs + Storage + Success-Code Global Fix | ✅ Complete | 2026-05-05 | 2026-05-05 |
 | 5.18 | Full OTA Update System — version check, script engine, progress UI, rollback, auto-update timer | ✅ Complete | 2026-05-05 | 2026-05-05 |
 | 6 | Integration Testing — automated test suite, uninstall, hardware validation | 🟡 In Progress | 2026-05-05 | — |
-| 7 | Release Packaging — CI release pipeline, .tar.gz layout, checksums, .deb | 🔴 Not started | — | — |
+| 7 | Release Packaging — CI release pipeline, .tar.gz layout, checksums, .deb | ✅ Complete | 2026-05-07 | 2026-05-09 |
+| PL.1 | Product Launch Readiness — App Store blank fix (counterPatchGetStoreList++), getLinkAppList undefined fix, null-safe custom storage | ✅ Complete | 2026-05-09 | 2026-05-09 |
+| PL.2 | Own App Store — 160 apps packaged as linux-all-appstore.zip in GitHub release, appstore URL migrated from CasaOS CDN to own releases | ✅ Complete | 2026-05-09 | 2026-05-09 |
+| PL.3 | Installer Hardening — appstore URL always correct on fresh install (sed -i replaces stale URL), conf.sample updated | ✅ Complete | 2026-05-09 | 2026-05-09 |
+| PL.4 | EC2 Test Validation — fresh install tested on Ubuntu 26.04 LTS, all 6 services active, install/uninstall cycle verified | ✅ Complete | 2026-05-09 | 2026-05-09 |
+| PL.5 | Mock API Server — ui/mock-api.js Express server (port 4000), bypasses cookie auth mismatch, enables full frontend dev without live backend | ✅ Complete | 2026-05-09 | 2026-05-09 |
+| PL.6 | Backend Replacement — replace CasaOS services with 6DAiNAS-OS backend on live device, migrate config, fix cookie names | 🔴 Not started | — | — |
 | 8 | Production Hardening — systemd sandboxing, CSP, rate limiting, log rotation | 🟡 Partially done (see Rem.1–3) | 2026-05-06 | — |
 | Sec.1 | Enterprise Security Audit (12 categories, 5.2/10 score, 20 critical issues) | ✅ Complete | 2026-05-06 | 2026-05-06 |
 | Rem.1 | Critical Security: bcrypt, JWT bypass, CORS, log.Fatal, nil ptr, per-IP rate limit, WAL, headers | ✅ Complete | 2026-05-06 | 2026-05-06 |

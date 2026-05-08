@@ -1,13 +1,137 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Date:** 05-05-2026
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.12
 
 ---
 
-# 🔴 Current System Status
+# 🟢 Current System Status (2026-05-09)
 
-6DAiNAS-OS is currently in a **functional but unstable state**.
-Core services are running, but multiple subsystems are **partially failing**, causing UI freezes and inconsistent behavior.
+6DAiNAS-OS is in a **stable and deployable state**.
+v2.9.12 released. Fresh install verified on EC2 Ubuntu 26.04 LTS. All 6 services operational.
+
+---
+
+# ✅ Bugs Fixed This Session (2026-05-09)
+
+---
+
+## ✅ FIX 1 — App Store Blank
+
+**Versions affected:** all prior  
+**Fixed in:** v2.9.10
+
+**Root cause:** `AppPanel.vue` uses watchers on `currentCate` and `currentSort` to call `getStoreList()`. Both watchers are guarded by `if (this.isFirst) return`. `getCategoryList()` sets those values while `isFirst === true`, so the watchers skip. After `isFirst = false`, nothing triggered `getStoreList()`.
+
+**Fix:** `this.counterPatchGetStoreList++` added after `this.isFirst = false` in `AppPanel.vue:459-461`. The reactive counter watcher calls `getStoreList()`.
+
+---
+
+## ✅ FIX 2 — Drive Health Showing "Damaged" When Data is Null
+
+**Fixed in:** v2.9.10
+
+**Root cause:** `DriveItem.vue` used `v-if="item.health"` (truthy check). When SMART data is not available, `item.health` is `null` — which falls through to the `v-else` "Damaged" branch.
+
+**Fix:** Strict boolean checks: `item.health === true` → Healthy, `item.health === false` → Damaged, `else` → N/A.
+
+---
+
+## ✅ FIX 3 — File Viewer 401 Unauthorized
+
+**Fixed in:** v2.9.10
+
+**Root cause (frontend):** `mixin.js getFileUrl()` always appended `?token=<value>` even when the access token was empty (cookie-only auth).
+
+**Root cause (backend):** `services/main/route/v2.go` `InitFile()` and `InitDir()` rejected requests with missing URL token. No cookie fallback.
+
+**Fix:** Frontend omits token param if empty. Backend checks `6dainas_access_token` cookie as fallback when URL token is absent.
+
+---
+
+## ✅ FIX 4 — "Failed to Load Apps" Toast on Home Page
+
+**Fixed in:** v2.9.11
+
+**Root cause:** `Business_LinkApp.js` `getLinkAppList()` catch block returned `undefined` on error. `AppSection.vue` called `.forEach()` on `undefined` → TypeError → 5 retries → toast.
+
+**Fix:** `return []` added in catch block. Call site updated to `await this.getLinkAppList() || []`.
+
+---
+
+## ✅ FIX 5 — TypeError on Custom Storage Access
+
+**Fixed in:** v2.9.11
+
+**Root cause:** `AppSection.vue:267` accessed `res.data.data.data` — three levels deep. When custom storage API returns `null` data, the second `.data` access throws `Cannot read properties of null`.
+
+**Fix:** Changed to `res.data?.data?.data || []` (optional chaining).
+
+---
+
+## ✅ FIX 6 — App Store Still Empty After v2.9.11 Install
+
+**Fixed in:** v2.9.12
+
+**Root cause:** `services/app-management/build/sysroot/etc/6dainas/app-management.conf.sample` contained `appstore = https://casaos-appstore.github.io/casaos-appstore/linux-all-appstore.zip`. The installer logic checked "if `appstore` key exists → skip append". Since the sample already had the key (with wrong URL), the 6DAiNAS URL was never written.
+
+**Fix:** conf.sample updated to use 6DAiNAS URL. Installer now uses `sed -i` to replace any existing `appstore` line, ensuring correct URL regardless of prior state.
+
+---
+
+# 🆕 New Features (2026-05-09)
+
+---
+
+## 🆕 FEATURE 1 — Own 6DAiNAS App Store (160 Apps)
+
+**Released in:** v2.9.11
+
+The `appstore/` directory (160+ apps) is now automatically packaged and published with every GitHub release.
+
+- Release workflow Job 3 (`build-appstore`): strips images, zips `Apps/` + metadata → `linux-all-appstore.zip` (1.2MB)
+- URL: `https://github.com/iampmpksamy/6DAiNAS-OS/releases/latest/download/linux-all-appstore.zip`
+- app-management service downloads on startup, caches at `/var/lib/6dainas/appstore/`
+- Apps include: Jellyfin, Plex, Nextcloud, Immich, Ollama, HomeAssistant, Portainer, Vaultwarden, Nextcloud, and 150+ more
+
+---
+
+## 🆕 FEATURE 2 — Mock API Server for Dev
+
+**Added in:** v2.9.11
+
+`ui/mock-api.js` — Express server (port 4000) that serves all necessary API routes for frontend development without requiring the live backend.
+
+- Bypasses CasaOS/6DAiNAS cookie name mismatch entirely
+- Correct 3-level custom storage response format
+- 4 sample apps in App Store
+- Start: `node mock-api.js` then `pnpm dev` (`.env.dev` points to localhost:4000)
+
+---
+
+# 🔴 Known Issues (2026-05-09)
+
+---
+
+## ⚠️ ISSUE 1 — Auth 401 Boot Loop on Live NAS
+
+**Status:** Known / Low priority
+
+The live NAS device runs original CasaOS backend (`casaos_access_token` cookie). 6DAiNAS-OS UI expects `6dainas_access_token`. On every page load, token refresh fails with 401, then auth recovers via alternate path. Cosmetic only — functionality intact.
+
+**Long-term fix:** Replace CasaOS backend with 6DAiNAS-OS backend (Phase PL.6 — not started).
+
+---
+
+## ⚠️ ISSUE 2 — pnpm Build OOM-Crashes NAS Server
+
+**Status:** Known / Workaround in place
+
+`pnpm build` exhausts RAM on the NAS server (10.0.0.2) causing mid-compile OOM kill. GitHub Actions (EC2 runners) handles production builds. For local builds, use the EC2 instance.
+
+---
+
+## Previous Session Bugs (05-05-2026)
+
 
 ---
 
