@@ -31,7 +31,7 @@ var managedServices = []serviceDescriptor{
 	{systemdUnit: "6dainas-main.service", urlFile: "", critical: false}, // self
 	{systemdUnit: "6dainas-local-storage.service", urlFile: "local-storage", critical: false},
 	{systemdUnit: "6dainas-app-management.service", urlFile: "app-management", critical: false},
-	{systemdUnit: "6dainas-job-engine.service", urlFile: "job-engine", critical: false},
+	// job-engine: not yet deployed — add back once systemd unit is installed and handlers are wired
 }
 
 // ServiceRuntimeStatus holds per-service runtime state.
@@ -85,8 +85,13 @@ func GetRuntimeStatus(ctx echo.Context) error {
 			status.Alive = httpPing(httpClient, runtimePath, svc.urlFile)
 		}
 
-		// 3. Determine degraded
-		status.Degraded = !status.Alive || activeState == "failed" || restarts > 5
+		// 3. Determine degraded — "unknown" means systemd can't find the unit
+		//    (not installed / dev env); treat as not-monitored, never degraded.
+		if activeState == "unknown" {
+			status.Degraded = false
+		} else {
+			status.Degraded = !status.Alive || activeState == "failed" || restarts > 5
+		}
 
 		result.Services[name] = status
 	}

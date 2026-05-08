@@ -72,6 +72,11 @@ func GetDegradedServices(c echo.Context) error {
 	// Check managed services via systemd.
 	for _, svc := range managedServices {
 		restarts, activeState := querySystemd(svc.systemdUnit)
+		// "unknown" = systemd can't find the unit (not installed / dev env).
+		// Skip rather than surface as degraded — missing unit ≠ running failure.
+		if activeState == "unknown" {
+			continue
+		}
 		isAlive := activeState == "active" || activeState == "activating"
 		isDegraded := !isAlive || activeState == "failed" || restarts > 5
 
