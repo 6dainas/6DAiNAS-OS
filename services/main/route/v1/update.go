@@ -37,25 +37,35 @@ type UpdateStatusPayload struct {
 	UpdatedAt int64    `json:"updated_at"` // unix timestamp
 }
 
+// updateProgressFileLegacy is the path used by binaries prior to v2.9.7.
+// readProgressFile checks it as a fallback so that updates triggered by an
+// older binary (which writes to the legacy path) remain visible after the
+// service restarts with the new binary mid-update.
+const updateProgressFileLegacy = "/var/run/6dainas-update.json"
+
 // readProgressFile reads the update status from disk.
 // Returns an idle payload if the file is missing, corrupt, or stale.
+// Checks the primary path first, then the legacy path for backward compat.
 func readProgressFile() UpdateStatusPayload {
-	data, err := os.ReadFile(updateProgressFile)
-	if err != nil {
-		return UpdateStatusPayload{Status: "idle", Progress: 0, Logs: []string{}}
+	for _, path := range []string{updateProgressFile, updateProgressFileLegacy} {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		var s UpdateStatusPayload
+		if err := json.Unmarshal(data, &s); err != nil {
+			continue
+		}
+		if s.Status == "" {
+			s.Status = "idle"
+		}
+		// Treat active-but-ancient entries as stale to unblock future triggers.
+		if isActiveStatus(s.Status) && time.Now().Unix()-s.UpdatedAt > updateTimeout {
+			return UpdateStatusPayload{Status: "idle", Progress: 0, Logs: []string{"Previous update timed out"}}
+		}
+		return s
 	}
-	var s UpdateStatusPayload
-	if err := json.Unmarshal(data, &s); err != nil {
-		return UpdateStatusPayload{Status: "idle", Progress: 0, Logs: []string{}}
-	}
-	if s.Status == "" {
-		s.Status = "idle"
-	}
-	// Treat active-but-ancient entries as stale to unblock future triggers.
-	if isActiveStatus(s.Status) && time.Now().Unix()-s.UpdatedAt > updateTimeout {
-		return UpdateStatusPayload{Status: "idle", Progress: 0, Logs: []string{"Previous update timed out"}}
-	}
-	return s
+	return UpdateStatusPayload{Status: "idle", Progress: 0, Logs: []string{}}
 }
 
 func writeProgressFile(s UpdateStatusPayload) {
