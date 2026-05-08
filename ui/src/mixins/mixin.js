@@ -167,9 +167,8 @@ export const mixin = {
 		getFileUrl(items) {
 			let apiUrl = ""
 			let path = ""
-			let parameters = {
-				token: this.$store.state.access_token
-			}
+			const token = this.$store.state.access_token
+			let parameters = token ? { token } : {}
 			if (items.constructor === Object) {
 				if (items.is_dir) {
 					apiUrl = `${this.baseUrl}batch`;

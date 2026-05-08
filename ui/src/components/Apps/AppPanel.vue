@@ -458,6 +458,7 @@ export default {
         this.currentSort = this.sortMenu[0]
         if (this.isFirst) {
           this.isFirst = false
+          this.counterPatchGetStoreList++
         }
       }
       catch (error) {

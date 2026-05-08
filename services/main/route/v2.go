@@ -165,8 +165,13 @@ func InitFile() http.Handler {
 			return
 		}
 
-		// File download path — require JWT token
+		// File download path — require JWT token (URL param or HttpOnly cookie)
 		token := r.URL.Query().Get("token")
+		if len(token) == 0 {
+			if cookie, err := r.Cookie("6dainas_access_token"); err == nil {
+				token = cookie.Value
+			}
+		}
 		if len(token) == 0 {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusUnauthorized)
@@ -240,6 +245,11 @@ func serveV3DirListing(w http.ResponseWriter, dirPath string) {
 func InitDir() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token := r.URL.Query().Get("token")
+		if len(token) == 0 {
+			if cookie, err := r.Cookie("6dainas_access_token"); err == nil {
+				token = cookie.Value
+			}
+		}
 		if len(token) == 0 {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusUnauthorized)
