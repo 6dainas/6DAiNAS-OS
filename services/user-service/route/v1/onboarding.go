@@ -77,7 +77,10 @@ func syncToAnalytics(req struct {
 }, ipAddr string) {
 	analyticsURL := os.Getenv("ANALYTICS_URL")
 	if analyticsURL == "" {
+		// Default for systemd/bare-metal HomeLab deployments where analytics runs on the same host.
+		// For Docker deployments set ANALYTICS_URL=http://<analytics-container>:7000 explicitly.
 		analyticsURL = "http://localhost:7000"
+		fmt.Println("[6DAiNAS] syncToAnalytics: ANALYTICS_URL not set, using default", analyticsURL)
 	}
 
 	deviceID := ""
