@@ -41,7 +41,8 @@ LogsDirectoryMode=0750
 UMask=0027
 
 # /run/6dainas is owned by gateway; local-storage needs write access for its address file.
-ReadWritePaths=/run/6dainas
+# /DATA is the user-data root; local-storage scans and may relocate user directories under it.
+ReadWritePaths=/run/6dainas /DATA
 
 # udev / sysfs access for disk enumeration
 ReadOnlyPaths=/sys/block /sys/class/block /dev/disk
