@@ -43,6 +43,7 @@ func csrfExempt(path string) bool {
 		"/v1/users/refresh",
 		"/v1/users/logout",
 		"/v1/users/status",
+		"/v1/users/name",
 	} {
 		if strings.HasPrefix(path, p) {
 			return true
@@ -156,6 +157,7 @@ func InitRouter() http.Handler {
 	e.GET("/v1/users/image", v1.GetUserImage)
 
 	e.GET("/v1/users/status", v1.GetUserStatus) // init/check
+	e.GET("/v1/users/name", v1.GetUserAllUsername) // unauthenticated — login UI needs this to show the username on the welcome screen
 
 	v1Group := e.Group("/v1")
 
@@ -206,7 +208,6 @@ func InitRouter() http.Handler {
 	}))
 	{
 		v1UsersGroup.Use(rbac.AuditLog())
-		v1UsersGroup.GET("/name", v1.GetUserAllUsername)
 		v1UsersGroup.GET("/current", v1.GetUserInfo)
 		v1UsersGroup.PUT("/current", v1.PutUserInfo)
 		v1UsersGroup.PUT("/current/password", v1.PutUserPassword)

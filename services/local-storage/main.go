@@ -117,8 +117,11 @@ func main() {
 
 	// ── Compatibility routes (legacy CasaOS UI paths) ───────────────────────────
 
-	// GET /storage — partition layout (StorageManagerPanel, MergeStorages)
+	// GET/POST/PUT/DELETE /storage — partition layout + write operations
 	e.GET("/storage", route.GetStorageList)
+	e.POST("/storage", route.PostAddStorage)
+	e.PUT("/storage", route.PutFormatStorage)
+	e.DELETE("/storage", route.DeleteStorage)
 
 	// GET/DELETE /disks — disk list + umount
 	e.GET("/disks", route.GetDiskListCompat)
@@ -134,6 +137,9 @@ func main() {
 	// can route them to this service.
 
 	e.GET("/v1/storage", route.GetStorageList)
+	e.POST("/v1/storage", route.PostAddStorage)
+	e.PUT("/v1/storage", route.PutFormatStorage)
+	e.DELETE("/v1/storage", route.DeleteStorage)
 	e.GET("/v1/disks", route.GetDiskListCompat)
 	e.DELETE("/v1/disks", route.GetDiskUmount)
 	e.GET("/v1/disks/usb", route.GetUsbList)

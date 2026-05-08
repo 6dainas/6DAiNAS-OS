@@ -149,6 +149,18 @@ for GOARCH in "${ARCHS[@]}"; do
         pass "Systemd units copied"
     fi
 
+    # Copy operational scripts to /usr/local/bin (OTA updater, recovery, etc.)
+    if [[ -d "./scripts" ]]; then
+        mkdir -p "$STAGING/usr/local/bin"
+        for script in ./scripts/6dainas-*.sh; do
+            [[ -f "$script" ]] || continue
+            dest="$STAGING/usr/local/bin/$(basename "$script")"
+            cp "$script" "$dest"
+            chmod +x "$dest"
+        done
+        pass "Operational scripts copied → /usr/local/bin/"
+    fi
+
     # Copy config samples
     find ./services -name "*.conf.sample" 2>/dev/null | while read -r f; do
         cp "$f" "$STAGING/etc/6dainas/" 2>/dev/null || true
