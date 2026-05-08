@@ -199,6 +199,59 @@
 # GET  /api/v1/*         — protected by X-API-Key header (analytics service)
 # GET  /                 — admin dashboard HTML (analytics service)
 # ─────────────────────────────────────────────────────────────────────────────
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 6dainas.cloud — Next.js branding site
+# Docker container running on localhost:3000 (127.0.0.1:3000:3000)
+# Deploy: bash Installer/deploy.sh  (in the 6dainas-web repo)
+# ─────────────────────────────────────────────────────────────────────────────
+www.6dainas.cloud {
+    redir https://6dainas.cloud{uri} permanent
+}
+
+6dainas.cloud {
+
+    reverse_proxy localhost:3000 {
+        transport http {
+            dial_timeout            5s
+            response_header_timeout 30s
+            keepalive               60s
+        }
+        header_up X-Real-IP         {remote_host}
+        header_up X-Forwarded-For   {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+        header_up Host              {upstream_hostport}
+    }
+
+    header {
+        X-Frame-Options           "DENY"
+        X-Content-Type-Options    "nosniff"
+        Referrer-Policy           "strict-origin-when-cross-origin"
+        Permissions-Policy        "camera=(), microphone=(), geolocation=()"
+        -Server
+        -X-Powered-By
+    }
+
+    @tls_active `{tls_version} != ""`
+    header @tls_active Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+
+    encode {
+        zstd
+        gzip 6
+        minimum_length 1024
+    }
+
+    log {
+        output file /var/log/6dainas/web-access.log {
+            roll_size    10MiB
+            roll_keep    7
+            roll_keep_for 168h
+        }
+        format json
+    }
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
 telemetry.6dainas.cloud {
 
     # Proxy everything to the local analytics service
