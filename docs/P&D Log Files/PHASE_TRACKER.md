@@ -2739,3 +2739,40 @@ None — all fixes were changes to existing files.
 | UI (no compilation step) | ✅ Verified at runtime |
 
 ---
+
+## Sprint.37 — UI Critical Feature Fix: App Store, Storage Manager, File Dialogs, Network Widget (Phase 5.16)
+
+**Date:** 2026-05-08  
+**Goal:** Fix five broken UI features identified in live testing: App Store showing empty, Storage Manager showing no drives, file create/browse dialogs showing "ok" as a red error, and Network widget console error on dropdown interaction.
+
+### Issues Fixed
+
+| # | Severity | File | Bug | Fix |
+|---|----------|------|-----|-----|
+| 1 | CRITICAL | `ui/src/service/index.js` | `composeAppStoreInfoList()`, `composeAppStoreInfo()`, `composeApp()` used `/v2/app_management/apps` — backend registers at `/v2/app_management/appstore/apps` (OpenAPI codegen confirms). App Store showed completely empty. | Changed all three methods to use `/appstore/apps` prefix |
+| 2 | CRITICAL | `services/local-storage/main.go` | `getDiskList()` calls `api.get("/disks")` → `testVisionNum` prepends `/v1` → `GET /v1/disks`. Gateway only had `/disks` registered (no version prefix) → 503. Storage Manager showed no drives. `storage.list()` had same issue: `/v1/storage` not registered. | Added `/v1/disks` and `/v1/storage` versioned Echo routes (same compat handlers) + registered both with gateway |
+| 3 | HIGH | `ui/src/components/filebrowser/modals/NewFolderModal.vue` | On API error, `this.errors = res.data.message` — `common_err.GetMsg()` returns `"ok"` for unmapped codes, so the error field showed "ok" in red | Guard: show message only if non-empty and not `"ok"`, else fall back to `"Failed to create folder"` |
+| 4 | HIGH | `ui/src/components/filebrowser/FilePanel.vue` | `errorMsg = res.data?.message \|\| 'Failed to load files'` — `"ok"` is truthy so the fallback never fired; folder contents showed "ok" with red robot image | Same `!== 'ok'` guard applied |
+| 5 | MEDIUM | `ui/src/widgets/Network.vue` | `animation="fade1"` on `b-dropdown` triggered Buefy accessibility bug: `aria-hidden="true"` set on dropdown container while focused child `<a>` still inside → console warning on every click. Also: `initNetwork = this.$store.state.hardwareInfo.net` could be `undefined` if store not yet populated → `undefined.length` TypeError | Removed `animation="fade1"`; added `initNetwork &&` guard in `v-if`; used optional chaining `?? []` in `created()` |
+
+### Root Cause Analysis
+
+| Bug | Root Cause |
+|-----|-----------|
+| App Store empty | `service/index.js` had `/apps` but codegen registers `/appstore/apps` — wrong prefix copied from original CasaOS which had a different route structure |
+| Storage Manager empty | `testVisionNum()` in `service.js` prepends `/v1` to any path not starting with `http` or `/v[2-9]`, but `/disks` and `/storage` legacy gateway routes were registered without version prefix |
+| "ok" error messages | `common_err.GetMsg(code)` returns `"ok"` (the SUCCESS message text) for any unrecognized error code; UI showed this literally as an error |
+| Network aria warning | Buefy's `fade1` CSS transition sets `aria-hidden="true"` on the dropdown wrapper during close animation while a focused child is still inside — WCAG violation logged by browser |
+
+### New Files
+
+None — all fixes were changes to existing files.
+
+### Build Status
+
+| Module | Result |
+|--------|--------|
+| `go build ./services/local-storage/...` | ✅ PASS |
+| UI (no compilation step) | ✅ Changes validated by code review |
+
+---

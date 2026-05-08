@@ -2,7 +2,7 @@
 
 > **Project:** CasaOS → 6DAiNAS-OS rebuild  
 > **Report cadence:** Weekly (Friday)  
-> **Last updated:** 2026-05-08 (Week 19 Sessions 17–18 added — Phase 5.14: analytics stack; Phase 5.15: 13 runtime bugs fixed, degraded banner false positive resolved)
+> **Last updated:** 2026-05-08 (Week 19 Sessions 17–19 added — Phase 5.14: analytics stack; Phase 5.15: 13 runtime bugs fixed; Phase 5.16: 5 critical UI features fixed — App Store, Storage Manager, file dialogs, Network widget)
 
 ---
 
@@ -568,6 +568,29 @@ Seven sessions so far. Sessions 6–7 (Phase 5.7–5.8) fixed six gateway routin
 | 108 | **Rebuild compose app always dry-runs** | `{ name: app.name }` object coerces to truthy for `dryRun` param | Fixed to explicit `false, false` args |
 | 109 | **"Service degraded: job-engine degraded" false positive banner** | `6dainas-job-engine.service` not installed → `querySystemd` returns "unknown"; degraded logic treated unknown as failed | Removed from watchlist + "unknown" state guard in both runtime and degraded endpoints |
 
+### Session 19 — Phase 5.16 Critical UI Feature Fixes (Sprint.37)
+
+**Date:** 2026-05-08
+
+| Task | File | Status |
+|------|------|--------|
+| Fix App Store empty — `composeAppStoreInfoList/Info/composeApp` → `/appstore/apps` | `ui/src/service/index.js` | ✅ |
+| Fix Storage Manager no drives — add `/v1/disks` + `/v1/storage` versioned routes to local-storage | `services/local-storage/main.go` | ✅ |
+| Fix "ok" shown as red error in New Folder dialog | `ui/src/components/filebrowser/modals/NewFolderModal.vue` | ✅ |
+| Fix "ok" shown as error with robot image in file browser | `ui/src/components/filebrowser/FilePanel.vue` | ✅ |
+| Fix Network widget aria-hidden console error + null initNetwork guard | `ui/src/widgets/Network.vue` | ✅ |
+
+### Bugs Fixed (Session 19)
+
+| # | Bug | Root Cause | Fix |
+|---|-----|-----------|-----|
+| 110 | **App Store completely empty** | `service/index.js` used `/apps` prefix; backend registers at `/appstore/apps` — OpenAPI codegen derives route from `servers[0].URL` | Changed `composeAppStoreInfoList`, `composeAppStoreInfo`, `composeApp` to use `/appstore/apps` |
+| 111 | **Storage Manager: no drives visible** | `testVisionNum()` prepends `/v1` to legacy paths; gateway had `/disks` registered (no version) → `GET /v1/disks` = 503. Same for `/v1/storage`. | Added `/v1/disks` + `/v1/storage` Echo routes (same compat handlers) + registered with gateway |
+| 112 | **New Folder dialog shows "ok" as red error** | `common_err.GetMsg()` returns `"ok"` for unmapped codes; `errors = res.data.message` displayed it literally in danger field | Guard: fallback to `"Failed to create folder"` when message is `"ok"` or empty |
+| 113 | **File browser shows "ok" with red robot** | Same `"ok"` fallback bug in `getFileList()` error branch | Same guard in `FilePanel.vue` |
+| 114 | **Network widget aria-hidden console error on click** | Buefy `animation="fade1"` sets `aria-hidden="true"` during close animation while focused child `<a>` still inside — WCAG violation | Removed `animation="fade1"` from network dropdown |
+| 115 | **Network widget potential TypeError** | `initNetwork = this.$store.state.hardwareInfo.net` — undefined if store not yet populated → `undefined.length` in `v-if` | Added `initNetwork &&` guard in template + `?? []` in `created()` |
+
 ---
 
 ## Week 17 — 2026-04-21 to 2026-04-27
@@ -596,9 +619,9 @@ Project repository initialised from CasaOS fork. Go module paths rebranded. CI s
 | Metric | Value |
 |--------|-------|
 | Weeks active | 3 |
-| Sessions | 18 |
+| Sessions | 19 |
 | Files created or rewritten | 80+ |
-| Critical bugs fixed | 109 |
+| Critical bugs fixed | 115 |
 | Private npm packages removed | 3 |
 | API methods re-implemented | 27 (18 original + 9 compose rewrites) |
 | New API endpoints added | 9 (`POST /v1/users/init`, `GET /v1/network/status`, `GET /v1/appstore`, `GET /v1/sys/version-info`, `POST /v1/sys/update`, `GET /v1/sys/update/status`, `GET/PUT /v1/sys/server-info`, `GET /v1/system/runtime`, `GET /v1/system/runtime/degraded`) |

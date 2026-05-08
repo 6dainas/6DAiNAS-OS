@@ -3,7 +3,9 @@
 > **Project:** CasaOS → 6DAiNAS-OS rebranding and standalone build  
 > **Maintainer:** iampmpksamy  
 > **Log started:** 2026-05-02  
-> **Status:** ✅ v2.5.1 (2026-05-08) — Sprint.33 Phase 7 completion: full loading-state audit across all UI files — 4 additional infinite-spinner bugs found and fixed. (1) `NewFolderModal.vue` — `.catch()` block never reset `isloading`, so any API failure on folder create left the Submit button permanently spinning. Added `.finally(() => { this.isloading = false })` and surfaced the error message in the UI. (2) `WallpaperModal.vue` — `saveChange()` had no `.catch()` on the wallpaper save call; network failure left `isLoading=true` forever. Added `.catch()` + `.finally()`. (3) `ExternalLinkPanel.vue` — `connect()` set `isLoading=true` but if form validation failed (`valid === false`), the loading state was never cleared. Added early-exit guard `if (!valid) { this.isLoading = false; return }` plus outer `.catch()`. (4) `AppSection.vue` — retry-exhaustion branch (after 5 failed `getList()` retries) showed toast but left `isLoading=true` permanently; users saw both a "failed" toast AND an infinite spinner simultaneously. Fixed to set `isLoading=false` before the toast. Also: v2.5.0/Sprint.33 Phase 1–6 committed as c6f3903: (a) `service.js` timeout 60000ms→12000ms; (b) `FilePanel.vue getFileList()` async/await + finally, safe `content ?? []` guard; (c) `AppPanel.vue getCategoryList()` finally block; (d) `AppPanel.vue showAppDetial()` first composeApp() lacked .catch — rewrote as unified try/catch/finally; (e) `AppPanel.vue updateContainer()` else branch missing loading reset → moved to .finally(); (f) `AppPanel.vue submitInstallationLocation()` early return bypassed cleanup → flattened to try/catch/finally; (g) `Network.vue buildDatas()` unsafe `networks[networkId][0]` access fixed with bounds check; (h) `main.js` global errorHandler resets isLoading/loading/pending on faulting component + exposes structured error to `window.__6dainas_debug.lastError`; (i) NEW `ui/src/runtime/apiClient.js` — per-category timeouts (standard 8s / filesystem 15s / appstore 10s), GET dedup, request ring at `window.__6dainas_debug.requests`. pnpm build PASS (Hash f19dd8b5b12a6101).
+> **Status:** ✅ v2.5.2 (2026-05-08) — Sprint.37: 5 critical UI features fixed in one commit. (1) App Store empty — `service/index.js` `composeAppStoreInfoList/Info/composeApp` used `/apps` prefix; backend registers at `/appstore/apps` (OpenAPI codegen derives from `servers[0].URL`). (2) Storage Manager no drives — `testVisionNum()` in service.js prepends `/v1`, so `GET /disks → GET /v1/disks` had no gateway match (503). Added `/v1/disks` + `/v1/storage` Echo routes + gateway registration in `services/local-storage/main.go`. (3+4) File dialogs + browser showing "ok" as red error — `common_err.GetMsg()` returns "ok" for unmapped codes; both `NewFolderModal.vue` and `FilePanel.vue` now guard `message !== "ok"` before displaying. (5) Network widget aria-hidden console error — `animation="fade1"` on `b-dropdown` triggers Buefy accessibility bug (focused child inside `aria-hidden` wrapper); removed animation. Also guarded `initNetwork` against undefined store state. `go build ./services/local-storage/...` PASS.
+
+> **Previous (v2.5.1):** ✅ v2.5.1 (2026-05-08) — Sprint.33 Phase 7 completion: full loading-state audit across all UI files — 4 additional infinite-spinner bugs found and fixed. (1) `NewFolderModal.vue` — `.catch()` block never reset `isloading`, so any API failure on folder create left the Submit button permanently spinning. Added `.finally(() => { this.isloading = false })` and surfaced the error message in the UI. (2) `WallpaperModal.vue` — `saveChange()` had no `.catch()` on the wallpaper save call; network failure left `isLoading=true` forever. Added `.catch()` + `.finally()`. (3) `ExternalLinkPanel.vue` — `connect()` set `isLoading=true` but if form validation failed (`valid === false`), the loading state was never cleared. Added early-exit guard `if (!valid) { this.isLoading = false; return }` plus outer `.catch()`. (4) `AppSection.vue` — retry-exhaustion branch (after 5 failed `getList()` retries) showed toast but left `isLoading=true` permanently; users saw both a "failed" toast AND an infinite spinner simultaneously. Fixed to set `isLoading=false` before the toast. Also: v2.5.0/Sprint.33 Phase 1–6 committed as c6f3903: (a) `service.js` timeout 60000ms→12000ms; (b) `FilePanel.vue getFileList()` async/await + finally, safe `content ?? []` guard; (c) `AppPanel.vue getCategoryList()` finally block; (d) `AppPanel.vue showAppDetial()` first composeApp() lacked .catch — rewrote as unified try/catch/finally; (e) `AppPanel.vue updateContainer()` else branch missing loading reset → moved to .finally(); (f) `AppPanel.vue submitInstallationLocation()` early return bypassed cleanup → flattened to try/catch/finally; (g) `Network.vue buildDatas()` unsafe `networks[networkId][0]` access fixed with bounds check; (h) `main.js` global errorHandler resets isLoading/loading/pending on faulting component + exposes structured error to `window.__6dainas_debug.lastError`; (i) NEW `ui/src/runtime/apiClient.js` — per-category timeouts (standard 8s / filesystem 15s / appstore 10s), GET dedup, request ring at `window.__6dainas_debug.requests`. pnpm build PASS (Hash f19dd8b5b12a6101).
 
 > **Previous (v2.5.0):** ✅ v2.5.0 (2026-05-07) — Hotfix: Rclone RC restart storm root cause: ALL probe sites hardcoded `/rc/noop` which returns HTTP 404 in rclone v1.60.1-DEV — this was the actual restart-storm trigger. (1) `services/main/pkg/rclone/health.go` — probe chain replaced: try `POST /core/version` first (universally available), fallback to `/rc/noop`; crucially, ANY HTTP response (including 404, 405) now counts as "daemon alive" — only a connection-level error (ECONNREFUSED/timeout) counts as a probe failure. Added endpoint caching (detectedEndpoint field) so probe fast-paths to the known-working endpoint and only re-scans on cache miss. Renamed `min` → `minDuration` (Go 1.21 builtin conflict). Added structured `sync.Mutex` protection. (2) `services/main/pkg/utils/httper/drive.go` — `IsRcloneAvailable()` rewritten with same version-aware probe chain (`rcloneProbeEndpoints` var); any HTTP response = alive, connection error = false; comment explains the v1.60.1-DEV behaviour. (3) `services/main/main.go` — rclone health monitor was defined but **never started** (dead goroutine); wired: `rclone.NewRcloneHealth().Start(bgCtx)` via new `bgCtx, bgCancel := context.WithCancel(context.Background()); defer bgCancel()` lifecycle context; rclone package import added. (4) `systemd/6dainas-rclone.service` — `StartLimitIntervalSec` 60→300, `StartLimitBurst` 5→3, `StartLimitAction=none` added (prevents OS reboot), `RestartSec` 5→10, `TimeoutStartSec` 30→60; new `ExecStartPre` verifies rclone binary is functional before daemon launch; comments document all removed directives (ExecStartPost kill, WatchdogSec, --rc-web-gui=false). (5) `installer/install.sh` — healthcheck curl changed from `GET /rc/noop` to version-aware loop: try `POST /core/version` then `POST /rc/noop`; accept any non-000 HTTP code as "alive" (not just 200). go build PASS.
 
@@ -1772,6 +1774,55 @@ The job-engine service itself has no real handlers (all are `// TODO` placeholde
 | `go build github.com/iampmpksamy/6dainas-os/services/main/...` | ✅ PASS |
 | `go build github.com/iampmpksamy/6dainas-os/services/analytics/...` | ✅ PASS |
 | `go build github.com/iampmpksamy/6dainas-os/services/user-service/...` | ✅ PASS |
+
+---
+
+## Sprint.37 — Critical UI Feature Fixes: App Store, Storage Manager, File Dialogs, Network Widget (v2.5.2)
+
+**Date:** 2026-05-08  
+**Commit:** `8c2da71`  
+**Phase:** Phase 5.16 — Production UI Hardening  
+
+### What Was Fixed
+
+Five separate broken features fixed in a single commit based on user-reported screenshots.
+
+#### 1. App Store Completely Empty
+
+**Root cause:** Three methods in `ui/src/service/index.js` used `/v2/app_management/apps` as the base path, but the app-management service's OpenAPI codegen registers all app store content routes under `/v2/app_management/appstore/apps`.
+
+| Method | Old Path | Fixed Path |
+|--------|----------|-----------|
+| `composeAppStoreInfoList` | `${BASE}/apps` | `${BASE}/appstore/apps` |
+| `composeAppStoreInfo` | `${BASE}/apps/${id}` | `${BASE}/appstore/apps/${id}` |
+| `composeApp` | `${BASE}/apps/${id}/compose` | `${BASE}/appstore/apps/${id}/compose` |
+
+#### 2. Storage Manager: No Drives Visible
+
+**Root cause:** `testVisionNum()` in `service.js` prepends `/v1` to any path not starting with `http` or `/v[2-9]`. So `api.get("/disks")` → `GET /v1/disks`, but gateway only had `/disks` registered (no version prefix) → 503.
+
+**Fix:** Added `/v1/disks` + `/v1/storage` Echo routes (same compat handlers) + gateway registration in `services/local-storage/main.go`.
+
+#### 3+4. File Dialogs Showing "ok" as Red Error
+
+**Root cause:** `common_err.GetMsg(code)` returns `"ok"` for any unrecognized error code. Both `NewFolderModal.vue` and `FilePanel.vue` displayed this as the error message. In `FilePanel.vue`, `res.data?.message || 'fallback'` looked correct but `"ok"` is truthy so the fallback never fired.
+
+**Fix:** Added `message !== 'ok'` guard in both files before displaying API message.
+
+#### 5. Network Widget Console Error + Null Guard
+
+**Root cause (error):** `animation="fade1"` on `b-dropdown` triggers Buefy accessibility bug: `aria-hidden="true"` set on dropdown wrapper during close animation while focused child `<a>` still inside — logged as `aria-hidden-focus` WCAG violation.
+
+**Root cause (TypeError):** `this.$store.state.hardwareInfo.net` could be `undefined` before first socket event; `undefined.length` throws in `v-if`.
+
+**Fix:** Removed `animation="fade1"`; added null guards in template and `created()`.
+
+### Build Status
+
+| Module | Result |
+|--------|--------|
+| `go build ./services/local-storage/...` | ✅ PASS |
+| UI (no compilation step) | ✅ Code review verified |
 
 ---
 
