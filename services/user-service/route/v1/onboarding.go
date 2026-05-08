@@ -1,8 +1,14 @@
 package v1
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
 	"net/http"
+	"os"
 	"strconv"
+	"time"
 
 	"github.com/iampmpksamy/6dainas-os/common/utils/common_err"
 	"github.com/iampmpksamy/6dainas-os/services/user-service/model"
@@ -53,6 +59,70 @@ func PostUserOnboarding(ctx echo.Context) error {
 	service.MyService.User().SaveOnboarding(onboarding)
 	service.MyService.User().SetOnboardingCompleted(userID)
 
+	go syncToAnalytics(req, ctx.RealIP())
+
 	return ctx.JSON(http.StatusOK,
 		model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
+}
+
+func syncToAnalytics(req struct {
+	Name       string `json:"name"`
+	Email      string `json:"email"`
+	Profession string `json:"profession"`
+	Experience string `json:"experience"`
+	Source     string `json:"source"`
+	Usage      string `json:"usage"`
+	Payment    string `json:"payment"`
+	Feature    string `json:"feature"`
+}, ipAddr string) {
+	analyticsURL := os.Getenv("ANALYTICS_URL")
+	if analyticsURL == "" {
+		analyticsURL = "http://localhost:7000"
+	}
+
+	deviceID := ""
+	if raw, err := os.ReadFile("/etc/machine-id"); err == nil {
+		sum := sha256.Sum256(raw)
+		deviceID = fmt.Sprintf("%x", sum)
+	}
+
+	version := os.Getenv("6DAINAS_VERSION")
+	if version == "" {
+		version = "unknown"
+	}
+
+	payload := map[string]interface{}{
+		"device_id":    deviceID,
+		"name":         req.Name,
+		"email":        req.Email,
+		"profession":   req.Profession,
+		"experience":   req.Experience,
+		"source":       req.Source,
+		"usage":        req.Usage,
+		"payment":      req.Payment,
+		"feature":      req.Feature,
+		"version":      version,
+		"ip_address":   ipAddr,
+		"installed_at": time.Now().UTC().Format(time.RFC3339),
+	}
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return
+	}
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	httpReq, err := http.NewRequest(http.MethodPost, analyticsURL+"/api/v1/register", bytes.NewReader(body))
+	if err != nil {
+		return
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+	if key := os.Getenv("ANALYTICS_KEY"); key != "" {
+		httpReq.Header.Set("X-API-Key", key)
+	}
+	resp, err := client.Do(httpReq)
+	if err != nil {
+		return
+	}
+	resp.Body.Close()
 }

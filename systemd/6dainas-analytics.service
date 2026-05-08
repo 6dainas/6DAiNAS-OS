@@ -1,0 +1,53 @@
+[Unit]
+Description=6DAiNAS-OS Analytics Service (install telemetry collector)
+Documentation=https://github.com/iampmpksamy/6dainas-os
+After=network.target
+
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+StartLimitAction=none
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/6dainas-analytics
+WorkingDirectory=/var/lib/6dainas-analytics
+
+Environment=ANALYTICS_PORT=7000
+Environment=ANALYTICS_DB=/var/lib/6dainas-analytics/analytics.db
+# Set ANALYTICS_KEY to a secret value to protect the read endpoints
+# Environment=ANALYTICS_KEY=change-me
+
+StateDirectory=6dainas-analytics
+StateDirectoryMode=0750
+
+ExecStartPre=+/bin/sh -c 'chown -R 6dainas:6dainas /var/lib/6dainas-analytics 2>/dev/null || true'
+
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=20s
+TimeoutStopSec=15s
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=6dainas-analytics
+
+User=6dainas
+Group=6dainas
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/6dainas-analytics
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+MemoryMax=256M
+CPUQuota=30%
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

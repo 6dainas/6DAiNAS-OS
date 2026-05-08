@@ -126,9 +126,6 @@
 <script>
 import api from '@/service/api'
 
-const GOOGLE_FORM_URL =
-	'https://docs.google.com/forms/d/e/1FAIpQLSfaMAaToY6U-z9TjQoFRdi7L7Mo2mnkK-e7Ka38qKyc_Blang/formResponse'
-
 export default {
 	name: 'onboarding-modal',
 	data() {
@@ -180,23 +177,6 @@ export default {
 			return Object.keys(this.errors).length === 0
 		},
 
-		async submitToGoogleForm() {
-			try {
-				const fd = new FormData()
-				fd.append('entry.1501363626', this.form.name)
-				fd.append('entry.119473930', this.form.email)
-				fd.append('entry.1570676090', this.form.profession.join(', '))
-				fd.append('entry.1813589199', this.form.experience)
-				fd.append('entry.902926862', this.form.source)
-				fd.append('entry.808437968', this.form.usage.join(', '))
-				fd.append('entry.676149606', this.form.payment)
-				fd.append('entry.477501662', this.form.feature)
-				await fetch(GOOGLE_FORM_URL, { method: 'POST', body: fd, mode: 'no-cors' })
-			} catch (e) {
-				console.warn('[6DAiNAS-OS] Google Form submit (non-critical):', e)
-			}
-		},
-
 		async submitToBackend() {
 			try {
 				await api.users.onboarding({
@@ -219,11 +199,7 @@ export default {
 			this.submitting = true
 			this.submitError = ''
 			try {
-				// Fire both in parallel — Google Form failure must never block the user
-				await Promise.allSettled([
-					this.submitToGoogleForm(),
-					this.submitToBackend(),
-				])
+				await this.submitToBackend()
 				localStorage.setItem('onboardingCompleted', 'true')
 				this.$store.commit('SET_ONBOARDING_COMPLETED', true)
 				this.$emit('done')
