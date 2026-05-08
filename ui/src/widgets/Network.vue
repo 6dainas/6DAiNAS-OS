@@ -9,7 +9,7 @@
 					{{ $t('Network Status') }}
 				</div>
 				<div class="is-flex-shrink-0">
-					<b-dropdown v-if="initNetwork.length > 0" v-model="networkId" :mobile-modal="false" animation="fade1"
+					<b-dropdown v-if="initNetwork && initNetwork.length > 0" v-model="networkId" :mobile-modal="false"
 						aria-role="list" class="netowrk-dropdown" position="is-bottom-left">
 						<template #trigger="{ active }">
 							<b-button :icon-right="active ? 'up-outline' : 'down-outline'"
@@ -154,7 +154,7 @@ export default {
 		}
 	},
 	created() {
-		this.initNetwork = this.$store.state.hardwareInfo.net
+		this.initNetwork = this.$store.state.hardwareInfo?.net ?? []
 
 		// select the network last time
 		localStorage.getItem('networkId') && (this.networkId = localStorage.getItem('networkId'))

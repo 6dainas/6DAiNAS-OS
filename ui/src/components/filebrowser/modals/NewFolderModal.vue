@@ -107,7 +107,8 @@ export default {
 					this.$emit("close")
 				} else {
 					this.errorType = "is-danger"
-					this.errors = res.data.message
+					const msg = res.data?.message
+					this.errors = (msg && msg !== 'ok') ? msg : 'Failed to create folder'
 				}
 			}).catch(err => {
 				console.log(err)

@@ -584,7 +584,8 @@ export default {
 				} else {
 					this.listData = [];
 					this.isEmpty = false;
-					this.errorMsg = res.data?.message || 'Failed to load files';
+					const msg = res.data?.message
+					this.errorMsg = (msg && msg !== 'ok') ? msg : 'Failed to load files';
 				}
 				this.handelListChange(this.listData);
 			} catch (error) {

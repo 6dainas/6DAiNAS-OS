@@ -128,6 +128,17 @@ func main() {
 	e.GET("/disks/usb", route.GetUsbList)
 	e.DELETE("/disks/usb", route.GetUsbUmount)
 
+	// ── Versioned aliases for compat routes ─────────────────────────────────────
+	// The UI's testVisionNum() prepends /v1 to paths that don't start with /v2+,
+	// so GET /disks becomes GET /v1/disks. Register /v1 variants so the gateway
+	// can route them to this service.
+
+	e.GET("/v1/storage", route.GetStorageList)
+	e.GET("/v1/disks", route.GetDiskListCompat)
+	e.DELETE("/v1/disks", route.GetDiskUmount)
+	e.GET("/v1/disks/usb", route.GetUsbList)
+	e.DELETE("/v1/disks/usb", route.GetUsbUmount)
+
 	// ── V2 local_storage routes (mergerfs / merge storage UI) ──────────────────
 
 	// GET/POST/PUT/DELETE /v2/local_storage/mount — mergerfs mount management
@@ -161,6 +172,8 @@ func main() {
 			"/v2/local_storage",
 			"/storage",
 			"/disks",
+			"/v1/storage",
+			"/v1/disks",
 		} {
 			if rerr := gateway.CreateRoute(&model.Route{
 				Path:   p,

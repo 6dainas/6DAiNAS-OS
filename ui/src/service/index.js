@@ -84,23 +84,23 @@ const appStore = {
     return instance.get(`${BASE}/appstore/categories`);
   },
 
-  // GET /apps?category=&author_type=&recommend=
+  // GET /appstore/apps?category=&author_type=&recommend=
   composeAppStoreInfoList(category, authorType, recommend) {
     const params = {};
     if (category !== undefined) params.category = category;
     if (authorType !== undefined) params.author_type = authorType;
     if (recommend !== undefined) params.recommend = recommend;
-    return instance.get(`${BASE}/apps`, { params });
+    return instance.get(`${BASE}/appstore/apps`, { params });
   },
 
-  // GET /apps/{id}
+  // GET /appstore/apps/{id}
   composeAppStoreInfo(id) {
-    return instance.get(`${BASE}/apps/${encodeURIComponent(id)}`);
+    return instance.get(`${BASE}/appstore/apps/${encodeURIComponent(id)}`);
   },
 
-  // GET /apps/{id}/compose   (pass { headers: { accept: 'application/yaml' } } for raw YAML)
+  // GET /appstore/apps/{id}/compose   (pass { headers: { accept: 'application/yaml' } } for raw YAML)
   composeApp(id, config = {}) {
-    return instance.get(`${BASE}/apps/${encodeURIComponent(id)}/compose`, config);
+    return instance.get(`${BASE}/appstore/apps/${encodeURIComponent(id)}/compose`, config);
   },
 };
 
