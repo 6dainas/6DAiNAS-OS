@@ -620,11 +620,15 @@ install_configs() {
   chown "${SVC_USER}:${SVC_USER}" "${CONF_DIR}/version"
   chmod 0640 "${CONF_DIR}/version"
 
-  # Register the 6DAiNAS App Store as the default catalog source
+  # Ensure app-management conf points to the 6DAiNAS app store (replace any stale URL)
   APP_MGMT_CONF="${CONF_DIR}/app-management.conf"
   APP_STORE_URL="https://github.com/iampmpksamy/6DAiNAS-OS/releases/latest/download/linux-all-appstore.zip"
-  if [ ! -f "${APP_MGMT_CONF}" ] || ! grep -q "^appstore" "${APP_MGMT_CONF}" 2>/dev/null; then
-    printf '\n[server]\nappstore = %s\n' "${APP_STORE_URL}" >> "${APP_MGMT_CONF}"
+  if [ -f "${APP_MGMT_CONF}" ]; then
+    if grep -q "^appstore" "${APP_MGMT_CONF}" 2>/dev/null; then
+      sed -i "s|^appstore.*|appstore = ${APP_STORE_URL}|g" "${APP_MGMT_CONF}"
+    else
+      printf '\n[server]\nappstore = %s\n' "${APP_STORE_URL}" >> "${APP_MGMT_CONF}"
+    fi
   fi
 
   # Belt-and-suspenders: guarantee correct ownership on every file

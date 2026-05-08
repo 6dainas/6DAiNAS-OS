@@ -9,7 +9,5 @@ AppStorePath = /var/lib/6dainas/appstore
 AppsPath = /var/lib/6dainas/apps
 
 [server]
-# CasaOS community app store (compatible with 6DAiNAS-OS)
-appstore = https://casaos-appstore.github.io/casaos-appstore/linux-all-appstore.zip
-# BigBear extended app store (optional — uncomment to add)
-# appstore = https://github.com/BigBearTechWorld/BigBear-CasaOS-AppStore/archive/refs/heads/master.zip
+# 6DAiNAS-OS official app store (160+ apps)
+appstore = https://github.com/iampmpksamy/6DAiNAS-OS/releases/latest/download/linux-all-appstore.zip
