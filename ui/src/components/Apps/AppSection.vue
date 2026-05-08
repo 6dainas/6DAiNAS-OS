@@ -252,7 +252,7 @@ export default {
 				})
 				this.oldAppList = orgOldAppList
 
-				let listLinkApp = await this.getLinkAppList()
+				let listLinkApp = await this.getLinkAppList() || []
 				listLinkApp.forEach(item => {
 					// linkApp does not have title.
 					item.title = {
@@ -264,7 +264,7 @@ export default {
 				// get app sort info.
 				let lateSortList = await this.$api.users
 					.getCustomStorage(orderConfig)
-					.then(res => res.data.data.data || [])
+					.then(res => res.data?.data?.data || [])
 
 				// filter anything not in casaAppList.
 				const propList = casaAppList.map(obj => obj.name)

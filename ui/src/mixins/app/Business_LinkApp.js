@@ -28,6 +28,7 @@ export default {
 				return LinkAppList
 			} catch (e) {
 				console.error('getLinkAppList', e)
+				return []
 			}
 		},
 

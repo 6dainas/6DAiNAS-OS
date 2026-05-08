@@ -290,3 +290,44 @@ jobs:
           overwrite_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Job 3: Package and publish the 6DAiNAS App Store catalog
+  # ─────────────────────────────────────────────────────────────────────────────
+  build-appstore:
+    runs-on: ubuntu-latest
+    needs: build-ui
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Package appstore catalog
+        run: |
+          mkdir -p /tmp/appstore-build/Apps
+
+          # Copy apps — strip large binary assets to keep the archive small
+          cp -r appstore/Apps/. /tmp/appstore-build/Apps/
+          find /tmp/appstore-build/Apps -iname "screenshot*" -delete
+          find /tmp/appstore-build/Apps -iname "thumbnail*" -delete
+          find /tmp/appstore-build/Apps -iname "icon.png" -delete
+          find /tmp/appstore-build/Apps -iname "appfile.json" -delete
+
+          # Copy catalog metadata
+          cp appstore/category-list.json /tmp/appstore-build/
+          cp appstore/recommend-list.json /tmp/appstore-build/
+          cp appstore/featured-apps.json /tmp/appstore-build/
+
+          cd /tmp/appstore-build
+          zip -r /tmp/linux-all-appstore.zip .
+
+          echo "Appstore archive: $(du -sh /tmp/linux-all-appstore.zip | cut -f1)"
+
+      - name: Upload appstore to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: /tmp/linux-all-appstore.zip
+          fail_on_unmatched_files: true
+          overwrite_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

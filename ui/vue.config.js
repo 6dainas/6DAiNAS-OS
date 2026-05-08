@@ -72,14 +72,6 @@ module.exports = {
 				.use(require("css-minimizer-webpack-plugin"), [
 					{ minimizerOptions: { preset: ["default", { discardComments: { removeAll: true } }] } },
 				]);
-		} else {
-			// Development only — bundle analyzer is optional; skip if not installed
-			try {
-				const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');
-				config.plugin('webpack-bundle-analyzer').use(BundleAnalyzerPlugin);
-			} catch (_) {
-				// webpack-bundle-analyzer not installed — dev build continues without it
-			}
 		}
 	},
 	devServer: {
@@ -90,10 +82,19 @@ module.exports = {
 			"/v1": {
 				target: `http://${process.env.VUE_APP_DEV_IP}:${process.env.VUE_APP_DEV_PORT}`,
 				changeOrigin: true,
+				ws: true,
+				cookieDomainRewrite: { "*": "" },
 			},
 			"/v2": {
 				target: `http://${process.env.VUE_APP_DEV_IP}:${process.env.VUE_APP_DEV_PORT}`,
 				changeOrigin: true,
+				ws: true,
+				cookieDomainRewrite: { "*": "" },
+			},
+			"/v3": {
+				target: `http://${process.env.VUE_APP_DEV_IP}:${process.env.VUE_APP_DEV_PORT}`,
+				changeOrigin: true,
+				cookieDomainRewrite: { "*": "" },
 			},
 		},
 	},

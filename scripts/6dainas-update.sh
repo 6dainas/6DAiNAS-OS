@@ -644,7 +644,7 @@ write_state "version_written"
 
 # ── Step 8b: Ensure app-management has a valid app store source ───────────────
 APP_MGMT_CONF="$CONF_DIR/app-management.conf"
-APP_STORE_URL="https://casaos-appstore.github.io/casaos-appstore/linux-all-appstore.zip"
+APP_STORE_URL="https://github.com/iampmpksamy/6DAiNAS-OS/releases/latest/download/linux-all-appstore.zip"
 if [ -f "$APP_MGMT_CONF" ]; then
     if ! grep -q "^appstore\s*=" "$APP_MGMT_CONF" 2>/dev/null; then
         printf '\n[server]\nappstore = %s\n' "$APP_STORE_URL" >> "$APP_MGMT_CONF"
