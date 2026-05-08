@@ -8,7 +8,7 @@ set -euo pipefail
 REPO="iampmpksamy/6dainas-os"
 CONF_DIR="/etc/6dainas"
 UPDATE_SCRIPT="/usr/local/bin/6dainas-update.sh"
-PROGRESS_FILE="/var/run/6dainas-update.json"
+PROGRESS_FILE="/var/run/6dainas/update.json"
 
 log() { echo "[6dainas-update-check] $1" >&2; }
 

@@ -4,7 +4,7 @@
 # GPG signature verification, enhanced PID locking, state machine recovery.
 #
 # Deployed to:  /usr/local/bin/6dainas-update.sh
-# Progress:     /var/run/6dainas-update.json   (read by Go GetUpdateStatus)
+# Progress:     /var/run/6dainas/update.json   (read by Go GetUpdateStatus)
 # State:        /var/lib/6dainas/update.state  (persistent across reboots)
 # Lock:         /var/run/6dainas/update.lock
 
@@ -15,7 +15,7 @@ SCRIPT_NAME="$(basename "$0")"
 SCRIPT_VERSION="2.0"
 
 # Progress file: read by Go GetUpdateStatus — path MUST match update.go constant
-PROGRESS_FILE="/var/run/6dainas-update.json"
+PROGRESS_FILE="/var/run/6dainas/update.json"
 
 # State file: persistent (survives reboots); used by boot recovery
 STATE_FILE="/var/lib/6dainas/update.state"

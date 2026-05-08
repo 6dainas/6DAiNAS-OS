@@ -3,9 +3,12 @@ package v1
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -17,7 +20,10 @@ import (
 )
 
 const (
-	updateProgressFile = "/var/run/6dainas-update.json"
+	// updateProgressFile lives inside the service runtime directory so it is
+	// always writable regardless of the process UID.  RuntimeDirectory=6dainas
+	// in the systemd unit creates /var/run/6dainas/ before the service starts.
+	updateProgressFile = "/var/run/6dainas/update.json"
 	updateScript       = "/usr/local/bin/6dainas-update.sh"
 	updateTimeout      = 20 * 60 // 20 minutes — stale guard
 	githubRepo         = "iampmpksamy/6dainas-os"
@@ -54,8 +60,33 @@ func readProgressFile() UpdateStatusPayload {
 
 func writeProgressFile(s UpdateStatusPayload) {
 	s.UpdatedAt = time.Now().Unix()
-	data, _ := json.Marshal(s)
-	_ = os.WriteFile(updateProgressFile, data, 0o644)
+	data, err := json.Marshal(s)
+	if err != nil {
+		log.Printf("[6dainas-update] marshal progress: %v", err)
+		return
+	}
+	if err := os.MkdirAll(filepath.Dir(updateProgressFile), 0o755); err != nil {
+		log.Printf("[6dainas-update] create progress dir: %v", err)
+		return
+	}
+	if err := os.WriteFile(updateProgressFile, data, 0o644); err != nil {
+		log.Printf("[6dainas-update] write progress file: %v", err)
+	}
+}
+
+func writeProgressFileErr(s UpdateStatusPayload) error {
+	s.UpdatedAt = time.Now().Unix()
+	data, err := json.Marshal(s)
+	if err != nil {
+		return fmt.Errorf("marshal progress: %w", err)
+	}
+	if err := os.MkdirAll(filepath.Dir(updateProgressFile), 0o755); err != nil {
+		return fmt.Errorf("create progress dir: %w", err)
+	}
+	if err := os.WriteFile(updateProgressFile, data, 0o644); err != nil {
+		return fmt.Errorf("write progress file: %w", err)
+	}
+	return nil
 }
 
 func isActiveStatus(status string) bool {
@@ -173,7 +204,13 @@ func PostTriggerUpdate(ctx echo.Context) error {
 		Progress: 2,
 		Logs:     []string{"Initiating 6DAiNAS-OS update…"},
 	}
-	writeProgressFile(initial)
+	if err := writeProgressFileErr(initial); err != nil {
+		log.Printf("[6dainas-update] FATAL: cannot write initial progress: %v", err)
+		return ctx.JSON(http.StatusOK, model.Result{
+			Success: common_err.SERVICE_ERROR,
+			Message: "update unavailable: cannot write progress file — check system logs",
+		})
+	}
 
 	go func() {
 		if _, err := os.Stat(updateScript); os.IsNotExist(err) {

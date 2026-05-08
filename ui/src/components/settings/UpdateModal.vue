@@ -142,11 +142,20 @@ export default {
 		async startUpdate() {
 			this.phase = 'updating'
 			try {
-				await this.$api.sys.triggerUpdate()
+				const res = await this.$api.sys.triggerUpdate()
+				// If the backend couldn't write the progress file it returns success≠0.
+				// Transition to 'failed' immediately so the user sees an actionable error
+				// rather than "Initializing 0%" forever.
+				if (res?.data?.success !== 0) {
+					const msg = res?.data?.message || 'Update initialisation failed — check system logs.'
+					this.failureMsg = msg
+					this.phase = 'failed'
+				}
 			} catch (e) {
-				// UpdateProgress component reads the file-based status independently.
-				// Only crash here if the POST itself completely fails.
+				// Network-level failure (service down, auth expired, etc.)
 				console.warn('[6DAiNAS] triggerUpdate network error:', e)
+				this.failureMsg = 'Could not reach the update service — please try again.'
+				this.phase = 'failed'
 			}
 		},
 

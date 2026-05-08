@@ -252,7 +252,6 @@ step "Removing runtime state"
 do_remove "/var/lib/6dainas"
 do_remove "/var/log/6dainas"
 do_remove "/run/6dainas"
-do_remove_file "/var/run/6dainas-update.json"
 
 # ── Step 8: Remove UI assets ──────────────────────────────────────
 step "Removing UI assets"

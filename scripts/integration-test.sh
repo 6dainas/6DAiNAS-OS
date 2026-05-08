@@ -324,8 +324,8 @@ suite_ota() {
 
   # Progress file (may not exist — that's idle state)
   local prog_status="idle"
-  if [[ -f "/var/run/6dainas-update.json" ]]; then
-    prog_status=$(jq -r '.status // "idle"' /var/run/6dainas-update.json 2>/dev/null || echo "idle")
+  if [[ -f "/var/run/6dainas/update.json" ]]; then
+    prog_status=$(jq -r '.status // "idle"' /var/run/6dainas/update.json 2>/dev/null || echo "idle")
     pass "Progress file exists: status=${prog_status}"
   else
     pass "No progress file (idle state — correct)"
