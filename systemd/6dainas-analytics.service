@@ -14,8 +14,12 @@ WorkingDirectory=/var/lib/6dainas-analytics
 
 Environment=ANALYTICS_PORT=7000
 Environment=ANALYTICS_DB=/var/lib/6dainas-analytics/analytics.db
-# Set ANALYTICS_KEY to a secret value to protect the read endpoints
-# Environment=ANALYTICS_KEY=change-me
+# Public URL where this service is reachable (proxied via Cloudflare → Caddy)
+Environment=ANALYTICS_URL=https://telemetry.6dainas.cloud
+# Required: set a strong random key to protect the GET /api/v1/* read endpoints.
+# The 6DAiNAS Web dashboard must send this as the X-API-Key header.
+# Generate with: openssl rand -hex 32
+# Environment=ANALYTICS_KEY=change-me-to-openssl-rand-hex-32
 
 StateDirectory=6dainas-analytics
 StateDirectoryMode=0750

@@ -77,10 +77,9 @@ func syncToAnalytics(req struct {
 }, ipAddr string) {
 	analyticsURL := os.Getenv("ANALYTICS_URL")
 	if analyticsURL == "" {
-		// Default for systemd/bare-metal HomeLab deployments where analytics runs on the same host.
-		// For Docker deployments set ANALYTICS_URL=http://<analytics-container>:7000 explicitly.
-		analyticsURL = "http://localhost:7000"
-		fmt.Println("[6DAiNAS] syncToAnalytics: ANALYTICS_URL not set, using default", analyticsURL)
+		// Production default — telemetry.6dainas.cloud is proxied through Cloudflare
+		// and reverse-proxied by Caddy to the local analytics service on port 7000.
+		analyticsURL = "https://telemetry.6dainas.cloud"
 	}
 
 	deviceID := ""
