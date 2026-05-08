@@ -43,8 +43,9 @@ const LOCALHOST = "127.0.0.1"
 var sqliteDB *gorm.DB
 
 var (
-	commit = "private build"
-	date   = "private build"
+	version = "0.0.0-dev"
+	commit  = "private build"
+	date    = "private build"
 
 	//go:embed api/index.html
 	_docHTML string
@@ -62,6 +63,10 @@ var (
 
 func init() {
 	flag.Parse()
+	// Propagate ldflags-injected build version to common package.
+	if version != "" && version != "0.0.0-dev" {
+		common.VERSION = version
+	}
 	if *versionFlag {
 		fmt.Println("v" + common.VERSION)
 		return
