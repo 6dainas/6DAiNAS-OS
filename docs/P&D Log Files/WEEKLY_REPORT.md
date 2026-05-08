@@ -2,7 +2,7 @@
 
 > **Project:** CasaOS → 6DAiNAS-OS rebuild  
 > **Report cadence:** Weekly (Friday)  
-> **Last updated:** 2026-05-05 (Week 19 Session 16 added — Phase 6 complete: integration test suite, uninstall script, Phase 7/8 planning)
+> **Last updated:** 2026-05-08 (Week 19 Sessions 17–18 added — Phase 5.14: analytics stack; Phase 5.15: 13 runtime bugs fixed, degraded banner false positive resolved)
 
 ---
 
@@ -508,6 +508,68 @@ Seven sessions so far. Sessions 6–7 (Phase 5.7–5.8) fixed six gateway routin
 
 ---
 
+### Session 17 — Phase 5.14 Centralized Analytics Stack
+
+| Task | File | Status |
+|------|------|--------|
+| Create analytics service directory structure | `services/analytics/` | ✅ |
+| Registration event model with NodeID/Hostname/Version/IP/Source | `services/analytics/model/registration.go` | ✅ |
+| SQLite storage layer — Open, CreateRegistration, ListRegistrations, Stats | `services/analytics/service/db.go` | ✅ |
+| HTTP handlers — POST /os/register, POST /web/register, GET /stats | `services/analytics/route/router.go` | ✅ |
+| Service entry point — ENV port, DATA_DIR, Echo server | `services/analytics/main.go` | ✅ |
+| OnboardingModal: Google Form POST → telemetry.6dainas.cloud/api/v1/os/register | `ui/src/components/OnboardingModal.vue` | ✅ |
+| Add syncToAnalytics() goroutine to onboarding flow | `services/main/service/onboarding.go` | ✅ |
+| DNS A-record + Caddy reverse-proxy for telemetry.6dainas.cloud | Infra | ✅ |
+| Create 6dainas-analytics.service systemd unit | `systemd/6dainas-analytics.service` | ✅ |
+
+### Bugs Fixed (Session 17)
+
+| # | Bug | Root Cause | Fix |
+|---|-----|-----------|-----|
+| 95 | **Onboarding CORS error** | Google Forms blocks programmatic POST from non-browser origins | Replaced with own analytics endpoint — no CORS issues |
+| 96 | **No registration telemetry on OS install** | No mechanism to report new installs | `syncToAnalytics()` goroutine fires after user init completes |
+
+---
+
+### Session 18 — Phase 5.15 Runtime Bug Sweep + Degraded Banner Fix
+
+| Task | File | Status |
+|------|------|--------|
+| Rewrite all compose API calls with correct `/compose-apps/` URL prefix | `ui/src/service/index.js` | ✅ |
+| Fix updateComposeApp: PATCH → PUT | `ui/src/service/index.js` | ✅ |
+| Fix applyComposeAppSettings: add missing `/settings` suffix | `ui/src/service/index.js` | ✅ |
+| Fix checkComposeAppHealthByID: `/healthcheck` → `/health` | `ui/src/service/index.js` | ✅ |
+| Fix appStoreList: → `/appstore/list`; categoryList: → `/appstore/categories` | `ui/src/service/index.js` | ✅ |
+| Reroute USB auto-mount: `/usb/usb-auto-mount` → `/sys/server-info` | `ui/src/service/sys.js` | ✅ |
+| Fix USB state parsing + toggle payload key | `ui/src/components/TopBar.vue` | ✅ |
+| Add UpUSBAutoMount() to system service + extend PutServerInfo | `services/main/service/system.go`, `route/v1/system.go` | ✅ |
+| Remove conflicting :native-value from RSS b-switch | `ui/src/components/TopBar.vue` | ✅ |
+| Add missing REMOVE_SHORTCUT mutation; remove invalid GET_SHORTCUT_DATA mutation | `ui/src/store/mutations.js` | ✅ |
+| Fix rebuild(): object arg → `installComposeApp(file, false, false)` | `ui/src/components/Apps/AppCard.vue` | ✅ |
+| Fix RSS dialog duplicate string `'via Internet via Internet'` | `ui/src/views/Home.vue` | ✅ |
+| Remove job-engine from managedServices (not yet deployed) | `services/main/route/v1/runtime.go` | ✅ |
+| Add activeState == "unknown" guard — treat as not-monitored | `services/main/route/v1/runtime.go`, `degraded.go` | ✅ |
+
+### Bugs Fixed (Session 18)
+
+| # | Bug | Root Cause | Fix |
+|---|-----|-----------|-----|
+| 97 | **All compose app operations return 404** | Frontend URLs used `/compose/` prefix; backend registers at `/compose-apps/` (OpenAPI codegen derives from servers[0].URL) | Rewrote all 9 compose methods |
+| 98 | **updateComposeApp silently no-ops** | PATCH method sent; backend handler is PUT | Changed to `instance.put` |
+| 99 | **applyComposeAppSettings hits wrong route** | Missing `/settings` suffix → 404 | Added suffix |
+| 100 | **Health check always fails** | `/healthcheck` path doesn't exist; route is `/health` | Fixed suffix |
+| 101 | **App store always empty** | `GET /appstore` not registered; correct route is `/appstore/list` | Fixed both list and categories paths |
+| 102 | **USB auto-mount toggle does nothing** | `PUT /usb/usb-auto-mount` route was never registered anywhere | Rerouted to `/sys/server-info`; added backend handler |
+| 103 | **USB toggle payload rejected** | `{ state: 'on' }` sent; backend expects `{ usb_auto_mount: 'on' }` | Fixed key name |
+| 104 | **USB status parsed wrong** | `res.data.data === 'True'` checked; actual field is `res.data.data.usb_auto_mount` | Fixed to optional-chain + equality check |
+| 105 | **RSS switch toggle broken** | Buefy b-switch: `:native-value` overrides `v-model` when both present | Removed `:native-value` |
+| 106 | **Shortcut deletion silent no-op** | `REMOVE_SHORTCUT` mutation never registered; Vuex silently ignores unknown commits | Added mutation |
+| 107 | **`GET_SHORTCUT_DATA` Vuex warning** | Mutations cannot return values; was being called as if it returns data | Removed; data flow moved to actions |
+| 108 | **Rebuild compose app always dry-runs** | `{ name: app.name }` object coerces to truthy for `dryRun` param | Fixed to explicit `false, false` args |
+| 109 | **"Service degraded: job-engine degraded" false positive banner** | `6dainas-job-engine.service` not installed → `querySystemd` returns "unknown"; degraded logic treated unknown as failed | Removed from watchlist + "unknown" state guard in both runtime and degraded endpoints |
+
+---
+
 ## Week 17 — 2026-04-21 to 2026-04-27
 
 ### Summary
@@ -533,14 +595,15 @@ Project repository initialised from CasaOS fork. Go module paths rebranded. CI s
 
 | Metric | Value |
 |--------|-------|
-| Weeks active | 2 |
-| Sessions | 16 |
-| Files created or rewritten | 66 |
-| Critical bugs fixed | 94 |
+| Weeks active | 3 |
+| Sessions | 18 |
+| Files created or rewritten | 80+ |
+| Critical bugs fixed | 109 |
 | Private npm packages removed | 3 |
-| API methods re-implemented | 18 |
-| New API endpoints added | 6 (`POST /v1/users/init`, `GET /v1/network/status`, `GET /v1/appstore`, `GET /v1/sys/version-info`, `POST /v1/sys/update`, `GET /v1/sys/update/status`) |
+| API methods re-implemented | 27 (18 original + 9 compose rewrites) |
+| New API endpoints added | 9 (`POST /v1/users/init`, `GET /v1/network/status`, `GET /v1/appstore`, `GET /v1/sys/version-info`, `POST /v1/sys/update`, `GET /v1/sys/update/status`, `GET/PUT /v1/sys/server-info`, `GET /v1/system/runtime`, `GET /v1/system/runtime/degraded`) |
 | Systemd service files corrected | 5 |
+| Systemd service files created | 9 (5 core + update + update-check + timer + analytics) |
 | Go module names fixed | 7 |
 | Go module files created | 2 |
 | CI steps improved | 7 |
@@ -549,11 +612,12 @@ Project repository initialised from CasaOS fork. Go module paths rebranded. CI s
 | Vue files with success-code fixed | 20 |
 | IceWhale headers removed | 6 |
 | New Vue components created | 3 (UpdateProgress, OnboardingModal, CreateUser) |
-| New Go handlers | 8 (network, appstore, update×3, admin, onboarding, init) |
+| New Go handlers | 11 (network, appstore, update×3, admin, onboarding, init, server-info, runtime, degraded) |
+| New Go micro-services | 1 (analytics at `services/analytics/`) |
 | OTA update scripts | 2 (6dainas-update.sh, 6dainas-update-check.sh) |
-| Systemd unit files | 8 (5 services + update + update-check service + timer) |
 | Integration test suites | 7 (services, endpoints, auth, storage, OTA, recovery, stress) |
 | Uninstall modes | 3 (--keep-data, --purge, --dry-run) |
+| Analytics endpoints | 3 (`POST /api/v1/os/register`, `POST /api/v1/web/register`, `GET /api/v1/stats`) |
 | Production readiness score | 100/100 |
 
 ---

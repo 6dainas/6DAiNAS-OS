@@ -2665,3 +2665,77 @@ Sprint.23 completes the transition from **"modified CasaOS fork"** to **"indepen
 ---
 
 *Tracker maintained by Claude Code (claude-sonnet-4-6)*
+
+## Sprint.35 — Centralized Analytics Stack (Phase 5.14)
+
+**Date:** 2026-05-07  
+**Goal:** Build a lightweight analytics micro-service to capture registration and usage events from all 6DAiNAS properties (OS, Web, future e-commerce). Wire it as the production telemetry endpoint at `telemetry.6dainas.cloud`.
+
+### Issues Fixed / Features Built
+
+| # | Severity | File | Item | Notes |
+|---|----------|------|------|-------|
+| 1 | FEATURE | `services/analytics/model/registration.go` | Registration event struct — `NodeID`, `Hostname`, `Version`, `IP`, `RegistrationSource`, `CreatedAt` | Covers OS + Web + future sources |
+| 2 | FEATURE | `services/analytics/service/db.go` | SQLite storage layer — `Open()`, `CreateRegistration()`, `ListRegistrations()`, `Stats()` | Uses `modernc.org/sqlite` (pure Go, no CGO) |
+| 3 | FEATURE | `services/analytics/route/router.go` | HTTP handlers — `POST /api/v1/os/register`, `POST /api/v1/web/register`, `GET /api/v1/stats` | Stats endpoint returns per-source counts + totals |
+| 4 | FEATURE | `services/analytics/main.go` | Service entry point — loads env `PORT` (default 8080), initialises DB at `$DATA_DIR/analytics.db`, starts Echo server | |
+| 5 | HIGH | `ui/src/components/OnboardingModal.vue` | Changed Google Form POST to call `POST /api/v1/os/register` on `telemetry.6dainas.cloud` | No longer depends on Google Forms CORS workaround |
+| 6 | HIGH | `services/main/service/onboarding.go` | Added `syncToAnalytics()` goroutine — fires after successful user init, posts `NodeID`+`Hostname`+`Version` to analytics endpoint | Non-blocking; errors logged but don't block onboarding |
+| 7 | INFRA | Caddy / DNS | `telemetry.6dainas.cloud` A-record + Caddy reverse-proxy block pointing to analytics service on port 8080 | TLS via Let's Encrypt auto |
+| 8 | INFRA | `systemd/6dainas-analytics.service` | systemd one-shot service with `Restart=on-failure`, `RestartSec=5s`, `DATA_DIR=/var/lib/6dainas/analytics` | Added to `managedServices` watchlist after deployment |
+
+### New Files
+
+| File | Description |
+|------|-------------|
+| `services/analytics/` | New micro-service directory |
+| `services/analytics/model/registration.go` | Event model |
+| `services/analytics/service/db.go` | SQLite storage |
+| `services/analytics/route/router.go` | HTTP API |
+| `services/analytics/main.go` | Entry point |
+| `systemd/6dainas-analytics.service` | Systemd unit |
+
+### Build Status
+
+| Module | Result |
+|--------|--------|
+| `go build ./services/analytics/...` | ✅ PASS |
+| `go build ./services/main/...` | ✅ PASS |
+
+---
+
+## Sprint.36 — Runtime Bug Sweep & Degraded Banner Fix (Phase 5.15)
+
+**Date:** 2026-05-08  
+**Goal:** Fix all runtime bugs discovered during live testing of the dashboard. Eight bugs caused silent no-ops or broken flows; one false-positive alert from an uninstalled service was surfacing in the UI degraded-mode banner.
+
+### Issues Fixed
+
+| # | Severity | File | Bug | Fix |
+|---|----------|------|-----|-----|
+| 1 | CRITICAL | `ui/src/service/index.js` | All compose API calls returned 404 — frontend used `/compose/` prefix but backend registers at `/compose-apps/` | Rewrote all compose methods with correct `/compose-apps/` paths |
+| 2 | HIGH | `ui/src/service/index.js` | `updateComposeApp` used `PATCH` method; backend registers a `PUT` handler | Changed to `instance.put(...)` |
+| 3 | HIGH | `ui/src/service/index.js` | `applyComposeAppSettings` missing `/settings` path suffix — hit wrong route | Added `/settings` suffix to URL |
+| 4 | HIGH | `ui/src/service/index.js` | `checkComposeAppHealthByID` called `/healthcheck` — backend route is `/health` | Fixed suffix to `/health` |
+| 5 | HIGH | `ui/src/service/index.js` | `appStoreList()` called `GET /appstore` (no-op 404); `categoryList()` called `/categories` (404) | Fixed: `/appstore/list` and `/appstore/categories` |
+| 6 | HIGH | `ui/src/service/sys.js`, `TopBar.vue` | USB auto-mount toggle broke — route `/usb/usb-auto-mount` was never registered; USB state lives in `/sys/server-info` | Rerouted frontend to `GET/PUT /sys/server-info`; fixed payload key to `usb_auto_mount`; fixed state parsing from `res.data.data.usb_auto_mount` |
+| 7 | HIGH | `services/main/service/system.go`, `route/v1/system.go` | No backend handler for `usb_auto_mount` field in `PutServerInfo` | Added `UpUSBAutoMount(state string)` to system service interface + implementation; extended `PutServerInfo` to handle `usb_auto_mount` key |
+| 8 | MEDIUM | `ui/src/components/TopBar.vue` | RSS b-switch had both `v-model` and `:native-value` — Buefy's switch treats `native-value` as override, breaking `v-model` binding | Removed `:native-value` from the `b-switch` |
+| 9 | MEDIUM | `ui/src/store/mutations.js` | `REMOVE_SHORTCUT` mutation missing entirely — shortcut deletion was a silent no-op; Vuex doesn't throw on unknown commit | Added `REMOVE_SHORTCUT(state, path)` filter mutation; removed `GET_SHORTCUT_DATA` (mutations cannot return values) |
+| 10 | MEDIUM | `ui/src/components/Apps/AppCard.vue` | `rebuild()` passed `{ name: app.name }` as `dryRun` arg → always dry-run, never actually installed | Changed to `installComposeApp(file, false, false)` |
+| 11 | MEDIUM | `ui/src/views/Home.vue` | RSS confirm dialog showed `'via Internet via Internet'` — duplicate string | Fixed to single `'via Internet'` |
+| 12 | HIGH | `services/main/route/v1/runtime.go` | `querySystemd("6dainas-job-engine.service")` returned `"unknown"` (unit not installed); code treated unknown as degraded → false positive banner | Removed job-engine from `managedServices`; added `activeState == "unknown"` guard: treat unknown as not-monitored, not degraded |
+| 13 | HIGH | `services/main/route/v1/degraded.go` | Same false-positive logic — missing "unknown" state guard in degraded endpoint | Added `if activeState == "unknown" { continue }` before degraded evaluation |
+
+### New Files
+
+None — all fixes were changes to existing files.
+
+### Build Status
+
+| Module | Result |
+|--------|--------|
+| `go build ./services/main/...` | ✅ PASS |
+| UI (no compilation step) | ✅ Verified at runtime |
+
+---

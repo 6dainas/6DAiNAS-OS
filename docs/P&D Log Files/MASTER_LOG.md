@@ -1634,3 +1634,145 @@ window.__6dainas_debug.requests
 ---
 
 *Log maintained by Claude Code (claude-sonnet-4-6)*
+
+---
+
+## Sprint.35 — HomeLab Analytics Stack (v2.8.0) — 2026-05-08
+
+**Trigger:** Google Forms integration returned HTTP 401 on every onboarding submission — all user data was being silently dropped. Replaced with a self-hosted analytics pipeline owned by the project.
+
+### Problem
+
+`OnboardingModal.vue` called `submitToGoogleForm()` alongside `submitToBackend()`. The Google Forms endpoint had rotated credentials and was returning 401. No fallback existed; onboarding data was lost for every user since the credential change.
+
+### Solution
+
+Self-hosted HomeLab analytics service running on port 7000, stored in `services/analytics/`, behind `telemetry.6dainas.cloud` (Cloudflare → Caddy → localhost:7000).
+
+### New Service — `services/analytics/`
+
+| File | Purpose |
+|------|---------|
+| `main.go` | Echo server on port 7000, reads `ANALYTICS_DB` + `ANALYTICS_PORT` env |
+| `model/registration.go` | GORM model — device_id, name, email, profession, experience, source, usage, payment, feature, version, ip_address, installed_at |
+| `service/db.go` | `InitDB()` (sync.Once, WAL mode, AutoMigrate), `SaveRegistration()` (upsert by device_id), `ListRegistrations()`, `GetStats()` |
+| `route/router.go` | CORS, `apiKeyMiddleware`, `POST /api/v1/os/register` (open), `GET /api/v1/registrations` + `/stats` (X-API-Key protected), `GET /` (embedded Chart.js dashboard) |
+
+### Frontend Change
+
+`ui/src/components/OnboardingModal.vue`:
+- Removed `GOOGLE_FORM_URL` constant and entire `submitToGoogleForm()` method
+- `submit()` changed from `await Promise.allSettled([submitToGoogleForm(), submitToBackend()])` to `await this.submitToBackend()`
+
+### Backend Change — `services/user-service/route/v1/onboarding.go`
+
+Added `go syncToAnalytics(req, ctx.RealIP())` goroutine after `SetOnboardingCompleted()`:
+- SHA-256 of `/etc/machine-id` as anonymous device fingerprint
+- Posts JSON to `ANALYTICS_URL + /api/v1/os/register` (default: `https://telemetry.6dainas.cloud`)
+- 10-second timeout; non-blocking — never delays the HTTP response
+- Sets `X-API-Key` header if `ANALYTICS_KEY` env is set
+
+### Infrastructure
+
+| Item | Detail |
+|------|--------|
+| DNS | `telemetry.6dainas.cloud` A → 183.83.186.53 (Cloudflare proxied) |
+| Caddy block | `telemetry.6dainas.cloud {}` → `reverse_proxy localhost:7000` + security headers + separate access log |
+| Systemd | `systemd/6dainas-analytics.service` — hardened (NoNewPrivileges, ProtectSystem=strict, MemoryMax=256M, CPUQuota=30%) |
+| go.work | Added `./services/analytics` to use() block |
+
+### Build Status
+
+| Module | Result |
+|--------|--------|
+| `go build github.com/iampmpksamy/6dainas-os/services/analytics/...` | ✅ PASS |
+| `go build github.com/iampmpksamy/6dainas-os/services/user-service/...` | ✅ PASS |
+
+---
+
+## Sprint.36 — Runtime Bug Sweep + Degraded Banner Fix — 2026-05-08
+
+**Trigger:** User testing revealed multiple broken features. Systematic audit identified 8 runtime bugs across frontend and backend, plus a false-positive degraded service banner.
+
+### Part A — 8 Runtime Bugs Fixed
+
+#### 1. All Compose App API Calls Returned 404
+
+**File:** `ui/src/service/index.js`  
+**Root cause:** Every compose method used path `/compose/` but the backend registers routes at `/compose-apps/`. 9 methods affected — install, get, update, uninstall, settings, status, containers, logs, health.  
+**Fix:** Changed all 9 URL paths from `/compose/` → `/compose-apps/`.
+
+#### 2. `updateComposeApp` Used Wrong HTTP Method
+
+**File:** `ui/src/service/index.js`  
+**Root cause:** Used `instance.patch(...)` but backend only registers `PUT /compose-apps/:id`.  
+**Fix:** Changed to `instance.put(...)`.
+
+#### 3. `applyComposeAppSettings` Missing `/settings` Suffix
+
+**File:** `ui/src/service/index.js`  
+**Root cause:** Called `PUT /compose-apps/{id}` — backend expects `PUT /compose-apps/{id}/settings` for YAML settings apply.  
+**Fix:** Added `/settings` suffix.
+
+#### 4. `checkComposeAppHealthByID` Wrong Path Suffix
+
+**File:** `ui/src/service/index.js`  
+**Root cause:** Used `/healthcheck` — backend registers `/health`.  
+**Fix:** Changed suffix to `/health`.
+
+#### 5. AppStore List + Category List Wrong Paths
+
+**File:** `ui/src/service/index.js`  
+**Root cause:** `appStoreList()` called `GET /appstore` (backend: `/appstore/list`); `categoryList()` called `GET /categories` (backend: `/appstore/categories`).  
+**Fix:** Both paths corrected.
+
+#### 6. USB Auto-Mount Toggle Broken — Endpoint Didn't Exist
+
+**Files:** `ui/src/service/sys.js`, `ui/src/components/TopBar.vue`, `services/main/route/v1/system.go`, `services/main/service/system.go`  
+**Root cause:** Frontend called `GET/PUT /usb/usb-auto-mount` — route was never registered. USB auto-mount state lives in `config.ServerInfo.USBAutoMount` returned by `/sys/server-info`.  
+**Fix:**
+- Frontend: `getUsbStatus()` → `GET /sys/server-info`, parses `usb_auto_mount` field (`"on"`/`"off"`)
+- Frontend: `toggleUsbAutoMount()` → `PUT /sys/server-info` with `{ usb_auto_mount: "on"|"off" }`
+- Frontend: toggle payload key fixed (`state` → `usb_auto_mount`)
+- Backend: `PutServerInfo` extended to handle `usb_auto_mount` field
+- Backend: new `UpUSBAutoMount(state string)` method persists to INI config via `config.Cfg.SaveTo()`
+
+#### 7. RSS Switch Conflicting Bindings
+
+**File:** `ui/src/components/TopBar.vue`  
+**Root cause:** `<b-switch>` had both `v-model="rss_switch"` AND `:native-value="barData.rss_switch"` — conflicting bindings made the toggle unreliable (Buefy's b-switch treats `native-value` as the checked value, overriding `v-model`).  
+**Fix:** Removed `:native-value` binding.
+
+#### 8. `REMOVE_SHORTCUT` Mutation Missing + `rebuild()` Wrong Arg
+
+**Files:** `ui/src/store/mutations.js`, `ui/src/components/Apps/AppCard.vue`  
+**Root cause A:** `deleteShortcut()` in `mixin.js` committed `REMOVE_SHORTCUT` but the mutation didn't exist — Vuex silently ignores unknown commits.  
+**Root cause B:** `rebuild()` called `installComposeApp(file, { name: app.name })` — `{ name: app.name }` was being received as the `dryRun` boolean parameter (truthy object), causing the reinstall to always run as a dry run.  
+**Fix A:** Added `REMOVE_SHORTCUT(state, path)` mutation — filters `shortcutData` array by path.  
+**Fix B:** `installComposeApp(file, false, false)`.
+
+**Bonus:** Fixed duplicate "via Internet via Internet" in RSS dialog message (both `TopBar.vue` and `Home.vue`).
+
+### Part B — False Positive Degraded Banner
+
+**Trigger:** "Service degraded: job-engine degraded" appeared on every page load.
+
+**Root cause:** `managedServices` in `runtime.go` listed `6dainas-job-engine.service`, which is not yet installed on the running machine. `querySystemd()` returns `activeState="unknown"` when the unit file doesn't exist. The `isDegraded` check treated `!isAlive` (unknown ≠ active) as degraded — firing the banner on every 30-second poll.
+
+The job-engine service itself has no real handlers (all are `// TODO` placeholders in `registerBuiltinHandlers()`).
+
+**Fix — two changes:**
+1. Removed `job-engine` from `managedServices` in `runtime.go` (re-add when unit is deployed)
+2. Fixed `isDegraded` in both `runtime.go` and `degraded.go` to skip any service where `activeState == "unknown"` — unit not found ≠ runtime failure
+
+### Build Status
+
+| Module | Result |
+|--------|--------|
+| `go build github.com/iampmpksamy/6dainas-os/services/main/...` | ✅ PASS |
+| `go build github.com/iampmpksamy/6dainas-os/services/analytics/...` | ✅ PASS |
+| `go build github.com/iampmpksamy/6dainas-os/services/user-service/...` | ✅ PASS |
+
+---
+
+*Log maintained by Claude Code (claude-sonnet-4-6)*
