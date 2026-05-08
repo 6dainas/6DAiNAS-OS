@@ -198,7 +198,7 @@ export default {
             this.patchTransform(json)
           }
         })
-      })
+      }).catch(err => console.error('[CoreService]', err))
     },
     refreshNotice(data, type) {
       // this.noticesData[type] = data

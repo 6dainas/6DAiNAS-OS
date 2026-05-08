@@ -228,7 +228,7 @@ export default {
 				this.$nextTick(() => {
 					this.isChange = false
 				})
-			})
+			}).catch(err => console.error(err))
 		},
 		saveFile(leave = false) {
 			const content = this.codemirror.getValue()
@@ -249,7 +249,7 @@ export default {
 						type: 'is-danger'
 					})
 				}
-			})
+			}).catch(err => console.error(err))
 		},
 		download() {
 			this.downloadFile(this.item);

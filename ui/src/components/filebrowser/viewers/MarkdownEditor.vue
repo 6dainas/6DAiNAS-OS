@@ -130,6 +130,8 @@ export default {
 				this.$nextTick(() => {
 					this.isChange = false;
 				});
+			}).catch(err => {
+				this.$buefy.toast.open({ message: err?.response?.data?.message || 'Save failed', type: 'is-danger' })
 			});
 		},
 		close() {

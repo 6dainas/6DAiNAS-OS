@@ -103,7 +103,7 @@ export default {
 						const url = `${this.$protocol}//${this.$baseIp}:${res.data.data}`
 						window.open(url, '_self');
 					}
-				})
+				}).catch(() => {})
 			}, 1000)
 		},
 	},

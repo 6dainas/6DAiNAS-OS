@@ -535,11 +535,11 @@ export default {
 			}).catch(err => {
 				this.$buefy.toast.open({
 					duration: 3000,
-					message: err.response.data.message,
+					message: err?.response?.data?.message || this.$t('Storage creation failed'),
 					type: 'is-danger'
 				})
 				console.error(err)
-			}).finaly(() => {
+			}).finally(() => {
 				this.isCreating = false
 			})
 		},

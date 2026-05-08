@@ -362,14 +362,14 @@ export const mixin = {
 							})
 						}
 
-					})
+					}).catch(() => {})
 				} else {
 					this.$buefy.toast.open({
 						message: this.$t('Save failed, please try again!'),
 						type: 'is-danger'
 					})
 				}
-			})
+			}).catch(() => {})
 			if (this.$refs.dropDown !== undefined) {
 				this.$refs.dropDown.toggle()
 			}

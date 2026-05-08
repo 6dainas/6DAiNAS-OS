@@ -692,17 +692,26 @@ export default {
 			operateObject.to = this.$store.state.currentPath;
 			operateObject.style = style;
 
-			this.$api.batch.task(operateObject).then((res) => {
-				this.isPasting = false;
-				if (res.data.success === 0) {
-					this.$store.commit("SET_OPERATE_OBJECT", null);
-				} else {
+			this.$api.batch.task(operateObject)
+				.then((res) => {
+					if (res.data.success === 0) {
+						this.$store.commit("SET_OPERATE_OBJECT", null);
+					} else {
+						this.$buefy.toast.open({
+							message: res.data.message,
+							type: "is-danger",
+						});
+					}
+				})
+				.catch((err) => {
 					this.$buefy.toast.open({
-						message: res.data.message,
+						message: err?.response?.data?.message || this.$t('Paste failed — please try again'),
 						type: "is-danger",
 					});
-				}
-			});
+				})
+				.finally(() => {
+					this.isPasting = false;
+				});
 		},
 
 		/**

@@ -135,7 +135,7 @@ export default {
 										type: 'is-danger'
 									})
 								}
-							})
+							}).catch(err => console.error(err))
 						}
 					})
 				}

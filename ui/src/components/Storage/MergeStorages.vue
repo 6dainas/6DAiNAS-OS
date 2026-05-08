@@ -354,6 +354,15 @@ export default {
 							this.$emit('close')
 					}
 				})
+			}).catch(e => {
+				this.isConnecting = false
+				this.$buefy.toast.open({
+					message: e?.response?.data?.data || e?.response?.data?.message || 'Merge update failed',
+					type: 'is-danger',
+					position: 'is-top',
+					duration: 5000,
+				})
+				console.error(e)
 			})
 		}
 		,
@@ -440,9 +449,9 @@ export default {
 						await container.updateState(item.name, "stop")
 					}
 				})).then(() => {
-					this.$api.local_storage.getInitMergerfsStatus().then(res => {
+					return this.$api.local_storage.getInitMergerfsStatus().then(res => {
 						if (res.data.data !== 'initialized') {
-							this.$api.local_storage.initMergerfs({"mount_point": "/DATA"}).then(() => {
+							return this.$api.local_storage.initMergerfs({"mount_point": "/DATA"}).then(() => {
 								this.updateMerge(dockerInfo)
 							}).catch(e => {
 								this.isConnecting = false
@@ -457,6 +466,15 @@ export default {
 						} else {
 							this.updateMerge(dockerInfo)
 						}
+					}).catch(e => {
+						this.isConnecting = false
+						this.$buefy.toast.open({
+							message: e?.response?.data?.data || e?.response?.data?.message || 'Failed to check storage status',
+							type: 'is-danger',
+							position: 'is-top',
+							duration: 5000,
+						})
+						console.error(e)
 					})
 				}).catch((e) => {
 					this.isConnecting = false

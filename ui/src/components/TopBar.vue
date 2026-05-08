@@ -215,7 +215,7 @@ export default {
         if (res?.data?.data) {
           this.port = res.data.data
         }
-      })
+      }).catch(() => {})
     },
 
     /**
@@ -255,7 +255,7 @@ export default {
         if (res?.data?.data !== undefined) {
           this.autoUsbMount = res.data.data === 'True'
         }
-      })
+      }).catch(() => {})
     },
 
     /**
@@ -294,7 +294,7 @@ export default {
           this.deviceModel = res.data.data.drive_model || ''
           localStorage.setItem('arch', res.data.data.arch || '')
         }
-      })
+      }).catch(() => {})
     },
 
     /*************************************************
@@ -313,7 +313,7 @@ export default {
             this.$messageBus('dashboardsetting_versionavailable_show', 'true')
           }
         }
-      })
+      }).catch(() => {})
     },
 
     /**
@@ -435,9 +435,15 @@ export default {
                 clearInterval(timer)
                 location.reload()
               }
-            })
+            }).catch(() => {})
           }, 30000)
         }
+      }).catch(() => {
+        this.$buefy.toast.open({
+          message: this.$t('Power command failed — please try again'),
+          type: 'is-danger',
+        })
+        this.resetPower()
       })
     },
     resetPower() {

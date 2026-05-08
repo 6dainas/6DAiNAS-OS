@@ -98,7 +98,7 @@ export default {
 					delete this.uploader.opts.headers.Authorization
 					this.uploader.upload()
 				}
-			})
+			}).catch(err => console.error('Upload error:', err))
 		},
 		fileErrorHandle(rootFile, file, message) {
 			this.uploader.pause(file)

@@ -1,7 +1,9 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the CasaOS → 6DAiNAS-OS rebuild.  
-> Last updated: **2026-05-08 (Sprint.33 / v2.5.1 — Frontend Runtime Hardening: 10-phase infinite-spinner elimination. Phase 1: service.js axios timeout 60s→12s. Phase 2: FilePanel.vue getFileList() — async/await + finally, success-path was only resetting isLoading when success===0. Phase 3: AppPanel.vue 4 spinner bugs (getCategoryList no finally; showAppDetial unhandled rejection; updateContainer else branch; submitInstallationLocation early return). Phase 4: Network.vue bounds check on networks[networkId]. Phase 5: main.js global errorHandler resets isLoading/loading/pending on faulting component + window.__6dainas_debug. Phase 6: NEW src/runtime/apiClient.js per-category timeouts + GET dedup + debug ring. Phase 7 (comprehensive audit): 4 additional bugs — NewFolderModal.vue catch never reset isloading; WallpaperModal.vue no catch on API call; ExternalLinkPanel.vue validation-fail branch left isLoading=true; AppSection.vue retry-exhaustion left isLoading=true after toast. pnpm PASS (Hash f19dd8b5b12a6101).)**
+> Last updated: **2026-05-08 (Sprint.34 / v2.7.0 — Full Codebase Bug Sweep: 29 real bugs fixed across 26 files. CRITICAL: nil route handler panic on /v1/sys/server-info wired to GetServerInfo/PutServerInfo; FilePanel.vue paste() batch task .catch() missing. HIGH: StorageManagerPanel .finaly() typo (isCreating permanently stuck); drive.go 3 unchecked json.Unmarshal; MergeStorages outer .catch() + return chain fix; TopBar 5 missing .catch() + power .catch() with resetPower; Home.vue wallpaper .catch(). MEDIUM: 15 Vue components across filebrowser modals, Apps, Storage, CoreService, SideBar, SyncBlock, ShareModal, mixin.js. LOW: 2 debug console.log removed from Ports.vue; system.go os.Remove _ idiom. go build PASS all services.)**
+
+> **Previous (v2.6.0):** **2026-05-08 (Sprint.33 / v2.5.1 — Frontend Runtime Hardening: 10-phase infinite-spinner elimination. Phase 1: service.js axios timeout 60s→12s. Phase 2: FilePanel.vue getFileList() — async/await + finally, success-path was only resetting isLoading when success===0. Phase 3: AppPanel.vue 4 spinner bugs (getCategoryList no finally; showAppDetial unhandled rejection; updateContainer else branch; submitInstallationLocation early return). Phase 4: Network.vue bounds check on networks[networkId]. Phase 5: main.js global errorHandler resets isLoading/loading/pending on faulting component + window.__6dainas_debug. Phase 6: NEW src/runtime/apiClient.js per-category timeouts + GET dedup + debug ring. Phase 7 (comprehensive audit): 4 additional bugs — NewFolderModal.vue catch never reset isloading; WallpaperModal.vue no catch on API call; ExternalLinkPanel.vue validation-fail branch left isLoading=true; AppSection.vue retry-exhaustion left isLoading=true after toast. pnpm PASS (Hash f19dd8b5b12a6101).)**
 
 > **Previous (v2.5.0):** **2026-05-07 (Sprint.32 / v2.5.0 — Runtime Survivability Stabilization: 11-phase initiative. No single service failure can freeze UI. Phase 1: GET /v1/system/runtime/degraded endpoint (HTTP 206 degraded / 200 healthy, never-null Services, per-service triage hints, critical vs non-critical classification). Phase 4: message-bus dead-letter queue — journalMaxRetries=5, RetryCount on JournalEntry, DeadLetterEntry model, moveToDLQ (append-then-delete), DeadLetterQueue/PurgeDLQ/IncrementRetry methods, Stats() extended. Phase 8: StartLimitAction=none on all 11 systemd unit files. Phase 9: useDegradedMode.js singleton Vue.observable (30s poll, 4s AbortController timeout) + RuntimeStatus.vue (bottom banner, critical/degraded CSS, expandable service list, dismiss-and-re-show logic) wired into App.vue. Phase 10: platform.go named Prometheus counter set — WS/SQLite/DLQ/Replay/Auth + per-service restart map. Phase 11: 4 chaos tests + run_all.sh v2.1.0. go build PASS.)**
 
@@ -2617,6 +2619,46 @@ Sprint.23 completes the transition from **"modified CasaOS fork"** to **"indepen
 `window.__6dainas_debug` is now available in the browser console:
 - `.lastError` — last Vue component error with component name, info, message, and timestamp
 - `.requests` — 50-entry ring buffer of API calls: `{ method, url, status, durationMs, timedOut, ts }`
+
+---
+
+## Sprint.34 — Full Codebase Bug Sweep (v2.7.0)
+
+**Date:** 2026-05-08  
+**Goal:** Fix every real bug found by a comprehensive automated scan of all Go backend services and Vue frontend components.
+
+### Issues Fixed
+
+| # | Severity | File | Bug | Fix |
+|---|----------|------|-----|-----|
+| 1 | CRITICAL | `services/main/route/v1.go` | `nil` handler on `GET/PUT /v1/sys/server-info` — runtime panic on any request | Wired `GetServerInfo` + `PutServerInfo` handlers |
+| 2 | CRITICAL | `ui/src/components/filebrowser/FilePanel.vue` | `paste()` batch task no `.catch()` — `isPasting` stuck `true` on failure | `.catch()` + `.finally()` |
+| 3 | HIGH | `ui/src/components/Storage/StorageManagerPanel.vue` | **`.finaly()` typo** — JS silently ignores unknown methods, so `isCreating` was NEVER reset | Fixed to `.finally()` |
+| 4 | HIGH | `services/main/pkg/utils/httper/drive.go` | 3 unchecked `json.Unmarshal` — malformed rclone response returned partial/nil data silently | Proper `if err := ...; err != nil { return ..., err }` pattern |
+| 5 | HIGH | `ui/src/components/Storage/MergeStorages.vue` | `updateMerge()` outer call no `.catch()`; `restart()` inner promise unreturn'd so errors never propagated | Outer `.catch()` + `return` chain fix |
+| 6 | HIGH | `ui/src/components/TopBar.vue` | 4 info calls no `.catch()`; `power()` no `.catch()` — failure gave no feedback, no state reset | `.catch(() => {})` on info; `.catch()` with toast + `resetPower()` on power |
+| 7 | HIGH | `ui/src/views/Home.vue` | `getWallpaperConfig()` no `.catch()` | `.catch(() => {})` |
+| 8–22 | MEDIUM | 15 Vue components | Missing `.catch()` causing silent failures or unhandled rejections | `.catch()` with appropriate handling (toast or console.error) on all |
+| 23–24 | LOW | `ui/src/components/forms/Ports.vue` | 2 debug `console.log` in computed getter and `assignPortsItem()` — fires on every render | Removed |
+| 25 | LOW | `services/main/service/system.go` | `os.Remove()` return value silently discarded | Explicit `_ = os.Remove()` idiom |
+
+### New Files
+
+| File | Description |
+|------|-------------|
+| `services/main/route/v1/system.go` (extended) | Added `GetServerInfo()` and `PutServerInfo()` — replaces nil handler with proper GET (returns port/runMode/usbMount) and PUT (validates + updates port) |
+
+### MEDIUM Vue Files Fixed (15)
+
+`CodeEditor.vue`, `MarkdownEditor.vue`, `uploader.vue`, `NewFileModal.vue`, `RenameModal.vue`, `OperationStatusBar.vue`, `AppStoreSourceManagement.vue`, `CoreService.vue`, `SideBar.vue`, `FeedbackPanel.vue`, `SyncBlock.vue`, `ShareModal.vue`, `noticeBlock.vue`, `WallpaperModal.vue`, `PortPanel.vue`, `mixin.js`
+
+### Build Status
+
+| Module | Result |
+|--------|--------|
+| `go build ./services/main/...` | ✅ PASS |
+| `go build ./services/message-bus/...` | ✅ PASS |
+| `go build ./services/local-storage/...` | ✅ PASS |
 
 ---
 

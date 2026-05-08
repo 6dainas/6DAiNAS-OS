@@ -68,7 +68,7 @@ export default {
 		this.$api.sys.getDebugInfo().then(res => {
 			const browserInfos = browserInfo();
 			this.feedBody = res.data.data.replace("$Browser$", browserInfos.name).replace("$Version$", browserInfos.fullVersion);
-		})
+		}).catch(() => {})
 	},
 	methods: {
 		submitIssue() {

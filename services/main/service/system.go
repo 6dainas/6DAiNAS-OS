@@ -374,7 +374,7 @@ func (s *systemService) UpdateSystemVersion(version string) {
 	keyName := "sys_version"
 	Cache.Delete(keyName)
 	if file.Exists(config.AppInfo.LogPath + "/upgrade.log") {
-		os.Remove(config.AppInfo.LogPath + "/upgrade.log")
+		_ = os.Remove(config.AppInfo.LogPath + "/upgrade.log")
 	}
 	file.CreateFile(config.AppInfo.LogPath + "/upgrade.log")
 	if len(config.ServerInfo.UpdateUrl) > 0 {

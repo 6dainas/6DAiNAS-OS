@@ -102,7 +102,7 @@ export default {
 				this.uploader.opts.withCredentials = true
 				delete this.uploader.opts.headers.Authorization
 				this.uploader.upload()
-			})
+			}).catch(() => {})
 		})
 		this.uploader.on('fileError', () => {
 			this.isUpLoading = false

@@ -98,11 +98,13 @@ func GetMountList() (MountList, error) {
 	if res.StatusCode() != 200 {
 		return result, fmt.Errorf("get mount list failed")
 	}
-	json.Unmarshal(res.Body(), &result)
+	if err := json.Unmarshal(res.Body(), &result); err != nil {
+		return result, fmt.Errorf("get mount list: malformed response: %w", err)
+	}
 	for i := 0; i < len(result.MountPoints); i++ {
 		result.MountPoints[i].Fs = result.MountPoints[i].Fs[:len(result.MountPoints[i].Fs)-1]
 	}
-	return result, err
+	return result, nil
 }
 
 func Mount(mountPoint string, fs string) error {
@@ -180,7 +182,9 @@ func GetConfigByName(name string) (map[string]string, error) {
 		return nil, fmt.Errorf("create config failed")
 	}
 	var result map[string]string
-	json.Unmarshal(res.Body(), &result)
+	if err := json.Unmarshal(res.Body(), &result); err != nil {
+		return nil, fmt.Errorf("get config by name: malformed response: %w", err)
+	}
 	return result, nil
 }
 func GetAllConfigName() (RemotesResult, error) {
@@ -196,7 +200,9 @@ func GetAllConfigName() (RemotesResult, error) {
 		return result, fmt.Errorf("get config failed")
 	}
 
-	json.Unmarshal(res.Body(), &result)
+	if err := json.Unmarshal(res.Body(), &result); err != nil {
+		return result, fmt.Errorf("get all config names: malformed response: %w", err)
+	}
 	return result, nil
 }
 func DeleteConfigByName(name string) error {

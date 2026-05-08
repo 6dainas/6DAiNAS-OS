@@ -80,7 +80,7 @@ function unregisterAppStore(id) {
 			emit("refreshAppStore");
 			getSourceList();
 		}
-	}).finally(() => {
+	}).catch(() => {}).finally(() => {
 		operationSourceName.value = -1;
 		removeLoadingState.value = false;
 	})
@@ -124,7 +124,7 @@ function getSourceList() {
 			})
 			componentState.value = storeList.length === 0 ? 'first_add_state' : 'second_list_state';
 		}
-	})
+	}).catch(() => {})
 }
 
 onMounted(() => {

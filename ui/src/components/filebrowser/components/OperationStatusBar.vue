@@ -61,9 +61,13 @@ export default {
 		cancel() {
 			this.isLoading = true
 			this.$api.batch.deleteTask(0).then(res => {
-				if (res.data.success === 0) {
-					this.isLoading = false
+				if (res.data.success !== 0) {
+					this.$buefy.toast.open({ message: res.data.message || 'Delete failed', type: 'is-danger' })
 				}
+			}).catch(err => {
+				this.$buefy.toast.open({ message: err?.response?.data?.message || 'Delete failed', type: 'is-danger' })
+			}).finally(() => {
+				this.isLoading = false
 			})
 		}
 	},

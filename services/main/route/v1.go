@@ -115,8 +115,8 @@ func InitV1Router() http.Handler {
 			// v1SysGroup.GET("/disk", v1.GetSystemDiskInfo)
 			// v1SysGroup.GET("/network", v1.GetSystemNetInfo)
 
-			v1SysGroup.GET("/server-info", nil)
-			v1SysGroup.PUT("/server-info", nil)
+			v1SysGroup.GET("/server-info", v1.GetServerInfo)
+			v1SysGroup.PUT("/server-info", v1.PutServerInfo)
 			// v1SysGroup.GET("/port", v1.GetCasaOSPort)
 			// v1SysGroup.PUT("/port", v1.PutCasaOSPort)
 			v1SysGroup.GET("/proxy", v1.GetSystemProxy)

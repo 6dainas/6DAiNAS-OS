@@ -104,7 +104,7 @@ export default {
 						}, 1000);
 
 					}
-				})
+				}).catch(() => {})
 			}, 200);
 		},
 		/**
@@ -120,7 +120,7 @@ export default {
 							location.reload();
 						}
 					}
-				})
+				}).catch(() => {})
 			}, 3000)
 		},
 	},

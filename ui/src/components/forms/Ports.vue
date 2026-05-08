@@ -85,7 +85,6 @@ export default {
 			get() {
 				this.vData.forEach(item => {
 					if (!item?.protocol) {
-						console.log(item, "item");
 						this.$set(item, 'protocol', "");
 					}
 				})
@@ -121,7 +120,6 @@ export default {
 		assignPortsItem(val, item) {
 			const reg = /((^(\d{1,3}\.){3}\d{1,3}):)?(\d{1,5}$)/;
 			const partList = val.match(reg);
-			console.log(partList?.[2], partList?.[4], val, "------")
 			item.host_ip = partList?.[2] || '';
 			item.published = partList?.[4] || val;
 		},

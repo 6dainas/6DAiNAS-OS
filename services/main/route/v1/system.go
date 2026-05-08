@@ -160,6 +160,45 @@ func PutCasaOSPort(ctx echo.Context) error {
 		})
 }
 
+// GetServerInfo returns safe server configuration fields (port, run mode, USB mount policy).
+func GetServerInfo(ctx echo.Context) error {
+	data := map[string]string{
+		"http_port":      config.ServerInfo.HttpPort,
+		"run_mode":       config.ServerInfo.RunMode,
+		"usb_auto_mount": config.ServerInfo.USBAutoMount,
+	}
+	return ctx.JSON(http.StatusOK, model.Result{
+		Success: common_err.SUCCESS,
+		Message: common_err.GetMsg(common_err.SUCCESS),
+		Data:    data,
+	})
+}
+
+// PutServerInfo updates the server HTTP port.
+func PutServerInfo(ctx echo.Context) error {
+	body := make(map[string]string)
+	if err := ctx.Bind(&body); err != nil {
+		return ctx.JSON(http.StatusBadRequest, model.Result{
+			Success: common_err.SERVICE_ERROR,
+			Message: err.Error(),
+		})
+	}
+	if portStr, ok := body["http_port"]; ok && portStr != "" {
+		portNumber, err := strconv.Atoi(portStr)
+		if err != nil || portNumber < 1 || portNumber > 65535 {
+			return ctx.JSON(http.StatusBadRequest, model.Result{
+				Success: common_err.SERVICE_ERROR,
+				Message: "invalid port number",
+			})
+		}
+		service.MyService.System().UpSystemPort(strconv.Itoa(portNumber))
+	}
+	return ctx.JSON(http.StatusOK, model.Result{
+		Success: common_err.SUCCESS,
+		Message: common_err.GetMsg(common_err.SUCCESS),
+	})
+}
+
 // @Summary active killing casaos
 // @Produce  application/json
 // @Accept application/json

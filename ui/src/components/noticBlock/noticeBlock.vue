@@ -129,7 +129,7 @@ export default {
 			}
 			Promise.all(promises).then(() => {
 				this.$emit('delete-notice', this.noticeData, this.noticeType);
-			});
+			}).catch(err => console.error(err));
 		},
 		eventBus() {
 			this.$messageBus('youshouldknow_cardaction');

@@ -69,6 +69,9 @@ export default {
 					this.errorType = "is-danger"
 					this.errors = res.data.message
 				}
+			}).catch(err => {
+				this.errorType = 'is-danger'
+				this.errors = err?.response?.data?.message || 'Failed to create file'
 			})
 		}
 	},

@@ -95,7 +95,7 @@ export default {
             this.diffAndCombineData(initData, res.data.data)
           }
         }
-      })
+      }).catch(() => {})
     },
     diffAndCombineData(initData, remoteData) {
       const newData = initData.map((item) => {
@@ -142,7 +142,7 @@ export default {
         if (res.data.success === 0) {
           this.widgetsSettings = res.data.data
         }
-      })
+      }).catch(() => {})
     },
 
     handleChange(data) {

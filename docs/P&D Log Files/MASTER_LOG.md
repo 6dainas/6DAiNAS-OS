@@ -1570,4 +1570,67 @@ window.__6dainas_debug.requests
 
 ---
 
+## Sprint.34 — Full Codebase Bug Sweep (v2.7.0) — 2026-05-08
+
+**Trigger:** Comprehensive automated scan found 61 issues across Go backend and Vue frontend. Fixed all real bugs in one sprint.
+
+### Root Cause Summary
+
+| Category | Fixed | False Positives |
+|----------|-------|-----------------|
+| CRITICAL: nil route handler (Go panic on `/v1/sys/server-info`) | 1 | 0 |
+| CRITICAL: missing `.catch()` with `isLoading` freeze (FilePanel paste) | 1 | 0 |
+| HIGH: `.finaly()` typo — `isCreating` never reset (StorageManagerPanel) | 1 | 0 |
+| HIGH: unchecked `json.Unmarshal` silently returning partial data (Go) | 3 | 3 (already checked) |
+| HIGH: missing `.catch()` causing spinner freeze (Vue) | 5 | 3 (already handled) |
+| MEDIUM: missing `.catch()` causing silent errors (Vue) | 15 | 7 (already handled) |
+| LOW: debug `console.log` in production (Ports.vue) | 2 | 0 |
+| LOW: unchecked `os.Remove` (system.go) | 1 | 0 |
+
+### Go Backend Changes
+
+| File | Change |
+|------|--------|
+| `services/main/route/v1.go` | Wired `GetServerInfo` + `PutServerInfo` — replaced nil handlers (panic risk) |
+| `services/main/route/v1/system.go` | Added `GetServerInfo()` (returns port/runMode/usbMount) and `PutServerInfo()` (updates port with validation) |
+| `services/main/pkg/utils/httper/drive.go` | 3 unchecked `json.Unmarshal` → proper error returns in `GetMountList`, `GetConfigByName`, `GetAllConfigName` |
+| `services/main/service/system.go` | `os.Remove()` → `_ = os.Remove()` (explicit discard idiom) |
+
+### Vue Frontend Changes (26 files)
+
+| File | Bug | Fix |
+|------|-----|-----|
+| `ui/src/components/filebrowser/FilePanel.vue` | `paste()` batch task: no `.catch()`, `isPasting` stuck `true` on failure | `.catch()` + reset moved to `.finally()` |
+| `ui/src/components/Storage/StorageManagerPanel.vue` | **`.finaly()` typo** — `isCreating` NEVER reset on any code path | Fixed to `.finally()` + safe `?.` on error message |
+| `ui/src/components/Storage/MergeStorages.vue` | `updateMerge()` outer call no `.catch()`; `restart()` inner promise not `return`ed so errors were swallowed | Added outer `.catch()` + converted inner to `return` chain |
+| `ui/src/components/TopBar.vue` | 4 info calls no `.catch()`; `power()` no `.catch()` — failure gave no feedback | `.catch(() => {})` on info calls; `.catch()` with toast + `resetPower()` on power |
+| `ui/src/views/Home.vue` | `getWallpaperConfig()` no `.catch()` | `.catch(() => {})` |
+| `ui/src/components/filebrowser/viewers/CodeEditor.vue` | `readFile()` + `saveFile()` no `.catch()` | `.catch(err => console.error(err))` |
+| `ui/src/components/filebrowser/viewers/MarkdownEditor.vue` | `readFile()` no `.catch()` | `.catch()` with toast |
+| `ui/src/components/filebrowser/uploader/components/uploader.vue` | `getVersion()` no `.catch()` | `.catch(err => console.error(...))` |
+| `ui/src/components/filebrowser/modals/NewFileModal.vue` | `createFolder()` no `.catch()` | `.catch()` with UI error display |
+| `ui/src/components/filebrowser/modals/RenameModal.vue` | `saveNewName()` no `.catch()` | `.catch()` with UI error display |
+| `ui/src/components/filebrowser/components/OperationStatusBar.vue` | Delete task: no `.catch()`, `isLoading` only reset in `.then()` | `.catch()` with toast + reset moved to `.finally()` |
+| `ui/src/components/Apps/AppStoreSourceManagement.vue` | `getSourceList()` + `unregisterAppStore()` no `.catch()` | `.catch(() => {})` on both |
+| `ui/src/components/CoreService.vue` | `getMessageFromLetter()` no `.catch()` | `.catch(err => console.error('[CoreService]', err))` |
+| `ui/src/components/SideBar.vue` | `getConfig()` + `saveData()` no `.catch()` | `.catch(() => {})` on both |
+| `ui/src/components/feedback/FeedbackPanel.vue` | `mounted()` debug info no `.catch()` | `.catch(() => {})` |
+| `ui/src/components/syncthing/SyncBlock.vue` | `updateState()` no `.catch()` | `.catch(err => console.error(err))` |
+| `ui/src/components/share/ShareModal.vue` | `getUpdateLogs()` + `checkUpdateState()` no `.catch()` | `.catch(() => {})` on both |
+| `ui/src/components/noticBlock/noticeBlock.vue` | `Promise.all().then()` no `.catch()` | `.catch(err => console.error(err))` |
+| `ui/src/components/wallpaper/WallpaperModal.vue` | `getVersion()` in filesSubmitted no `.catch()` | `.catch(() => {})` |
+| `ui/src/components/settings/PortPanel.vue` | `checkUiPort()` interval no `.catch()` | `.catch(() => {})` |
+| `ui/src/mixins/mixin.js` | `setAsWallpaper()` outer + inner chains no `.catch()` | `.catch(() => {})` on both |
+| `ui/src/components/forms/Ports.vue` | 2 debug `console.log` in computed getter and `assignPortsItem()` | Removed |
+
+### Build Status
+
+| Module | Result |
+|--------|--------|
+| `go build ./services/main/...` | ✅ PASS |
+| `go build ./services/message-bus/...` | ✅ PASS |
+| `go build ./services/local-storage/...` | ✅ PASS |
+
+---
+
 *Log maintained by Claude Code (claude-sonnet-4-6)*

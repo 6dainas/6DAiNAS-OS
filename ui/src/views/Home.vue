@@ -185,7 +185,7 @@ export default {
             from: data.from,
           })
         }
-      })
+      }).catch(() => {})
     },
 
     async showUpdateCompleteModal() {
