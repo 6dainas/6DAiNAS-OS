@@ -125,22 +125,28 @@ export default {
 	},
 	methods: {
 		async getNewList() {
-			const newList = await this.$api.folder.getList(this.rootDataList[0].path)
-			const dataList = await this.$api.folder.getList(this.initFolders[0].path)
+			try {
+				const [newList, dataList] = await Promise.all([
+					this.$api.folder.getList(this.rootDataList[0].path),
+					this.$api.folder.getList(this.initFolders[0].path),
+				])
 
-			this.shortcutList = this.$store.state.shortcutData
+				this.shortcutList = this.$store.state.shortcutData
+				this.dataList = [...this.initFolders, ...this.shortcutList]
 
-			this.dataList = [...this.initFolders, ...this.shortcutList]
-			let contactList = [];
-			contactList.push(...newList.data.data.content, ...dataList.data.data.content, ...this.shortcutList);
-			this.dataList.forEach(dir => {
-				dir.icon = dir.icon == 'folder' ? 'folder-outline' : dir.icon;
-				dir.visible = contactList.some(item => item.path == dir.path && item.is_dir);
-				const isInArray = contactList.find(item => item.path == dir.path && item.is_dir)
-				dir.extensions = isInArray ? isInArray.extensions : null;
-			})
+				const rootContent  = newList?.data?.data?.content  ?? []
+				const dataContent  = dataList?.data?.data?.content ?? []
+				const contactList  = [...rootContent, ...dataContent, ...this.shortcutList]
 
-
+				this.dataList.forEach(dir => {
+					dir.icon = dir.icon === 'folder' ? 'folder-outline' : dir.icon
+					const match = contactList.find(item => item.path === dir.path && item.is_dir)
+					dir.visible    = !!match
+					dir.extensions = match ? match.extensions : null
+				})
+			} catch (_) {
+				// Sidebar refresh failed — silently skip; the main file list is unaffected.
+			}
 		},
 
 		checkSharevisibility(item) {

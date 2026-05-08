@@ -449,7 +449,9 @@ export default {
       try {
         this.cateMenu = await this.$openAPI.appManagement.appStore.categoryList().then(res =>
           this.$safeArray(res.data.data).filter((item) => {
-            return item.count > 0
+            // Keep the 'All' entry unconditionally so the store always loads;
+            // hide sub-categories with 0 apps.
+            return item.name === 'All' || item.count > 0
           }),
         )
         this.currentCate = this.cateMenu.length > 0 ? this.cateMenu[0] : { name: 'All', id: 0, font: 'mdi-apps' }

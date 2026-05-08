@@ -639,6 +639,16 @@ echo "$LATEST_VERSION" > "$CONF_DIR/version"
 write_progress "installing" 84 "Version updated → ${LATEST_VERSION}"
 write_state "version_written"
 
+# ── Step 8b: Ensure app-management has a valid app store source ───────────────
+APP_MGMT_CONF="$CONF_DIR/app-management.conf"
+APP_STORE_URL="https://casaos-appstore.github.io/casaos-appstore/linux-all-appstore.zip"
+if [ -f "$APP_MGMT_CONF" ]; then
+    if ! grep -q "^appstore\s*=" "$APP_MGMT_CONF" 2>/dev/null; then
+        printf '\n[server]\nappstore = %s\n' "$APP_STORE_URL" >> "$APP_MGMT_CONF"
+        audit_log "App store source added to app-management.conf"
+    fi
+fi
+
 # ── Step 8a: Restore config file permissions ──────────────────────────────────
 # OTA runs as root, so files written to /etc/6dainas/ land as root:root.
 # Services run as 6dainas (non-root) and must read/write these files.

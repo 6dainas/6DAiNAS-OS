@@ -605,7 +605,7 @@ export default {
 		 * @return {*}
 		 */
 		reload() {
-			this.getFileList(this.$store.state.currentPath);
+			this.getFileList(this.currentPath || this.$store.state.currentPath);
 			this.$EventBus.$emit(events.RELOAD_FILE_LIST);
 		},
 
