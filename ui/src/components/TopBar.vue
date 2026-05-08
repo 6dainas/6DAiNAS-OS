@@ -425,11 +425,18 @@ export default {
           break
       }
       let timer
+      let pollCount = 0
+      const MAX_POLLS = 20
       const path = key === 'Shutdown' ? 'off' : 'restart'
       this.$api.sys.power(path).then((res) => {
         if (res?.data?.data) {
           this.showPowerMessage = res.data.data
           timer = setInterval(() => {
+            pollCount++
+            if (pollCount >= MAX_POLLS) {
+              clearInterval(timer)
+              return
+            }
             this.$api.users.getUserStatus().then((statusRes) => {
               if (statusRes?.data?.data?.initialized) {
                 clearInterval(timer)
