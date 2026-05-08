@@ -27,8 +27,9 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
-# OTA update must write binaries, service units, UI assets, and configs
-ReadWritePaths=/usr/bin /usr/local/bin /usr/share/6dainas /etc/systemd/system /etc/6dainas /var/log/6dainas /var/lib/6dainas
+# OTA update must write binaries, service units, UI assets, configs, and the
+# runtime dir for the progress/lock/trigger files.
+ReadWritePaths=/usr/bin /usr/local/bin /usr/share/6dainas /etc/systemd/system /etc/6dainas /var/log/6dainas /var/lib/6dainas /run/6dainas
 LockPersonality=yes
 RestrictRealtime=yes
 RestrictNamespaces=yes

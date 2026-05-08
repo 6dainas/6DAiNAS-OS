@@ -7,7 +7,6 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sync"
 	"time"
@@ -24,9 +23,15 @@ const (
 	// always writable regardless of the process UID.  RuntimeDirectory=6dainas
 	// in the systemd unit creates /var/run/6dainas/ before the service starts.
 	updateProgressFile = "/var/run/6dainas/update.json"
-	updateScript       = "/usr/local/bin/6dainas-update.sh"
-	updateTimeout      = 20 * 60 // 20 minutes — stale guard
-	githubRepo         = "iampmpksamy/6dainas-os"
+	// updateTriggerFile is written by PostTriggerUpdate to signal the
+	// 6dainas-update.path unit which then starts 6dainas-update.service.
+	// The update service runs in its own systemd security context with write
+	// access to /usr/bin, /etc/systemd/system, etc. — permissions that
+	// 6dainas-main does not have under ProtectSystem=strict.
+	updateTriggerFile = "/var/run/6dainas/update.trigger"
+	updateScript      = "/usr/local/bin/6dainas-update.sh"
+	updateTimeout     = 20 * 60 // 20 minutes — stale guard
+	githubRepo        = "iampmpksamy/6dainas-os"
 )
 
 // UpdateStatusPayload is written by the update script and read by GetUpdateStatus.
@@ -231,14 +236,18 @@ func PostTriggerUpdate(ctx echo.Context) error {
 			})
 			return
 		}
-		cmd := exec.Command("/bin/bash", updateScript)
-		// The script owns progress from here; we just fire and forget.
-		// It writes to updateProgressFile at every step and handles rollback.
-		if err := cmd.Start(); err != nil {
+		// Signal the 6dainas-update.path unit by writing/overwriting the trigger
+		// file.  Systemd detects the PathChanged event and starts 6dainas-update.service,
+		// which runs in its own security context with the write permissions needed
+		// to replace binaries and service units (permissions this process lacks under
+		// ProtectSystem=strict).  Delete-then-write ensures a fresh inotify event
+		// even on Retry (when the file already exists from a previous attempt).
+		_ = os.Remove(updateTriggerFile)
+		if err := os.WriteFile(updateTriggerFile, []byte(fmt.Sprintf("%d", time.Now().Unix())), 0o644); err != nil {
 			writeProgressFile(UpdateStatusPayload{
 				Status:   "failed",
 				Progress: 0,
-				Logs:     []string{"Failed to launch update script: " + err.Error()},
+				Logs:     []string{"Failed to signal update service: " + err.Error()},
 			})
 		}
 	}()

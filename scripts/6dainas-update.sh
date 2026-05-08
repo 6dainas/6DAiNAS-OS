@@ -55,6 +55,9 @@ mkdir -p "$(dirname "$PROGRESS_FILE")" 2>/dev/null || true
 mkdir -p "$(dirname "$LOCK_FILE")" 2>/dev/null || true
 mkdir -p "$(dirname "$STATE_FILE")" 2>/dev/null || true
 
+# Remove the path-unit trigger file so a subsequent Retry creates a fresh inotify event.
+rm -f "/run/6dainas/update.trigger" 2>/dev/null || true
+
 # ─── Progress helpers ────────────────────────────────────────────────────────────
 write_progress() {
     local status="$1"

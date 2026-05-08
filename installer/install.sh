@@ -670,6 +670,12 @@ enable_and_start_services() {
     dim "  ✓ enabled: 6dainas-recovery"
   fi
 
+  # OTA update path unit (watches for trigger file written by the API)
+  if [ -f "${SYSTEMD_DIR}/6dainas-update.path" ]; then
+    systemctl enable 6dainas-update.path 2>/dev/null || true
+    dim "  ✓ enabled: 6dainas-update.path"
+  fi
+
   # OTA update timer
   if [ -f "${SYSTEMD_DIR}/6dainas-update-check.timer" ]; then
     systemctl enable 6dainas-update-check.timer 2>/dev/null || true

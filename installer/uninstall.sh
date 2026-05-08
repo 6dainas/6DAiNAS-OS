@@ -166,9 +166,9 @@ for svc in "${ALL_SVCS[@]}"; do
   systemctl is-active --quiet "$svc" 2>/dev/null && svc_stop "$svc" || true
 done
 
-# Stop timers
-for timer in 6dainas-update-check.timer; do
-  systemctl is-active --quiet "$timer" 2>/dev/null && svc_stop "$timer" || true
+# Stop timers and path units
+for unit in 6dainas-update-check.timer 6dainas-update.path; do
+  systemctl is-active --quiet "$unit" 2>/dev/null && svc_stop "$unit" || true
 done
 
 # ── Step 2: Stop Docker containers (optional) ─────────────────────
@@ -198,6 +198,7 @@ step "Disabling services"
 ALL_UNITS=(
   "${ALL_SVCS[@]}"
   6dainas-update
+  6dainas-update.path
   6dainas-update-check
   6dainas-update-check.timer
   6dainas-recovery

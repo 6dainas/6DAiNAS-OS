@@ -1,0 +1,14 @@
+[Unit]
+Description=6DAiNAS-OS OTA update trigger watcher
+After=6dainas-main.service
+Requires=6dainas-main.service
+
+[Path]
+# Fires when 6dainas-main writes /run/6dainas/update.trigger.
+# PathChanged detects both creation and overwrites so Retry always re-arms.
+PathChanged=/run/6dainas/update.trigger
+Unit=6dainas-update.service
+MakeDirectory=yes
+
+[Install]
+WantedBy=multi-user.target

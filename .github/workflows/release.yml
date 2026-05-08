@@ -156,6 +156,9 @@ jobs:
           if [ -f systemd/6dainas-update-check.timer ]; then
             cp systemd/6dainas-update-check.timer release/etc/systemd/system/
           fi
+          if [ -f systemd/6dainas-update.path ]; then
+            cp systemd/6dainas-update.path release/etc/systemd/system/
+          fi
           ls -1 release/etc/systemd/system/
 
       - name: Stage config samples
