@@ -74,14 +74,14 @@ const sys = {
 		return api.put(`/gateway/port`, data);
 	},
 
-	// get usb status
+	// get usb auto-mount status (reads from server-info, field: usb_auto_mount "on"/"off")
 	getUsbStatus() {
-		return api.get(`/usb/usb-auto-mount`);
+		return api.get(`${PREFIX}/server-info`);
 	},
 
-	// Toggle usb auto-mount
+	// toggle usb auto-mount — PUT /sys/server-info { usb_auto_mount: "on"|"off" }
 	toggleUsbAutoMount(data) {
-		return api.put(`/usb/usb-auto-mount`, data);
+		return api.put(`${PREFIX}/server-info`, data);
 	},
 
 	// Get current + latest version with update_available flag

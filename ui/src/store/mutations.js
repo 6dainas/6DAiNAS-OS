@@ -181,8 +181,8 @@ const mutations = {
   SET_SHORTCUT_DATA(state, val) {
     state.shortcutData = val
   },
-  GET_SHORTCUT_DATA(state) {
-    return state.shortcutData
+  REMOVE_SHORTCUT(state, path) {
+    state.shortcutData = state.shortcutData.filter(item => item.path !== path)
   },
 
   // public params

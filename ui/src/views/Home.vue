@@ -212,7 +212,7 @@ export default {
     rssConfirm() {
       this.$buefy.dialog.confirm({
         title: this.$t('Show news feed from 6DAiNAS-OS Blog'),
-        message: this.$t('6DAiNAS-OS dashboard will get the latest news feed via Internet via Internet, which might leave your visit records to the site. Do you accept?'),
+        message: this.$t('6DAiNAS-OS dashboard will get the latest news feed via Internet, which might leave your visit records to the site. Do you accept?'),
         type: 'is-dark',
         confirmText: this.$t('Accept'),
         cancelText: this.$t('Cancel'),

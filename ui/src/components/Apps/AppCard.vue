@@ -489,7 +489,7 @@ export default {
         // 2. archive
         await this.$api.container.archive(app.name)
         // 3.install compose
-        await this.$openAPI.appManagement.compose.installComposeApp(file, { name: app.name })
+        await this.$openAPI.appManagement.compose.installComposeApp(file, false, false)
       }
       catch (e) {
         this.isRebuilding = false

@@ -252,8 +252,8 @@ export default {
      */
     getUsbStatus() {
       this.$api.sys.getUsbStatus().then((res) => {
-        if (res?.data?.data !== undefined) {
-          this.autoUsbMount = res.data.data === 'True'
+        if (res?.data?.data?.usb_auto_mount !== undefined) {
+          this.autoUsbMount = res.data.data.usb_auto_mount === 'on'
         }
       }).catch(() => {})
     },
@@ -266,7 +266,7 @@ export default {
     usbAutoMount() {
       if (this.autoUsbMount) {
         this.$messageBus('dashboardsetting_automountusb', true.toString())
-        this.$api.sys.toggleUsbAutoMount({ state: 'on' })
+        this.$api.sys.toggleUsbAutoMount({ usb_auto_mount: 'on' })
         // Show
         if (this.isRaspberryPi) {
           this.$buefy.snackbar.open({
@@ -280,7 +280,7 @@ export default {
       }
       else {
         this.$messageBus('dashboardsetting_automountusb', false.toString())
-        this.$api.sys.toggleUsbAutoMount({ state: 'off' })
+        this.$api.sys.toggleUsbAutoMount({ usb_auto_mount: 'off' })
       }
     },
     /**
@@ -388,7 +388,7 @@ export default {
       this.$buefy.dialog.confirm({
         title: this.$t('Show news feed from 6DAiNAS-OS Blog'),
         message: this.$t(
-          '6DAiNAS-OS dashboard will get the latest news feed via Internet via Internet, which might leave your visit records to the site. Do you accept?',
+          '6DAiNAS-OS dashboard will get the latest news feed via Internet, which might leave your visit records to the site. Do you accept?',
         ),
         type: 'is-dark',
         confirmText: this.$t('Accept'),
@@ -685,7 +685,6 @@ export default {
               <b-field>
                 <b-switch
                   v-model="rss_switch"
-                  :native-value="barData.rss_switch"
                   class="is-flex-direction-row-reverse mr-0 _small"
                   type="is-dark"
                   @input="rssConfirm"

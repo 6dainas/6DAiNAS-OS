@@ -40,6 +40,7 @@ type SystemService interface {
 	GetCasaOSLogs(lineNumber int) string
 	UpdateAssist()
 	UpSystemPort(port string)
+	UpUSBAutoMount(state string)
 	GetTimeZone() string
 	UpAppOrderFile(str, id string)
 	GetAppOrderFile(id string) []byte
@@ -417,6 +418,15 @@ func (s *systemService) UpSystemPort(port string) {
 		config.Cfg.Section("server").Key("HttpPort").SetValue(port)
 		config.ServerInfo.HttpPort = port
 	}
+	config.Cfg.SaveTo(config.SystemConfigInfo.ConfigPath)
+}
+
+func (s *systemService) UpUSBAutoMount(state string) {
+	if state != "on" && state != "off" {
+		return
+	}
+	config.Cfg.Section("server").Key("USBAutoMount").SetValue(state)
+	config.ServerInfo.USBAutoMount = state
 	config.Cfg.SaveTo(config.SystemConfigInfo.ConfigPath)
 }
 

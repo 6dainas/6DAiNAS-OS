@@ -174,7 +174,7 @@ func GetServerInfo(ctx echo.Context) error {
 	})
 }
 
-// PutServerInfo updates the server HTTP port.
+// PutServerInfo updates writable server configuration fields (http_port, usb_auto_mount).
 func PutServerInfo(ctx echo.Context) error {
 	body := make(map[string]string)
 	if err := ctx.Bind(&body); err != nil {
@@ -192,6 +192,9 @@ func PutServerInfo(ctx echo.Context) error {
 			})
 		}
 		service.MyService.System().UpSystemPort(strconv.Itoa(portNumber))
+	}
+	if usbState, ok := body["usb_auto_mount"]; ok {
+		service.MyService.System().UpUSBAutoMount(usbState)
 	}
 	return ctx.JSON(http.StatusOK, model.Result{
 		Success: common_err.SUCCESS,

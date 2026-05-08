@@ -2,70 +2,71 @@ import { instance } from "@/service/service";
 
 const BASE = "/v2/app_management";
 
-// ─── Compose Methods (/compose) ──────────────────────────────────────────────
-// Mirrors the OpenAPI operationIds in services/app-management/api/.../openapi.yaml
+// ─── Compose Methods (/compose-apps) ─────────────────────────────────────────
+// Mirrors the OpenAPI paths in services/app-management/api/.../openapi.yaml
+// Backend registers routes at /compose-apps/:id (not /compose/:id).
 
 const compose = {
-  // GET /compose/{id}
+  // GET /compose-apps/{id}
   myComposeApp(id, params = {}) {
-    return instance.get(`${BASE}/compose/${encodeURIComponent(id)}`, { params });
+    return instance.get(`${BASE}/compose-apps/${encodeURIComponent(id)}`, { params });
   },
 
-  // POST /compose  (body: YAML string)
+  // POST /compose-apps  (body: YAML string)
   installComposeApp(composeYAML, dryRun = false, checkPort = false) {
-    return instance.post(`${BASE}/compose`, composeYAML, {
+    return instance.post(`${BASE}/compose-apps`, composeYAML, {
       params: { dry_run: dryRun, check_port: checkPort },
       headers: { "Content-Type": "application/yaml" },
     });
   },
 
-  // PUT /compose/{id}  (apply new settings)
+  // PUT /compose-apps/{id}/settings  (apply new compose YAML)
   applyComposeAppSettings(id, composeYAML, dryRun = false, checkPort = false) {
-    return instance.put(`${BASE}/compose/${encodeURIComponent(id)}`, composeYAML, {
+    return instance.put(`${BASE}/compose-apps/${encodeURIComponent(id)}/settings`, composeYAML, {
       params: { dry_run: dryRun, check_port: checkPort },
       headers: { "Content-Type": "application/yaml" },
     });
   },
 
-  // PATCH /compose/{id}  (pull latest images)
+  // PUT /compose-apps/{id}  (pull latest images and update)
   updateComposeApp(id) {
-    return instance.patch(`${BASE}/compose/${encodeURIComponent(id)}`);
+    return instance.put(`${BASE}/compose-apps/${encodeURIComponent(id)}`);
   },
 
-  // DELETE /compose/{id}
+  // DELETE /compose-apps/{id}
   uninstallComposeApp(id, deleteConfigFolder = false) {
-    return instance.delete(`${BASE}/compose/${encodeURIComponent(id)}`, {
+    return instance.delete(`${BASE}/compose-apps/${encodeURIComponent(id)}`, {
       params: { delete_config_folder: deleteConfigFolder },
     });
   },
 
-  // PUT /compose/{id}/status  (body: { status: "start"|"stop"|"restart" })
+  // PUT /compose-apps/{id}/status  (body: { status: "start"|"stop"|"restart" })
   setComposeAppStatus(id, status) {
-    return instance.put(`${BASE}/compose/${encodeURIComponent(id)}/status`, { status });
+    return instance.put(`${BASE}/compose-apps/${encodeURIComponent(id)}/status`, { status });
   },
 
-  // GET /compose/{id}/containers
+  // GET /compose-apps/{id}/containers
   composeAppContainers(id) {
-    return instance.get(`${BASE}/compose/${encodeURIComponent(id)}/containers`);
+    return instance.get(`${BASE}/compose-apps/${encodeURIComponent(id)}/containers`);
   },
 
-  // GET /compose/{id}/logs
+  // GET /compose-apps/{id}/logs
   composeAppLogs(id, lines = 1000) {
-    return instance.get(`${BASE}/compose/${encodeURIComponent(id)}/logs`, { params: { lines } });
+    return instance.get(`${BASE}/compose-apps/${encodeURIComponent(id)}/logs`, { params: { lines } });
   },
 
-  // GET /compose/{id}/healthcheck
+  // GET /compose-apps/{id}/health
   checkComposeAppHealthByID(id) {
-    return instance.get(`${BASE}/compose/${encodeURIComponent(id)}/healthcheck`);
+    return instance.get(`${BASE}/compose-apps/${encodeURIComponent(id)}/health`);
   },
 };
 
 // ─── AppStore Methods (/appstore, /apps) ──────────────────────────────────────
 
 const appStore = {
-  // GET /appstore
+  // GET /appstore/list
   appStoreList() {
-    return instance.get(`${BASE}/appstore`);
+    return instance.get(`${BASE}/appstore/list`);
   },
 
   // POST /appstore?url={url}
@@ -78,9 +79,9 @@ const appStore = {
     return instance.delete(`${BASE}/appstore/${encodeURIComponent(id)}`);
   },
 
-  // GET /categories
+  // GET /appstore/categories
   categoryList() {
-    return instance.get(`${BASE}/categories`);
+    return instance.get(`${BASE}/appstore/categories`);
   },
 
   // GET /apps?category=&author_type=&recommend=
