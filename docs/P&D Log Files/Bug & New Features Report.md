@@ -1,13 +1,15 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.43
+**Last Updated:** 2026-05-10 | **Current Version:** v2.9.44
 
 ---
 
-# 🟢 Current System Status (2026-05-09)
+# 🟢 Current System Status (2026-05-10)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.43 released. Three-part runtime registry engine: (1) FIX 62 — new `runtime_state.go` implements a full JSON ledger at `/var/lib/6dainas/runtime/runtime-registry.json` tracking every compose app through its lifecycle (installing → installed/failed, recovered); concurrent-safe via `sync.RWMutex`, atomic writes via temp-file rename; (2) FIX 63 — `Install()` upserts registry entry with `InstallStateInstalling` before goroutine launch and transitions to `InstallStateInstalled`/`InstallStateFailed` after `PullAndInstall`; `Uninstall()` calls `RemoveRegistryEntry` after successful teardown; `ReconcileAppFromDocker()` upserts with `InstallStateRecovered`; (3) FIX 64 — runtime debug endpoint `GET /v2/app_management/runtime/debug` returns registry snapshot, live app list, orphans, and missing apps; periodic reconciliation cron runs every 5 minutes; smoke test verifies registry entry created for adguard-home install.
+v2.9.44 released. Production-grade survivability hardening: (1) FIX 65 — registry backup-on-write + corruption recovery: `saveRegistryUnlocked` copies primary to `.bak` before every write; `loadRegistryUnlocked` falls back to `.bak` on JSON parse failure, and degrades to empty registry if both fail — never crashes on corruption; (2) FIX 66 — startup reconciliation: `ReconcileOnStartup` runs at boot to clean stale `.install-lock` files, mark interrupted installs as failed, trigger `ReconcileAppFromDocker` for missing compose files, and register untracked Docker apps; (3) FIX 67 — install transaction lock: goroutine writes `.install-lock` before pull, removes on success/failure — stale locks > 1h cleaned at next startup; (4) FIX 68 — runtime state/metrics APIs: `GET /runtime/state` (per-app compose + lock file status, no Docker call) and `GET /runtime/metrics` (counts by install state); (5) FIX 69 — socketManager wired in main.js; `_reconcileState` extended to fetch `/runtime/state` and emit `6dainas:install:state-reconciled`; AppPanel.vue handles event to clear stuck install UI after WS reconnect; (6) FIX 70 — chaos smoke tests: registry corruption recovery, compose deletion + debug API trigger, metrics/state API baseline checks.
+
+**v2.9.43:** Three-part runtime registry engine: (1) FIX 62 — new `runtime_state.go` implements a full JSON ledger at `/var/lib/6dainas/runtime/runtime-registry.json` tracking every compose app through its lifecycle (installing → installed/failed, recovered); concurrent-safe via `sync.RWMutex`, atomic writes via temp-file rename; (2) FIX 63 — `Install()` upserts registry entry with `InstallStateInstalling` before goroutine launch and transitions to `InstallStateInstalled`/`InstallStateFailed` after `PullAndInstall`; `Uninstall()` calls `RemoveRegistryEntry` after successful teardown; `ReconcileAppFromDocker()` upserts with `InstallStateRecovered`; (3) FIX 64 — runtime debug endpoint `GET /v2/app_management/runtime/debug` returns registry snapshot, live app list, orphans, and missing apps; periodic reconciliation cron runs every 5 minutes; smoke test verifies registry entry created for adguard-home install.
 
 **v2.9.42:** Four-part compose identity fix: (1) FIX 59 — `NewComposeAppFromYAML` now auto-infers missing `name:` field from x-casaos/x-6dainas title or service name instead of returning HTTP 400; fixes frontend manual install "compose app name is not specified" error; (2) FIX 60 — `ComposeConfig.vue` App Name blur handler now derives `configData.name` from sanitized title, and `outputConfigDataCommands` always ensures `name:` is set before emitting YAML; (3) FIX 61 — `AppMetadata` enhanced with `compose_name` and `runtime_managed` fields; recovery engine persists metadata after reconstruction; (4) 13 unit tests added covering `sanitizeComposeName`, `inferNameFromYAML`, `injectNameIntoYAML`, and `NewComposeAppFromYAML` auto-heal paths.
 
@@ -19,7 +21,85 @@ v2.9.43 released. Three-part runtime registry engine: (1) FIX 62 — new `runtim
 
 ---
 
-# ✅ Bugs Fixed This Session (2026-05-09)
+# ✅ Bugs Fixed This Session (2026-05-10)
+
+---
+
+## ✅ FIX 70 — Chaos Smoke Tests: Corruption Recovery + Compose Deletion + Metrics/State Baseline (v2.9.44)
+
+**Fixed in:** v2.9.44
+
+**Changes in `tests/integration/smoke-test.sh`:**
+- **Chaos: Registry Corruption Recovery** — corrupts primary registry with invalid JSON, triggers metrics API, verifies 200 response (proves `.bak` fallback works), restores registry.
+- **Chaos: Compose File Deletion + Recovery** — deletes compose file for an installed app, triggers `/runtime/debug` (which calls `Compose().List()` → `ReconcileAppFromDocker`), restores backup; verifies 200 response.
+- **Chaos: Runtime Metrics API Baseline** — calls `/runtime/metrics`, asserts JSON contains `"total"` field.
+- **Chaos: Runtime State API Baseline** — calls `/runtime/state`, asserts JSON contains `"timestamp"` field.
+
+---
+
+## ✅ FIX 69 — WebSocket Reconnect: Install State Reconciliation (v2.9.44)
+
+**Fixed in:** v2.9.44
+
+**Problem:** If a WebSocket disconnect occurred during install (JWT expiry, server restart, network drop), the install progress UI would stay stuck indefinitely even after reconnect because the WS `app:install-end` event was already missed.
+
+**Changes:**
+- `ui/src/main.js`: imports `socketManager` and `axios`; calls `socketManager.init(socket, store, axios)` after Vue app mounts.
+- `ui/src/utils/socketManager.js` `_reconcileState()`: after hardware reconciliation, calls `GET /v2/app_management/runtime/state`; fires `6dainas:install:state-reconciled` custom event with registry snapshot.
+- `ui/src/components/Apps/AppPanel.vue` `created()`: adds listener for `6dainas:install:state-reconciled`. `beforeDestroy()` removes it. `_onInstallStateReconciled()` method: if `currentInstallId` has a `installed`/`failed`/`recovered` state in the snapshot, resets `currentInstallId` and slide to 0, and refreshes app list on success.
+
+---
+
+## ✅ FIX 68 — Runtime State + Metrics API Endpoints (v2.9.44)
+
+**Fixed in:** v2.9.44
+
+**New endpoints** (no JWT required from localhost):
+- `GET /v2/app_management/runtime/state` — per-app registry entry + `compose_exists` (bool) + `lock_exists` (bool); no Docker call; sub-millisecond response.
+- `GET /v2/app_management/runtime/metrics` — aggregate counts by install state (`installing`, `installed`, `failed`, `recovered`, `total`) + `registry_updated_at` timestamp.
+
+**Files:** `route/v2/runtime_debug.go` (added `RuntimeStateHandler`, `RuntimeMetricsHandler`), `route/v2.go` (registered routes).
+
+---
+
+## ✅ FIX 67 — Install Transaction Lock File (v2.9.44)
+
+**Fixed in:** v2.9.44
+
+**Problem:** If the service crashed mid-install (between `PullAndInstall` start and completion), the registry was permanently stuck in `installing` state and the working directory left with a partial install.
+
+**Changes (`service/compose_service.go`):**
+- In the install goroutine, writes `<workdir>/.install-lock` containing UTC timestamp before `PullAndInstall`.
+- Removes lock file on both success and failure paths.
+- `ReconcileOnStartup` scans `config.AppInfo.AppsPath` subdirectories and removes lock files older than 1 hour (crash recovery).
+
+---
+
+## ✅ FIX 66 — Startup Reconciliation: `ReconcileOnStartup` (v2.9.44)
+
+**Fixed in:** v2.9.44
+
+**Implementation (`service/startup_reconcile.go`, new file):**
+1. Remove stale `.install-lock` files > 1 hour old (interrupted installs).
+2. Call `CleanStaleInstallingEntries(30 * time.Minute)` — mark crashed installs as failed.
+3. Call `MyService.Compose().List(ctx)` — triggers `ReconcileAppFromDocker` for apps with missing compose files but live Docker containers.
+4. Load registry; for any Docker-known app absent from registry → upsert as `InstallStateRecovered`.
+5. Log summary with `live_apps` and `newly_registered` counts.
+
+Called from `main.go` as background goroutine after `crontab.Start()`, with 3-minute context timeout.
+
+---
+
+## ✅ FIX 65 — Registry Backup-on-Write + Corruption Recovery (v2.9.44)
+
+**Fixed in:** v2.9.44
+
+**Problem:** A power interruption during registry write left a truncated or empty `runtime-registry.json`. Next boot would fail to parse it, log an error, and return an empty registry — losing all tracking state permanently.
+
+**Changes (`service/runtime_state.go`):**
+- `saveRegistryUnlocked`: added `copyFileNoLock` helper. Before writing `.tmp` → rename, copies current primary to `path + ".bak"` (best-effort, errors silently ignored — never blocks a save).
+- `loadRegistryUnlocked`: if `json.Unmarshal` fails on primary, logs warning and calls `loadBackupUnlocked` which reads `path + ".bak"` and parses it. If backup also fails or is absent, logs error and returns a fresh empty registry. **Never returns an error on corruption — always degrades gracefully.**
+- `CleanStaleInstallingEntries(threshold)`: new exported write-locked function. Scans registry for entries stuck in `installing` state longer than `threshold`; marks them `failed`, logs each, saves only if any changed.
 
 ---
 

@@ -117,6 +117,13 @@ func main() {
 		crontab.Start()
 		defer crontab.Stop()
 
+		// Startup reconciliation — runs once in background after service init.
+		// Cleans stale registry entries, discovers Docker-known apps, repairs missing compose files.
+		go func() {
+			rctx, rcancel := context.WithTimeout(context.Background(), 3*time.Minute)
+			defer rcancel()
+			service.ReconcileOnStartup(rctx)
+		}()
 	}
 
 	// register at message bus

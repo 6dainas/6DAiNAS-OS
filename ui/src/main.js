@@ -18,6 +18,8 @@ import { installRuntimeGuards } from '@/utils/runtime'
 import '@/plugins/apiSanitizer'
 import RuntimeGuardPlugin from '@/core/runtimeGuard'
 import { ApiClientPlugin } from '@/runtime/apiClient'
+import socketManager from '@/utils/socketManager'
+import axios from 'axios'
 
 // Import Styles
 import '@/assets/scss/app.scss'
@@ -138,6 +140,12 @@ store.dispatch('checkAuth')
 			store,
 			render: h => h(App)
 		}).$mount('#app')
+
+		// Wire the WebSocket lifecycle manager after Vue is mounted.
+		// `socket` is the io() instance created above — it's already injected
+		// into Vue via VueSocketIOExt, so passing it directly avoids any
+		// prototype-access timing issue.
+		socketManager.init(socket, store, axios)
 	})
 
 

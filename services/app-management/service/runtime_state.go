@@ -75,7 +75,8 @@ func LoadRuntimeRegistry() (*RuntimeRegistryFile, error) {
 
 // loadRegistryUnlocked must be called with registryMu held (read or write).
 func loadRegistryUnlocked() (*RuntimeRegistryFile, error) {
-	data, err := os.ReadFile(runtimeRegistryPath())
+	path := runtimeRegistryPath()
+	data, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
 		return &RuntimeRegistryFile{
 			Version:   "1",
@@ -88,12 +89,42 @@ func loadRegistryUnlocked() (*RuntimeRegistryFile, error) {
 	}
 	var reg RuntimeRegistryFile
 	if err := json.Unmarshal(data, &reg); err != nil {
-		return nil, err
+		// Primary file is corrupt — attempt to load backup instead.
+		logger.Warn("[REGISTRY] primary registry is corrupt, attempting backup",
+			zap.String("path", path), zap.Error(err))
+		bakData, bakErr := os.ReadFile(path + ".bak")
+		if bakErr == nil {
+			var bakReg RuntimeRegistryFile
+			if bakErr = json.Unmarshal(bakData, &bakReg); bakErr == nil {
+				if bakReg.Apps == nil {
+					bakReg.Apps = make(map[string]RegistryEntry)
+				}
+				logger.Info("[REGISTRY] loaded registry from backup", zap.String("path", path+".bak"))
+				return &bakReg, nil
+			}
+		}
+		// Both primary and backup failed — degrade gracefully with empty registry.
+		logger.Error("[REGISTRY] backup also failed or absent — starting with empty registry",
+			zap.String("path", path))
+		return &RuntimeRegistryFile{
+			Version:   "1",
+			UpdatedAt: time.Now().UTC(),
+			Apps:      make(map[string]RegistryEntry),
+		}, nil
 	}
 	if reg.Apps == nil {
 		reg.Apps = make(map[string]RegistryEntry)
 	}
 	return &reg, nil
+}
+
+// copyFileNoLock copies src to dst as a best-effort backup. Errors are silently ignored.
+func copyFileNoLock(src, dst string) {
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return
+	}
+	_ = os.WriteFile(dst, data, 0o600)
 }
 
 // saveRegistryUnlocked atomically persists the registry. Must be called with
@@ -102,6 +133,10 @@ func saveRegistryUnlocked(reg *RuntimeRegistryFile) error {
 	path := runtimeRegistryPath()
 	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return err
+	}
+	// Best-effort backup of current file before overwriting.
+	if _, statErr := os.Stat(path); statErr == nil {
+		copyFileNoLock(path, path+".bak")
 	}
 	reg.UpdatedAt = time.Now().UTC()
 	data, err := json.MarshalIndent(reg, "", "  ")
@@ -113,6 +148,40 @@ func saveRegistryUnlocked(reg *RuntimeRegistryFile) error {
 		return err
 	}
 	return os.Rename(tmp, path)
+}
+
+// CleanStaleInstallingEntries marks any registry entry stuck in InstallStateInstalling
+// for longer than threshold as InstallStateFailed. Called during startup reconciliation.
+// Best-effort: errors are logged, not returned.
+func CleanStaleInstallingEntries(threshold time.Duration) {
+	registryMu.Lock()
+	defer registryMu.Unlock()
+
+	reg, err := loadRegistryUnlocked()
+	if err != nil {
+		logger.Error("[REGISTRY] CleanStaleInstallingEntries: failed to load registry", zap.Error(err))
+		return
+	}
+
+	changed := false
+	for id, entry := range reg.Apps {
+		if entry.InstallState == InstallStateInstalling && time.Since(entry.UpdatedAt) > threshold {
+			entry.InstallState = InstallStateFailed
+			entry.UpdatedAt = time.Now().UTC()
+			reg.Apps[id] = entry
+			changed = true
+			logger.Warn("[REGISTRY] stale installing entry marked as failed",
+				zap.String("app", id),
+				zap.Duration("age", time.Since(entry.InstalledAt)),
+			)
+		}
+	}
+
+	if changed {
+		if err := saveRegistryUnlocked(reg); err != nil {
+			logger.Error("[REGISTRY] CleanStaleInstallingEntries: failed to save registry", zap.Error(err))
+		}
+	}
 }
 
 // UpsertRegistryEntry writes or updates a single app entry. Best-effort: errors

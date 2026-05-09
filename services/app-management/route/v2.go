@@ -123,7 +123,9 @@ func InitV2Router() http.Handler {
 
 	// Runtime debug endpoint — not in codegen spec; registered directly.
 	// Accessible from localhost without JWT (JWT middleware skips 127.0.0.1).
-	e.GET(V2APIPath+"/runtime/debug", v2Route.RuntimeDebugHandler)
+	e.GET(V2APIPath+"/runtime/debug",   v2Route.RuntimeDebugHandler)
+	e.GET(V2APIPath+"/runtime/state",   v2Route.RuntimeStateHandler)
+	e.GET(V2APIPath+"/runtime/metrics", v2Route.RuntimeMetricsHandler)
 
 	return e
 }

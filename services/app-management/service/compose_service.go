@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/iampmpksamy/6dainas-os/services/app-management/common"
 	"github.com/iampmpksamy/6dainas-os/services/app-management/pkg/config"
@@ -143,6 +144,10 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 			s.installationInProgress.Delete(composeApp.Name)
 		}()
 
+		// Write a lock file so startup reconciliation can detect a crash mid-install.
+		lockPath := filepath.Join(workingDirectory, ".install-lock")
+		_ = os.WriteFile(lockPath, []byte(time.Now().UTC().Format(time.RFC3339)), 0o600)
+
 		go PublishEventWrapper(ctx, common.EventTypeAppInstallBegin, nil)
 
 		defer PublishEventWrapper(ctx, common.EventTypeAppInstallEnd, nil)
@@ -159,6 +164,7 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 				ComposePath:  yamlFilePath,
 				MetadataPath: filepath.Join(workingDirectory, "metadata.json"),
 			})
+			_ = os.Remove(lockPath)
 			logger.Error("failed to install compose app", zap.Error(err), zap.String("name", composeApp.Name))
 		} else {
 			UpsertRegistryEntry(RegistryEntry{
@@ -169,6 +175,7 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 				ComposePath:  yamlFilePath,
 				MetadataPath: filepath.Join(workingDirectory, "metadata.json"),
 			})
+			_ = os.Remove(lockPath)
 		}
 	}(ctx)
 

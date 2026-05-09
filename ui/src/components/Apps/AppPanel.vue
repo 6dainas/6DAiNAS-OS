@@ -329,6 +329,9 @@ export default {
 
   created() {
     window.addEventListener('resize', this.setCSSVHVar)
+    // After a WebSocket reconnect, socketManager fires this event with the
+    // registry snapshot so we can clear any stuck install UI.
+    window.addEventListener('6dainas:install:state-reconciled', this._onInstallStateReconciled)
     this.setCSSVHVar()
 
     // Get recommend
@@ -395,7 +398,35 @@ export default {
     })
     this.searchAndSourcesStatusController()
   },
+
+  beforeDestroy() {
+    window.removeEventListener('resize', this.setCSSVHVar)
+    window.removeEventListener('6dainas:install:state-reconciled', this._onInstallStateReconciled)
+  },
+
   methods: {
+    // Called when socketManager fires 6dainas:install:state-reconciled after WS reconnect.
+    // Uses the registry snapshot to clear any install UI that got stuck during the gap.
+    _onInstallStateReconciled(event) {
+      const apps = event?.detail?.apps
+      if (!apps || typeof apps !== 'object') return
+      const currentId = this.currentInstallId
+      if (!currentId) return
+      const entry = apps[currentId]
+      if (!entry) return
+      const state = entry.install_state
+      if (state === 'installed' || state === 'failed' || state === 'recovered') {
+        // Install completed (or failed) while WS was down — reset UI.
+        this.currentInstallId = ''
+        if (this.currentSlide === 2) {
+          this.currentSlide = 0
+        }
+        if (state === 'installed') {
+          this.getAppList()
+        }
+      }
+    },
+
     resetSearchAndSourcesStatus() {
       switch (this.isMobile) {
         case true:

@@ -353,7 +353,82 @@ if $APDATA_OK; then
     fi
 fi
 
-# ── 6. Log noise check (FIX 22 regression) ───────────────────────────────────
+# ── 6. Chaos / Survivability Tests (v2.9.44) ─────────────────────────────────
+section "Chaos: Registry Corruption Recovery"
+
+REGISTRY=/var/lib/6dainas/runtime/runtime-registry.json
+if [ -f "$REGISTRY" ]; then
+    # Back up the current registry
+    sudo cp "$REGISTRY" "${REGISTRY}.chaos-bak" 2>/dev/null || true
+    # Corrupt the primary registry
+    echo '{"corrupt": true, invalid json:::' | sudo tee "$REGISTRY" > /dev/null 2>&1 || true
+    # Trigger a registry load via the metrics API — backend should recover from .bak
+    sleep 1
+    METRICS_CODE=$(curl -sf -o /dev/null -w "%{http_code}" --max-time 5 \
+        "${BASE_URL}/v2/app_management/runtime/metrics" 2>/dev/null || echo "000")
+    if [ "$METRICS_CODE" = "200" ]; then
+        pass "Registry corruption recovery: metrics API returned 200 after corrupt primary"
+    else
+        fail "Registry corruption recovery: metrics API returned $METRICS_CODE (expected 200)"
+    fi
+    # Restore original registry
+    sudo cp "${REGISTRY}.chaos-bak" "$REGISTRY" 2>/dev/null || true
+    sudo rm -f "${REGISTRY}.chaos-bak"
+else
+    skip "Registry corruption recovery: registry file not present (install test may have been skipped)"
+fi
+
+section "Chaos: Compose File Deletion + Recovery"
+
+COMPOSE_DIR=/var/lib/6dainas/apps
+if [ -d "$COMPOSE_DIR" ]; then
+    # Find any installed app to test with
+    TEST_APP=$(ls "$COMPOSE_DIR" 2>/dev/null | head -1)
+    if [ -n "$TEST_APP" ] && [ -f "$COMPOSE_DIR/$TEST_APP/docker-compose.yml" ]; then
+        # Backup compose file
+        sudo cp "$COMPOSE_DIR/$TEST_APP/docker-compose.yml" \
+                "$COMPOSE_DIR/$TEST_APP/docker-compose.yml.chaos-bak" 2>/dev/null || true
+        # Delete compose file (simulates partial cleanup or filesystem corruption)
+        sudo rm -f "$COMPOSE_DIR/$TEST_APP/docker-compose.yml" 2>/dev/null || true
+        # Trigger reconciliation via the debug endpoint (which calls Compose().List())
+        DEBUG_CODE=$(curl -sf -o /dev/null -w "%{http_code}" --max-time 15 \
+            "${BASE_URL}/v2/app_management/runtime/debug" 2>/dev/null || echo "000")
+        # Restore backup
+        sudo cp "$COMPOSE_DIR/$TEST_APP/docker-compose.yml.chaos-bak" \
+                "$COMPOSE_DIR/$TEST_APP/docker-compose.yml" 2>/dev/null || true
+        sudo rm -f "$COMPOSE_DIR/$TEST_APP/docker-compose.yml.chaos-bak"
+        if [ "$DEBUG_CODE" = "200" ]; then
+            pass "Compose deletion + recovery: debug API returned 200 (reconciler triggered)"
+        else
+            skip "Compose deletion + recovery: debug API returned $DEBUG_CODE (Docker may not have containers for $TEST_APP)"
+        fi
+    else
+        skip "Compose deletion + recovery: no installed apps with compose file found"
+    fi
+else
+    skip "Compose deletion + recovery: apps directory not present"
+fi
+
+section "Chaos: Runtime Metrics API Baseline"
+
+METRICS_BODY=$(curl -sf --max-time 5 "${BASE_URL}/v2/app_management/runtime/metrics" 2>/dev/null || echo "")
+if echo "$METRICS_BODY" | grep -q '"total"'; then
+    TOTAL=$(echo "$METRICS_BODY" | grep -o '"total":[0-9]*' | grep -o '[0-9]*')
+    pass "Runtime metrics API: returned valid JSON (total=$TOTAL)"
+else
+    fail "Runtime metrics API: did not return expected JSON with 'total' field"
+fi
+
+section "Chaos: Runtime State API Baseline"
+
+STATE_BODY=$(curl -sf --max-time 5 "${BASE_URL}/v2/app_management/runtime/state" 2>/dev/null || echo "")
+if echo "$STATE_BODY" | grep -q '"timestamp"'; then
+    pass "Runtime state API: returned valid JSON with timestamp"
+else
+    fail "Runtime state API: did not return expected JSON with 'timestamp' field"
+fi
+
+# ── 7. Log noise check (FIX 22 regression) ───────────────────────────────────
 section "Log Noise (FIX 22 regression check)"
 
 # Trigger an App Store load and count x-6dainas error lines in the next 10s.

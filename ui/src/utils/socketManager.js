@@ -272,15 +272,29 @@ function _replaySubscriptions() {
 function _reconcileState() {
     if (!_axios || !_store) return
 
+    // Reconcile hardware utilization so system widgets show current data.
     _axios.get('/v1/sys/utilization').then(res => {
         const data = res?.data?.data
         if (data && typeof data === 'object') {
             _store.commit('SET_HARDWARE_INFO', data)
-            console.log('[SocketManager] state reconciled after reconnect')
         }
-    }).catch(() => {
-        // Reconciliation is best-effort; the socket will deliver live updates.
-    })
+    }).catch(() => {})
+
+    // Reconcile install states from the runtime registry so the dashboard
+    // reflects the true install state after a WS gap (JWT expiry, server restart,
+    // network drop). This fires 6dainas:install:state-reconciled so AppPanel.vue
+    // can reset any stuck loading/progress UI.
+    _axios.get('/v2/app_management/runtime/state').then(res => {
+        const apps = res?.data?.apps
+        if (apps && typeof apps === 'object') {
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('6dainas:install:state-reconciled', {
+                    detail: { apps, at: Date.now() }
+                }))
+            }
+            console.log('[SocketManager] install state reconciled after reconnect', Object.keys(apps).length, 'apps')
+        }
+    }).catch(() => {})
 }
 
 // ── Reconnect acknowledgement ─────────────────────────────────────────────────
