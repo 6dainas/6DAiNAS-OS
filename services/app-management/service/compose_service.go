@@ -97,6 +97,10 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 		return err
 	}
 
+	// Persist metadata.json alongside the compose file so the app can be
+	// identified during recovery even if the compose file is later deleted.
+	PersistAppMetadata(composeApp.Name, isStoreApp, "")
+
 	// load project
 	composeApp, err = LoadComposeAppFromConfigFile(composeApp.Name, yamlFilePath)
 
@@ -223,14 +227,29 @@ func (s *ComposeService) List(ctx context.Context) (map[string]*ComposeApp, erro
 			}
 
 			if err != nil {
-				// Warn rather than error — a stale/removed compose file is recoverable;
-				// erroring here would cascade into a malformed dashboard app grid.
-				logger.Warn("[RUNTIME] installed app has missing compose file — skipping (was it removed?)",
-					zap.String("id", stack.ID),
-					zap.String("path", stack.ConfigFiles),
-					zap.Error(err),
-				)
-				continue
+				// Both primary and migration paths failed. Attempt runtime reconciliation:
+				// if Docker still has containers for this project, reconstruct a minimal
+				// compose file from their labels so the dashboard can show the running app.
+				recoveredPath, recoverErr := ReconcileAppFromDocker(ctx, stack.ID)
+				if recoverErr != nil {
+					logger.Warn("[RUNTIME] installed app has missing compose file — skipping (recovery also failed)",
+						zap.String("id", stack.ID),
+						zap.String("path", stack.ConfigFiles),
+						zap.Error(err),
+						zap.NamedError("recoverErr", recoverErr),
+					)
+					continue
+				}
+				composeApp, err = LoadComposeAppFromConfigFile(stack.ID, recoveredPath)
+				if err != nil {
+					logger.Warn("[RUNTIME] recovered compose file failed to load — skipping",
+						zap.String("id", stack.ID),
+						zap.String("recoveredPath", recoveredPath),
+						zap.Error(err),
+					)
+					continue
+				}
+				logger.Info("[RECOVERY] app restored from Docker runtime", zap.String("id", stack.ID))
 			}
 		}
 

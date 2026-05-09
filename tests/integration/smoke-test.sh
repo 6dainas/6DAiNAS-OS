@@ -145,6 +145,14 @@ fi
 # ── 5. App install end-to-end ─────────────────────────────────────────────────
 section "App Install — adguard-home (FIX 20 regression check)"
 
+# Pre-install cleanup: remove any adguard-home state from previous test runs.
+# docker compose down requires the compose file; use label-based rm as fallback.
+echo "  Pre-install cleanup (stale state from previous runs)..."
+docker compose -p adguard-home down --remove-orphans --volumes 2>/dev/null || true
+STALE=$(docker ps -aq --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null || true)
+if [ -n "$STALE" ]; then docker rm -f $STALE 2>/dev/null || true; fi
+sudo rm -rf /DATA/AppData/adguard-home /var/lib/6dainas/apps/adguard-home 2>/dev/null || true
+
 # Pre-flight: the 6dainas service user must be able to create subdirs in /DATA/AppData.
 # Testing as runner (this process) is not sufficient — app-management runs as the 6dainas system user.
 APDATA_OK=true
@@ -254,9 +262,18 @@ except Exception:
                 fi
             fi
 
-            # Cleanup test install
+            # Cleanup test install.
+            # docker compose down needs the compose file to identify containers;
+            # if the file is missing (e.g. from a previous failed cleanup) it will
+            # fail silently (|| true).  The label-based force-rm below ensures
+            # containers are ALWAYS removed regardless of compose file state, so the
+            # machine never accumulates stale project state between test runs.
             echo "  Cleaning up..."
             docker compose -p adguard-home down --remove-orphans --volumes 2>/dev/null || true
+            LINGER=$(docker ps -aq --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null || true)
+            if [ -n "$LINGER" ]; then
+                docker rm -f $LINGER 2>/dev/null || true
+            fi
             sudo rm -rf /DATA/AppData/adguard-home 2>/dev/null || true
             sudo rm -rf /var/lib/6dainas/apps/adguard-home 2>/dev/null || true
 

@@ -1,17 +1,95 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.38
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.39
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.38 released. Critical fix: `SetStoreAppID()` in `compose_app.go` only checked the `x-6dainas` extension key. All 160 appstore apps use `x-casaos:` extension (not `x-6dainas:`), so `store_app_id` was never injected into installed compose files. This caused the "installed" list in `ComposeAppStoreInfoList` to always be empty — the UI could never show which store apps were installed. Fixed by adding x-casaos fallback (mirroring the existing `StoreInfo()` pattern). Introduced `ComposeExtensionNameXCasaOSLegacy = "x-casaos"` constant; updated all hardcoded `"x-casaos"` strings across the service.
+v2.9.39 released. Three-part fix for the runtime persistence layer: (1) FIX 51 — new runtime reconciliation engine: when Docker has running containers for a project but the compose file is missing (stale-cleanup scenario), the service now reconstructs a minimal valid compose file from Docker container labels instead of silently skipping the app; (2) FIX 52 — atomic metadata.json persistence written alongside docker-compose.yml at install time, providing an identity breadcrumb for future recovery; (3) FIX 53 — smoke test pre-install cleanup now uses Docker project label–based force-rm as a fallback when `docker compose down` fails (compose file missing), eliminating stale container state between test runs.
 
 ---
 
 # ✅ Bugs Fixed This Session (2026-05-09)
+
+---
+
+## ✅ FIX 53 — Smoke Test: Label-Based Force-Cleanup Prevents Stale Container State (v2.9.39)
+
+**Fixed in:** v2.9.39
+
+**Root cause:** `docker compose -p adguard-home down` requires the compose file to locate containers. If the file was already deleted by a prior partial cleanup, the command fails silently (with `|| true`), leaving the container running. On the next test run, `docker compose up` may find the project in an inconsistent state, causing the install to behave differently or the poll to find a stale "running" container from the wrong install cycle.
+
+**Symptom:** After a test run, GB-Mini shows `adguard-home Up 3 hours` in `docker ps` but `/var/lib/6dainas/apps/adguard-home` does not exist. app-management logs `"installed app has missing compose file"` on every startup. The next install attempt may hit port conflicts, stale volume state, or Docker Compose reconciliation issues.
+
+**Fix:** Two-stage cleanup in `tests/integration/smoke-test.sh`:
+1. **Pre-install cleanup** (beginning of section 5): remove stale adguard-home state from any previous run before attempting install. Uses both `docker compose down` and Docker label-based `docker rm -f` as belt-and-suspenders.
+2. **Post-install cleanup** (end of install block): same label-based fallback after the test, ensuring GB-Mini is always left clean regardless of compose file state.
+
+```bash
+LINGER=$(docker ps -aq --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null || true)
+if [ -n "$LINGER" ]; then docker rm -f $LINGER 2>/dev/null || true; fi
+```
+
+**Files changed:** `tests/integration/smoke-test.sh`
+
+---
+
+## ✅ FIX 52 — Install: Atomic metadata.json Persistence (v2.9.39)
+
+**Fixed in:** v2.9.39
+
+**Problem:** When `docker-compose.yml` is installed to `/var/lib/6dainas/apps/<app>/`, no other file is written. If the compose file is later deleted (manual cleanup, filesystem event, or test teardown), there is no breadcrumb to identify what was installed there. The recovery engine (FIX 51) requires at least the working directory to exist, but a metadata file lets future tooling reconstruct state more precisely.
+
+**Fix:** `PersistAppMetadata()` in new `service/runtime_registry.go` — called immediately after `os.WriteFile(yamlFilePath, ...)` in `Install()`. Writes `metadata.json` atomically (temp-file + `os.Rename`) alongside the compose file:
+```json
+{
+  "id": "adguard-home",
+  "title": "adguard-home",
+  "store_app": true,
+  "installed_at": "2026-05-09T12:34:56Z",
+  "source": "appstore",
+  "compose_path": "/var/lib/6dainas/apps/adguard-home/docker-compose.yml"
+}
+```
+Failures are logged `[PERSISTENCE]` but never propagate — metadata is best-effort and must never block an install.
+
+**Files changed:** `service/runtime_registry.go` (new), `service/compose_service.go`
+
+---
+
+## ✅ FIX 51 — Runtime Reconciliation: Reconstruct Missing Compose File from Docker (v2.9.39)
+
+**Fixed in:** v2.9.39
+
+**Root cause:** `ComposeService.List()` calls Docker Compose's `service.List()` to enumerate installed apps. Docker stores project state in container labels (`com.docker.compose.project.config_files`). If the compose file at that path has been deleted (stale-cleanup scenario), `LoadComposeAppFromConfigFile` fails and the app is silently skipped with a WARN log. The app disappears from the dashboard even though its container is still running.
+
+**Prior behavior:**
+```
+[RUNTIME] installed app has missing compose file — skipping (was it removed?)
+path: /var/lib/6dainas/apps/adguard-home/docker-compose.yml
+```
+Container kept running. Dashboard showed no installed apps. Install spinner hung forever.
+
+**Fix:** After both the primary and legacy-migration paths fail, `List()` now calls `ReconcileAppFromDocker(ctx, stack.ID)` (in `service/runtime_registry.go`) which:
+1. Queries Docker for all containers with label `com.docker.compose.project=<appID>`
+2. Extracts image names (using `ContainerInspect` to resolve sha256 references)
+3. Builds a minimal compose YAML with `x-casaos:` extension block (so `StoreInfo()` and `SetStoreAppID()` recognise the app)
+4. Writes it atomically to `/var/lib/6dainas/apps/<appID>/docker-compose.yml`
+5. Calls `LoadComposeAppFromConfigFile` on the recovered path
+
+If Docker has no containers for the project (fully gone), reconciliation fails cleanly and the original skip+warn behaviour is preserved.
+
+**After fix:**
+```
+[RECOVERY] compose file reconstructed from Docker runtime
+app: adguard-home  path: /var/lib/6dainas/apps/adguard-home/docker-compose.yml  containers: 1
+[RECOVERY] app restored from Docker runtime  id: adguard-home
+```
+The app reappears in the dashboard as "running". The install spinner resolves. No container restart required.
+
+**Files changed:** `service/runtime_registry.go` (new), `service/compose_service.go`
 
 ---
 
