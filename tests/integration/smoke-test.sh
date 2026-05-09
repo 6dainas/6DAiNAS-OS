@@ -86,6 +86,8 @@ check_endpoint "GET /v2/app_management/appstore/apps" "${BASE_URL}/v2/app_manage
 # Wait for the appstore catalog to finish downloading (app-management fetches
 # the zip from GitHub on startup — can take 30-90s on slower connections).
 # Poll until adguard-home appears in the catalog, up to 3 minutes.
+# Note: the info endpoint (/appstore/apps/:id) returns JSON; the compose
+#       endpoint (/appstore/apps/:id/compose) returns YAML.
 section "Appstore Catalog Readiness"
 echo "  Waiting up to 3 min for catalog to load..."
 CATALOG_READY=false
@@ -104,19 +106,15 @@ else
     fail "Appstore catalog not ready after 3 minutes (adguard-home still not found)"
 fi
 
-# Count actual apps by summing apps across all categories
+# Count apps via data.list (map of store_app_id → info)
 APP_COUNT=$(curl -sf --max-time 20 "${BASE_URL}/v2/app_management/appstore/apps" 2>/dev/null \
     | python3 -c "
 import sys, json
 try:
     d = json.load(sys.stdin)
     data = d.get('data', {}) or {}
-    # data is a dict of category -> [app, ...]; sum all app lists
-    total = sum(len(v) for v in data.values() if isinstance(v, list))
-    # fallback: if flat list
-    if total == 0 and isinstance(data, list):
-        total = len(data)
-    print(total)
+    lst = data.get('list') or {}
+    print(len(lst))
 except Exception:
     print(0)
 " 2>/dev/null || echo "0")
@@ -130,11 +128,13 @@ fi
 # ── 4. Compose YAML GET returns correct Content-Type ─────────────────────────
 section "Content-Type Header (FIX 21 regression check)"
 
+# Compose YAML is served at /appstore/apps/:id/compose (not /appstore/apps/:id)
+# /appstore/apps/:id always returns JSON (store info); /compose returns the raw YAML file
 CT=$(curl -sf --max-time 10 \
     -H "Accept: application/yaml" \
     -o /dev/null -D - \
-    "${BASE_URL}/v2/app_management/appstore/apps/adguard-home" 2>/dev/null \
-    | grep -i "^content-type:" | tr -d '\r\n' || echo "")
+    "${BASE_URL}/v2/app_management/appstore/apps/adguard-home/compose" 2>/dev/null \
+    | grep -i "^content-type:" | head -1 | tr -d '\r\n' || echo "")
 
 if echo "$CT" | grep -qi "application/yaml"; then
     pass "Compose YAML GET → Content-Type: application/yaml"
@@ -152,10 +152,10 @@ if ! (mkdir -p /DATA/AppData 2>/dev/null && touch /DATA/AppData/.write-test 2>/d
 else
     rm -f /DATA/AppData/.write-test
 
-    # Fetch compose YAML — checks FIX 21 (correct Content-Type on GET)
+    # Fetch compose YAML from the /compose endpoint (not the /info endpoint)
     COMPOSE_YAML=$(curl -sf --max-time 15 \
         -H "Accept: application/yaml" \
-        "${BASE_URL}/v2/app_management/appstore/apps/adguard-home" 2>/dev/null || true)
+        "${BASE_URL}/v2/app_management/appstore/apps/adguard-home/compose" 2>/dev/null || true)
 
     if [ -z "$COMPOSE_YAML" ]; then
         fail "Failed to fetch adguard-home compose YAML from appstore"
@@ -233,7 +233,7 @@ sleep 3
 kill $JOURNAL_PID 2>/dev/null || true
 
 ERROR_COUNT=$(journalctl -u 6dainas-app-management --since "-15s" --no-pager 2>/dev/null \
-    | grep -c "x-6dainas.*not found\|extension.*not found" || echo "0")
+    | grep "x-6dainas.*not found\|extension.*not found" | wc -l)
 
 if [ "${ERROR_COUNT:-0}" -eq 0 ]; then
     pass "No 'extension not found' log noise on App Store load"
