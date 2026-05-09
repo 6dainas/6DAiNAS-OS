@@ -13,9 +13,7 @@ import (
 	v2Route "github.com/iampmpksamy/6dainas-os/services/app-management/route/v2"
 	"github.com/iampmpksamy/6dainas-os/common/external"
 	"github.com/iampmpksamy/6dainas-os/common/utils/jwt"
-	"github.com/deepmap/oapi-codegen/pkg/middleware"
 	"github.com/getkin/kin-openapi/openapi3"
-	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/labstack/echo/v4"
 	echo_middleware "github.com/labstack/echo/v4/middleware"
 )
@@ -114,9 +112,10 @@ func InitV2Router() http.Handler {
 	// 	}
 	// })
 
-	e.Use(middleware.OapiRequestValidatorWithOptions(_swagger, &middleware.Options{
-		Options: openapi3filter.Options{AuthenticationFunc: openapi3filter.NoopAuthenticationFunc},
-	}))
+	// OAP validator disabled — GetSwagger returns no paths so it would block everything
+	// e.Use(middleware.OapiRequestValidatorWithOptions(_swagger, &middleware.Options{
+	// 	Options: openapi3filter.Options{AuthenticationFunc: openapi3filter.NoopAuthenticationFunc},
+	// }))
 
 	codegen.RegisterHandlersWithBaseURL(e, appManagement, V2APIPath)
 

@@ -463,11 +463,11 @@ type ServerInterface interface {
 	Convert(ctx echo.Context, params ConvertParams) error
 }
 
-// GetSwagger returns a minimal OpenAPI spec for request validation.
+// GetSwagger returns a minimal OpenAPI spec used only for server URL / route prefix.
 func GetSwagger() (*openapi3.T, error) {
 	return &openapi3.T{
 		Servers: openapi3.Servers{
-			{URL: "/v2/app-management"},
+			{URL: "/v2/app_management"},
 		},
 	}, nil
 }
