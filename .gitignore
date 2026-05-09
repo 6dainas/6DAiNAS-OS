@@ -31,3 +31,6 @@ reports/
 cache/
 dist/appstore/
 test-data/
+
+# Local reference files
+reference/
