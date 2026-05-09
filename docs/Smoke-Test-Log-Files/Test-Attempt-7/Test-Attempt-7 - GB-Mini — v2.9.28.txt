@@ -1,0 +1,389 @@
+GB-Mini — v2.9.29
+failed now in 2m 1s
+Search logs
+2s
+1s
+Run actions/checkout@v4
+Syncing repository: iampmpksamy/6DAiNAS-OS
+Getting Git version info
+Temporarily overriding HOME='/home/runner/_work/_temp/45ceafa7-ec38-439b-a7a3-d78e83c52419' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+/usr/bin/git config --global --add safe.directory /home/runner/_work/6DAiNAS-OS/6DAiNAS-OS
+/usr/bin/git config --local --get remote.origin.url
+https://github.com/iampmpksamy/6DAiNAS-OS
+Removing previously created refs, to avoid conflicts
+/usr/bin/git submodule status
+Cleaning the repository
+Disabling automatic garbage collection
+Setting up auth
+Fetching the repository
+  /usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +bd507912e7abffee1923ca942757eb4d5d8d585e:refs/remotes/origin/main
+  From https://github.com/iampmpksamy/6DAiNAS-OS
+   + f71b9be...bd50791 bd507912e7abffee1923ca942757eb4d5d8d585e -> origin/main  (forced update)
+Determining the checkout info
+/usr/bin/git sparse-checkout disable
+/usr/bin/git config --local --unset-all extensions.worktreeConfig
+Checking out the ref
+/usr/bin/git log -1 --format=%H
+bd507912e7abffee1923ca942757eb4d5d8d585e
+1m 48s
+Run set -euo pipefail
+════════════════════════════════════════════════════════
+  6DAiNAS-OS v2.9.29 — GB-Mini Integration Test
+  Host: pmpksamy-GB-Mini-Computer  |  2026-05-09 11:15:03 UTC
+════════════════════════════════════════════════════════
+[setup] Uninstalling previous version...
+
+   __   ____    _    _ _   _    _    ____
+  / /_ |  _ \  / \  | | \ | |  / \  / ___|
+ | '_ \| | | |/ _ \ | |  \| | / _ \ \___ \
+ | (_) | |_| / ___ \| | |\  |/ ___ \ ___) |
+  \___/|____/_/   \_\_|_| \_/_/   \_\____/
+
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  6DAiNAS-OS Uninstaller
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Mode: LIVE — changes are permanent
+  This will permanently remove 6DAiNAS-OS from this system.
+  [ INFO  ]  Non-interactive mode — proceeding automatically.
+  [ INFO  ]  Data mode: KEEP (/DATA preserved)
+▶▶ Stopping services
+  [  OK   ]  Stopped: 6dainas-main
+  [  OK   ]  Stopped: 6dainas-app-management
+  [  OK   ]  Stopped: 6dainas-user-service
+  [  OK   ]  Stopped: 6dainas-local-storage
+  [  OK   ]  Stopped: 6dainas-message-bus
+  [  OK   ]  Stopped: 6dainas-gateway
+  [  OK   ]  Stopped: 6dainas-rclone
+▶▶ Stopping 6DAiNAS Docker containers
+  [ INFO  ]  No 6DAiNAS Docker containers found.
+▶▶ Disabling services
+  [  OK   ]  Disabled: 6dainas-main
+  [  OK   ]  Disabled: 6dainas-app-management
+  [  OK   ]  Disabled: 6dainas-user-service
+  [  OK   ]  Disabled: 6dainas-local-storage
+  [  OK   ]  Disabled: 6dainas-message-bus
+  [  OK   ]  Disabled: 6dainas-gateway
+  [  OK   ]  Disabled: 6dainas-rclone
+  [  OK   ]  Disabled: 6dainas-update-check
+  [  OK   ]  Disabled: 6dainas-update-check.timer
+  [  OK   ]  Disabled: 6dainas-recovery
+▶▶ Removing binaries
+  [  OK   ]  Removed: /usr/bin/6dainas-app-management
+  [  OK   ]  Removed: /usr/bin/6dainas-gateway
+  [  OK   ]  Removed: /usr/bin/6dainas-local-storage
+  [  OK   ]  Removed: /usr/bin/6dainas-main
+  [  OK   ]  Removed: /usr/bin/6dainas-message-bus
+  [  OK   ]  Removed: /usr/bin/6dainas-user-service
+  [  OK   ]  Removed: /usr/local/bin/6dainas-update.sh
+  [  OK   ]  Removed: /usr/local/bin/6dainas-update-check.sh
+  [  OK   ]  Removed: /usr/local/bin/6dainas-update-recover.sh
+▶▶ Removing systemd units
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-analytics.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-app-management.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-caddy.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-gateway.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-job-engine.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-local-storage.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-main.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-message-bus.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-rclone.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-recovery.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-update-check.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-update.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-user-service.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-update-check.timer
+  [  OK   ]  systemd reloaded.
+▶▶ Removing configuration
+  [  OK   ]  Removed: /etc/6dainas
+  [  OK   ]  Removed: /etc/rclone
+▶▶ Removing runtime state
+  [  OK   ]  Removed: /var/lib/6dainas
+  [  OK   ]  Removed: /var/log/6dainas
+▶▶ Removing UI assets
+  [  OK   ]  Removed: /usr/share/6dainas
+▶▶ Preserving user data
+  [ WARN  ]  /DATA kept intact.
+▶▶ Removing system user
+  [  OK   ]  Removed system user: 6dainas
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  6DAiNAS-OS has been removed from this system.
+  User data preserved at /DATA
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[setup] Installing v2.9.29...
+
+   __   ____    _    _ _   _    _    ____
+  / /_ |  _ \  / \  | | \ | |  / \  / ___|
+ | '_ \| | | |/ _ \ | |  \| | / _ \ \___ \
+ | (_) | |_| / ___ \| | |\  |/ ___ \ ___) |
+  \___/|____/_/   \_\_|_| \_/_/   \_\____/
+
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       Powered by 6D AI NAS — INDIA 
+       Developed by IAMPMPKSAMY 
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+▶▶ Detecting system
+  [  OK   ]  OS: Ubuntu 26.04 LTS
+  [  OK   ]  Architecture: x86_64 → amd64
+▶▶ Checking system requirements
+  [  OK   ]  RAM: 15335MB
+  [  OK   ]  Disk: 96875MB free
+  [  OK   ]  systemd: systemd 259 (259.5-0ubuntu3)
+▶▶ Installing system dependencies
+  [ INFO  ]  Updating package list...
+  [  OK   ]  All base dependencies already installed.
+  [  OK   ]  Samba: already installed
+  [  OK   ]  mergerfs: already installed
+▶▶ Setting up Docker
+  [  OK   ]  Docker already installed: 29.1.3
+  [  OK   ]  Docker Compose: 2.35.1
+▶▶ Setting up Rclone
+  [  OK   ]  Rclone already installed: v1.74.0
+▶▶ Resolving version
+  [ INFO  ]  Requested version: v2.9.29
+▶▶ Downloading 6DAiNAS-OS v2.9.29
+  [ INFO  ]  From: https://github.com/iampmpksamy/6DAiNAS-OS/releases/download/v2.9.29/6dainas-v2.9.29-linux-amd64.tar.gz
+#=#=#                                                                          
+                                                                           0.0%
+###                                                                        5.3%
+####                                                                       5.7%
+####                                                                       5.9%
+####                                                                       6.3%
+#####                                                                      7.4%
+######                                                                     9.2%
+########                                                                  11.2%
+########                                                                  12.3%
+#########                                                                 13.3%
+##########                                                                14.1%
+##########                                                                14.8%
+###########                                                               15.9%
+############                                                              16.8%
+############                                                              17.5%
+############                                                              17.9%
+#############                                                             18.9%
+##############                                                            19.6%
+##############                                                            20.4%
+###############                                                           21.3%
+################                                                          22.4%
+################                                                          23.1%
+#################                                                         24.3%
+##################                                                        25.5%
+###################                                                       26.5%
+###################                                                       27.3%
+####################                                                      28.1%
+####################                                                      28.6%
+####################                                                      28.9%
+#####################                                                     29.5%
+#####################                                                     30.1%
+######################                                                    31.1%
+#######################                                                   32.2%
+########################                                                  33.6%
+########################                                                  34.6%
+#########################                                                 35.2%
+#########################                                                 35.8%
+#########################                                                 36.0%
+#########################                                                 36.1%
+#########################                                                 36.1%
+##########################                                                36.1%
+##########################                                                36.2%
+##########################                                                36.5%
+##########################                                                36.6%
+##########################                                                36.9%
+##########################                                                37.3%
+###########################                                               37.8%
+###########################                                               38.3%
+############################                                              39.2%
+############################                                              40.2%
+#############################                                             41.5%
+###############################                                           43.3%
+################################                                          45.8%
+#################################                                         47.0%
+##################################                                        47.4%
+##################################                                        48.0%
+###################################                                       49.0%
+####################################                                      50.1%
+####################################                                      50.7%
+####################################                                      51.4%
+#####################################                                     52.3%
+######################################                                    53.4%
+######################################                                    53.7%
+#######################################                                   54.6%
+#######################################                                   55.3%
+#######################################                                   55.4%
+########################################                                  55.8%
+########################################                                  55.8%
+#########################################                                 57.7%
+#########################################                                 57.9%
+###########################################                               59.9%
+############################################                              62.0%
+##############################################                            64.5%
+###############################################                           65.7%
+################################################                          67.0%
+################################################                          67.9%
+#################################################                         68.5%
+#################################################                         68.9%
+##################################################                        70.0%
+###################################################                       71.0%
+###################################################                       71.6%
+###################################################                       71.7%
+###################################################                       71.7%
+###################################################                       71.9%
+###################################################                       72.0%
+####################################################                      72.3%
+####################################################                      72.5%
+####################################################                      73.1%
+####################################################                      73.6%
+#####################################################                     74.7%
+######################################################                    75.8%
+########################################################                  77.9%
+#########################################################                 80.1%
+###########################################################               82.4%
+############################################################              84.1%
+#############################################################             84.8%
+#############################################################             85.8%
+##############################################################            86.7%
+##############################################################            87.2%
+###############################################################           87.6%
+###############################################################           88.3%
+################################################################          89.3%
+################################################################          89.8%
+################################################################          90.1%
+#################################################################         90.3%
+#################################################################         91.0%
+#################################################################         91.1%
+##################################################################        91.8%
+##################################################################        92.7%
+###################################################################       93.6%
+####################################################################      94.7%
+#####################################################################     96.4%
+######################################################################    98.6%
+######################################################################## 100.0%
+  [ INFO  ]  Verifying integrity...
+  [  OK   ]  SHA256 verified ✓
+  [  OK   ]  Archive audit passed: 437 entries validated.
+  [  OK   ]  Package extracted and validated.
+▶▶ Configuring system user
+  [  OK   ]  Created system user: 6dainas
+  [  OK   ]  User 6dainas added to docker group.
+▶▶ Creating system directories
+  [  OK   ]  Directories created.
+▶▶ Installing binaries
+    → /usr/bin/6dainas-app-management
+    → /usr/bin/6dainas-gateway
+    → /usr/bin/6dainas-local-storage
+    → /usr/bin/6dainas-main
+    → /usr/bin/6dainas-message-bus
+    → /usr/bin/6dainas-user-service
+  [  OK   ]  Service binaries installed.
+    → /usr/local/bin/6dainas-update-check.sh
+    → /usr/local/bin/6dainas-update-recover.sh
+    → /usr/local/bin/6dainas-update.sh
+  [  OK   ]  OTA scripts installed.
+▶▶ Installing systemd units
+  [  OK   ]  Systemd units installed (13 services).
+▶▶ Installing configuration
+    + created: /etc/6dainas/6dainas.conf
+    + created: /etc/6dainas/app-management.conf
+    + created: /etc/6dainas/gateway.ini
+    + created: /etc/6dainas/local-storage.conf
+    + created: /etc/6dainas/message-bus.conf
+    + created: /etc/6dainas/user-service.conf
+  [  OK   ]  Release signing key installed — OTA updates will be GPG-verified.
+  [  OK   ]  Configuration installed.
+▶▶ Installing web UI
+  [  OK   ]  Web UI installed.
+▶▶ Running permission audit
+  [  OK   ]  Docker socket: /run/docker.sock ✓
+  [  OK   ]  Permission audit complete.
+▶▶ Enabling and starting services
+    ✓ enabled: 6dainas-recovery
+    ✓ enabled: 6dainas-update-check.timer
+    ✓ enabled: 6dainas-gateway
+    ✓ enabled: 6dainas-message-bus
+    ✓ enabled: 6dainas-local-storage
+    ✓ enabled: 6dainas-user-service
+    ✓ enabled: 6dainas-app-management
+    ✓ enabled: 6dainas-main
+  [ INFO  ]  Starting services (ordered startup — gateway → message-bus → local-storage → rest)...
+  Starting 6dainas-rclone...                  OK
+  Starting 6dainas-gateway...                 OK
+  Starting 6dainas-message-bus...             OK
+  Starting 6dainas-local-storage...           OK
+  Starting 6dainas-user-service...            OK
+  Starting 6dainas-app-management...          OK
+  Starting 6dainas-main...                    OK
+▶▶ Validating services
+  ●  6dainas-gateway: active
+  ●  6dainas-message-bus: active
+  ●  6dainas-local-storage: active
+  ●  6dainas-user-service: active
+  ●  6dainas-app-management: active
+  ●  6dainas-main: active
+  [  OK   ]  All services running.
+▶▶ Running runtime health checks
+  [ INFO  ]  Waiting 8s for services to initialize...
+  [ PING  ]  Gateway HTTP...             OK
+  [ CHECK ]  User service API...         OK
+  [ CHECK ]  Message bus event types...  OK (local-storage registered)
+  [ CHECK ]  Rclone RC API...            OK
+  [  OK   ]  Runtime health checks passed.
+▶▶ Checking initialization status
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  6DAiNAS-OS v2.9.29 installed successfully! ✓
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ⚡ First-time setup required!
+    Open your browser and go to:
+      http://10.0.0.6
+    You will be guided through account creation.
+  Access UI      →  http://10.0.0.6
+  NAS Storage    →  /DATA/{Documents,Downloads,Media,Backups}
+  Config         →  /etc/6dainas/
+  Logs           →  journalctl -u 6dainas-* -f
+  Service status →  systemctl status 6dainas-*
+  Uninstall: curl -fsSL https://install.6dainas.cloud/uninstall | sudo bash
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[setup] Waiting 30s for services to stabilise...
+── Service Health ──────────────────────────────────────────────────────
+  ✓ 6dainas-gateway is active
+  ✓ 6dainas-message-bus is active
+  ✓ 6dainas-local-storage is active
+  ✓ 6dainas-user-service is active
+  ✓ 6dainas-app-management is active
+  ✓ 6dainas-main is active
+── Gateway Readiness ──────────────────────────────────────────────────────
+  Waiting up to 60s...
+  ✓ Gateway responding
+── API Endpoints ──────────────────────────────────────────────────────
+  ✓ GET /web/appgrid → HTTP 200
+  ✓ GET /v2/app_management/appstore/apps → HTTP 200
+── Appstore Catalog Readiness ──────────────────────────────────────────────────────
+  Waiting up to 3 min for catalog to load...
+  ✓ Appstore catalog loaded (adguard-home found)
+  ✓ App Store catalog has 160 apps
+── Content-Type Header (FIX 21 regression check) ──────────────────────────────────────────────────────
+  ✓ Compose YAML GET → Content-Type: application/yaml
+── App Install — adguard-home (FIX 20 regression check) ──────────────────────────────────────────────────────
+  ✓ Compose YAML contains correct name: adguard-home
+  ✗ Install POST failed (HTTP 400000)
+── Log Noise (FIX 22 regression check) ──────────────────────────────────────────────────────
+  ✓ No 'extension not found' log noise on App Store load
+════════════════════════════════════════════════════════
+  6DAiNAS-OS v2.9.29 — Integration Test Results
+  Passed: 14   Failed: 1    Skipped: 0
+════════════════════════════════════════════════════════
+Error: Process completed with exit code 1.
+0s
+Post job cleanup.
+/usr/bin/git version
+git version 2.53.0
+Temporarily overriding HOME='/home/runner/_work/_temp/a8fa6a4a-3dcb-4776-b12e-60a6a92d157e' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+/usr/bin/git config --global --add safe.directory /home/runner/_work/6DAiNAS-OS/6DAiNAS-OS
+/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+http.https://github.com/.extraheader
+/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url

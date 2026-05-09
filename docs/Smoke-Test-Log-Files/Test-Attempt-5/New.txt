@@ -1,0 +1,24 @@
+pmpksamy@pmpksamy-GB-Mini-Computer:~$ ls -h
+Desktop  Documents  Downloads  Music  Pictures  Public  Templates  Videos  snap
+pmpksamy@pmpksamy-GB-Mini-Computer:~$ cd /DATA/
+pmpksamy@pmpksamy-GB-Mini-Computer:/DATA$ ls -l
+total 40
+drwxr-x--- 2 6dainas 6dainas 4096 May  9 14:27  123
+drwxrwxrwx 2 runner  runner  4096 May  9 15:44  AppData
+drwxr-xr-x 2 6dainas 6dainas 4096 May  7 19:57  Backups
+drwxr-xr-x 2 6dainas 6dainas 4096 May  7 19:57  Documents
+drwxr-xr-x 2 6dainas 6dainas 4096 May  7 19:57  Downloads
+drwxr-xr-x 3 6dainas 6dainas 4096 May  9 02:22  Media
+-rw-r----- 1 6dainas 6dainas    0 May  9 02:10 'New File'
+drwxr-x--- 6 6dainas 6dainas 4096 May  9 06:49  'New Folder'
+drwxr-x--- 5 6dainas 6dainas 4096 May  9 07:08  'New Folder1'
+drwxr-x--- 2 6dainas 6dainas 4096 May  9 12:57  'New Folder44'
+drwxr-x--- 2 6dainas 6dainas 4096 May  9 12:01  'New Folderww'
+pmpksamy@pmpksamy-GB-Mini-Computer:/DATA$ mount | grep /DATA
+pmpksamy@pmpksamy-GB-Mini-Computer:/DATA$ cd
+pmpksamy@pmpksamy-GB-Mini-Computer:~$ mount | grep /DATA
+pmpksamy@pmpksamy-GB-Mini-Computer:~$ mount | grep /DATA
+pmpksamy@pmpksamy-GB-Mini-Computer:~$ df -T /DATA
+Filesystem     Type 1K-blocks     Used Available Use% Mounted on
+/dev/nvme0n1p2 ext4 121399984 16147712  99039308  15% /
+pmpksamy@pmpksamy-GB-Mini-Computer:~$

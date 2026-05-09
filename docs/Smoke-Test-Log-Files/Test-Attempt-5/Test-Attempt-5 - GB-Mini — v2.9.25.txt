@@ -1,0 +1,387 @@
+Run set -euo pipefail
+════════════════════════════════════════════════════════
+  6DAiNAS-OS v2.9.27 — GB-Mini Integration Test
+  Host: pmpksamy-GB-Mini-Computer  |  2026-05-09 10:13:07 UTC
+════════════════════════════════════════════════════════
+[setup] Uninstalling previous version...
+
+   __   ____    _    _ _   _    _    ____
+  / /_ |  _ \  / \  | | \ | |  / \  / ___|
+ | '_ \| | | |/ _ \ | |  \| | / _ \ \___ \
+ | (_) | |_| / ___ \| | |\  |/ ___ \ ___) |
+  \___/|____/_/   \_\_|_| \_/_/   \_\____/
+
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  6DAiNAS-OS Uninstaller
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Mode: LIVE — changes are permanent
+  This will permanently remove 6DAiNAS-OS from this system.
+  [ INFO  ]  Non-interactive mode — proceeding automatically.
+  [ INFO  ]  Data mode: KEEP (/DATA preserved)
+▶▶ Stopping services
+  [  OK   ]  Stopped: 6dainas-main
+  [  OK   ]  Stopped: 6dainas-app-management
+  [  OK   ]  Stopped: 6dainas-user-service
+  [  OK   ]  Stopped: 6dainas-local-storage
+  [  OK   ]  Stopped: 6dainas-message-bus
+  [  OK   ]  Stopped: 6dainas-gateway
+  [  OK   ]  Stopped: 6dainas-rclone
+▶▶ Stopping 6DAiNAS Docker containers
+  [ INFO  ]  No 6DAiNAS Docker containers found.
+▶▶ Disabling services
+  [  OK   ]  Disabled: 6dainas-main
+  [  OK   ]  Disabled: 6dainas-app-management
+  [  OK   ]  Disabled: 6dainas-user-service
+  [  OK   ]  Disabled: 6dainas-local-storage
+  [  OK   ]  Disabled: 6dainas-message-bus
+  [  OK   ]  Disabled: 6dainas-gateway
+  [  OK   ]  Disabled: 6dainas-rclone
+  [  OK   ]  Disabled: 6dainas-update-check
+  [  OK   ]  Disabled: 6dainas-update-check.timer
+  [  OK   ]  Disabled: 6dainas-recovery
+▶▶ Removing binaries
+  [  OK   ]  Removed: /usr/bin/6dainas-app-management
+  [  OK   ]  Removed: /usr/bin/6dainas-gateway
+  [  OK   ]  Removed: /usr/bin/6dainas-local-storage
+  [  OK   ]  Removed: /usr/bin/6dainas-main
+  [  OK   ]  Removed: /usr/bin/6dainas-message-bus
+  [  OK   ]  Removed: /usr/bin/6dainas-user-service
+  [  OK   ]  Removed: /usr/local/bin/6dainas-update.sh
+  [  OK   ]  Removed: /usr/local/bin/6dainas-update-check.sh
+  [  OK   ]  Removed: /usr/local/bin/6dainas-update-recover.sh
+▶▶ Removing systemd units
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-analytics.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-app-management.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-caddy.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-gateway.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-job-engine.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-local-storage.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-main.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-message-bus.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-rclone.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-recovery.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-update-check.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-update.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-user-service.service
+  [  OK   ]  Removed: /etc/systemd/system/6dainas-update-check.timer
+  [  OK   ]  systemd reloaded.
+▶▶ Removing configuration
+  [  OK   ]  Removed: /etc/6dainas
+  [  OK   ]  Removed: /etc/rclone
+▶▶ Removing runtime state
+  [  OK   ]  Removed: /var/lib/6dainas
+  [  OK   ]  Removed: /var/log/6dainas
+▶▶ Removing UI assets
+  [  OK   ]  Removed: /usr/share/6dainas
+▶▶ Preserving user data
+  [ WARN  ]  /DATA kept intact.
+▶▶ Removing system user
+  [  OK   ]  Removed system user: 6dainas
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  6DAiNAS-OS has been removed from this system.
+  User data preserved at /DATA
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[setup] Installing v2.9.27...
+
+   __   ____    _    _ _   _    _    ____
+  / /_ |  _ \  / \  | | \ | |  / \  / ___|
+ | '_ \| | | |/ _ \ | |  \| | / _ \ \___ \
+ | (_) | |_| / ___ \| | |\  |/ ___ \ ___) |
+  \___/|____/_/   \_\_|_| \_/_/   \_\____/
+
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       Powered by 6D AI NAS — INDIA 
+       Developed by IAMPMPKSAMY 
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+▶▶ Detecting system
+  [  OK   ]  OS: Ubuntu 26.04 LTS
+  [  OK   ]  Architecture: x86_64 → amd64
+▶▶ Checking system requirements
+  [  OK   ]  RAM: 15335MB
+  [  OK   ]  Disk: 96877MB free
+  [  OK   ]  systemd: systemd 259 (259.5-0ubuntu3)
+▶▶ Installing system dependencies
+  [ INFO  ]  Updating package list...
+  [  OK   ]  All base dependencies already installed.
+  [  OK   ]  Samba: already installed
+  [  OK   ]  mergerfs: already installed
+▶▶ Setting up Docker
+  [  OK   ]  Docker already installed: 29.1.3
+  [  OK   ]  Docker Compose: 2.35.1
+▶▶ Setting up Rclone
+  [  OK   ]  Rclone already installed: v1.74.0
+▶▶ Resolving version
+  [ INFO  ]  Requested version: v2.9.27
+▶▶ Downloading 6DAiNAS-OS v2.9.27
+  [ INFO  ]  From: https://github.com/iampmpksamy/6DAiNAS-OS/releases/download/v2.9.27/6dainas-v2.9.27-linux-amd64.tar.gz
+#=#=#                                                                          
+                                                                           0.0%
+                                                                           1.1%
+#                                                                          2.1%
+##                                                                         3.2%
+###                                                                        4.5%
+####                                                                       6.2%
+######                                                                     8.5%
+#######                                                                   10.8%
+########                                                                  11.2%
+#########                                                                 13.8%
+##########                                                                14.5%
+##########                                                                15.1%
+###########                                                               15.7%
+###########                                                               16.2%
+############                                                              17.0%
+############                                                              17.8%
+############                                                              17.9%
+#############                                                             19.1%
+##############                                                            20.8%
+###############                                                           21.7%
+################                                                          22.4%
+################                                                          23.2%
+#################                                                         24.0%
+#################                                                         24.6%
+##################                                                        25.8%
+###################                                                       27.1%
+####################                                                      28.2%
+####################                                                      28.8%
+#####################                                                     29.8%
+######################                                                    30.6%
+######################                                                    30.9%
+######################                                                    31.4%
+#######################                                                   32.0%
+#######################                                                   32.9%
+########################                                                  33.8%
+########################                                                  34.6%
+#########################                                                 35.3%
+#########################                                                 35.8%
+##########################                                                36.5%
+###########################                                               37.5%
+###########################                                               38.7%
+############################                                              39.8%
+#############################                                             41.4%
+##############################                                            42.0%
+##############################                                            42.8%
+###############################                                           43.5%
+###############################                                           44.3%
+################################                                          44.8%
+################################                                          45.3%
+#################################                                         45.9%
+#################################                                         46.7%
+##################################                                        47.6%
+###################################                                       48.7%
+###################################                                       49.8%
+####################################                                      50.5%
+####################################                                      51.0%
+#####################################                                     51.7%
+######################################                                    52.9%
+######################################                                    53.7%
+#######################################                                   54.8%
+########################################                                  55.9%
+#########################################                                 57.1%
+#########################################                                 57.9%
+##########################################                                59.3%
+###########################################                               60.2%
+############################################                              61.3%
+############################################                              62.3%
+#############################################                             63.3%
+#############################################                             63.8%
+##############################################                            64.4%
+###############################################                           65.3%
+###############################################                           66.0%
+################################################                          67.0%
+################################################                          67.8%
+#################################################                         68.5%
+##################################################                        69.5%
+##################################################                        70.3%
+###################################################                       71.2%
+###################################################                       71.6%
+####################################################                      72.8%
+#####################################################                     73.7%
+######################################################                    75.2%
+#######################################################                   76.9%
+########################################################                  78.1%
+#########################################################                 79.5%
+#########################################################                 80.1%
+##########################################################                80.7%
+##########################################################                81.3%
+##########################################################                81.6%
+###########################################################               82.2%
+###########################################################               83.0%
+############################################################              83.6%
+############################################################              83.9%
+############################################################              84.6%
+#############################################################             85.8%
+#############################################################             86.1%
+##############################################################            86.5%
+##############################################################            87.2%
+###############################################################           87.9%
+################################################################          88.9%
+################################################################          89.5%
+#################################################################         91.0%
+##################################################################        92.2%
+###################################################################       93.3%
+###################################################################       94.4%
+####################################################################      95.2%
+#####################################################################     96.1%
+#####################################################################     97.1%
+######################################################################    98.3%
+#######################################################################   99.2%
+######################################################################## 100.0%
+  [ INFO  ]  Verifying integrity...
+  [  OK   ]  SHA256 verified ✓
+  [  OK   ]  Archive audit passed: 437 entries validated.
+  [  OK   ]  Package extracted and validated.
+▶▶ Configuring system user
+  [  OK   ]  Created system user: 6dainas
+  [  OK   ]  User 6dainas added to docker group.
+▶▶ Creating system directories
+  [  OK   ]  Directories created.
+▶▶ Installing binaries
+    → /usr/bin/6dainas-app-management
+    → /usr/bin/6dainas-gateway
+    → /usr/bin/6dainas-local-storage
+    → /usr/bin/6dainas-main
+    → /usr/bin/6dainas-message-bus
+    → /usr/bin/6dainas-user-service
+  [  OK   ]  Service binaries installed.
+    → /usr/local/bin/6dainas-update-check.sh
+    → /usr/local/bin/6dainas-update-recover.sh
+    → /usr/local/bin/6dainas-update.sh
+  [  OK   ]  OTA scripts installed.
+▶▶ Installing systemd units
+  [  OK   ]  Systemd units installed (13 services).
+▶▶ Installing configuration
+    + created: /etc/6dainas/6dainas.conf
+    + created: /etc/6dainas/app-management.conf
+    + created: /etc/6dainas/gateway.ini
+    + created: /etc/6dainas/local-storage.conf
+    + created: /etc/6dainas/message-bus.conf
+    + created: /etc/6dainas/user-service.conf
+  [  OK   ]  Release signing key installed — OTA updates will be GPG-verified.
+  [  OK   ]  Configuration installed.
+▶▶ Installing web UI
+  [  OK   ]  Web UI installed.
+▶▶ Running permission audit
+  [  OK   ]  Docker socket: /run/docker.sock ✓
+  [  OK   ]  Permission audit complete.
+▶▶ Enabling and starting services
+    ✓ enabled: 6dainas-recovery
+    ✓ enabled: 6dainas-update-check.timer
+    ✓ enabled: 6dainas-gateway
+    ✓ enabled: 6dainas-message-bus
+    ✓ enabled: 6dainas-local-storage
+    ✓ enabled: 6dainas-user-service
+    ✓ enabled: 6dainas-app-management
+    ✓ enabled: 6dainas-main
+  [ INFO  ]  Starting services (ordered startup — gateway → message-bus → local-storage → rest)...
+  Starting 6dainas-rclone...                  OK
+  Starting 6dainas-gateway...                 OK
+  Starting 6dainas-message-bus...             OK
+  Starting 6dainas-local-storage...           OK
+  Starting 6dainas-user-service...            OK
+  Starting 6dainas-app-management...          OK
+  Starting 6dainas-main...                    OK
+▶▶ Validating services
+  ●  6dainas-gateway: active
+  ●  6dainas-message-bus: active
+  ●  6dainas-local-storage: active
+  ●  6dainas-user-service: active
+  ●  6dainas-app-management: active
+  ●  6dainas-main: active
+  [  OK   ]  All services running.
+▶▶ Running runtime health checks
+  [ INFO  ]  Waiting 8s for services to initialize...
+  [ PING  ]  Gateway HTTP...             OK
+  [ CHECK ]  User service API...         OK
+  [ CHECK ]  Message bus event types...  OK (local-storage registered)
+  [ CHECK ]  Rclone RC API...            OK
+  [  OK   ]  Runtime health checks passed.
+▶▶ Checking initialization status
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  6DAiNAS-OS v2.9.27 installed successfully! ✓
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ⚡ First-time setup required!
+    Open your browser and go to:
+      http://10.0.0.6
+    You will be guided through account creation.
+  Access UI      →  http://10.0.0.6
+  NAS Storage    →  /DATA/{Documents,Downloads,Media,Backups}
+  Config         →  /etc/6dainas/
+  Logs           →  journalctl -u 6dainas-* -f
+  Service status →  systemctl status 6dainas-*
+  Uninstall: curl -fsSL https://install.6dainas.cloud/uninstall | sudo bash
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[setup] Waiting 30s for services to stabilise...
+── Service Health ──────────────────────────────────────────────────────
+  ✓ 6dainas-gateway is active
+  ✓ 6dainas-message-bus is active
+  ✓ 6dainas-local-storage is active
+  ✓ 6dainas-user-service is active
+  ✓ 6dainas-app-management is active
+  ✓ 6dainas-main is active
+── Gateway Readiness ──────────────────────────────────────────────────────
+  Waiting up to 60s...
+  ✓ Gateway responding
+── API Endpoints ──────────────────────────────────────────────────────
+  ✓ GET /web/appgrid → HTTP 200
+  ✓ GET /v2/app_management/appstore/apps → HTTP 200
+── Appstore Catalog Readiness ──────────────────────────────────────────────────────
+  Waiting up to 3 min for catalog to load...
+  ✓ Appstore catalog loaded (adguard-home found)
+  ✓ App Store catalog has 160 apps
+── Content-Type Header (FIX 21 regression check) ──────────────────────────────────────────────────────
+  ✓ Compose YAML GET → Content-Type: application/yaml
+── App Install — adguard-home (FIX 20 regression check) ──────────────────────────────────────────────────────
+  ✓ Compose YAML contains correct name: adguard-home
+  ✓ Install request accepted (HTTP 200)
+  Polling for container...
+  --- docker compose ps ---
+  --- docker compose logs (last 20) ---
+  --- app-management journal (last 8 min) ---
+May 09 15:43:08 pmpksamy-GB-Mini-Computer systemd[1]: Stopping 6dainas-app-management.service - 6DAiNAS-OS App Management Service (Docker compose orchestration)...
+May 09 15:43:08 pmpksamy-GB-Mini-Computer systemd[1]: 6dainas-app-management.service: Deactivated successfully.
+May 09 15:43:08 pmpksamy-GB-Mini-Computer systemd[1]: Stopped 6dainas-app-management.service - 6DAiNAS-OS App Management Service (Docker compose orchestration).
+May 09 15:43:08 pmpksamy-GB-Mini-Computer systemd[1]: 6dainas-app-management.service: Consumed 3.718s CPU time over 15min 55.768s wall clock time, 57.5M memory peak.
+May 09 15:44:02 pmpksamy-GB-Mini-Computer systemd[1]: Starting 6dainas-app-management.service - 6DAiNAS-OS App Management Service (Docker compose orchestration)...
+May 09 15:44:02 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: git commit: ac64bc8
+May 09 15:44:02 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: build date: 2026-05-09T10:11:16Z
+May 09 15:44:02 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: 2026/05/09 15:44:02 migrating config /etc/6dainas/app-management.conf: v0 → v1
+May 09 15:44:02 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: error while loading default appstore: default appstore not found
+May 09 15:44:02 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: {"level":"info","ts":"2026-05-09T15:44:02.475+0530","caller":"app-management/main.go:176","msg":"Notified systemd that 6dainas main service is ready"}
+May 09 15:44:02 pmpksamy-GB-Mini-Computer systemd[1]: Started 6dainas-app-management.service - 6DAiNAS-OS App Management Service (Docker compose orchestration).
+May 09 15:44:02 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: {"level":"info","ts":"2026-05-09T15:44:02.475+0530","caller":"app-management/main.go:181","msg":"App management service is listening...","address":"127.0.0.1:37925"}
+May 09 15:44:03 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: {"level":"info","ts":"2026-05-09T15:44:03.730+0530","caller":"service/appstore.go:94","msg":"appstore size changed, update app store","url":"https://github.com/iampmpksamy/6DAiNAS-OS/releases/latest/download/linux-all-appstore.zip"}
+May 09 15:44:48 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: {"time":"2026-05-09T15:44:48.283400095+05:30","id":"","remote_ip":"::1","host":"localhost","method":"GET","uri":"/v2/app_management/appstore/apps","user_agent":"curl/8.18.0","status":200,"error":"","latency":416831267,"latency_human":"416.831267ms","bytes_in":0,"bytes_out":2734167}
+May 09 15:44:48 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: {"time":"2026-05-09T15:44:48.300140772+05:30","id":"","remote_ip":"::1","host":"localhost","method":"GET","uri":"/v2/app_management/appstore/apps/adguard-home","user_agent":"curl/8.18.0","status":200,"error":"","latency":833185,"latency_human":"833.185µs","bytes_in":0,"bytes_out":7923}
+May 09 15:44:48 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: {"time":"2026-05-09T15:44:48.699289497+05:30","id":"","remote_ip":"::1","host":"localhost","method":"GET","uri":"/v2/app_management/appstore/apps","user_agent":"curl/8.18.0","status":200,"error":"","latency":388300470,"latency_human":"388.30047ms","bytes_in":0,"bytes_out":2734167}
+May 09 15:44:48 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: {"time":"2026-05-09T15:44:48.749656734+05:30","id":"","remote_ip":"::1","host":"localhost","method":"GET","uri":"/v2/app_management/appstore/apps/adguard-home/compose","user_agent":"curl/8.18.0","status":200,"error":"","latency":783232,"latency_human":"783.232µs","bytes_in":0,"bytes_out":10024}
+May 09 15:44:48 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: {"time":"2026-05-09T15:44:48.804347859+05:30","id":"","remote_ip":"::1","host":"localhost","method":"GET","uri":"/v2/app_management/appstore/apps/adguard-home/compose","user_agent":"curl/8.18.0","status":200,"error":"","latency":619639,"latency_human":"619.639µs","bytes_in":0,"bytes_out":10024}
+May 09 15:44:48 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: {"level":"error","ts":"2026-05-09T15:44:48.933+0530","caller":"service/compose_app.go:1072","msg":"failed to get map compose app extensions","composeAppID":"adguard-home"}
+May 09 15:44:48 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: {"level":"info","ts":"2026-05-09T15:44:48.935+0530","caller":"service/compose_app.go:122","msg":"compose app does not have x-6dainas extension - might not be a compose app for 6DAiNAS-OS","app":"adguard-home"}
+May 09 15:44:48 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: {"level":"info","ts":"2026-05-09T15:44:48.935+0530","caller":"service/compose_service.go:49","msg":"the compose app getting installed is not a store app, skipping store app id setting."}
+May 09 15:44:48 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: {"level":"info","ts":"2026-05-09T15:44:48.935+0530","caller":"service/compose_service.go:52","msg":"installing compose app","name":"adguard-home"}
+May 09 15:44:48 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: {"time":"2026-05-09T15:44:48.949842613+05:30","id":"","remote_ip":"::1","host":"localhost","method":"POST","uri":"/v2/app_management/compose-apps","user_agent":"curl/8.18.0","status":200,"error":"","latency":127389483,"latency_human":"127.389483ms","bytes_in":10023,"bytes_out":60}
+May 09 15:44:51 pmpksamy-GB-Mini-Computer 6dainas-app-management[509776]: {"level":"error","ts":"2026-05-09T15:44:51.834+0530","caller":"service/compose_service.go:112","msg":"failed to install compose app","error":"mkdir /DATA/AppData/adguard-home: read-only file system","name":"adguard-home"}
+  ~ adguard-home container not running — environment issue (EROFS or permission denied on /DATA, not a code bug)
+  ~ Fix on GB-Mini: check 'mount | grep /DATA' and 'cat /etc/fstab' — /DATA is auto-remounting read-only
+  Cleaning up...
+── Log Noise (FIX 22 regression check) ──────────────────────────────────────────────────────
+  ✓ No 'extension not found' log noise on App Store load
+════════════════════════════════════════════════════════
+  6DAiNAS-OS v2.9.27 — Integration Test Results
+  Passed: 15   Failed: 0    Skipped: 2
+════════════════════════════════════════════════════════
+0s
+Post job cleanup.
+/usr/bin/git version
+git version 2.53.0
+Temporarily overriding HOME='/home/runner/_work/_temp/b4ee4a66-7b01-48d8-943b-c04c3b0ab6e4' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+/usr/bin/git config --global --add safe.directory /home/runner/_work/6DAiNAS-OS/6DAiNAS-OS
+/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+http.https://github.com/.extraheader
+/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url

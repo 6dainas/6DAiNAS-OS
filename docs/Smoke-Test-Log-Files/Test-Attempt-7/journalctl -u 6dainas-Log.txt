@@ -1,0 +1,175 @@
+pmpksamy@pmpksamy-GB-Mini-Computer:~$ journalctl -u 6dainas-* -f
+May 09 16:43:28 pmpksamy-GB-Mini-Computer 6dainas-message-bus[518897]: {0 message-bus message-bus:heartbeat map[] 1778325208 0019e0c713ef4-9b9ccb0273ce96a5}
+May 09 16:43:30 pmpksamy-GB-Mini-Computer 6dainas-main[518969]: [6DAiNAS MessageBus] message received: {"type":"ping"}
+May 09 16:43:38 pmpksamy-GB-Mini-Computer 6dainas-message-bus[518897]: {0 message-bus message-bus:heartbeat map[] 1778325218 0019e0c71660d-3638aa0b75633465}
+May 09 16:43:48 pmpksamy-GB-Mini-Computer 6dainas-message-bus[518897]: {0 message-bus message-bus:heartbeat map[] 1778325228 0019e0c718d1c-957299069b66af95}
+May 09 16:43:58 pmpksamy-GB-Mini-Computer 6dainas-message-bus[518897]: {0 message-bus message-bus:heartbeat map[] 1778325238 0019e0c71b424-e2cf32e2133fb9b9}
+May 09 16:44:00 pmpksamy-GB-Mini-Computer 6dainas-main[518969]: [6DAiNAS MessageBus] message received: {"type":"ping"}
+May 09 16:44:08 pmpksamy-GB-Mini-Computer 6dainas-message-bus[518897]: {0 message-bus message-bus:heartbeat map[] 1778325248 0019e0c71db3d-6420fe2bda31ca91}
+May 09 16:44:18 pmpksamy-GB-Mini-Computer 6dainas-message-bus[518897]: {0 message-bus message-bus:heartbeat map[] 1778325258 0019e0c720244-bc58ad3828ab2856}
+May 09 16:44:28 pmpksamy-GB-Mini-Computer 6dainas-message-bus[518897]: {0 message-bus message-bus:heartbeat map[] 1778325268 0019e0c722953-d6c56e424c1808bb}
+May 09 16:44:30 pmpksamy-GB-Mini-Computer 6dainas-main[518969]: [6DAiNAS MessageBus] message received: {"type":"ping"}
+May 09 16:44:38 pmpksamy-GB-Mini-Computer 6dainas-message-bus[518897]: {0 message-bus message-bus:heartbeat map[] 1778325278 0019e0c725064-6ed7147e1a2d045d}
+May 09 16:44:48 pmpksamy-GB-Mini-Computer 6dainas-message-bus[518897]: {0 message-bus message-bus:heartbeat map[] 1778325288 0019e0c72777d-913fc405e7cd88cb}
+May 09 16:44:58 pmpksamy-GB-Mini-Computer 6dainas-message-bus[518897]: {0 message-bus message-bus:heartbeat map[] 1778325298 0019e0c729e84-826f92a59d9898d9}
+May 09 16:45:00 pmpksamy-GB-Mini-Computer 6dainas-main[518969]: [6DAiNAS MessageBus] message received: {"type":"ping"}
+May 09 16:45:04 pmpksamy-GB-Mini-Computer 6dainas-main[518969]: {"level":"info","ts":"2026-05-09T16:45:04.654+0530","caller":"main/main.go:236","msg":"signal received — shutting down main service","signal":"terminated"}
+May 09 16:45:04 pmpksamy-GB-Mini-Computer 6dainas-main[518969]: {"level":"info","ts":"2026-05-09T16:45:04.654+0530","caller":"main/main.go:248","msg":"6DAiNAS-OS main service stopped cleanly"}
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: Stopping 6dainas-main.service - 6DAiNAS-OS Main Service (system API & dashboard backend)...
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: 6dainas-main.service: Deactivated successfully.
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: Stopped 6dainas-main.service - 6DAiNAS-OS Main Service (system API & dashboard backend).
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: 6dainas-main.service: Consumed 14.263s CPU time over 28min 58.255s wall clock time, 19.1M memory peak.
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: Stopping 6dainas-app-management.service - 6DAiNAS-OS App Management Service (Docker compose orchestration)...
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: 6dainas-app-management.service: Deactivated successfully.
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: Stopped 6dainas-app-management.service - 6DAiNAS-OS App Management Service (Docker compose orchestration).
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: 6dainas-app-management.service: Consumed 8.119s CPU time over 28min 59.455s wall clock time, 64.1M memory peak.
+May 09 16:45:04 pmpksamy-GB-Mini-Computer 6dainas-user-service[518935]: {"level":"info","ts":"2026-05-09T16:45:04.696+0530","caller":"user-service/main.go:228","msg":"signal received — shutting down user-service","signal":"terminated"}
+May 09 16:45:04 pmpksamy-GB-Mini-Computer 6dainas-user-service[518935]: {"level":"info","ts":"2026-05-09T16:45:04.696+0530","caller":"user-service/main.go:242","msg":"user-service stopped cleanly"}
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: Stopping 6dainas-user-service.service - 6DAiNAS-OS User Service (auth & user management)...
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: 6dainas-user-service.service: Deactivated successfully.
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: Stopped 6dainas-user-service.service - 6DAiNAS-OS User Service (auth & user management).
+May 09 16:45:04 pmpksamy-GB-Mini-Computer 6dainas-local-storage[518917]: {"level":"info","ts":"2026-05-09T16:45:04.716+0530","caller":"local-storage/main.go:230","msg":"received signal — shutting down","signal":"terminated"}
+May 09 16:45:04 pmpksamy-GB-Mini-Computer 6dainas-local-storage[518917]: {"level":"info","ts":"2026-05-09T16:45:04.717+0530","caller":"local-storage/main.go:243","msg":"local-storage service stopped"}
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: Stopping 6dainas-local-storage.service - 6DAiNAS Local Storage Service...
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: 6dainas-local-storage.service: Deactivated successfully.
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: Stopped 6dainas-local-storage.service - 6DAiNAS Local Storage Service.
+May 09 16:45:04 pmpksamy-GB-Mini-Computer 6dainas-message-bus[518897]: {"level":"info","ts":"2026-05-09T16:45:04.737+0530","caller":"message-bus/main.go:217","msg":"signal received — shutting down message-bus","signal":"terminated"}
+May 09 16:45:04 pmpksamy-GB-Mini-Computer 6dainas-message-bus[518897]: {"level":"info","ts":"2026-05-09T16:45:04.738+0530","caller":"message-bus/main.go:238","msg":"message-bus service stopped cleanly"}
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: Stopping 6dainas-message-bus.service - 6DAiNAS-OS Message Bus (Socket.IO event broker)...
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: 6dainas-message-bus.service: Deactivated successfully.
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: Stopped 6dainas-message-bus.service - 6DAiNAS-OS Message Bus (Socket.IO event broker).
+May 09 16:45:04 pmpksamy-GB-Mini-Computer 6dainas-gateway[518876]: [Fx] HOOK OnStop                main.run.func4() executing (caller: main.run)
+May 09 16:45:04 pmpksamy-GB-Mini-Computer 6dainas-gateway[518876]: [Fx] HOOK OnStop                main.run.func4() called by main.run ran successfully in 54.282µs
+May 09 16:45:04 pmpksamy-GB-Mini-Computer 6dainas-gateway[518876]: [Fx] HOOK OnStop                main.run.func2() executing (caller: main.run)
+May 09 16:45:04 pmpksamy-GB-Mini-Computer 6dainas-gateway[518876]: [Fx] HOOK OnStop                main.run.func2() called by main.run ran successfully in 24.564µs
+May 09 16:45:04 pmpksamy-GB-Mini-Computer 6dainas-gateway[518876]: {"level":"info","ts":"2026-05-09T16:45:04.758+0530","caller":"gateway/main.go:395","msg":"A gateway is stopped","address":"[::]:80"}
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: Stopping 6dainas-gateway.service - 6DAiNAS-OS Gateway (reverse proxy & API router)...
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: 6dainas-gateway.service: Deactivated successfully.
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: Stopped 6dainas-gateway.service - 6DAiNAS-OS Gateway (reverse proxy & API router).
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: 6dainas-gateway.service: Consumed 2.133s CPU time over 29min 10.280s wall clock time, 15.2M memory peak.
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: /etc/systemd/system/6dainas-caddy.service:33: Unknown key 'DataDirectory' in section [Service], ignoring.
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: /etc/systemd/system/6dainas-caddy.service:33: Unknown key 'DataDirectory' in section [Service], ignoring.
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: Stopping 6dainas-rclone.service - 6DAiNAS Rclone RC Daemon (cloud storage API)...
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: 6dainas-rclone.service: Main process exited, code=exited, status=143/n/a
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: 6dainas-rclone.service: Failed with result 'exit-code'.
+May 09 16:45:04 pmpksamy-GB-Mini-Computer systemd[1]: Stopped 6dainas-rclone.service - 6DAiNAS Rclone RC Daemon (cloud storage API).
+May 09 16:45:46 pmpksamy-GB-Mini-Computer systemd[1]: Starting 6dainas-rclone.service - 6DAiNAS Rclone RC Daemon (cloud storage API)...
+May 09 16:45:46 pmpksamy-GB-Mini-Computer systemd[1]: Started 6dainas-rclone.service - 6DAiNAS Rclone RC Daemon (cloud storage API).
+May 09 16:45:48 pmpksamy-GB-Mini-Computer systemd[1]: Starting 6dainas-gateway.service - 6DAiNAS-OS Gateway (reverse proxy & API router)...
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: git commit: bd50791
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: build date: 2026-05-09T11:13:07Z
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] PROVIDE        *service.State <= main.main.func4()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] PROVIDE        *service.Management <= github.com/iampmpksamy/6dainas-os/services/gateway/service.NewManagementService()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] PROVIDE        *route.ManagementRoute <= github.com/iampmpksamy/6dainas-os/services/gateway/route.NewManagementRoute()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] PROVIDE        *route.GatewayRoute <= github.com/iampmpksamy/6dainas-os/services/gateway/route.NewGatewayRoute()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] PROVIDE        *route.StaticRoute <= github.com/iampmpksamy/6dainas-os/services/gateway/route.NewStaticRoute()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] PROVIDE        fx.Lifecycle <= go.uber.org/fx.New.func1()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] PROVIDE        fx.Shutdowner <= go.uber.org/fx.(*App).shutdowner-fm()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] PROVIDE        fx.DotGraph <= go.uber.org/fx.(*App).dotGraph-fm()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] INVOKE                main.run()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] RUN        provide: go.uber.org/fx.New.func1()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] RUN        provide: go.uber.org/fx.(*App).shutdowner-fm()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] RUN        provide: main.main.func4()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: {"level":"info","ts":"2026-05-09T16:45:48.550+0530","caller":"service/management.go:34","msg":"No existing routes file; starting with empty route table","filepath":"/var/run/6dainas/routes.json"}
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] RUN        provide: github.com/iampmpksamy/6dainas-os/services/gateway/service.NewManagementService()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] RUN        provide: github.com/iampmpksamy/6dainas-os/services/gateway/route.NewManagementRoute()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] RUN        provide: github.com/iampmpksamy/6dainas-os/services/gateway/route.NewGatewayRoute()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] RUN        provide: github.com/iampmpksamy/6dainas-os/services/gateway/route.NewStaticRoute()
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] HOOK OnStart                main.run.func1() executing (caller: main.run)
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] HOOK OnStart                main.run.func1() called by main.run ran successfully in 334.992µs
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] HOOK OnStart                main.run.func3() executing (caller: main.run)
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: {"level":"info","ts":"2026-05-09T16:45:48.551+0530","caller":"gateway/main.go:224","msg":"Management service is listening...","address":"127.0.0.1:36385","filepath":"/var/run/6dainas/management.url"}
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: {"level":"info","ts":"2026-05-09T16:45:48.551+0530","caller":"gateway/main.go:435","msg":"Checking if service at URL is running...","url":"http://127.0.0.1:46579/ping","attempt":1}
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: {"level":"info","ts":"2026-05-09T16:45:48.552+0530","caller":"gateway/main.go:304","msg":"Static web service is listening...","address":"127.0.0.1:46579","filepath":"/var/run/6dainas/static.url"}
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] HOOK OnStart                main.run.func3() called by main.run ran successfully in 1.288846ms
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] HOOK OnStart                main.run.func5() executing (caller: main.run)
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: {"level":"info","ts":"2026-05-09T16:45:48.552+0530","caller":"gateway/main.go:337","msg":"Checking if port is available...","port":"80"}
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: {"level":"info","ts":"2026-05-09T16:45:48.575+0530","caller":"gateway/main.go:435","msg":"Checking if service at URL is running...","url":"http://[::]:80/ping","attempt":1}
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: {"level":"info","ts":"2026-05-09T16:45:48.575+0530","caller":"gateway/main.go:411","msg":"New gateway is listening...","address":"[::]:80"}
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] HOOK OnStart                main.run.func5() called by main.run ran successfully in 22.894114ms
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: [Fx] RUNNING
+May 09 16:45:48 pmpksamy-GB-Mini-Computer 6dainas-gateway[528074]: {"level":"info","ts":"2026-05-09T16:45:48.576+0530","caller":"gateway/main.go:159","msg":"Notified systemd that gateway is ready"}
+May 09 16:45:48 pmpksamy-GB-Mini-Computer systemd[1]: Started 6dainas-gateway.service - 6DAiNAS-OS Gateway (reverse proxy & API router).
+May 09 16:45:52 pmpksamy-GB-Mini-Computer systemd[1]: Starting 6dainas-message-bus.service - 6DAiNAS-OS Message Bus (Socket.IO event broker)...
+May 09 16:45:52 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: git commit: bd50791
+May 09 16:45:52 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: build date: 2026-05-09T11:13:07Z
+May 09 16:45:52 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: 2026/05/09 16:45:52 migrating config /etc/6dainas/message-bus.conf: v0 → v1
+May 09 16:45:52 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {"level":"info","ts":"2026-05-09T16:45:52.824+0530","caller":"service/services.go:61","msg":"local-storage event types seeded in message bus"}
+May 09 16:45:52 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]:
+May 09 16:45:52 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: 2026/05/09 16:45:52 github.com/iampmpksamy/6dainas-os/services/message-bus/repository/repository_db.go:53 record not found
+May 09 16:45:52 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: [0.411ms] [rows:0] SELECT * FROM `settings` WHERE `settings`.`key` = "ysk_onboarding_finished" ORDER BY `settings`.`key` LIMIT 1
+May 09 16:45:52 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {"level":"info","ts":"2026-05-09T16:45:52.851+0530","caller":"message-bus/main.go:172","msg":"Notified systemd that message bus service is ready"}
+May 09 16:45:52 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {"level":"info","ts":"2026-05-09T16:45:52.851+0530","caller":"message-bus/main.go:178","msg":"MessageBus service is listening...","address":"127.0.0.1:33741","filepath":"/var/run/6dainas/message-bus.address"}
+May 09 16:45:52 pmpksamy-GB-Mini-Computer systemd[1]: Started 6dainas-message-bus.service - 6DAiNAS-OS Message Bus (Socket.IO event broker).
+May 09 16:45:55 pmpksamy-GB-Mini-Computer systemd[1]: Starting 6dainas-local-storage.service - 6DAiNAS Local Storage Service...
+May 09 16:45:56 pmpksamy-GB-Mini-Computer 6dainas-local-storage[528112]: {"level":"info","ts":"2026-05-09T16:45:56.193+0530","caller":"local-storage/main.go:60","msg":"6DAiNAS-OS local-storage service starting","version":"2.9.29","runtime_path":"/run/6dainas"}
+May 09 16:45:56 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {"time":"2026-05-09T16:45:56.198723192+05:30","id":"628c3337f9678365f1edc9f2af8662a6","remote_ip":"127.0.0.1","host":"127.0.0.1:33741","method":"POST","uri":"/v2/message_bus/event_type","user_agent":"Go-http-client/1.1","status":200,"error":"","latency":3708829,"latency_human":"3.708829ms","bytes_in":787,"bytes_out":3}
+May 09 16:45:56 pmpksamy-GB-Mini-Computer 6dainas-local-storage[528112]: {"level":"info","ts":"2026-05-09T16:45:56.199+0530","caller":"local-storage/main.go:318","msg":"local-storage event types registered with message bus","count":9,"url":"http://127.0.0.1:33741/v2/message_bus/event_type"}
+May 09 16:45:56 pmpksamy-GB-Mini-Computer 6dainas-local-storage[528112]: {"level":"info","ts":"2026-05-09T16:45:56.201+0530","caller":"local-storage/main.go:172","msg":"local-storage service listening","addr":"http://127.0.0.1:46763"}
+May 09 16:45:56 pmpksamy-GB-Mini-Computer 6dainas-local-storage[528112]: {"level":"info","ts":"2026-05-09T16:45:56.204+0530","caller":"local-storage/main.go:191","msg":"registered route with gateway","path":"/v1/local-storage"}
+May 09 16:45:56 pmpksamy-GB-Mini-Computer 6dainas-local-storage[528112]: {"level":"info","ts":"2026-05-09T16:45:56.205+0530","caller":"local-storage/main.go:191","msg":"registered route with gateway","path":"/v2/local_storage"}
+May 09 16:45:56 pmpksamy-GB-Mini-Computer 6dainas-local-storage[528112]: {"level":"info","ts":"2026-05-09T16:45:56.206+0530","caller":"local-storage/main.go:191","msg":"registered route with gateway","path":"/storage"}
+May 09 16:45:56 pmpksamy-GB-Mini-Computer 6dainas-local-storage[528112]: {"level":"info","ts":"2026-05-09T16:45:56.207+0530","caller":"local-storage/main.go:191","msg":"registered route with gateway","path":"/disks"}
+May 09 16:45:56 pmpksamy-GB-Mini-Computer 6dainas-local-storage[528112]: {"level":"info","ts":"2026-05-09T16:45:56.208+0530","caller":"local-storage/main.go:191","msg":"registered route with gateway","path":"/v1/storage"}
+May 09 16:45:56 pmpksamy-GB-Mini-Computer 6dainas-local-storage[528112]: {"level":"info","ts":"2026-05-09T16:45:56.208+0530","caller":"local-storage/main.go:191","msg":"registered route with gateway","path":"/v1/disks"}
+May 09 16:45:56 pmpksamy-GB-Mini-Computer 6dainas-local-storage[528112]: {"level":"info","ts":"2026-05-09T16:45:56.209+0530","caller":"local-storage/main.go:206","msg":"notified systemd: READY=1"}
+May 09 16:45:56 pmpksamy-GB-Mini-Computer systemd[1]: Started 6dainas-local-storage.service - 6DAiNAS Local Storage Service.
+May 09 16:45:58 pmpksamy-GB-Mini-Computer systemd[1]: Starting 6dainas-user-service.service - 6DAiNAS-OS User Service (auth & user management)...
+May 09 16:45:58 pmpksamy-GB-Mini-Computer 6dainas-user-service[528128]: git commit: bd50791
+May 09 16:45:58 pmpksamy-GB-Mini-Computer 6dainas-user-service[528128]: build date: 2026-05-09T11:13:07Z
+May 09 16:45:58 pmpksamy-GB-Mini-Computer 6dainas-user-service[528128]: 2026/05/09 16:45:58 migrating config /etc/6dainas/user-service.conf: v0 → v1
+May 09 16:45:58 pmpksamy-GB-Mini-Computer 6dainas-user-service[528128]: {"level":"info","ts":"2026-05-09T16:45:58.359+0530","caller":"user-service/main.go:85","msg":"6DAiNAS-OS user-service: no users found — open the UI to complete first-time setup"}
+May 09 16:45:58 pmpksamy-GB-Mini-Computer 6dainas-user-service[528128]: {"level":"info","ts":"2026-05-09T16:45:58.362+0530","caller":"user-service/main.go:178","msg":"Notified systemd that user service is ready"}
+May 09 16:45:58 pmpksamy-GB-Mini-Computer 6dainas-user-service[528128]: {"level":"info","ts":"2026-05-09T16:45:58.362+0530","caller":"user-service/main.go:188","msg":"User service is listening...","address":"127.0.0.1:41961","filepath":"/var/run/6dainas/user-service.address"}
+May 09 16:45:58 pmpksamy-GB-Mini-Computer systemd[1]: Started 6dainas-user-service.service - 6DAiNAS-OS User Service (auth & user management).
+May 09 16:45:58 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {"level":"info","ts":"2026-05-09T16:45:58.366+0530","caller":"route/api_route_event.go:160","msg":"websocket upgrade starting","source_id":"local-storage","remote":"127.0.0.1:37648","event_names":9}
+May 09 16:45:58 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {"level":"info","ts":"2026-05-09T16:45:58.366+0530","caller":"route/api_route_event.go:182","msg":"websocket upgrade succeeded","source_id":"local-storage","remote":"127.0.0.1:37648"}
+May 09 16:45:58 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {"time":"2026-05-09T16:45:58.366840634+05:30","id":"eeb88f7b5dee25f06b08c7300096af46","remote_ip":"127.0.0.1","host":"127.0.0.1:33741","method":"GET","uri":"/v2/message_bus/event/local-storage","user_agent":"","status":200,"error":"","latency":3694748,"latency_human":"3.694748ms","bytes_in":0,"bytes_out":0}
+May 09 16:45:58 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {"level":"info","ts":"2026-05-09T16:45:58.366+0530","caller":"route/api_route_event.go:204","msg":"websocket event stream active","source_id":"local-storage","remote":"127.0.0.1:37648"}
+May 09 16:45:58 pmpksamy-GB-Mini-Computer 6dainas-user-service[528128]: {"level":"info","ts":"2026-05-09T16:45:58.366+0530","caller":"route/event_listen.go:52","msg":"subscribed to","url":"ws://127.0.0.1:33741/v2/message_bus/event/local-storage"}
+May 09 16:45:59 pmpksamy-GB-Mini-Computer systemd[1]: Starting 6dainas-app-management.service - 6DAiNAS-OS App Management Service (Docker compose orchestration)...
+May 09 16:45:59 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: git commit: bd50791
+May 09 16:45:59 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: build date: 2026-05-09T11:13:07Z
+May 09 16:45:59 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: 2026/05/09 16:45:59 migrating config /etc/6dainas/app-management.conf: v0 → v1
+May 09 16:45:59 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: error while loading default appstore: default appstore not found
+May 09 16:45:59 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: {"level":"info","ts":"2026-05-09T16:45:59.570+0530","caller":"app-management/main.go:176","msg":"Notified systemd that 6dainas main service is ready"}
+May 09 16:45:59 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: {"level":"info","ts":"2026-05-09T16:45:59.571+0530","caller":"app-management/main.go:181","msg":"App management service is listening...","address":"127.0.0.1:33819"}
+May 09 16:45:59 pmpksamy-GB-Mini-Computer systemd[1]: Started 6dainas-app-management.service - 6DAiNAS-OS App Management Service (Docker compose orchestration).
+May 09 16:46:00 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: {"level":"info","ts":"2026-05-09T16:46:00.541+0530","caller":"service/appstore.go:94","msg":"appstore size changed, update app store","url":"https://github.com/iampmpksamy/6DAiNAS-OS/releases/latest/download/linux-all-appstore.zip"}
+May 09 16:46:00 pmpksamy-GB-Mini-Computer systemd[1]: Starting 6dainas-main.service - 6DAiNAS-OS Main Service (system API & dashboard backend)...
+May 09 16:46:00 pmpksamy-GB-Mini-Computer 6dainas-main[528164]: git commit: bd50791
+May 09 16:46:00 pmpksamy-GB-Mini-Computer 6dainas-main[528164]: build date: 2026-05-09T11:13:07Z
+May 09 16:46:00 pmpksamy-GB-Mini-Computer 6dainas-main[528164]: {"level":"info","ts":"2026-05-09T16:46:00.739+0530","caller":"main/main.go:199","msg":"Notified systemd that 6dainas main service is ready"}
+May 09 16:46:00 pmpksamy-GB-Mini-Computer systemd[1]: Started 6dainas-main.service - 6DAiNAS-OS Main Service (system API & dashboard backend).
+May 09 16:46:00 pmpksamy-GB-Mini-Computer 6dainas-main[528164]: {"level":"info","ts":"2026-05-09T16:46:00.740+0530","caller":"rclone/health.go:111","msg":"rclone health monitor started","addr":"http://127.0.0.1:5572"}
+May 09 16:46:00 pmpksamy-GB-Mini-Computer 6dainas-main[528164]: {"level":"info","ts":"2026-05-09T16:46:00.740+0530","caller":"main/main.go:228","msg":"6DAiNAS-OS main service is listening...","address":"127.0.0.1:45049"}
+May 09 16:46:02 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {0 message-bus message-bus:heartbeat map[] 1778325362 0019e0c739889-44e469ecd71cb0d2}
+May 09 16:46:09 pmpksamy-GB-Mini-Computer 6dainas-user-service[528128]: {"time":"2026-05-09T16:46:09.840195579+05:30","id":"455fce9339240a7856a9f299f67a56f7","remote_ip":"127.0.0.1","host":"127.0.0.1","method":"GET","uri":"/v1/users/status","user_agent":"curl/8.18.0","status":200,"error":"","latency":819078,"latency_human":"819.078µs","bytes_in":0,"bytes_out":117}
+May 09 16:46:09 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {"time":"2026-05-09T16:46:09.85702885+05:30","id":"a573cb3c52d03403040e2bbeb7afa1a4","remote_ip":"127.0.0.1","host":"127.0.0.1:33741","method":"GET","uri":"/v2/message_bus/event_type/local-storage","user_agent":"curl/8.18.0","status":200,"error":"","latency":1445560,"latency_human":"1.44556ms","bytes_in":0,"bytes_out":788}
+May 09 16:46:10 pmpksamy-GB-Mini-Computer 6dainas-main[528164]: {"level":"info","ts":"2026-05-09T16:46:10.732+0530","caller":"service/storage.go:71","msg":"when CheckAndMountAll storages","storages":{"mountPoints":[]}}
+May 09 16:46:10 pmpksamy-GB-Mini-Computer 6dainas-main[528164]: {"level":"info","ts":"2026-05-09T16:46:10.736+0530","caller":"service/storage.go:76","msg":"when CheckAndMountAll section","section":{"remotes":[]}}
+May 09 16:46:12 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {0 message-bus message-bus:heartbeat map[] 1778325372 0019e0c73bf9b-9d0a76aa77712d04}
+May 09 16:46:14 pmpksamy-GB-Mini-Computer 6dainas-user-service[528128]: {"time":"2026-05-09T16:46:14.889734749+05:30","id":"cde06b6539d513b79e0e603e04eb6a1a","remote_ip":"127.0.0.1","host":"127.0.0.1","method":"GET","uri":"/v1/users/status","user_agent":"curl/8.18.0","status":200,"error":"","latency":358848,"latency_human":"358.848µs","bytes_in":0,"bytes_out":117}
+May 09 16:46:14 pmpksamy-GB-Mini-Computer 6dainas-user-service[528128]: {"time":"2026-05-09T16:46:14.900527007+05:30","id":"25ecb4524281c29db4d07b96627bac0a","remote_ip":"127.0.0.1","host":"127.0.0.1","method":"GET","uri":"/v1/users/status","user_agent":"curl/8.18.0","status":200,"error":"","latency":382744,"latency_human":"382.744µs","bytes_in":0,"bytes_out":117}
+May 09 16:46:15 pmpksamy-GB-Mini-Computer 6dainas-main[528164]: {"level":"info","ts":"2026-05-09T16:46:15.742+0530","caller":"rclone/health.go:164","msg":"rclone RC endpoint detected","endpoint":"/core/version"}
+May 09 16:46:22 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {0 message-bus message-bus:heartbeat map[] 1778325382 0019e0c73e6a9-b247ba053012c5e8}
+May 09 16:46:30 pmpksamy-GB-Mini-Computer 6dainas-main[528164]: [6DAiNAS MessageBus] message received: {"type":"ping"}
+May 09 16:46:32 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {0 message-bus message-bus:heartbeat map[] 1778325392 0019e0c740dc2-e4563af25d422cc3}
+May 09 16:46:42 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {0 message-bus message-bus:heartbeat map[] 1778325402 0019e0c7434d3-f9d929b5fbdeae85}
+May 09 16:46:45 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: {"level":"error","ts":"2026-05-09T16:46:45.307+0530","caller":"service/compose_service.go:189","msg":"failed to load compose file","error":"no configuration file provided: not found","path":"/var/lib/6dainas/apps/adguard-home/docker-compose.yml"}
+May 09 16:46:45 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: {"time":"2026-05-09T16:46:45.478021728+05:30","id":"","remote_ip":"::1","host":"localhost","method":"GET","uri":"/v2/app_management/appstore/apps","user_agent":"curl/8.18.0","status":200,"error":"","latency":473495440,"latency_human":"473.49544ms","bytes_in":0,"bytes_out":2734167}
+May 09 16:46:45 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: {"time":"2026-05-09T16:46:45.495854981+05:30","id":"","remote_ip":"::1","host":"localhost","method":"GET","uri":"/v2/app_management/appstore/apps/adguard-home","user_agent":"curl/8.18.0","status":200,"error":"","latency":505634,"latency_human":"505.634µs","bytes_in":0,"bytes_out":7923}
+May 09 16:46:45 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: {"level":"error","ts":"2026-05-09T16:46:45.697+0530","caller":"service/compose_service.go:189","msg":"failed to load compose file","error":"no configuration file provided: not found","path":"/var/lib/6dainas/apps/adguard-home/docker-compose.yml"}
+May 09 16:46:45 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: {"time":"2026-05-09T16:46:45.883181825+05:30","id":"","remote_ip":"::1","host":"localhost","method":"GET","uri":"/v2/app_management/appstore/apps","user_agent":"curl/8.18.0","status":200,"error":"","latency":375779039,"latency_human":"375.779039ms","bytes_in":0,"bytes_out":2734167}
+May 09 16:46:45 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: {"time":"2026-05-09T16:46:45.933670605+05:30","id":"","remote_ip":"::1","host":"localhost","method":"GET","uri":"/v2/app_management/appstore/apps/adguard-home/compose","user_agent":"curl/8.18.0","status":200,"error":"","latency":1054781,"latency_human":"1.054781ms","bytes_in":0,"bytes_out":10024}
+May 09 16:46:45 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: {"time":"2026-05-09T16:46:45.988451248+05:30","id":"","remote_ip":"::1","host":"localhost","method":"GET","uri":"/v2/app_management/appstore/apps/adguard-home/compose","user_agent":"curl/8.18.0","status":200,"error":"","latency":909418,"latency_human":"909.418µs","bytes_in":0,"bytes_out":10024}
+May 09 16:46:46 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: {"level":"error","ts":"2026-05-09T16:46:46.027+0530","caller":"service/compose_app.go:1072","msg":"failed to get map compose app extensions","composeAppID":"adguard-home"}
+May 09 16:46:46 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: {"time":"2026-05-09T16:46:46.029513478+05:30","id":"","remote_ip":"::1","host":"localhost","method":"POST","uri":"/v2/app_management/compose-apps","user_agent":"curl/8.18.0","status":400,"error":"","latency":22887815,"latency_human":"22.887815ms","bytes_in":10023,"bytes_out":108}
+May 09 16:46:46 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: {"level":"error","ts":"2026-05-09T16:46:46.261+0530","caller":"service/compose_service.go:189","msg":"failed to load compose file","error":"no configuration file provided: not found","path":"/var/lib/6dainas/apps/adguard-home/docker-compose.yml"}
+May 09 16:46:46 pmpksamy-GB-Mini-Computer 6dainas-app-management[528145]: {"time":"2026-05-09T16:46:46.445396963+05:30","id":"","remote_ip":"::1","host":"localhost","method":"GET","uri":"/v2/app_management/appstore/apps","user_agent":"curl/8.18.0","status":200,"error":"","latency":405994844,"latency_human":"405.994844ms","bytes_in":0,"bytes_out":2734167}
+May 09 16:46:52 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {0 message-bus message-bus:heartbeat map[] 1778325412 0019e0c745bd9-9b2c845a90fd17e7}
+May 09 16:47:00 pmpksamy-GB-Mini-Computer 6dainas-main[528164]: [6DAiNAS MessageBus] message received: {"type":"ping"}
+May 09 16:47:02 pmpksamy-GB-Mini-Computer 6dainas-message-bus[528093]: {0 message-bus message-bus:heartbeat map[] 1778325422 0019e0c7482f3-a05bc6e8455959c2}
+^Z
+[4]+  Stopped                    journalctl -u 6dainas-* -f
+pmpksamy@pmpksamy-GB-Mini-Computer:~$
