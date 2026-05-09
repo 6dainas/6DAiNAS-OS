@@ -145,11 +145,23 @@ fi
 # ── 5. App install end-to-end ─────────────────────────────────────────────────
 section "App Install — adguard-home (FIX 20 regression check)"
 
-# Pre-flight: /DATA/AppData must support subdirectory creation (Docker Compose creates /DATA/AppData/<app>/...)
+# Pre-flight: the 6dainas service user must be able to create subdirs in /DATA/AppData.
+# Testing as runner (this process) is not sufficient — app-management runs as the 6dainas system user.
+APDATA_OK=true
 if ! (mkdir -p /DATA/AppData/.install-test 2>/dev/null && rmdir /DATA/AppData/.install-test 2>/dev/null); then
-    skip "App install skipped — /DATA/AppData does not allow subdirectory creation (EROFS/permissions)"
-    skip "Fix on test machine: sudo mount -o remount,rw /DATA"
+    skip "App install skipped — runner cannot create subdirs in /DATA/AppData (EROFS)"
+    skip "Fix: sudo mount -o remount,rw /DATA"
+    APDATA_OK=false
+elif ! sudo -u 6dainas mkdir -p /DATA/AppData/.install-test-svc 2>/dev/null; then
+    sudo rmdir /DATA/AppData/.install-test-svc 2>/dev/null || true
+    skip "App install skipped — 6dainas service user cannot write to /DATA/AppData (EROFS or permission denied)"
+    skip "Fix: sudo chmod 777 /DATA/AppData && verify /DATA is mounted rw"
+    APDATA_OK=false
 else
+    sudo rmdir /DATA/AppData/.install-test-svc 2>/dev/null || true
+fi
+
+if $APDATA_OK; then
 
     # Fetch compose YAML from the /compose endpoint (not the /info endpoint)
     COMPOSE_YAML=$(curl -sf --max-time 15 \
@@ -205,21 +217,23 @@ except Exception:
                 pass "adguard-home container is running"
             else
                 # Always print diagnostics so we can see why the container didn't start.
+                # Use sudo for journalctl — the runner user cannot read system service journals unprivileged.
                 echo "  --- docker compose ps ---"
                 docker compose -p adguard-home ps 2>/dev/null || true
                 echo "  --- docker compose logs (last 20) ---"
                 docker compose -p adguard-home logs --tail 20 2>/dev/null || true
-                echo "  --- app-management journal (last 30 lines) ---"
-                journalctl -u 6dainas-app-management --since "-6m" --no-pager -n 30 2>/dev/null || true
+                echo "  --- app-management journal (last 8 min) ---"
+                sudo journalctl -u 6dainas-app-management --since "-8m" --no-pager -n 40 2>/dev/null || true
 
                 # If the root cause is a filesystem/permissions environment issue, report SKIP not FAIL.
-                ENV_ISSUE=$(journalctl -u 6dainas-app-management --since "-6m" --no-pager 2>/dev/null \
-                    | grep -i "read.only\|EROFS\|permission denied\|mkdir.*appdata" | wc -l)
+                ENV_ISSUE=$(sudo journalctl -u 6dainas-app-management --since "-8m" --no-pager 2>/dev/null \
+                    | grep -i "read.only\|EROFS\|permission denied\|read-only file" | wc -l)
                 ENV_ISSUE_D=$(docker compose -p adguard-home logs 2>/dev/null \
                     | grep -i "read.only\|EROFS\|permission denied" | wc -l)
                 ENV_TOTAL=$(( ENV_ISSUE + ENV_ISSUE_D ))
                 if [ "${ENV_TOTAL:-0}" -gt 0 ]; then
-                    skip "adguard-home container not running — environment issue (EROFS or permission denied, not a code bug)"
+                    skip "adguard-home container not running — environment issue (EROFS or permission denied on /DATA, not a code bug)"
+                    skip "Fix on GB-Mini: check 'mount | grep /DATA' and 'cat /etc/fstab' — /DATA is auto-remounting read-only"
                 else
                     fail "adguard-home container not running after 3 minutes"
                 fi
@@ -240,14 +254,12 @@ fi
 # ── 6. Log noise check (FIX 22 regression) ───────────────────────────────────
 section "Log Noise (FIX 22 regression check)"
 
-# Trigger an App Store load and count x-6dainas error lines in the next 10s
-journalctl -u 6dainas-app-management -n 0 --follow --no-pager 2>/dev/null &
-JOURNAL_PID=$!
+# Trigger an App Store load and count x-6dainas error lines in the next 10s.
+# Use sudo — runner user cannot read system service journals unprivileged.
 curl -sf --max-time 8 "${BASE_URL}/v2/app_management/appstore/apps" > /dev/null 2>&1 || true
-sleep 3
-kill $JOURNAL_PID 2>/dev/null || true
+sleep 5
 
-ERROR_COUNT=$(journalctl -u 6dainas-app-management --since "-15s" --no-pager 2>/dev/null \
+ERROR_COUNT=$(sudo journalctl -u 6dainas-app-management --since "-15s" --no-pager 2>/dev/null \
     | grep "x-6dainas.*not found\|extension.*not found" | wc -l)
 
 if [ "${ERROR_COUNT:-0}" -eq 0 ]; then

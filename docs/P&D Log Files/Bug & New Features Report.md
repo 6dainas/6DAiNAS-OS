@@ -1,13 +1,13 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.26
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.27
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.26 released. All services healthy. Integration test container install failure diagnosed: 6dainas service user (EACCES) couldn't create AppData subdirs because workflow chowned /DATA/AppData to runner:runner 755 — chmod 777 now runs unconditionally. Smoke test diagnostics improved. v2.9.24 confirmed: FIX 20/21/22 all verified green.
+v2.9.27 released. Root cause of container install failure fully identified from Test-Attempt-4 journal: /DATA auto-remounts read-only on GB-Mini after workflow's remount,rw. Smoke test pre-flight now tests as the 6dainas service user (not runner); all journalctl reads now use sudo. v2.9.24 confirmed: FIX 20/21/22 all verified green.
 
 ---
 
@@ -43,6 +43,23 @@ v2.9.26 released. All services healthy. Integration test container install failu
 **Fix 2 — smoke-test.sh:** Always print `docker compose ps`, `docker compose logs`, and `journalctl` diagnostics after a poll timeout so future failures are visible in the CI log. SKIP detection broadened to include "permission denied" alongside EROFS.
 
 **Verified in:** Test-Attempt-3 (v2.9.25) — still 15/16 failed (EACCES). v2.9.26 expected to reach 16/16.
+
+---
+
+## ✅ FIX 25 — Integration Test: journalctl unprivileged + 6dainas pre-flight
+
+**Fixed in:** v2.9.27
+
+**Root cause (from Test-Attempt-4 journal log):** `journalctl -u 6dainas-app-management --since "-6m"` returned `-- No entries --` because the `runner` user does not have permission to read system service journals. All EROFS detection was therefore blind. Additionally, the pre-flight write test ran as the `runner` user, which CAN write to `/DATA/AppData` (via the workflow chmod). But `app-management` runs as the `6dainas` system user — confirmed by journal line: `"error":"mkdir /DATA/AppData/adguard-home: read-only file system"`. The filesystem auto-remounts read-only on GB-Mini between when the workflow's `remount,rw` runs and when the async install task fires (~3 seconds later).
+
+**Fix — smoke-test.sh:**
+1. Pre-flight now has two stages: (a) runner user test as before, (b) `sudo -u 6dainas mkdir /DATA/AppData/.install-test-svc` — directly tests write access as the actual service user. Either failure skips the install section.
+2. All `journalctl` calls now use `sudo journalctl` — reads system journal entries that the runner user cannot see unprivileged.
+3. FIX 22 log noise check simplified: removed background `--follow` pipe (fragile), just sleep 5 after the API hit then check with `sudo journalctl`.
+
+**Underlying machine issue:** `/DATA` on GB-Mini auto-remounts read-only. The smoke test now correctly detects and reports this as SKIP. The permanent fix requires checking `/etc/fstab` and `udisks2` config on the GB-Mini.
+
+**Verified in:** Test-Attempt-4 (v2.9.26) — EROFS confirmed in journal, journalctl showed `-- No entries --` for runner user. v2.9.27 expected to report SKIP instead of FAIL for container install.
 
 ---
 
