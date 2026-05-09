@@ -193,7 +193,9 @@ if $APDATA_OK; then
         if [ "$INSTALL_CODE" = "200" ] || [ "$INSTALL_CODE" = "202" ]; then
             pass "Install request accepted (HTTP $INSTALL_CODE)"
 
-            # Poll for container reaching running state (up to 3 min)
+            # Poll for container reaching running state (up to 3 min).
+            # Docker Compose 2.x outputs NDJSON (one object per line), not a JSON array.
+            # The parser handles both formats.
             echo "  Polling for container..."
             RUNNING=false
             for i in $(seq 1 36); do
@@ -202,8 +204,14 @@ if $APDATA_OK; then
                     | python3 -c "
 import sys, json
 try:
-    data = json.load(sys.stdin)
-    print(data[0]['State'] if data else '')
+    raw = sys.stdin.read().strip()
+    if not raw:
+        print('')
+    elif raw.startswith('['):
+        data = json.loads(raw)
+        print(data[0].get('State', '') if data else '')
+    else:
+        print(json.loads(raw.splitlines()[0]).get('State', ''))
 except Exception:
     print('')
 " 2>/dev/null || echo "")

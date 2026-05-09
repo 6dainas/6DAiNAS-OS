@@ -43,10 +43,10 @@ export default {
 				let app = {
 					"id": appInfo.id,
 					"name": appInfo.id,
-					scheme: containerInfoV2.scheme,
+					scheme: containerInfoV2.scheme || 'http',
 					hostname: containerInfoV2.hostname || this.$baseIp,
-					port: containerInfoV2.port_map,
-					index: containerInfoV2.index,
+					port: containerInfoV2.port_map || '',
+					index: containerInfoV2.index || '',
 					image: allinfo.compose.services[appInfo.id].image,
 				}
 

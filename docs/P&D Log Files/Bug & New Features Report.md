@@ -1,13 +1,13 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.28
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.29
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.28 released. **Critical fix:** app installation was broken on all installs — ProtectSystem=strict in the app-management systemd unit blocked writes to /DATA/AppData (EROFS inside service sandbox). Added /DATA/AppData to ReadWritePaths. FIX 20/21/22 all verified green.
+v2.9.29 released. FIX 26 confirmed working in Test-Attempt-6 — container created, started, and reached Healthy. Two more fixes: smoke test NDJSON parser (Docker Compose 2.35.1 output format), and UI "Open" URL producing `10.0.0.6undefined` when store_info.index is absent.
 
 ---
 
@@ -78,7 +78,29 @@ ReadWritePaths=/run/6dainas /run/docker.sock /DATA/AppData
 
 **Impact:** This was a regression introduced when security hardening (`ProtectSystem=strict`) was added without explicitly whitelisting the app data path. App installation was completely non-functional on all installs since that change.
 
-**Expected in Test-Attempt-6:** Container poll should now pass — `mkdir /DATA/AppData/adguard-home` will succeed inside the service sandbox. 16 passed, 0 failed, 0 skipped.
+**Confirmed in Test-Attempt-6 (v2.9.28):** Container created → started → healthy in journal (lines 394–399). Screenshots show AdGuard Home appeared in dashboard. CI still failed due to two remaining bugs fixed in v2.9.29 (see FIX 27/28).
+
+---
+
+## ✅ FIX 27 — Smoke Test: docker compose ps NDJSON parsing
+
+**Fixed in:** v2.9.29
+
+**Root cause:** Docker Compose 2.35.1 outputs `--format json` as NDJSON (one JSON object per line), not a JSON array. The Python polling code called `json.load()` and indexed the result with `data[0]`, which on a dict (single object) raises `KeyError`. The `except` block returned `''`, so the poll never saw `"running"` even though the container was genuinely running and healthy.
+
+**Fix:** Parser now reads the full output, detects format by checking if it starts with `[` (array) or not (NDJSON), and uses `.get('State', '')` on the appropriate parsed object.
+
+---
+
+## ✅ FIX 28 — UI: "Open" button produces `10.0.0.6undefined` URL
+
+**Fixed in:** v2.9.29
+
+**Root cause:** In `Business_OpenThirdApp.js`, `openThirdContainerByAppInfo` sets `index: containerInfoV2.index`. When `store_info.index` is absent from the API response it is JavaScript `undefined`. Template literal interpolation on line 21 converts `undefined` to the string `"undefined"`, producing `http://10.0.0.6undefined`. The guard `appInfo.index !== ""` does not catch this because `undefined !== ""` is `true`.
+
+**Fix:** Added `|| ''` fallbacks for `port_map`, `index`, and `scheme` when building the app object from the API response. No change to the URL-building logic needed.
+
+**Observed in:** Test-Attempt-6 Screenshot 162929 — browser shows `10.0.0.6undefined` when clicking "Open" on adguard-home.
 
 ---
 
