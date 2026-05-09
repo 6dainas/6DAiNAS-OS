@@ -208,7 +208,7 @@ export default {
           this.$openAPI.appManagement.appStore
             .composeAppServiceStableTag(this.configData.name, this.current_service)
             .then((res) => {
-              this.serviceStableVersion = res.data.data.tag
+              this.serviceStableVersion = res.data?.data?.tag || ''
             })
             .catch((e) => {
               this.serviceStableVersion = ''

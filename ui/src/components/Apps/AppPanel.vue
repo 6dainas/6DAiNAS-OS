@@ -973,8 +973,9 @@ export default {
         .composeAppContainers(this.id)
         .then((res) => {
           if (res.status == 200) {
-            const containers = res.data.data.containers
-            const containerId = containers[this.dockerComposeServiceName].ID
+            const containers = res.data?.data?.containers
+            const containerId = containers?.[this.dockerComposeServiceName]?.ID
+            if (!containerId) return
             this.$buefy.modal.open({
               parent: this,
               component: AppTerminalPanel,

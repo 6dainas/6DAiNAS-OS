@@ -695,26 +695,24 @@ func composeAppsWithStoreInfo(ctx context.Context, opts composeAppsWithStoreInfo
 			return composeAppWithStoreInfo
 		}
 
-		isUncontrolled, ok := composeApp.Extensions[common.ComposeExtensionNameXCasaOS].(map[string]interface{})[common.ComposeExtensionPropertyNameIsUncontrolled].(bool)
-		if ok {
-			composeAppWithStoreInfo.IsUncontrolled = &isUncontrolled
+		// read isUncontrolled from x-6dainas extension, fall back to x-casaos for appstore apps
+		{
+			extVal := composeApp.Extensions[common.ComposeExtensionNameXCasaOS]
+			if extVal == nil {
+				extVal = composeApp.Extensions["x-casaos"]
+			}
+			if extMap, ok2 := extVal.(map[string]interface{}); ok2 {
+				if isUncontrolled, ok3 := extMap[common.ComposeExtensionPropertyNameIsUncontrolled].(bool); ok3 {
+					composeAppWithStoreInfo.IsUncontrolled = &isUncontrolled
+				}
+			}
 		}
 
-		// Because of a stupid design by @tigerinus, the `composeApp.Containers(...)` func above was returning a map
-		// of docker compose `service` to a single container:
-		//
-		//     `map[string]codegen.ContainerSummary`
-		//
-		// However, it is possible a `service` contains multiple containers. Thus as a fix, the func has now been updated
-		// to return
-		//
-		//     `map[string][]codegen.ContainerSummary`
-		//
-		// Apparently, this impacts the downstream logic, like the embarrassing need to use `mainContainers[0]` below.
-		//
-		// In order words, the status of the compose app is determined by the status of the first main container. Silly...
-		//
-		// TODO: This needs a re-design in future.
+		// guard against empty container slice before indexing
+		if len(mainContainers) == 0 {
+			logger.Error("main app container list is empty", zap.String("composeAppID", id))
+			return composeAppWithStoreInfo
+		}
 		composeAppWithStoreInfo.Status = &mainContainers[0].State
 
 		return composeAppWithStoreInfo
