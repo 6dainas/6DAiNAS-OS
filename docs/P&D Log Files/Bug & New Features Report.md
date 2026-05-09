@@ -1,13 +1,13 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.31
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.32
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.31 released. Four UX performance and reliability fixes: install button now shows loading state immediately and progress dialog appears without waiting for WebSocket; N+1 Docker API calls in GetAppGrid eliminated; App Store filter clicks are now instant (client-side, no backend round-trip); backend app store list halves StoreInfo() calls per request.
+v2.9.32 released. Three appstore compatibility fixes: raw YAML with x-casaos/x-6dainas extensions now served correctly (BuildCatalog preserves file path); all 160 app folder names normalized to canonical CasaOS slugs matching their compose `name:` field; all compose files standardized to `docker-compose.yml`. Also includes v2.9.31 UX improvements (install button loading state, N+1 Docker API fix, client-side store filtering).
 
 ---
 
@@ -181,6 +181,52 @@ Net effect: every installed app's right-click menu showed only "Open" and "Unins
 **Root cause:** Every time the user clicked a category or author filter in the App Store, the `currentCate`/`currentAuthor` watchers incremented `counterPatchGetStoreList`, which triggered `getStoreList()`. That function made a fresh API request to `GET /v2/app_management/appstore/apps` on every filter change — including full catalog re-download and re-processing on the backend (~160 apps × 2 `StoreInfo()` calls each = 320 calls per request, ~450ms round-trip).
 
 **Fix:** `getStoreList()` now fetches the full unfiltered catalog once and caches it in `this._storeCache`. Subsequent filter changes are applied client-side with `Array.filter()` — instant with no network requests. The author filter replicates the Go `AuthorType()` logic in JS (compares `author` vs `developer` for Official; checks for `"6DAiNAS Team"` for ByCasaos; Community otherwise), which also fixes a pre-existing bug where the `by_casaos` filter returned an empty catalog because the backend enum value `"bycasaos"` didn't match the UI's `"by_casaos"` string. `refreshStoreList()` (called from `@refreshAppStore` when store sources change) clears the cache before re-fetching.
+
+---
+
+## ✅ FIX 35 — Appstore: raw YAML not served (BuildCatalog discards file path)
+
+**Fixed in:** v2.9.32
+
+**Root cause:** `BuildCatalog()` in `service/appstore.go` loaded each compose file by reading its bytes with `file.ReadFullFile(composeFile)` and then passing those bytes to `NewComposeAppFromYAML(composeYAML, true, false)`. Inside `NewComposeAppFromYAML`, the Docker Compose loader is given only the raw bytes (no filename via `ConfigFiles[].Filename`), so the resulting `types.Project.ComposeFiles` is always empty.
+
+The `/appstore/apps/:id/compose` endpoint handler first tries `os.ReadFile(composeApp.ComposeFiles[0])` to serve the original on-disk file (which preserves all `x-casaos`/`x-6dainas` extension blocks). When `ComposeFiles` is empty, it falls back to `yaml.Marshal(composeApp)`, which re-serializes the parsed project — stripping all extension map entries. The consequence: every app installed from the appstore received YAML without its `x-casaos` extension, meaning no icon, title, store metadata was embedded in the installed docker-compose.yml. Installed apps appeared in the dashboard as uncontrolled apps with missing context menu items (Settings, Update, Tips).
+
+**Fix:** After `NewComposeAppFromYAML` returns, immediately set `composeApp.ComposeFiles = []string{composeFile}`. This gives the endpoint the on-disk path and causes it to serve the raw file content unchanged.
+
+---
+
+## ✅ FIX 36 — Appstore: docker-compose.yaml extension on 3 apps
+
+**Fixed in:** v2.9.32
+
+**Root cause:** Three apps (Jellyseerr, Logseq, Trilium) had their compose file named `docker-compose.yaml` instead of the canonical `docker-compose.yml`. While `BuildCatalog` has a `.yml`→`.yaml` fallback that loads these apps correctly, other code paths (notably the `ComposeFiles[0]` path set by FIX 35) reference the exact filename, and CI tooling may not handle the fallback. Mixed extensions also cause inconsistency in validation tooling.
+
+**Fix:** Renamed all three files to `docker-compose.yml` using `git mv`.
+
+---
+
+## ✅ FIX 37 — Appstore: 159 app folders use PascalCase/mixed-case instead of slug names
+
+**Fixed in:** v2.9.32
+
+**Root cause:** All 160 app folders in `appstore/Apps/` used PascalCase or mixed-case display names (e.g., `AdGuardHome`, `OpenWebUI`, `StableDiffusionWebUI`). The app-management runtime uses the YAML `name:` field as the canonical slug — for example `name: adguard-home` — to key the catalog and construct install paths (`/var/lib/6dainas/apps/{slug}/docker-compose.yml`). The folder name is irrelevant to runtime behavior, but:
+- The `ComposeFiles[0]` path set by FIX 35 now directly references the folder on disk; if the folder is renamed by an external process, the path breaks.
+- Consistency between folder name and slug makes the repo self-documenting and prevents confusion.
+- Some edge cases in upstream CasaOS tooling may use the folder name as a hint.
+
+Additional issues found during audit:
+- `Lucky/docker-compose.yml` had CRLF line endings, causing its `name:` to include a trailing `\r` and the normalized folder to be named `lucky\r`.
+- `turbodiffusion_nvidia` uses an underscore, inconsistent with all other GPU variant apps; this is retained as-is to avoid breaking existing installs.
+- Some folders had completely different names from their slugs: `Jenkin` → `jenkins`, `Mongo` → `mongodb`, `OpenWebUI` → `open-webui-ollama`, `StableDiffusionWebUI` → `icewhale-stable-diffusion-webui`, `VirtualMachineManager` → `virt-manager`, `Twingate` → `twingate-connector`.
+
+**Fix:**
+1. Used `git mv` to rename all 159 mismatched folders to match their `name:` field exactly.
+2. Fixed CRLF → LF in `lucky/docker-compose.yml`.
+3. Created `appstore/scripts/validate.sh` — CI validation script that fails if any folder has: uppercase letters, invalid characters, missing `docker-compose.yml`, folder/slug mismatch, or duplicate slugs.
+4. Created `appstore/scripts/normalize-slugs.sh` — migration tool for future apps; supports `--dry-run` and `--git` flags.
+
+**Validation result:** 160/160 apps pass after fix.
 
 ---
 

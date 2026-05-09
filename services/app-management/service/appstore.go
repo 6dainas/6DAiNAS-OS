@@ -396,6 +396,10 @@ func BuildCatalog(storeRoot string) (map[string]*ComposeApp, error) {
 			return fs.SkipDir // skip invalid compose app
 		}
 
+		// Preserve the on-disk path so the /compose endpoint can serve the raw file
+		// (yaml.Marshal strips x-casaos/x-6dainas extension blocks).
+		composeApp.ComposeFiles = []string{composeFile}
+
 		catalog[composeApp.Name] = composeApp
 
 		return nil
