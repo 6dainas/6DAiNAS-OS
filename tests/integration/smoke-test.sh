@@ -1,0 +1,224 @@
+#!/usr/bin/env bash
+# 6DAiNAS-OS smoke test — runs directly on the test machine after a fresh install.
+# Exit 0 = all required tests passed. Exit 1 = one or more failures.
+#
+# Environment variables:
+#   VERSION   — release tag being tested (e.g. v2.9.24), default "unknown"
+#   BASE_URL  — gateway base URL, default http://localhost
+
+set -uo pipefail
+
+VERSION="${VERSION:-unknown}"
+BASE_URL="${BASE_URL:-http://localhost}"
+PASS=0
+FAIL=0
+SKIP=0
+
+# ── Helpers ────────────────────────────────────────────────────────────────────
+RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; NC='\033[0m'
+pass() { echo -e "  ${GREEN}✓${NC} $*"; ((PASS++)); }
+fail() { echo -e "  ${RED}✗${NC} $*" >&2; ((FAIL++)); }
+skip() { echo -e "  ${YELLOW}~${NC} $*"; ((SKIP++)); }
+section() { echo; echo "── $* ──────────────────────────────────────────────────────"; }
+
+http_code() {
+    curl -sf -o /dev/null -w "%{http_code}" --max-time 10 "$@" 2>/dev/null || echo "000"
+}
+
+# ── 1. Service health ─────────────────────────────────────────────────────────
+section "Service Health"
+
+SERVICES=(
+    6dainas-gateway
+    6dainas-message-bus
+    6dainas-local-storage
+    6dainas-user-service
+    6dainas-app-management
+    6dainas-main
+)
+
+for svc in "${SERVICES[@]}"; do
+    if systemctl is-active --quiet "$svc" 2>/dev/null; then
+        pass "$svc is active"
+    else
+        fail "$svc is NOT active"
+        systemctl status "$svc" --no-pager -l 2>&1 | tail -8 || true
+    fi
+done
+
+# ── 2. Wait for gateway to be ready ──────────────────────────────────────────
+section "Gateway Readiness"
+
+READY=false
+echo "  Waiting up to 60s..."
+for i in $(seq 1 30); do
+    code=$(http_code "${BASE_URL}/web/appgrid")
+    if [ "$code" = "200" ]; then
+        READY=true
+        break
+    fi
+    sleep 2
+done
+
+if $READY; then
+    pass "Gateway responding"
+else
+    fail "Gateway not responding after 60s"
+fi
+
+# ── 3. Core API endpoints ─────────────────────────────────────────────────────
+section "API Endpoints"
+
+check_endpoint() {
+    local desc="$1" url="$2" expected="${3:-200}"
+    local code
+    code=$(http_code "$url")
+    if [ "$code" = "$expected" ]; then
+        pass "$desc → HTTP $code"
+    else
+        fail "$desc → HTTP $code (expected $expected)"
+    fi
+}
+
+check_endpoint "GET /web/appgrid"                     "${BASE_URL}/web/appgrid"
+check_endpoint "GET /v2/app_management/appstore/apps" "${BASE_URL}/v2/app_management/appstore/apps"
+
+# Verify App Store actually has content
+APP_COUNT=$(curl -sf --max-time 20 "${BASE_URL}/v2/app_management/appstore/apps" 2>/dev/null \
+    | python3 -c "
+import sys, json
+try:
+    d = json.load(sys.stdin)
+    apps = d.get('data', {}) or {}
+    # count top-level app keys
+    print(len(apps))
+except Exception:
+    print(0)
+" 2>/dev/null || echo "0")
+
+if [ "${APP_COUNT:-0}" -gt 10 ]; then
+    pass "App Store has content ($APP_COUNT app entries)"
+else
+    fail "App Store returned too few entries: $APP_COUNT (expected >10)"
+fi
+
+# ── 4. Compose YAML GET returns correct Content-Type ─────────────────────────
+section "Content-Type Header (FIX 21 regression check)"
+
+CT=$(curl -sf --max-time 10 \
+    -H "Accept: application/yaml" \
+    -o /dev/null -D - \
+    "${BASE_URL}/v2/app_management/appstore/apps/adguard-home" 2>/dev/null \
+    | grep -i "^content-type:" | tr -d '\r\n' || echo "")
+
+if echo "$CT" | grep -qi "application/yaml"; then
+    pass "Compose YAML GET → Content-Type: application/yaml"
+else
+    fail "Compose YAML GET → wrong Content-Type: '$CT' (FIX 21 regression)"
+fi
+
+# ── 5. App install end-to-end ─────────────────────────────────────────────────
+section "App Install — adguard-home (FIX 20 regression check)"
+
+# Pre-flight: /DATA/AppData must be writable
+if ! (mkdir -p /DATA/AppData 2>/dev/null && touch /DATA/AppData/.write-test 2>/dev/null); then
+    skip "App install skipped — /DATA/AppData is not writable (EROFS/permissions)"
+    skip "Fix: sudo mkdir -p /DATA/AppData && sudo chown \$USER /DATA/AppData"
+else
+    rm -f /DATA/AppData/.write-test
+
+    # Fetch compose YAML — checks FIX 21 (correct Content-Type on GET)
+    COMPOSE_YAML=$(curl -sf --max-time 15 \
+        -H "Accept: application/yaml" \
+        "${BASE_URL}/v2/app_management/appstore/apps/adguard-home" 2>/dev/null || true)
+
+    if [ -z "$COMPOSE_YAML" ]; then
+        fail "Failed to fetch adguard-home compose YAML from appstore"
+    else
+        # Verify name field — guards against FIX 20 regression (empty name → random)
+        APP_NAME=$(printf '%s' "$COMPOSE_YAML" | grep -m1 '^name:' | awk '{print $2}' | tr -d '"' )
+        if [ "$APP_NAME" = "adguard-home" ]; then
+            pass "Compose YAML contains correct name: $APP_NAME"
+        else
+            fail "Compose YAML name='$APP_NAME' (expected 'adguard-home') — FIX 20 regression?"
+        fi
+
+        # POST install — Content-Type: application/yaml (tests FIX 20)
+        INSTALL_CODE=$(curl -sf -o /dev/null -w "%{http_code}" --max-time 20 \
+            -X POST \
+            -H "Content-Type: application/yaml" \
+            --data-binary "$COMPOSE_YAML" \
+            "${BASE_URL}/v2/app_management/compose-apps" 2>/dev/null || echo "000")
+
+        if [ "$INSTALL_CODE" = "200" ] || [ "$INSTALL_CODE" = "202" ]; then
+            pass "Install request accepted (HTTP $INSTALL_CODE)"
+
+            # Poll for container reaching running state (up to 3 min)
+            echo "  Polling for container..."
+            RUNNING=false
+            for i in $(seq 1 36); do
+                sleep 5
+                STATE=$(docker compose -p adguard-home ps --format json 2>/dev/null \
+                    | python3 -c "
+import sys, json
+try:
+    data = json.load(sys.stdin)
+    print(data[0]['State'] if data else '')
+except Exception:
+    print('')
+" 2>/dev/null || echo "")
+                if [ "$STATE" = "running" ]; then
+                    RUNNING=true
+                    break
+                fi
+            done
+
+            if $RUNNING; then
+                pass "adguard-home container is running"
+            else
+                fail "adguard-home container not running after 3 minutes"
+                docker compose -p adguard-home ps 2>/dev/null || true
+                docker compose -p adguard-home logs --tail 20 2>/dev/null || true
+            fi
+
+            # Cleanup test install
+            echo "  Cleaning up..."
+            docker compose -p adguard-home down --remove-orphans --volumes 2>/dev/null || true
+            sudo rm -rf /DATA/AppData/adguard-home 2>/dev/null || true
+            sudo rm -rf /var/lib/6dainas/apps/adguard-home 2>/dev/null || true
+
+        else
+            fail "Install POST failed (HTTP $INSTALL_CODE)"
+        fi
+    fi
+fi
+
+# ── 6. Log noise check (FIX 22 regression) ───────────────────────────────────
+section "Log Noise (FIX 22 regression check)"
+
+# Trigger an App Store load and count x-6dainas error lines in the next 10s
+journalctl -u 6dainas-app-management -n 0 --follow --no-pager 2>/dev/null &
+JOURNAL_PID=$!
+curl -sf --max-time 8 "${BASE_URL}/v2/app_management/appstore/apps" > /dev/null 2>&1 || true
+sleep 3
+kill $JOURNAL_PID 2>/dev/null || true
+
+ERROR_COUNT=$(journalctl -u 6dainas-app-management --since "-15s" --no-pager 2>/dev/null \
+    | grep -c "x-6dainas.*not found\|extension.*not found" || echo "0")
+
+if [ "${ERROR_COUNT:-0}" -eq 0 ]; then
+    pass "No 'extension not found' log noise on App Store load"
+elif [ "${ERROR_COUNT:-0}" -lt 5 ]; then
+    pass "Minimal log noise ($ERROR_COUNT lines) — acceptable"
+else
+    fail "Log flood: $ERROR_COUNT 'extension not found' lines on App Store load (FIX 22 regression)"
+fi
+
+# ── Summary ───────────────────────────────────────────────────────────────────
+echo
+echo "════════════════════════════════════════════════════════"
+echo "  6DAiNAS-OS ${VERSION} — Integration Test Results"
+printf "  ${GREEN}Passed${NC}: %-3s  ${RED}Failed${NC}: %-3s  ${YELLOW}Skipped${NC}: %s\n" "$PASS" "$FAIL" "$SKIP"
+echo "════════════════════════════════════════════════════════"
+
+[ "$FAIL" -eq 0 ]
