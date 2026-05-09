@@ -119,8 +119,10 @@ type ComposeAppStoreInfo struct {
 	Main           *string                  `json:"main,omitempty"`
 	PortMap        string                   `json:"portMap,omitempty"`
 	Scheme         *Scheme                  `json:"scheme,omitempty"`
+	ScreenshotLink []string                 `json:"screenshot_link,omitempty"`
 	StoreAppID     *string                  `json:"storeAppID,omitempty"`
 	Tagline        map[string]string        `json:"tagline,omitempty"`
+	Thumbnail      string                   `json:"thumbnail,omitempty"`
 	Tips           TipsStoreInfo            `json:"tips,omitempty"`
 	Title          map[string]string        `json:"title,omitempty"`
 }
