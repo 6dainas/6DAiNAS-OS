@@ -114,7 +114,9 @@ func (a *AppManagement) IsNewComposeUncontrolled(newComposeApp *service.ComposeA
 	// to check if the new compose app is uncontrolled
 	newTag, err := newComposeApp.MainTag()
 	if err != nil {
-		return false, err
+		// can't determine tag (e.g. no main service defined) — treat as controlled
+		logger.Info("could not determine main tag for uncontrolled check, defaulting to controlled", zap.String("app", newComposeApp.Name), zap.Error(err))
+		return false, nil
 	}
 
 	// TODO refactor this. because if user not update. the status will be uncontrolled.
@@ -129,13 +131,15 @@ func (a *AppManagement) IsNewComposeUncontrolled(newComposeApp *service.ComposeA
 	}
 
 	if StoreApp == nil {
-		logger.Error("store app not found", zap.String("composeAppID", newComposeApp.Name))
+		logger.Info("store app not found for uncontrolled check, defaulting to controlled", zap.String("composeAppID", newComposeApp.Name))
 		return false, nil
 	}
 
 	StableTag, err := StoreApp.MainTag()
 	if err != nil {
-		return false, err
+		// can't determine stable tag — treat as controlled
+		logger.Info("could not determine store stable tag, defaulting to controlled", zap.String("app", newComposeApp.Name), zap.Error(err))
+		return false, nil
 	}
 
 	return StableTag != newTag, nil

@@ -57,7 +57,7 @@ func (a *AppManagement) GetAppGrid(ctx echo.Context) error {
 		containerLists, err := composeApp.Containers(ctx.Request().Context())
 		if err != nil {
 			logger.Error("failed to get containers for compose app", zap.Error(err), zap.String("app", composeApp.Name))
-			return nil
+			continue
 		}
 
 		for _, containcontainerList := range containerLists {
