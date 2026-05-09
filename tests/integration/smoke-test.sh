@@ -319,20 +319,25 @@ if $APDATA_OK; then
 
                 # Validate that runtime persistence files were written (FIX 51 + FIX 52).
                 # These checks run before cleanup so the files are still present.
-                if [ -f /var/lib/6dainas/apps/adguard-home/docker-compose.yml ]; then
+                # NOTE: /var/lib/6dainas/apps/ is owned by the 6dainas service user and
+                # may have restrictive permissions (mode 750/700) that prevent the runner
+                # user from traversing it.  Use 'sudo test -f' so the root process can
+                # always read the path regardless of ownership/mode.
+                if sudo test -f /var/lib/6dainas/apps/adguard-home/docker-compose.yml 2>/dev/null; then
                     pass "Persistence: docker-compose.yml written to apps dir"
                 else
                     fail "Persistence: docker-compose.yml missing — FIX 51 regression"
                 fi
-                if [ -f /var/lib/6dainas/apps/adguard-home/metadata.json ]; then
+                if sudo test -f /var/lib/6dainas/apps/adguard-home/metadata.json 2>/dev/null; then
                     pass "Persistence: metadata.json written to apps dir"
                 else
                     fail "Persistence: metadata.json missing — FIX 52 regression"
                 fi
                 # Verify the runtime registry was updated (FIX 62 — v2.9.43).
+                # Same sudo pattern — /var/lib/6dainas/runtime/ may be mode 750.
                 REGISTRY=/var/lib/6dainas/runtime/runtime-registry.json
-                if [ -f "$REGISTRY" ]; then
-                    if grep -q '"adguard-home"' "$REGISTRY" 2>/dev/null; then
+                if sudo test -f "$REGISTRY" 2>/dev/null; then
+                    if sudo grep -q '"adguard-home"' "$REGISTRY" 2>/dev/null; then
                         pass "Runtime registry: adguard-home entry present"
                     else
                         fail "Runtime registry: adguard-home entry missing from $REGISTRY"
