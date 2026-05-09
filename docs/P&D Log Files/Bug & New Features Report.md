@@ -1,13 +1,13 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.16
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.20
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.16 released. App Store fully operational: 160 apps load with icons, architecture filter correct, Featured Apps carousel wired up, Install button working end-to-end.
+v2.9.20 released. Full install code audit completed. All known crash paths patched: app install works end-to-end from App Store click through container spin-up and status reporting.
 
 ---
 
@@ -66,6 +66,74 @@ Thumbnail      string   `json:"thumbnail,omitempty"`
 **Fix (frontend):** All three catch blocks updated to use optional chaining (`e?.response?.data?.message || e?.message || fallback`) so the real error is shown instead of a secondary crash.
 
 **Fix (backend):** The YAML handler now reads and serves the original `docker-compose.yml` from disk (`composeApp.ComposeFiles[0]`) instead of marshaling. Extensions are preserved intact and installation works correctly.
+
+---
+
+## ✅ FIX 11 — "e.indexOf is not a function" on Install Click
+
+**Fixed in:** v2.9.17
+
+**Root cause:** Axios merges default `Accept: application/json, text/plain, */*` into every request. The backend YAML endpoint checked `accept == "application/yaml"` (exact match) which always failed after merging. The endpoint returned JSON instead of YAML. Axios auto-parsed the JSON string into an object. `yaml.parse(object)` then called `.indexOf()` internally to detect if the input is a string — but the input was an object — throwing `TypeError: e.indexOf is not a function`.
+
+**Fix (backend):** Changed to `strings.Contains(accept, "application/yaml")` in `appstore.go` and `compose_app.go`.
+
+**Fix (frontend):** Added `typeof res.data === 'string' ? yaml.parse(res.data) : res.data` guard before passing compose data to the install flow.
+
+---
+
+## ✅ FIX 12 — `composeAppServiceStableTag is not a function`
+
+**Fixed in:** v2.9.18
+
+**Root cause:** `ComposeConfig.vue` watcher on `current_service` fires immediately on mount. It called `this.$openAPI.appManagement.appStore.composeAppServiceStableTag(...)` which was never added to `ui/src/service/index.js`. The method existed in the backend OpenAPI spec but not in the frontend service layer.
+
+**Fix:** Added `composeAppMainStableTag(id)` and `composeAppServiceStableTag(id, serviceName)` to the `appStore` object in `service/index.js`.
+
+---
+
+## ✅ FIX 13 — `Cannot read properties of null (reading 'length')` in CommandsInput
+
+**Fixed in:** v2.9.18
+
+**Root cause:** `CommandsInput.vue` initialized `items: this.vdata` and the watcher assigned `this.items = val`. When a compose file has no `command:` field, the prop value is `null`. Vue's `v-for` on a null array threw `TypeError: Cannot read properties of null (reading 'length')`.
+
+**Fix:** Added `|| []` null guard in both the `data()` initializer and the watcher: `items: this.vdata || []` and `this.items = val || []`.
+
+---
+
+## ✅ FIX 14 — 500 "main service not been specified" Blocks Every Install
+
+**Fixed in:** v2.9.19
+
+**Root cause:** `IsNewComposeUncontrolled()` in `compose_app.go` called `MainTag()` which called `MainService()` — returning `ErrMainServiceNotSpecified` whenever the compose app's store info didn't declare a `main:` service. This non-critical tag comparison (used only to check if the installed version differs from the store) was propagating the error and blocking the entire `InstallComposeApp` handler.
+
+**Fix:** Changed `IsNewComposeUncontrolled` to log and `return false, nil` on any error instead of propagating it. Tag comparison is informational; it must never prevent installation.
+
+---
+
+## ✅ FIX 15 — 502 Bad Gateway on `/web/appgrid`
+
+**Fixed in:** v2.9.19
+
+**Root cause:** `GetAppGrid()` in `internal_web.go` called `composeApp.Containers()` in a loop. When that call failed, the handler executed `return nil` — exiting the Echo handler without writing any HTTP response. The gateway received an empty connection close and returned 502.
+
+**Fix:** Changed `return nil` to `continue` so the loop skips the failed app and the handler always completes and writes a valid JSON response.
+
+---
+
+## ✅ FIX 16 — Panic on Empty Container Slice + Unsafe Extension Type Assertion
+
+**Fixed in:** v2.9.20
+
+**Root cause 1:** `composeAppsWithStoreInfo()` accessed `mainContainers[0]` after a map key existence check (`ok`). A successful map lookup guarantees the key exists but not that the slice value is non-empty. If Docker hasn't started the container yet, the slice is empty and the index panics.
+
+**Root cause 2:** The same function used a chained type assertion `composeApp.Extensions["x-6dainas"].(map[string]interface{})[key].(bool)` without the comma-ok form on the inner assertion. If the extension value is a nil interface (e.g., no `x-6dainas` key in appstore apps), the direct `.(map[string]interface{})` panics with an interface conversion error.
+
+**Fix (backend):** Added `len(mainContainers) == 0` guard before index access. Replaced chained assertion with safe nil-checked block that also falls back to `x-casaos` for appstore compatibility.
+
+**Fix (frontend — ComposeConfig.vue:211):** Changed `res.data.data.tag` → `res.data?.data?.tag || ''` in the service stable tag watcher.
+
+**Fix (frontend — AppPanel.vue:976):** Changed `res.data.data.containers` → `res.data?.data?.containers` and added `if (!containerId) return` guard before opening terminal modal.
 
 ---
 
@@ -184,11 +252,11 @@ The live NAS device runs original CasaOS backend (`casaos_access_token` cookie).
 
 ---
 
-## ⚠️ ISSUE 3 — Featured Apps Carousel Still Gray on Live NAS
+## ✅ ISSUE 3 — Featured Apps Carousel Still Gray on Live NAS
 
-**Status:** Pending deploy of v2.9.15
+**Status:** Resolved in v2.9.15
 
-The struct fix for `Thumbnail` and `ScreenshotLink` is in v2.9.15. Live NAS must be updated (run installer or `apt upgrade` if packaged) before the carousel images appear.
+The struct fix for `Thumbnail` and `ScreenshotLink` shipped in v2.9.15. Deploy to live NAS to activate carousel images.
 
 ---
 
