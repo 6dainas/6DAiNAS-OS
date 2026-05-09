@@ -189,11 +189,13 @@ if $APDATA_OK; then
         # otherwise reject adguard-home with HTTP 400).
         # Use -s (not -sf): -f exits non-zero on 4xx and, combined with -w "%{http_code}",
         # produces concatenated output like "400000" instead of a clean status code.
-        INSTALL_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 \
+        INSTALL_RESP=$(curl -s -w "\n%{http_code}" --max-time 20 \
             -X POST \
             -H "Content-Type: application/yaml" \
             --data-binary "$COMPOSE_YAML" \
             "${BASE_URL}/v2/app_management/compose-apps?check_port_conflict=false" 2>/dev/null)
+        INSTALL_CODE=$(printf '%s' "$INSTALL_RESP" | tail -1)
+        INSTALL_BODY=$(printf '%s' "$INSTALL_RESP" | head -n -1)
 
         if [ "$INSTALL_CODE" = "200" ] || [ "$INSTALL_CODE" = "202" ]; then
             pass "Install request accepted (HTTP $INSTALL_CODE)"
@@ -260,6 +262,8 @@ except Exception:
 
         else
             fail "Install POST failed (HTTP $INSTALL_CODE)"
+            echo "  --- install response body ---"
+            echo "  $INSTALL_BODY"
         fi
     fi
 fi

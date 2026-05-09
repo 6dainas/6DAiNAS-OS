@@ -343,7 +343,7 @@ validate_app() {
         "$(IFS=';'; echo "${fail_msgs[*]+"${fail_msgs[*]}"}" )" \
         "$app_fail" "$app_warn"
 
-    [[ "$status" == "pass" ]] && log_pass "[$slug] ALL CHECKS PASSED"
+    if [[ "$status" == "pass" ]]; then log_pass "[$slug] ALL CHECKS PASSED"; fi
 }
 
 # Write one app entry into the JSON accumulator

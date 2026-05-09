@@ -2,6 +2,7 @@ package codegen
 
 import (
 	"encoding/json"
+	"strconv"
 
 	"github.com/compose-spec/compose-go/types"
 	dockerapi "github.com/docker/compose/v2/pkg/api"
@@ -484,7 +485,18 @@ func RegisterHandlersWithBaseURL(e *echo.Echo, si ServerInterface, baseURL strin
 		return si.ApplyComposeAppSettings(c, c.Param("id"), ApplyComposeAppSettingsParams{})
 	})
 	e.POST(baseURL+"/compose-apps", func(c echo.Context) error {
-		return si.InstallComposeApp(c, InstallComposeAppParams{})
+		params := InstallComposeAppParams{}
+		if v := c.QueryParam("check_port_conflict"); v != "" {
+			if b, err := strconv.ParseBool(v); err == nil {
+				params.CheckPortConflict = &b
+			}
+		}
+		if v := c.QueryParam("dry_run"); v != "" {
+			if b, err := strconv.ParseBool(v); err == nil {
+				params.DryRun = &b
+			}
+		}
+		return si.InstallComposeApp(c, params)
 	})
 	e.DELETE(baseURL+"/compose-apps/:id", func(c echo.Context) error {
 		return si.UninstallComposeApp(c, c.Param("id"), UninstallComposeAppParams{})
