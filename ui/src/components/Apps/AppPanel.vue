@@ -625,7 +625,7 @@ export default {
         })
         .then((res) => {
           if (res.status == 200) {
-            const composeJSON = parse(res.data)
+            const composeJSON = typeof res.data === 'string' ? parse(res.data) : res.data
             if (composeJSON['x-casaos']?.tips?.before_install?.en_us) {
               this.$buefy.modal.open({
                 parent: this,
@@ -920,7 +920,7 @@ export default {
      * @return {*} void
      */
     exportYAML() {
-      let title = parse(this.dockerComposeCommands)?.['x-casaos']?.title
+      let title = (typeof this.dockerComposeCommands === 'string' ? parse(this.dockerComposeCommands) : this.dockerComposeCommands)?.['x-casaos']?.title
       if (title) {
         title = ice_i18n(title)
       }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/iampmpksamy/6dainas-os/services/app-management/codegen"
 	"github.com/iampmpksamy/6dainas-os/services/app-management/common"
@@ -57,7 +58,7 @@ func (a *AppManagement) MyComposeApp(ctx echo.Context, id codegen.ComposeAppID) 
 	}
 
 	accept := ctx.Request().Header.Get(echo.HeaderAccept)
-	if accept == common.MIMEApplicationYAML {
+	if strings.Contains(accept, common.MIMEApplicationYAML) {
 		// generate yaml should to replace all yaml.Marshal. But for now, we just use it Setting Page API
 		yaml, err := service.GenerateYAMLFromComposeApp(*composeApp)
 		if err != nil {
