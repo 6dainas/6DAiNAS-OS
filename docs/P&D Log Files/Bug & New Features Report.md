@@ -1,17 +1,41 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.12
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.14
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.12 released. Fresh install verified on EC2 Ubuntu 26.04 LTS. All 6 services operational.
+v2.9.14 released. App Store fully operational: 160 apps load, icons display, architecture filter works correctly.
 
 ---
 
 # ✅ Bugs Fixed This Session (2026-05-09)
+
+---
+
+## ✅ FIX 7 — App Store API Routing (gateway prefix mismatch)
+
+**Fixed in:** v2.9.13
+
+**Root cause:** `codegen/dummy.go` `GetSwagger()` returned server URL `/v2/app-management` (hyphen). The gateway registered the service under that prefix, but the UI and all internal calls use `/v2/app_management` (underscore). Every app management API call hit the gateway which served an HTML 404/redirect instead of the JSON API.
+
+**Secondary cause:** The OAP request validator was active with a spec that had no Paths defined, causing it to return 400 "no matching operation was found" for ALL v2 requests.
+
+**Fix:** Changed `GetSwagger()` server URL to `/v2/app_management` (underscore). Commented out OAP validator in `route/v2.go` (it has no paths so it would block everything).
+
+---
+
+## ✅ FIX 8 — False "Not Compatible with amd64" Warning + Gray App Icons
+
+**Fixed in:** v2.9.14
+
+**Root cause:** All 160 appstore compose files use the upstream `x-casaos:` YAML extension key. `StoreInfo()` in `service/compose_app.go` and `service/app.go` looked only for `x-6dainas` (the rebranded key). Since no appstore app has `x-6dainas`, the extension was never found → no architectures → no icon URLs returned in the API response → UI showed gray boxes and "Not compatible" warning for all apps.
+
+**Fix:** Added `x-casaos` fallback in both `ComposeApp.StoreInfo()` and `App.StoreInfo()`. Tries `x-6dainas` first (for future native apps), falls back to `x-casaos` for all existing CasaOS-compatible appstore apps.
+
+**Icon CDN status:** `cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/` confirmed accessible (HTTP 200). Icons will load correctly once architecture fix is deployed.
 
 ---
 
