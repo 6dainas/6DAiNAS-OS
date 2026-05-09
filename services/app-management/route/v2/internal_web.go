@@ -41,14 +41,17 @@ func (a *AppManagement) GetAppGrid(ctx echo.Context) error {
 	// v1 Apps
 	casaOSApps, containers := service.MyService.Docker().GetContainerAppList(nil, nil, nil)
 
-	v1AppGridItems := lo.Map(*casaOSApps, func(app model.MyAppList, i int) codegen.WebAppGridItem {
-		item, err := WebAppGridItemAdapterV1(&app)
-		if err != nil {
-			logger.Error("failed to adapt web app grid item", zap.Error(err), zap.String("app", app.Name))
-			return codegen.WebAppGridItem{}
-		}
-		return *item
-	})
+	var v1AppGridItems []codegen.WebAppGridItem
+	if casaOSApps != nil {
+		v1AppGridItems = lo.Map(*casaOSApps, func(app model.MyAppList, i int) codegen.WebAppGridItem {
+			item, err := WebAppGridItemAdapterV1(&app)
+			if err != nil {
+				logger.Error("failed to adapt web app grid item", zap.Error(err), zap.String("app", app.Name))
+				return codegen.WebAppGridItem{}
+			}
+			return *item
+		})
+	}
 
 	// containers from compose apps
 	composeAppContainers := []codegen.ContainerSummary{}
@@ -65,7 +68,11 @@ func (a *AppManagement) GetAppGrid(ctx echo.Context) error {
 		}
 	}
 
-	containerAppGridItems := lo.FilterMap(*containers, func(app model.MyAppList, i int) (codegen.WebAppGridItem, bool) {
+	var containerAppGridItems []codegen.WebAppGridItem
+	if containers == nil {
+		containers = &[]model.MyAppList{}
+	}
+	containerAppGridItems = lo.FilterMap(*containers, func(app model.MyAppList, i int) (codegen.WebAppGridItem, bool) {
 		if lo.ContainsBy(composeAppContainers, func(container codegen.ContainerSummary) bool { return container.ID == app.ID }) {
 			// already exists as compose app, skipping...
 			return codegen.WebAppGridItem{}, false

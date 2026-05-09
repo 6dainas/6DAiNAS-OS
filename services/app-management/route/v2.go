@@ -47,6 +47,8 @@ func InitV2Router() http.Handler {
 
 	e := echo.New()
 
+	e.Use(echo_middleware.Recover())
+
 	e.Use((echo_middleware.CORSWithConfig(echo_middleware.CORSConfig{
 		AllowOrigins:     []string{"*"},
 		AllowMethods:     []string{echo.POST, echo.GET, echo.OPTIONS, echo.PUT, echo.DELETE},
