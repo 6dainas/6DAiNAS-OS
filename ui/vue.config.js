@@ -67,6 +67,13 @@ module.exports = {
 				chunks: "all",
 			});
 
+			// parallel: false — single-process minification keeps peak RAM near 1 GB.
+			// Worker sub-processes each allocate their own heap; disabling them halves
+			// peak memory at the cost of a slightly longer build time.
+			config.optimization
+				.minimizer("terser")
+				.use(TerserPlugin, [{ parallel: false }]);
+
 			config.optimization
 				.minimizer("css")
 				.use(require("css-minimizer-webpack-plugin"), [

@@ -101,7 +101,13 @@ instance.interceptors.response.use(
         const url = response.config?.url || 'unknown'
         const durationMs = response.config?._6dainas_t0 ? Date.now() - response.config._6dainas_t0 : 0
         trackApiCall(url, durationMs, false)
-        response.data = normalizeApiResponse(response)
+        // Skip normalization for non-JSON responses (e.g. application/yaml).
+        // normalizeApiResponse treats strings as errors and returns {success:false, data:null},
+        // which destroys YAML content fetched by quickInstall and causes blank install pages.
+        const contentType = response.headers?.['content-type'] || ''
+        if (!contentType.includes('application/yaml')) {
+            response.data = normalizeApiResponse(response)
+        }
         return response
     },
     async (error) => {
