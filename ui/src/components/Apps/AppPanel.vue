@@ -94,6 +94,7 @@ export default {
   data() {
     return {
       timer: 0,
+      installTimeoutId: null,
       data: [],
       isLoading: true,
       isFetching: false,
@@ -754,6 +755,17 @@ export default {
             // Show progress dialog immediately without waiting for the WebSocket event.
             // The WS 'app:install-begin' still fires and updates the dialog text.
             this.currentSlide = 2
+
+            // Safety timeout: if no install-end / install-error WS event arrives within
+            // 8 minutes (large image pulls can take several minutes), surface an error
+            // so the UI doesn't hang forever when the backend goroutine dies silently.
+            clearTimeout(this.installTimeoutId)
+            this.installTimeoutId = setTimeout(() => {
+              if (this.currentSlide === 2) {
+                this.currentInstallAppText = 'Installation timed out — check system logs'
+                this.currentInstallAppError = true
+              }
+            }, 8 * 60 * 1000)
           }
         })
         .catch((e) => {
@@ -1091,11 +1103,28 @@ export default {
     },
 
     installAppProgress(resData) {
+      // If the WS app:install-begin event was delayed, currentInstallAppName may still
+      // be null/empty while currentInstallId is set. Accept the event and adopt the name
+      // so subsequent events are correctly matched.
+      if (!this.currentInstallAppName && this.currentInstallId && resData.name) {
+        this.currentInstallAppName = resData.name
+      }
+
       if (this.currentInstallAppName !== resData.name) {
         return false
       }
 
       if (!resData.finished) {
+        // Reset timeout on each progress event — the install is actively running.
+        if (resData.success) {
+          clearTimeout(this.installTimeoutId)
+          this.installTimeoutId = setTimeout(() => {
+            if (this.currentSlide === 2) {
+              this.currentInstallAppText = 'Installation timed out — check system logs'
+              this.currentInstallAppError = true
+            }
+          }, 8 * 60 * 1000)
+        }
         this.currentInstallAppError = !resData.success
         if (resData.success) {
           this.currentInstallAppType = resData.type
@@ -1120,6 +1149,10 @@ export default {
         }
       }
       else {
+        // Install finished (success or error) — always cancel the timeout.
+        clearTimeout(this.installTimeoutId)
+        this.installTimeoutId = null
+
         localStorage.removeItem('app_data')
         this.addIdToSessionStorage(resData.name)
 
@@ -1145,6 +1178,7 @@ export default {
   destroyed() {
     window.addEventListener('resize', this.setCSSVHVar)
     clearInterval(this.timer)
+    clearTimeout(this.installTimeoutId)
   },
 
   sockets: {

@@ -4,6 +4,8 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"sync"
 
 	"github.com/iampmpksamy/6dainas-os/services/app-management/common"
@@ -21,6 +23,13 @@ import (
 
 	"go.uber.org/zap"
 )
+
+// validAppNameRE enforces CasaOS/Docker-compatible app IDs:
+// lowercase alphanumeric, hyphens, underscores; must start with alphanumeric.
+var validAppNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
+
+// casaOSAppsPath is the old upstream install path, used for migration fallback.
+const casaOSAppsPath = "/var/lib/casaos/apps"
 
 type ComposeService struct {
 	installationInProgress sync.Map
@@ -43,17 +52,33 @@ func (s *ComposeService) IsInstalling(appName string) bool {
 }
 
 func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) error {
+	// Validate app name before creating any directories or Docker resources.
+	// This catches any residual invalid names that slip past NewComposeAppFromYAML's
+	// pre-check (e.g. from internal/update code paths that bypass that function).
+	if err := validateAppName(composeApp.Name); err != nil {
+		logger.Error("[INSTALL] invalid app name — rejecting install",
+			zap.String("name", composeApp.Name), zap.Error(err))
+		return err
+	}
+
 	// set store_app_id (by convention is the same as app name at install time if it does not exist)
 	_, isStoreApp := composeApp.SetStoreAppID(composeApp.Name)
 	if !isStoreApp {
-		logger.Info("the compose app getting installed is not a store app, skipping store app id setting.")
+		logger.Info("[INSTALL] the compose app getting installed is not a store app, skipping store app id setting.")
 	}
 
-	logger.Info("installing compose app", zap.String("name", composeApp.Name))
+	logger.Info("[INSTALL] installing compose app", zap.String("name", composeApp.Name))
 
 	composeYAMLInterpolated, err := yaml.Marshal(composeApp)
 	if err != nil {
 		return err
+	}
+
+	// yaml.Marshal on a compose-go types.Project strips x-casaos/x-6dainas extension
+	// blocks, so installed apps would lose their store metadata (icon, title, category).
+	// Re-inject the extension map into the YAML that will be written to disk.
+	if len(composeApp.Extensions) > 0 {
+		composeYAMLInterpolated = reinjectExtensions(composeYAMLInterpolated, composeApp.Extensions)
 	}
 
 	workingDirectory, err := s.PrepareWorkingDirectory(composeApp.Name)
@@ -64,10 +89,10 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 	yamlFilePath := filepath.Join(workingDirectory, common.ComposeYAMLFileName)
 
 	if err := os.WriteFile(yamlFilePath, composeYAMLInterpolated, 0o600); err != nil {
-		logger.Error("failed to save compose file", zap.Error(err), zap.String("path", yamlFilePath))
+		logger.Error("[INSTALL] failed to save compose file", zap.Error(err), zap.String("path", yamlFilePath))
 
 		if err := file.RMDir(workingDirectory); err != nil {
-			logger.Error("failed to cleanup working dir after failing to save compose file", zap.Error(err), zap.String("path", workingDirectory))
+			logger.Error("[INSTALL] failed to cleanup working dir after failing to save compose file", zap.Error(err), zap.String("path", workingDirectory))
 		}
 		return err
 	}
@@ -184,10 +209,29 @@ func (s *ComposeService) List(ctx context.Context) (map[string]*ComposeApp, erro
 	for _, stack := range stackList {
 
 		composeApp, err := LoadComposeAppFromConfigFile(stack.ID, stack.ConfigFiles)
-		// load project
 		if err != nil {
-			logger.Error("failed to load compose file", zap.Error(err), zap.String("path", stack.ConfigFiles))
-			continue
+			// Attempt path migration: apps installed under old CasaOS path
+			// (/var/lib/casaos/apps/) are now expected at /var/lib/6dainas/apps/.
+			migratedPath := strings.Replace(
+				stack.ConfigFiles,
+				casaOSAppsPath,
+				config.AppInfo.AppsPath,
+				1,
+			)
+			if migratedPath != stack.ConfigFiles {
+				composeApp, err = LoadComposeAppFromConfigFile(stack.ID, migratedPath)
+			}
+
+			if err != nil {
+				// Warn rather than error — a stale/removed compose file is recoverable;
+				// erroring here would cascade into a malformed dashboard app grid.
+				logger.Warn("[RUNTIME] installed app has missing compose file — skipping (was it removed?)",
+					zap.String("id", stack.ID),
+					zap.String("path", stack.ConfigFiles),
+					zap.Error(err),
+				)
+				continue
+			}
 		}
 
 		result[stack.ID] = composeApp
@@ -230,8 +274,43 @@ func ApiService() (api.Service, client.APIClient, error) {
 }
 
 func cleanup(workDir string) {
-	logger.Info("cleaning up working dir", zap.String("path", workDir))
+	logger.Info("[INSTALL] cleaning up working dir", zap.String("path", workDir))
 	if err := file.RMDir(workDir); err != nil {
-		logger.Error("failed to cleanup working dir", zap.Error(err), zap.String("path", workDir))
+		logger.Error("[INSTALL] failed to cleanup working dir", zap.Error(err), zap.String("path", workDir))
 	}
+}
+
+// validateAppName ensures the app ID is safe for use as a Docker project name,
+// a filesystem directory name, and a WebSocket event key.
+func validateAppName(name string) error {
+	if name == "" {
+		return ErrComposeAppNameMissing
+	}
+	if !validAppNameRE.MatchString(name) {
+		return ErrComposeAppNameInvalid
+	}
+	return nil
+}
+
+// reinjectExtensions adds x-casaos / x-6dainas extension blocks back into compose
+// YAML produced by yaml.Marshal(*types.Project), which strips them.
+// Without this, installed apps lose their icon, title, and category metadata.
+func reinjectExtensions(composeYAML []byte, extensions map[string]interface{}) []byte {
+	var doc map[string]interface{}
+	if err := yaml.Unmarshal(composeYAML, &doc); err != nil {
+		logger.Warn("[INSTALL] failed to parse compose YAML for extension injection — writing without extensions", zap.Error(err))
+		return composeYAML
+	}
+	if doc == nil {
+		doc = make(map[string]interface{})
+	}
+	for k, v := range extensions {
+		doc[k] = v
+	}
+	enriched, err := yaml.Marshal(doc)
+	if err != nil {
+		logger.Warn("[INSTALL] failed to re-marshal compose YAML with extensions — writing without extensions", zap.Error(err))
+		return composeYAML
+	}
+	return enriched
 }

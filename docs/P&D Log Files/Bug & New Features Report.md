@@ -1,17 +1,65 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.33
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.34
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.33 released. Production-grade AppStore pipeline: 5 new scripts (`normalize-appstore.sh`, `validate-appstore.sh`, `build-appstore.sh`, `test-install.sh`, `6dainas-doctor.sh`) and a GitHub Actions CI workflow (`appstore-validation.yml`). Builds deterministic, reproducible ZIP artifacts from the appstore, validates all 160 apps for CasaOS compatibility, and runs compose dry-run smoke tests on every PR touching `appstore/`. Also fixes a stray heredoc artifact in the build script.
+v2.9.34 released. Critical App Management runtime fixes: random `dazzling_jones` project names eliminated; CRLF-corrupt slugs fixed; `x-casaos` extension blocks now preserved in installed compose files; path migration fallback for apps installed under old CasaOS paths; frontend install timeout prevents infinite spinner; WebSocket name-guard fixed for delayed events.
 
 ---
 
 # ✅ Bugs Fixed This Session (2026-05-09)
+
+---
+
+## ✅ FIX 39–44 — App Management Runtime Overhaul (v2.9.34)
+
+**Fixed in:** v2.9.34
+
+### FIX 39 — Random project names eliminated (`dazzling_jones`)
+
+**Root cause:** `service/compose_app.go:1015` — when a compose YAML had no `name:` field, `random.Name(nil)` from the moby name generator was called, producing names like `dazzling_jones`. This random name propagated through the entire install pipeline: the Docker project was created with that name, WebSocket events used it, and the compose file was written to `/var/lib/6dainas/apps/dazzling_jones/`. All subsequent lookups by the intended app name (`adguard-home`) found nothing.
+
+**Fix:** Added a pre-check at the start of `NewComposeAppFromYAML()` that returns `ErrComposeAppNameMissing` immediately if the YAML has no `name:` field. The random name fallback code in the loader option function is replaced with a structured error log and a sentinel value. The `random` package import is removed from compose_app.go entirely. Added `ErrComposeAppNameMissing` and `ErrComposeAppNameInvalid` to `service/errs.go`.
+
+### FIX 40 — CRLF-corrupt slugs
+
+**Root cause:** `getNameFrom()` used `yaml.Unmarshal` on raw YAML bytes without stripping Windows CRLF. A file with `\r\n` line endings produced `"adguard-home\r"` as the name — non-empty (bypassing the empty check), but corrupt. Docker then created a project with that name, producing `failed to load compose file` errors on subsequent list calls.
+
+**Fix:** `getNameFrom()` now strips CRLF (`\r\n` → `\n`, `\r` → `\n`) before unmarshaling, then applies `strings.TrimSpace()` to the extracted name. Belt-and-suspenders on top of the v2.9.32 CRLF fix that cleaned the appstore files on disk.
+
+### FIX 41 — App name validation before install
+
+**Root cause:** No validation of `composeApp.Name` at the start of `Install()` in `compose_service.go`, so invalid names (e.g. `"invalid-unnamed-app"`, empty string, or names with uppercase/spaces) could reach `PrepareWorkingDirectory()` and create a malformed directory.
+
+**Fix:** `Install()` now calls `validateAppName(name)` at the very start, before creating any directories or Docker resources. Validates against `^[a-z0-9][a-z0-9_-]*$`. Returns a clear error immediately on failure. Added `validateAppName()` helper function in `compose_service.go`.
+
+### FIX 42 — x-casaos extensions stripped from installed compose files
+
+**Root cause:** `Install()` serializes `composeApp` to disk with `yaml.Marshal(composeApp)` (line 54 of compose_service.go). `yaml.Marshal` on a compose-go `types.Project` struct does NOT include the `Extensions` map (which holds `x-casaos`/`x-6dainas` blocks) in its output. So installed apps had NO store metadata: no icon, no title, no category. This caused `"compose app does not have store info with title set"` on every load, apps appeared with only a name in the dashboard, and the Legacy apps section grew incorrectly.
+
+**Fix:** After `yaml.Marshal`, if `composeApp.Extensions` is non-empty, `reinjectExtensions()` is called. It unmarshals the YAML into `map[string]interface{}`, merges the extension map in, and re-marshals. The resulting YAML on disk includes the full `x-casaos` block. Added `reinjectExtensions()` helper function in `compose_service.go`.
+
+### FIX 43 — Missing compose files crash dashboard app grid
+
+**Root cause:** `List()` in `compose_service.go` called `LoadComposeAppFromConfigFile(stack.ID, stack.ConfigFiles)` where `stack.ConfigFiles` is the path registered with Docker. For apps installed before the CasaOS → 6DAiNAS-OS rebranding, that path was `/var/lib/casaos/apps/<app>/docker-compose.yml`. After rebranding, code looks in `/var/lib/6dainas/apps/`. Docker still has the old path, causing `"failed to load compose file"` logged as `ERROR` on every dashboard load. The error was silently swallowed with `continue`, but the repeated error log caused confusion and apps appeared missing.
+
+**Fix:** `List()` now attempts a path migration fallback: if the primary load fails, it replaces `casaOSAppsPath` (`/var/lib/casaos/apps`) with `config.AppInfo.AppsPath` (`/var/lib/6dainas/apps`) in the config file path and retries. The error log is downgraded from `ERROR` to `WARN` and includes structured context. Added `casaOSAppsPath` constant and `strings` import to `compose_service.go`.
+
+### FIX 44 — Frontend install stuck indefinitely (infinite spinner)
+
+**Root cause (A):** After `installComposeApp()` gets a 200 response (install started async), the progress dialog (`currentSlide = 2`) is shown. The dialog relies entirely on WebSocket events (`app:install-end`, `app:install-error`) to exit the loading state. If the backend goroutine panics or the WebSocket disconnects, no event ever arrives and the dialog remains open forever.
+
+**Root cause (B):** `installAppProgress()` guards by `this.currentInstallAppName !== resData.name`. If `app:install-begin` WS event was delayed (arrives after the first `app:install-progress` or `app:install-error` event), `currentInstallAppName` is null/empty and all events are filtered out — the dialog stays stuck even when the backend is correctly emitting events.
+
+**Fix (A):** Added `installTimeoutId: null` to component data. When `currentSlide` transitions to 2, an 8-minute timeout is started. The timeout resets on each successful progress event (image pull in progress = install running). On `finished=true` (success or error), `clearTimeout(installTimeoutId)` is called. On timeout, `currentInstallAppError = true` and a "timed out" message is shown — the user can dismiss the dialog.
+
+**Fix (B):** At the start of `installAppProgress()`, if `currentInstallAppName` is empty but `currentInstallId` is set, the event's `resData.name` is adopted as `currentInstallAppName`. This allows progress/error events that arrive before `app:install-begin` to be correctly processed.
+
+**Files changed:** `service/compose_app.go`, `service/compose_service.go`, `service/errs.go`, `ui/src/components/Apps/AppPanel.vue`
 
 ---
 
