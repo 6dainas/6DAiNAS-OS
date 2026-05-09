@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -303,6 +304,17 @@ func (a *AppManagement) ComposeApp(ctx echo.Context, id codegen.StoreAppIDString
 
 	accept := ctx.Request().Header.Get(echo.HeaderAccept)
 	if accept == common.MIMEApplicationYAML {
+		// serve the original file to preserve x-casaos/x-6dainas extension blocks
+		// (yaml.Marshal on a parsed types.Project strips extension map entries)
+		if len(composeApp.ComposeFiles) > 0 {
+			raw, err := os.ReadFile(composeApp.ComposeFiles[0])
+			if err != nil {
+				message := err.Error()
+				return ctx.JSON(http.StatusInternalServerError, codegen.ResponseInternalServerError{Message: &message})
+			}
+			return ctx.String(http.StatusOK, string(raw))
+		}
+		// fallback: marshal (extensions may be absent)
 		yaml, err := yaml.Marshal(composeApp)
 		if err != nil {
 			message := err.Error()
@@ -310,7 +322,6 @@ func (a *AppManagement) ComposeApp(ctx echo.Context, id codegen.StoreAppIDString
 				Message: &message,
 			})
 		}
-
 		return ctx.String(http.StatusOK, string(yaml))
 	}
 

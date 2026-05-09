@@ -660,7 +660,7 @@ export default {
         })
         .catch((e) => {
           this.$buefy.toast.open({
-            message: e.response.data.message,
+            message: e?.response?.data?.message || e?.message || this.$t('Failed to fetch app compose file'),
             type: 'is-danger',
           })
         })
@@ -738,13 +738,13 @@ export default {
           }
         })
         .catch((e) => {
-          if (e.response.status === 400) {
+          if (e?.response?.status === 400) {
             this.dockerComposeConfig = dockerComposeCommands
             this.currentSlide = 1
-            this.errInfo = e.response.data.data
+            this.errInfo = e.response.data?.data
           }
           this.$buefy.toast.open({
-            message: e.response.data || e.response.status,
+            message: e?.response?.data?.message || e?.response?.data || e?.message || this.$t('Installation failed'),
             type: 'is-danger',
           })
         })
@@ -801,12 +801,12 @@ export default {
               this.$emit('close')
             })
             .catch((err) => {
-              if (err.response.status === 400) {
+              if (err?.response?.status === 400) {
                 console.log('Get ERROR:', err.response.data)
                 this.errInfo = err.response.data
               }
               this.$buefy.toast.open({
-                message: err.response.data.message,
+                message: err?.response?.data?.message || err?.message || this.$t('Update failed'),
                 duration: 5000,
                 type: 'is-warning',
               })
