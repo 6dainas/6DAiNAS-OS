@@ -1,13 +1,17 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-10 | **Current Version:** v2.9.45
+**Last Updated:** 2026-05-10 | **Current Version:** v2.9.46
 
 ---
 
 # 🟢 Current System Status (2026-05-10)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.45 released. Full planning-document alignment per DOCKER-INTEGRATION.md + branding audit: (1) FIX 71 — Docker API version pinned to 1.52 in both `systemd/6dainas-app-management.service` and the embedded sysroot unit (was 1.44, engine exposes 1.54; root cause of Docker integration struggles); (2) FIX 72 — `register-ui-events.sh` boot-breaking path fixed: `/var/run/casaos/` → `/var/run/6dainas/` (path didn't exist on 6DAiNAS-OS systems, causing message-bus registration to silently fail at boot); (3) FIX 73 — `message_bus.js` full rewrite: sourceID `casaos-ui` → `6dainas-ui`, all 63 event strings updated, `casaos_lang` key → `app_lang` with backward-compat fallback; (4) FIX 74 — Vuex store `app_lang` field added alongside `casaos_lang`; `SET_LANGUAGE` mutation keeps both in sync; (5) FIX 75 — App Store author filter `by_casaos` → `by_6dainas` in AppPanel.vue; (6) FIX 76 — icon CDN `icon.casaos.io` → `icon.6dainas.io` across 6 files (AppPanel.vue, ImportPanel.vue, ComposeConfig.vue, container.go, appstore.go, route/v1/appstore.go); (7) FIX 77 — cloud OAuth redirect URIs `cloudoauth.files.casaos.app` → `cloudoauth.6dainas.io` in all three cloud driver files (google_drive, onedrive, dropbox); (8) FIX 78 — runtime/script path fixes: `6dainas-doctor.sh` APPSTORE_MOUNT/CASAOS_DATA_DIR updated, `build-appstore.sh` SYSROOT_PATH updated, `message_bus.build.js` output paths updated.
+v2.9.46 released. Production Runtime Hardening & Survivability Engineering: (1) FIX 79 — `storage_guard.go`: pre-install disk/inode quota check rejects installs when disk >95% full, free space <2 GiB, or inode utilisation >90% — prevents mid-pull ENOSPC failures that leave orphaned layer directories; (2) FIX 80 — job-engine SQLite WAL hardening: `PRAGMA journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `cache_size=-8000` — last remaining service without WAL mode; (3) FIX 81 — Runtime Health Supervisor: 6 production-grade shell validators (`runtime-validator.sh`, `gateway-validator.sh`, `docker-validator.sh`, `sqlite-validator.sh`, `storage-validator.sh`, `websocket-validator.sh`) each returning structured JSON, covering routes.json integrity, Docker socket/API, SQLite magic header + integrity_check, disk/inode thresholds, and Socket.IO handshake; (4) FIX 82 — Self-Healing Runtime Rebuilder: `runtime-rebuild.sh` rebuilds runtime URLs, re-registers routes, detects and removes corrupt routes.json, triggers service restarts idempotently without reboot; (5) FIX 83 — `6dainas-runtime-watchdog.service` + `.timer`: systemd timer fires every 60s (first run 90s after boot), invokes runtime-validator with --auto-heal, restarts failing services automatically; (6) FIX 84 — Chaos Tests: 4 scripts covering random service SIGKILL with recovery timing, runtime state corruption (registry/URL files/routes.json/SQLite header), disk-full ENOSPC simulation, Docker daemon freeze/crash/permission scenarios; (7) FIX 85 — Integration Tests: 4 scripts covering full boot recovery validation (8 assertions), WebSocket reconnect resilience after restart/storm/TCP-drop, complete app install→run→uninstall lifecycle with registry tracking, and gateway crash/SIGTERM/staggered-restart recovery with route re-registration.
+
+**v2.9.45:** Full planning-document alignment per DOCKER-INTEGRATION.md + branding audit: FIX 71–78 covering Docker API version pin (1.44→1.52), register-ui-events.sh boot paths, message_bus.js full rewrite (63 events), Vuex app_lang, by_6dainas filter, icon CDN, cloud OAuth redirect URIs, script path corrections.
+
+**v2.9.44:** Production-grade survivability hardening: FIX 65 — registry backup-on-write + corruption recovery Full planning-document alignment per DOCKER-INTEGRATION.md + branding audit: (1) FIX 71 — Docker API version pinned to 1.52 in both `systemd/6dainas-app-management.service` and the embedded sysroot unit (was 1.44, engine exposes 1.54; root cause of Docker integration struggles); (2) FIX 72 — `register-ui-events.sh` boot-breaking path fixed: `/var/run/casaos/` → `/var/run/6dainas/` (path didn't exist on 6DAiNAS-OS systems, causing message-bus registration to silently fail at boot); (3) FIX 73 — `message_bus.js` full rewrite: sourceID `casaos-ui` → `6dainas-ui`, all 63 event strings updated, `casaos_lang` key → `app_lang` with backward-compat fallback; (4) FIX 74 — Vuex store `app_lang` field added alongside `casaos_lang`; `SET_LANGUAGE` mutation keeps both in sync; (5) FIX 75 — App Store author filter `by_casaos` → `by_6dainas` in AppPanel.vue; (6) FIX 76 — icon CDN `icon.casaos.io` → `icon.6dainas.io` across 6 files (AppPanel.vue, ImportPanel.vue, ComposeConfig.vue, container.go, appstore.go, route/v1/appstore.go); (7) FIX 77 — cloud OAuth redirect URIs `cloudoauth.files.casaos.app` → `cloudoauth.6dainas.io` in all three cloud driver files (google_drive, onedrive, dropbox); (8) FIX 78 — runtime/script path fixes: `6dainas-doctor.sh` APPSTORE_MOUNT/CASAOS_DATA_DIR updated, `build-appstore.sh` SYSROOT_PATH updated, `message_bus.build.js` output paths updated.
 
 **v2.9.44:** Production-grade survivability hardening: (1) FIX 65 — registry backup-on-write + corruption recovery: `saveRegistryUnlocked` copies primary to `.bak` before every write; `loadRegistryUnlocked` falls back to `.bak` on JSON parse failure, and degrades to empty registry if both fail — never crashes on corruption; (2) FIX 66 — startup reconciliation: `ReconcileOnStartup` runs at boot to clean stale `.install-lock` files, mark interrupted installs as failed, trigger `ReconcileAppFromDocker` for missing compose files, and register untracked Docker apps; (3) FIX 67 — install transaction lock: goroutine writes `.install-lock` before pull, removes on success/failure — stale locks > 1h cleaned at next startup; (4) FIX 68 — runtime state/metrics APIs: `GET /runtime/state` (per-app compose + lock file status, no Docker call) and `GET /runtime/metrics` (counts by install state); (5) FIX 69 — socketManager wired in main.js; `_reconcileState` extended to fetch `/runtime/state` and emit `6dainas:install:state-reconciled`; AppPanel.vue handles event to clear stuck install UI after WS reconnect; (6) FIX 70 — chaos smoke tests: registry corruption recovery, compose deletion + debug API trigger, metrics/state API baseline checks.
 
@@ -24,6 +28,91 @@ v2.9.45 released. Full planning-document alignment per DOCKER-INTEGRATION.md + b
 ---
 
 # ✅ Bugs Fixed This Session (2026-05-10)
+
+---
+
+## ✅ FIX 85 — Integration Tests: Boot Recovery, WebSocket Reconnect, App Lifecycle, Gateway Recovery (v2.9.46)
+
+**Fixed in:** v2.9.46
+
+- `tests/integration/boot-recovery.sh` — 8-assertion boot validation: all core services reach active state, management.url written, all .url files reachable, routes.json populated, no stale .install-lock files, registry coherent, WebSocket reachable, health API responding.
+- `tests/integration/websocket-reconnect.sh` — Socket.IO reconnect after service restart, restart storm (3 rapid restarts), TCP drop via iptables, session count leak check.
+- `tests/integration/app-lifecycle.sh` — Full install→running→uninstall lifecycle: storage quota check, API install, container start timing, app list presence, registry state tracking, uninstall, container removal, registry cleanup.
+- `tests/integration/gateway-recovery.sh` — Gateway restart (management.url regeneration), route re-registration, staggered dual-service restart, JWT validation after restart, UI asset serving, SIGTERM process replacement.
+
+---
+
+## ✅ FIX 84 — Chaos Tests: Kill/Corrupt/Fill/Docker Failure (v2.9.46)
+
+**Fixed in:** v2.9.46
+
+- `tests/chaos/kill-random.sh` — Randomly SIGKILL any non-gateway service (N rounds); measures recovery time; verifies all services healthy at end; backs off to manual restart if auto-recovery fails.
+- `tests/chaos/corrupt-state.sh` — 5 corruption scenarios: registry JSON, URL file truncation, routes.json invalid JSON, management.url removal, SQLite header overwrite; each verifies auto-recovery before restoring backup.
+- `tests/chaos/fill-disk.sh` — tmpfs mount + 96% fill to verify disk-critical threshold detection; verifies install API rejects with storage guard error; verifies orphan cleanup after failed install.
+- `tests/chaos/docker-failure.sh` — SIGSTOP freeze (app-management must keep HTTP alive), SIGKILL crash (Docker auto-restarts via systemd, app-management recovers), socket permission removal, install attempt without Docker.
+
+---
+
+## ✅ FIX 83 — Runtime Watchdog systemd Timer (v2.9.46)
+
+**Fixed in:** v2.9.46
+
+`systemd/6dainas-runtime-watchdog.service` + `6dainas-runtime-watchdog.timer`: Type=oneshot service triggered every 60 seconds (first run at 90s post-boot). Calls `runtime-validator.sh --auto-heal --quiet`. On detection of critical failures, invokes `runtime-rebuild.sh` to self-heal URL files, routes, and service registrations without reboot. Timer is `Persistent=true` so missed ticks after unclean shutdown fire immediately on next boot.
+
+---
+
+## ✅ FIX 82 — Self-Healing Runtime Rebuilder (v2.9.46)
+
+**Fixed in:** v2.9.46
+
+`scripts/runtime-rebuild.sh` — Idempotent rebuilder (safe to run multiple times):
+1. Validates gateway; restarts if unresponsive; waits for management.url regeneration.
+2. For each service .url file: validates URL and HTTP reachability; restarts dead services.
+3. Validates and removes corrupt routes.json (gateway recreates on next request).
+4. Re-triggers UI event bus registration via register-ui-events.sh.
+5. Detects and removes corrupt runtime-registry.json (app-management rebuilds on next reconcile).
+6. Reports fixed/unfixed/skipped counts; exits 1 if any unfixed items remain.
+
+---
+
+## ✅ FIX 81 — Runtime Health Supervisor: 6 Validator Scripts (v2.9.46)
+
+**Fixed in:** v2.9.46
+
+All validators output structured JSON (`--json` flag) and exit 0/1/2 (ok/critical/warn):
+
+| Script | What It Checks |
+|--------|----------------|
+| `runtime-validator.sh` | Orchestrates all sub-validators; auto-heal on failure; logs to /var/log/6dainas/ |
+| `gateway-validator.sh` | management.url existence + format, gateway /ping, routes.json JSON validity, per-service .url file reachability |
+| `docker-validator.sh` | Docker socket existence + writability, `docker info` timeout, API version ≥ 1.40, overlay2 disk %, stuck pull detection |
+| `sqlite-validator.sh` | File existence + non-zero size, SQLite magic header, `integrity_check` via sqlite3, WAL mode status, DB size < 500 MB, lock check |
+| `storage-validator.sh` | 5 critical paths: disk %, inode %, absolute free MB thresholds, /tmp writability, Docker overlay2 layer count |
+| `websocket-validator.sh` | message-bus.url existence, HTTP /ping, Socket.IO polling handshake (`"sid"` in response), WebSocket upgrade via /dev/tcp, gateway Socket.IO JS bundle |
+
+---
+
+## ✅ FIX 80 — job-engine SQLite WAL Mode (v2.9.46)
+
+**Fixed in:** v2.9.46
+
+`services/job-engine/main.go`: Added WAL pragmas after `gorm.Open`: `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `cache_size=-8000`, `temp_store=MEMORY`. Job-engine was the only service without WAL mode; under concurrent worker pool + HTTP handler writes, DELETE journal mode caused `SQLITE_BUSY` errors and write serialisation bottlenecks.
+
+---
+
+## ✅ FIX 79 — Storage Guard: Pre-Install Disk/Inode Quota Check (v2.9.46)
+
+**Fixed in:** v2.9.46
+
+`services/app-management/service/storage_guard.go` — New `CheckPreInstallQuota()` function called at the top of `Install()` (after name validation, before any directory creation):
+
+- `syscall.Statfs` on `config.AppInfo.AppsPath`
+- Fails if disk usage ≥ 95% OR free bytes < 2 GiB
+- Fails if inode usage ≥ 90% OR free inodes < 10,000
+- Returns typed `*StorageQuotaError` with structured fields for API serialisation
+- **Fail-open**: if `Statfs` returns an error (unusual environment), the check passes to avoid blocking legitimate installs
+
+**Root cause:** Mid-pull ENOSPC failures left orphaned working directories under `/var/lib/6dainas/apps/{name}/` and a partially-written compose file, which the reconciler on next boot interpreted as a stalled install rather than a failed one.
 
 ---
 

@@ -1,0 +1,17 @@
+[Unit]
+Description=6DAiNAS-OS Runtime Watchdog Timer (fires every 60 seconds)
+Documentation=https://github.com/iampmpksamy/6dainas-os
+After=6dainas-gateway.service
+
+[Timer]
+# First run 90 seconds after boot (gives services time to initialize).
+OnBootSec=90s
+# Subsequent runs every 60 seconds.
+OnUnitActiveSec=60s
+# If the system clock jumps, realign immediately rather than missing a tick.
+AccuracySec=5s
+# Persist timer across reboots so we don't miss a check after an unclean shutdown.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

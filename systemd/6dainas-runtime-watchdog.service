@@ -1,0 +1,32 @@
+[Unit]
+Description=6DAiNAS-OS Runtime Watchdog (periodic health validator + auto-heal)
+Documentation=https://github.com/iampmpksamy/6dainas-os
+# Triggered by 6dainas-runtime-watchdog.timer every 60 seconds.
+# Validates all runtime components and invokes runtime-rebuild.sh on failure.
+After=network.target 6dainas-gateway.service
+# Should not start until core services have had time to initialize.
+Requires=6dainas-gateway.service
+
+[Service]
+Type=oneshot
+# Run as root so the watchdog can restart services via systemctl
+User=root
+
+ExecStart=/usr/share/6dainas/scripts/runtime-validator.sh --auto-heal --quiet
+
+# Capture output to journal
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=6dainas-runtime-watchdog
+
+# Security: limit blast radius — watchdog only needs systemctl + curl
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/log/6dainas /var/run/6dainas /var/lib/6dainas
+LockPersonality=yes
+RestrictRealtime=yes
+
+# Limit runtime: if the validator takes > 2 minutes something is badly wrong
+TimeoutStartSec=120s

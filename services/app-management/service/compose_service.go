@@ -62,6 +62,15 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 		return err
 	}
 
+	// Pre-install storage quota check: reject if disk space or inodes are critically low.
+	// This prevents mid-pull ENOSPC failures that leave orphaned layer directories and
+	// a half-written compose file that confuses the reconciler on next boot.
+	if err := CheckPreInstallQuota(); err != nil {
+		logger.Error("[INSTALL] pre-install storage quota check failed — rejecting install",
+			zap.String("name", composeApp.Name), zap.Error(err))
+		return err
+	}
+
 	// set store_app_id (by convention is the same as app name at install time if it does not exist)
 	_, isStoreApp := composeApp.SetStoreAppID(composeApp.Name)
 	if !isStoreApp {

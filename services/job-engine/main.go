@@ -63,6 +63,20 @@ func main() {
 		dainas_logger.Fatal("failed to open sqlite database", zap.Error(err))
 	}
 
+	// SQLite survivability: WAL mode survives power-failure mid-transaction.
+	// busy_timeout prevents SQLITE_BUSY when the worker pool and HTTP handler race.
+	for _, pragma := range []string{
+		"PRAGMA journal_mode=WAL",
+		"PRAGMA synchronous=NORMAL",
+		"PRAGMA busy_timeout=5000",
+		"PRAGMA cache_size=-8000",
+		"PRAGMA temp_store=MEMORY",
+	} {
+		if err := db.Exec(pragma).Error; err != nil {
+			dainas_logger.Warn("SQLite pragma failed", zap.String("pragma", pragma), zap.Error(err))
+		}
+	}
+
 	// ── Queue + Worker pool ──────────────────────────────────────────────────
 	queue, err := service.NewQueue(db)
 	if err != nil {
