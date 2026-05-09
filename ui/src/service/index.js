@@ -102,6 +102,16 @@ const appStore = {
   composeApp(id, config = {}) {
     return instance.get(`${BASE}/appstore/apps/${encodeURIComponent(id)}/compose`, config);
   },
+
+  // GET /appstore/apps/{id}/tag  (main service stable tag)
+  composeAppMainStableTag(id) {
+    return instance.get(`${BASE}/appstore/apps/${encodeURIComponent(id)}/tag`);
+  },
+
+  // GET /appstore/apps/{id}/services/{serviceName}/tag
+  composeAppServiceStableTag(id, serviceName) {
+    return instance.get(`${BASE}/appstore/apps/${encodeURIComponent(id)}/services/${encodeURIComponent(serviceName)}/tag`);
+  },
 };
 
 // ─── Internal Methods (/web) ──────────────────────────────────────────────────
