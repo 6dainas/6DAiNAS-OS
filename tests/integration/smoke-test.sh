@@ -208,55 +208,89 @@ if $APDATA_OK; then
         if [ "$INSTALL_CODE" = "200" ] || [ "$INSTALL_CODE" = "202" ]; then
             pass "Install request accepted (HTTP $INSTALL_CODE)"
 
-            # Poll for container reaching running state (up to 3 min).
-            # Docker Compose 2.x outputs NDJSON (one object per line), not a JSON array.
-            # The parser handles both formats.
-            echo "  Polling for container..."
+            # Poll for container state using Docker label-based detection (up to 3 min).
+            #
+            # IMPORTANT: we deliberately avoid 'docker compose ps' here.
+            # docker compose ps requires the compose file to be reachable at the
+            # path stored in container labels. After runtime reconciliation the file
+            # may be reconstructed at a different path, and docker compose ps would
+            # return empty output even while the container is running normally.
+            # Docker labels set by 'docker compose up' are the authoritative source.
+            echo "  Polling for container (label-based, up to 3 min)..."
             RUNNING=false
+            RUNNING_CID=""
             for i in $(seq 1 36); do
                 sleep 5
-                STATE=$(docker compose -p adguard-home ps --format json 2>/dev/null \
-                    | python3 -c "
-import sys, json
-try:
-    raw = sys.stdin.read().strip()
-    if not raw:
-        print('')
-    elif raw.startswith('['):
-        data = json.loads(raw)
-        print(data[0].get('State', '') if data else '')
-    else:
-        print(json.loads(raw.splitlines()[0]).get('State', ''))
-except Exception:
-    print('')
-" 2>/dev/null || echo "")
-                if [ "$STATE" = "running" ]; then
-                    RUNNING=true
-                    break
+                CID=$(docker ps -q \
+                    --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null | head -1)
+                if [ -n "$CID" ]; then
+                    STATE=$(docker inspect --format '{{.State.Status}}' "$CID" 2>/dev/null || echo "")
+                    if [ "$STATE" = "running" ]; then
+                        RUNNING=true
+                        RUNNING_CID="$CID"
+                        break
+                    fi
                 fi
             done
 
             if $RUNNING; then
-                pass "adguard-home container is running"
+                pass "adguard-home container is running (CID: ${RUNNING_CID:0:12})"
+
+                # Health status check (informational — healthcheck may still be starting).
+                HEALTH=$(docker inspect --format '{{.State.Health.Status}}' \
+                    "$RUNNING_CID" 2>/dev/null || echo "")
+                case "$HEALTH" in
+                    healthy)  pass "adguard-home container health: healthy" ;;
+                    "")       pass "adguard-home container running (no healthcheck configured)" ;;
+                    *)        skip "adguard-home container health: $HEALTH (still initialising)" ;;
+                esac
+
+                # Validate that runtime persistence files were written (FIX 51 + FIX 52).
+                # These checks run before cleanup so the files are still present.
+                if [ -f /var/lib/6dainas/apps/adguard-home/docker-compose.yml ]; then
+                    pass "Persistence: docker-compose.yml written to apps dir"
+                else
+                    fail "Persistence: docker-compose.yml missing — FIX 51 regression"
+                fi
+                if [ -f /var/lib/6dainas/apps/adguard-home/metadata.json ]; then
+                    pass "Persistence: metadata.json written to apps dir"
+                else
+                    fail "Persistence: metadata.json missing — FIX 52 regression"
+                fi
             else
-                # Always print diagnostics so we can see why the container didn't start.
-                # Use sudo for journalctl — the runner user cannot read system service journals unprivileged.
-                echo "  --- docker compose ps ---"
-                docker compose -p adguard-home ps 2>/dev/null || true
-                echo "  --- docker compose logs (last 20) ---"
-                docker compose -p adguard-home logs --tail 20 2>/dev/null || true
+                # Container never reached running state.
+                # Use Docker label queries for diagnostics — docker compose commands
+                # may not work if the compose file path in labels is stale/missing.
+                DIAG_CID=$(docker ps -aq \
+                    --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null | head -1)
+
+                echo "  --- docker ps (project=adguard-home, all states) ---"
+                docker ps -a --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null || true
+
+                if [ -n "$DIAG_CID" ]; then
+                    echo "  --- docker inspect (state + health) ---"
+                    docker inspect \
+                        --format '{{.Name}}  status={{.State.Status}}  health={{.State.Health.Status}}' \
+                        "$DIAG_CID" 2>/dev/null || true
+                    echo "  --- docker logs (last 20 lines) ---"
+                    docker logs --tail 20 "$DIAG_CID" 2>/dev/null || true
+                fi
+
                 echo "  --- app-management journal (last 8 min) ---"
                 sudo journalctl -u 6dainas-app-management --since "-8m" --no-pager -n 40 2>/dev/null || true
 
-                # If the root cause is a filesystem/permissions environment issue, report SKIP not FAIL.
+                # Distinguish environment issues (EROFS, permissions) from code bugs.
                 ENV_ISSUE=$(sudo journalctl -u 6dainas-app-management --since "-8m" --no-pager 2>/dev/null \
                     | grep -i "read.only\|EROFS\|permission denied\|read-only file" | wc -l)
-                ENV_ISSUE_D=$(docker compose -p adguard-home logs 2>/dev/null \
-                    | grep -i "read.only\|EROFS\|permission denied" | wc -l)
+                ENV_ISSUE_D=0
+                if [ -n "$DIAG_CID" ]; then
+                    ENV_ISSUE_D=$(docker logs "$DIAG_CID" 2>/dev/null \
+                        | grep -i "read.only\|EROFS\|permission denied" | wc -l)
+                fi
                 ENV_TOTAL=$(( ENV_ISSUE + ENV_ISSUE_D ))
                 if [ "${ENV_TOTAL:-0}" -gt 0 ]; then
-                    skip "adguard-home container not running — environment issue (EROFS or permission denied on /DATA, not a code bug)"
-                    skip "Fix on GB-Mini: check 'mount | grep /DATA' and 'cat /etc/fstab' — /DATA is auto-remounting read-only"
+                    skip "adguard-home not running — environment issue (EROFS or permission denied on /DATA, not a code bug)"
+                    skip "Fix on GB-Mini: check 'mount | grep /DATA' and 'cat /etc/fstab' — /DATA may be auto-remounting read-only"
                 else
                     fail "adguard-home container not running after 3 minutes"
                 fi

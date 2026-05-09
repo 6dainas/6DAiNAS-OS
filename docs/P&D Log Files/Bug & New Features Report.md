@@ -1,17 +1,76 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.39
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.40
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.39 released. Three-part fix for the runtime persistence layer: (1) FIX 51 — new runtime reconciliation engine: when Docker has running containers for a project but the compose file is missing (stale-cleanup scenario), the service now reconstructs a minimal valid compose file from Docker container labels instead of silently skipping the app; (2) FIX 52 — atomic metadata.json persistence written alongside docker-compose.yml at install time, providing an identity breadcrumb for future recovery; (3) FIX 53 — smoke test pre-install cleanup now uses Docker project label–based force-rm as a fallback when `docker compose down` fails (compose file missing), eliminating stale container state between test runs.
+v2.9.40 released. Two-part CI validation fix: (1) FIX 54 — CI smoke test container polling replaced from `docker compose ps` (requires compose file context, fails after runtime reconciliation) to `docker ps --filter label + docker inspect` (Docker-state-authoritative, compose-file-independent); persistence file validation added inside the running check (before cleanup). (2) FIX 55 — installed-apps tracking fallback: `ComposeAppStoreInfoList` now uses `composeApp.Name` as `store_app_id` when the compose extension block lacks the field (apps installed before v2.9.38), preventing the "failed to get store info - nil value" error that caused all pre-v2.9.38 installs to disappear from the UI installed list.
+
+**v2.9.39:** Three-part fix for the runtime persistence layer: (1) FIX 51 — new runtime reconciliation engine: when Docker has running containers for a project but the compose file is missing (stale-cleanup scenario), the service now reconstructs a minimal valid compose file from Docker container labels instead of silently skipping the app; (2) FIX 52 — atomic metadata.json persistence written alongside docker-compose.yml at install time, providing an identity breadcrumb for future recovery; (3) FIX 53 — smoke test pre-install cleanup now uses Docker project label–based force-rm as a fallback when `docker compose down` fails (compose file missing), eliminating stale container state between test runs.
 
 ---
 
 # ✅ Bugs Fixed This Session (2026-05-09)
+
+---
+
+## ✅ FIX 55 — Store Info Nil Fallback: Pre-v2.9.38 Installs Tracked in UI (v2.9.40)
+
+**Fixed in:** v2.9.40
+
+**Root cause:** `ComposeAppStoreInfoList` (route/v2/appstore.go) built the "installed" list by calling `composeApp.StoreInfo(false)` on each installed app and checking `storeInfo.StoreAppID`. For apps installed before v2.9.38 (which had no `store_app_id` field in their compose YAML), `StoreAppID` was nil → the app was logged as an error and excluded from the installed list → UI showed every app as "not installed".
+
+**Prior log:**
+```
+[STORE] failed to get store info - nil value  name: adguard-home
+```
+
+**Fix:** When `StoreAppID == nil` (old install) or the storeInfo itself is nil, fall back to `composeApp.Name` as the store ID (by convention, app name = store_app_id at install time):
+```go
+if storeInfo != nil && storeInfo.StoreAppID != nil && *storeInfo.StoreAppID != "" {
+    return *storeInfo.StoreAppID, true
+}
+if composeApp.Name != "" {
+    logger.Info("[STORE] store_app_id missing — using app name as fallback", ...)
+    return composeApp.Name, true
+}
+```
+
+**Files changed:** `services/app-management/route/v2/appstore.go`
+
+---
+
+## ✅ FIX 54 — CI: Replace docker compose ps with Docker Label-Based Container Detection (v2.9.40)
+
+**Fixed in:** v2.9.40
+
+**Root cause:** The smoke test polled `docker compose -p adguard-home ps --format json` to detect when the installed container reached "running" state. This command requires the compose file to be accessible at the path stored in container labels (`com.docker.compose.project.config_files`). After the runtime reconciliation engine (FIX 51) reconstructs a compose file at a different path or the path in labels is stale, `docker compose ps` returns empty output even while the container is running normally → the poll times out → CI reports `✗ adguard-home container not running after 3 minutes` even though `docker ps` shows the container as healthy.
+
+**Evidence:** User confirmed `Container adguard-home Healthy` in `docker ps` simultaneously with the CI failure. The container was running; only the CI detection logic was wrong.
+
+**Fix:** Replaced `docker compose ps` polling with Docker-native label-based detection:
+```bash
+# Before (broken):
+STATE=$(docker compose -p adguard-home ps --format json | python3 ...)
+if [ "$STATE" = "running" ]; then ...
+
+# After (correct):
+CID=$(docker ps -q --filter "label=com.docker.compose.project=adguard-home" | head -1)
+if [ -n "$CID" ]; then
+    STATE=$(docker inspect --format '{{.State.Status}}' "$CID")
+    if [ "$STATE" = "running" ]; then RUNNING=true; ...
+fi
+```
+
+Additional improvements:
+- Health status check via `docker inspect --format '{{.State.Health.Status}}'` (informational, not hard pass/fail — healthcheck may still be initialising)
+- Persistence validation **before** cleanup: checks `docker-compose.yml` and `metadata.json` exist in `/var/lib/6dainas/apps/adguard-home/`
+- Failure diagnostics updated from `docker compose ps/logs` to `docker ps -a --filter label + docker logs $CID` — works regardless of compose file state
+
+**Files changed:** `tests/integration/smoke-test.sh`
 
 ---
 

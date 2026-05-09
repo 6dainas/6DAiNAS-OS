@@ -178,15 +178,24 @@ func (a *AppManagement) ComposeAppStoreInfoList(ctx echo.Context, params codegen
 	installed := lo.FilterMap(lo.Values(installedComposeApps), func(composeApp *service.ComposeApp, i int) (string, bool) {
 		storeInfo, err := composeApp.StoreInfo(false)
 		if err != nil {
-			logger.Error("failed to get store info", zap.Error(err), zap.String("name", composeApp.Name))
+			logger.Error("[STORE] failed to get store info for installed app", zap.Error(err), zap.String("name", composeApp.Name))
 			return "", false
 		}
 
-		if storeInfo == nil || storeInfo.StoreAppID == nil {
-			logger.Error("failed to get store info - nil value", zap.String("name", composeApp.Name))
-			return "", false
+		// Prefer the declared store_app_id from the compose extension block.
+		if storeInfo != nil && storeInfo.StoreAppID != nil && *storeInfo.StoreAppID != "" {
+			return *storeInfo.StoreAppID, true
 		}
-		return *storeInfo.StoreAppID, true
+
+		// Fallback: apps installed before v2.9.38 have no store_app_id field in
+		// their compose YAML. By convention the app name equals the store_app_id
+		// at install time, so use it as the identifier for the installed tracking list.
+		if composeApp.Name != "" {
+			logger.Info("[STORE] store_app_id missing in installed compose — using app name as fallback",
+				zap.String("name", composeApp.Name))
+			return composeApp.Name, true
+		}
+		return "", false
 	})
 
 	data.Installed = &installed
