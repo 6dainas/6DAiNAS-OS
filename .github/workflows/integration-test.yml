@@ -16,22 +16,20 @@ on:
 permissions:
   contents: read
 
+# Both machines run in parallel — the overall job fails if either fails.
 jobs:
-  integration-test:
-    name: Smoke test — ${{ github.event.inputs.version || github.event.workflow_run.head_branch }}
-    runs-on: ubuntu-latest
 
-    # For workflow_run: only proceed if the release build itself succeeded
+  # ── Shared: resolve the version tag once ──────────────────────────────────
+  resolve-version:
+    name: Resolve version
+    runs-on: ubuntu-latest
     if: >
       github.event_name == 'workflow_dispatch' ||
       github.event.workflow_run.conclusion == 'success'
-
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      # ── Resolve the version tag being tested ────────────────────────────────
-      - name: Resolve version
+      - name: Resolve version tag
         id: version
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
@@ -39,59 +37,66 @@ jobs:
           else
             TAG="${{ github.event.workflow_run.head_branch }}"
           fi
-          # Strip refs/tags/ prefix if present
           TAG="${TAG#refs/tags/}"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "Testing version: ${TAG}"
 
-      # ── Copy test script to the test machine ────────────────────────────────
-      - name: Copy smoke test to test machine
+  # ── Machine 1: EC2 (AWS test server) ─────────────────────────────────────
+  test-ec2:
+    name: EC2 — ${{ needs.resolve-version.outputs.tag }}
+    runs-on: ubuntu-latest
+    needs: resolve-version
+    if: ${{ secrets.TEST_EC2_HOST != '' }}
+    continue-on-error: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Copy smoke test script
         uses: appleboy/scp-action@v0.1.7
         with:
-          host: ${{ secrets.TEST_SSH_HOST }}
-          username: ${{ secrets.TEST_SSH_USER }}
-          key: ${{ secrets.TEST_SSH_KEY }}
-          port: ${{ secrets.TEST_SSH_PORT || 22 }}
+          host: ${{ secrets.TEST_EC2_HOST }}
+          username: ${{ secrets.TEST_EC2_USER }}
+          key: ${{ secrets.TEST_EC2_KEY }}
+          port: ${{ secrets.TEST_EC2_PORT || 22 }}
           source: "tests/integration/smoke-test.sh"
           target: "/tmp/6dainas-ci/"
           strip_components: 2
 
-      # ── Install & test ───────────────────────────────────────────────────────
-      - name: Install and run smoke tests
+      - name: Install and smoke test
         uses: appleboy/ssh-action@v1.2.0
         env:
-          VERSION: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ needs.resolve-version.outputs.tag }}
         with:
-          host: ${{ secrets.TEST_SSH_HOST }}
-          username: ${{ secrets.TEST_SSH_USER }}
-          key: ${{ secrets.TEST_SSH_KEY }}
-          port: ${{ secrets.TEST_SSH_PORT || 22 }}
+          host: ${{ secrets.TEST_EC2_HOST }}
+          username: ${{ secrets.TEST_EC2_USER }}
+          key: ${{ secrets.TEST_EC2_KEY }}
+          port: ${{ secrets.TEST_EC2_PORT || 22 }}
           envs: VERSION
           command_timeout: 20m
           script: |
             set -euo pipefail
             echo "════════════════════════════════════════════════════════"
-            echo "  6DAiNAS-OS Integration Test — ${VERSION}"
+            echo "  6DAiNAS-OS ${VERSION} — EC2 Test"
             echo "  Host: $(hostname)  |  $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
             echo "════════════════════════════════════════════════════════"
 
-            # ── Pre-flight: ensure /DATA/AppData exists and is writable ───
-            echo "[setup] Preparing /DATA/AppData..."
+            # Fix /DATA/AppData permissions
             sudo mkdir -p /DATA/AppData
-            # Attempt remount rw if filesystem is read-only
             if ! touch /DATA/AppData/.write-test 2>/dev/null; then
               sudo mount -o remount,rw /DATA 2>/dev/null || true
             fi
             sudo chown -R "$USER":"$USER" /DATA/AppData 2>/dev/null || \
               sudo chmod 777 /DATA/AppData 2>/dev/null || true
+            rm -f /DATA/AppData/.write-test
 
-            # ── Uninstall previous version ─────────────────────────────────
-            echo "[setup] Uninstalling previous version (if any)..."
+            # Uninstall previous version
+            echo "[setup] Uninstalling previous version..."
             UNINSTALL_URL="https://github.com/iampmpksamy/6DAiNAS-OS/releases/download/${VERSION}/uninstall.sh"
             if curl -fsSL --max-time 30 "$UNINSTALL_URL" -o /tmp/uninstall.sh 2>/dev/null; then
               sudo bash /tmp/uninstall.sh --keep-data 2>/dev/null || true
             else
-              # Fallback: stop services manually
               for svc in 6dainas-gateway 6dainas-message-bus 6dainas-local-storage \
                          6dainas-user-service 6dainas-app-management 6dainas-main; do
                 sudo systemctl stop "$svc" 2>/dev/null || true
@@ -99,17 +104,91 @@ jobs:
             fi
             sleep 5
 
-            # ── Install the version under test ─────────────────────────────
+            # Install the new version
             echo "[setup] Installing ${VERSION}..."
-            INSTALL_URL="https://github.com/iampmpksamy/6DAiNAS-OS/releases/download/${VERSION}/install.sh"
-            curl -fsSL --max-time 60 "$INSTALL_URL" -o /tmp/install.sh
+            curl -fsSL --max-time 60 \
+              "https://github.com/iampmpksamy/6DAiNAS-OS/releases/download/${VERSION}/install.sh" \
+              -o /tmp/install.sh
             sudo bash /tmp/install.sh --version "${VERSION}"
 
-            # Allow services to stabilise before testing
             echo "[setup] Waiting 20s for services to stabilise..."
             sleep 20
 
-            # ── Run smoke tests ────────────────────────────────────────────
-            echo "[test] Running smoke tests..."
+            chmod +x /tmp/6dainas-ci/smoke-test.sh
+            VERSION="${VERSION}" bash /tmp/6dainas-ci/smoke-test.sh
+
+  # ── Machine 2: GB Mini Computer (local test machine) ─────────────────────
+  test-mini:
+    name: GB-Mini — ${{ needs.resolve-version.outputs.tag }}
+    runs-on: ubuntu-latest
+    needs: resolve-version
+    if: ${{ secrets.TEST_MINI_HOST != '' }}
+    continue-on-error: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Copy smoke test script
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.TEST_MINI_HOST }}
+          username: ${{ secrets.TEST_MINI_USER }}
+          key: ${{ secrets.TEST_MINI_KEY }}
+          port: ${{ secrets.TEST_MINI_PORT || 22 }}
+          source: "tests/integration/smoke-test.sh"
+          target: "/tmp/6dainas-ci/"
+          strip_components: 2
+
+      - name: Install and smoke test
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          VERSION: ${{ needs.resolve-version.outputs.tag }}
+        with:
+          host: ${{ secrets.TEST_MINI_HOST }}
+          username: ${{ secrets.TEST_MINI_USER }}
+          key: ${{ secrets.TEST_MINI_KEY }}
+          port: ${{ secrets.TEST_MINI_PORT || 22 }}
+          envs: VERSION
+          command_timeout: 20m
+          script: |
+            set -euo pipefail
+            echo "════════════════════════════════════════════════════════"
+            echo "  6DAiNAS-OS ${VERSION} — GB-Mini Test"
+            echo "  Host: $(hostname)  |  $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo "════════════════════════════════════════════════════════"
+
+            # Fix /DATA/AppData permissions
+            sudo mkdir -p /DATA/AppData
+            if ! touch /DATA/AppData/.write-test 2>/dev/null; then
+              sudo mount -o remount,rw /DATA 2>/dev/null || true
+            fi
+            sudo chown -R "$USER":"$USER" /DATA/AppData 2>/dev/null || \
+              sudo chmod 777 /DATA/AppData 2>/dev/null || true
+            rm -f /DATA/AppData/.write-test
+
+            # Uninstall previous version
+            echo "[setup] Uninstalling previous version..."
+            UNINSTALL_URL="https://github.com/iampmpksamy/6DAiNAS-OS/releases/download/${VERSION}/uninstall.sh"
+            if curl -fsSL --max-time 30 "$UNINSTALL_URL" -o /tmp/uninstall.sh 2>/dev/null; then
+              sudo bash /tmp/uninstall.sh --keep-data 2>/dev/null || true
+            else
+              for svc in 6dainas-gateway 6dainas-message-bus 6dainas-local-storage \
+                         6dainas-user-service 6dainas-app-management 6dainas-main; do
+                sudo systemctl stop "$svc" 2>/dev/null || true
+              done
+            fi
+            sleep 5
+
+            # Install the new version
+            echo "[setup] Installing ${VERSION}..."
+            curl -fsSL --max-time 60 \
+              "https://github.com/iampmpksamy/6DAiNAS-OS/releases/download/${VERSION}/install.sh" \
+              -o /tmp/install.sh
+            sudo bash /tmp/install.sh --version "${VERSION}"
+
+            echo "[setup] Waiting 20s for services to stabilise..."
+            sleep 20
+
             chmod +x /tmp/6dainas-ci/smoke-test.sh
             VERSION="${VERSION}" bash /tmp/6dainas-ci/smoke-test.sh
