@@ -1,13 +1,13 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.27
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.28
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.27 released. Root cause of container install failure fully identified from Test-Attempt-4 journal: /DATA auto-remounts read-only on GB-Mini after workflow's remount,rw. Smoke test pre-flight now tests as the 6dainas service user (not runner); all journalctl reads now use sudo. v2.9.24 confirmed: FIX 20/21/22 all verified green.
+v2.9.28 released. **Critical fix:** app installation was broken on all installs — ProtectSystem=strict in the app-management systemd unit blocked writes to /DATA/AppData (EROFS inside service sandbox). Added /DATA/AppData to ReadWritePaths. FIX 20/21/22 all verified green.
 
 ---
 
@@ -59,7 +59,26 @@ v2.9.27 released. Root cause of container install failure fully identified from 
 
 **Underlying machine issue:** `/DATA` on GB-Mini auto-remounts read-only. The smoke test now correctly detects and reports this as SKIP. The permanent fix requires checking `/etc/fstab` and `udisks2` config on the GB-Mini.
 
-**Verified in:** Test-Attempt-4 (v2.9.26) — EROFS confirmed in journal, journalctl showed `-- No entries --` for runner user. v2.9.27 expected to report SKIP instead of FAIL for container install.
+**Verified in:** Test-Attempt-4 (v2.9.26) — EROFS confirmed in journal, journalctl showed `-- No entries --` for runner user. v2.9.27 correctly reports SKIP instead of FAIL (Test-Attempt-5: 15 passed, 0 failed, 2 skipped, exit 0).
+
+---
+
+## ✅ FIX 26 — App Install Broken: ProtectSystem=strict blocked /DATA/AppData writes
+
+**Fixed in:** v2.9.28
+
+**Root cause:** The `6dainas-app-management.service` unit has `ProtectSystem=strict`, which makes the entire filesystem appear read-only to the service process **except** for paths explicitly listed in `ReadWritePaths=`. `/DATA/AppData` was not in that list. Every app install POST returned HTTP 200 (the request was accepted asynchronously), but the async `mkdir /DATA/AppData/<app>` immediately failed with `EROFS` inside systemd's sandbox — the app was never actually installed on any system.
+
+**Why it was hidden:** `sudo -u 6dainas mkdir` works fine (runs outside systemd's mount namespace), so the pre-flight passed. `docker compose ps` and `docker compose logs` were empty (no container was ever created). `journalctl` without sudo returns `-- No entries --` for the runner user, so the EROFS log line was invisible.
+
+**Fix:** Added `/DATA/AppData` to `ReadWritePaths=` in `systemd/6dainas-app-management.service`:
+```
+ReadWritePaths=/run/6dainas /run/docker.sock /DATA/AppData
+```
+
+**Impact:** This was a regression introduced when security hardening (`ProtectSystem=strict`) was added without explicitly whitelisting the app data path. App installation was completely non-functional on all installs since that change.
+
+**Expected in Test-Attempt-6:** Container poll should now pass — `mkdir /DATA/AppData/adguard-home` will succeed inside the service sandbox. 16 passed, 0 failed, 0 skipped.
 
 ---
 

@@ -36,7 +36,7 @@ UMask=0027
 # to deposit app-management.url without owning the lifecycle.
 # /run/docker.sock: Unix socket; ProtectSystem=strict makes the path read-only but
 # connecting (sendmsg) still requires write permission on the socket.
-ReadWritePaths=/run/6dainas /run/docker.sock
+ReadWritePaths=/run/6dainas /run/docker.sock /DATA/AppData
 
 ExecStartPre=+/bin/sh -c 'chown -R 6dainas:6dainas /etc/6dainas /var/lib/6dainas /var/log/6dainas 2>/dev/null || true'
 
