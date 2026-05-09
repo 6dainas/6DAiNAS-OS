@@ -31,10 +31,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+
   # ── Job 1: Normalize (report only — never auto-commit in CI) ──────────────
   normalize:
     name: Normalize Check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       issues: ${{ steps.norm.outputs.issues }}
     steps:
@@ -69,6 +71,7 @@ jobs:
   validate:
     name: Validate AppStore
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: normalize
     steps:
       - name: Checkout
@@ -128,11 +131,12 @@ jobs:
   build:
     name: Build AppStore ZIP
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: validate
     outputs:
       zip_name: ${{ steps.build.outputs.zip_name }}
-      sha256: ${{ steps.build.outputs.sha256 }}
-      version: ${{ steps.build.outputs.version }}
+      sha256:   ${{ steps.build.outputs.sha256 }}
+      version:  ${{ steps.build.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -142,8 +146,19 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q zip
+          sudo apt-get install -y -q zip unzip
           python3 -c "import yaml" 2>/dev/null || pip3 install --quiet pyyaml
+
+      - name: System diagnostics (pre-build)
+        run: |
+          echo "=== Disk space ==="
+          df -h
+          echo "=== Memory ==="
+          free -m
+          echo "=== AppStore directory size ==="
+          du -sh appstore/Apps/ || true
+          echo "=== Number of apps ==="
+          find appstore/Apps -maxdepth 1 -mindepth 1 -type d | wc -l
 
       - name: Determine version
         id: version
@@ -159,20 +174,38 @@ jobs:
       - name: Build AppStore ZIP
         id: build
         env:
-          SOURCE_DATE_EPOCH: ${{ github.event.repository.pushed_at || 0 }}
+          SOURCE_DATE_EPOCH: ${{ github.event.repository.pushed_at || 1704067200 }}
         run: |
           chmod +x scripts/build-appstore.sh scripts/validate-appstore.sh
+
+          # OUTPUT_DIR is passed as an absolute path to make the recursion
+          # guard in build-appstore.sh work correctly even if the script's
+          # own CWD changes during execution.
+          OUTPUT_DIR="$GITHUB_WORKSPACE/dist/appstore"
+
           scripts/build-appstore.sh \
             --version "${{ steps.version.outputs.version }}" \
             --no-validate \
-            --output-dir dist/appstore
+            --output-dir "$OUTPUT_DIR"
 
-          # Capture outputs
-          ZIP_NAME=$(ls dist/appstore/*.zip | head -1 | xargs basename)
-          SHA256=$(cat dist/appstore/*.sha256 | head -1)
-          echo "zip_name=$ZIP_NAME" >> "$GITHUB_OUTPUT"
-          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          # Capture outputs from the known absolute path
+          ZIP_NAME=$(ls "$OUTPUT_DIR"/*.zip | head -1 | xargs basename)
+          SHA256=$(cat "$OUTPUT_DIR"/*.sha256 | head -1)
+          echo "zip_name=$ZIP_NAME"   >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA256"       >> "$GITHUB_OUTPUT"
           echo "version=${{ steps.version.outputs.version }}" >> "$GITHUB_OUTPUT"
+
+      - name: System diagnostics (post-build)
+        if: always()
+        run: |
+          echo "=== Disk space after build ==="
+          df -h
+          echo "=== Build artifacts ==="
+          ls -lh dist/appstore/ 2>/dev/null || echo "(none)"
+          if [[ -f dist/appstore/build-metrics.json ]]; then
+            echo "=== Build metrics ==="
+            cat dist/appstore/build-metrics.json
+          fi
 
       - name: Upload AppStore artifacts
         uses: actions/upload-artifact@v4
@@ -182,10 +215,12 @@ jobs:
             dist/appstore/*.zip
             dist/appstore/*.sha256
             dist/appstore/manifest.json
+            dist/appstore/build-metrics.json
             dist/appstore/release-report.txt
           retention-days: 30
 
       - name: Post build summary
+        if: always()
         run: |
           echo "## AppStore Build" >> "$GITHUB_STEP_SUMMARY"
           echo "| Field | Value |" >> "$GITHUB_STEP_SUMMARY"
@@ -199,11 +234,19 @@ jobs:
             cat dist/appstore/release-report.txt >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           fi
+          if [[ -f dist/appstore/build-metrics.json ]]; then
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "### Build Metrics" >> "$GITHUB_STEP_SUMMARY"
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat dist/appstore/build-metrics.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   # ── Job 4: Smoke test (dry-run only — no Docker in CI for full install) ───
   smoke-test:
     name: Compose Smoke Test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: validate
     steps:
       - name: Checkout
@@ -228,10 +271,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # ── Job 5: Guard — fail PR if validation failed ───────────────────────────
+  # ── Job 5: Guard — fail PR if validation or build failed ─────────────────
   guard:
     name: Quality Gate
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs: [normalize, validate, build]
     if: always()
     steps:
@@ -261,4 +305,7 @@ jobs:
             echo "::warning::Normalization issues found — run ./scripts/normalize-appstore.sh --fix"
           fi
 
-          $FAIL && exit 1 || echo "Quality gate passed."
+          if $FAIL; then
+            exit 1
+          fi
+          echo "Quality gate passed."

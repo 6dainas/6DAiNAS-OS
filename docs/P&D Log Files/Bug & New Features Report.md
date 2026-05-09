@@ -1,17 +1,75 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.36
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.37
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.36 released. Systematic elimination of all `set -Eeuo pipefail` interaction bugs across three pipeline scripts (`validate-appstore.sh`, `normalize-appstore.sh`, `build-appstore.sh`). Every `[[ condition ]] && command` at statement level has been converted to `if/fi` — 8 patterns fixed across 3 files. These were silently crashing the AppStore Validation & Build CI job on every run since v2.9.33.
+v2.9.37 released. Complete rewrite of `scripts/build-appstore.sh` to fix a recursive ZIP self-inclusion bug that caused SIGTERM (exit code 15) on every CI run. The ZIP output path was relative and resolved inside the staging tree after `pushd`, causing `find .` to feed the growing ZIP back into `zip`, producing exponential growth until the OS killed the process. Fixed with absolute path capture at startup, dual recursion guards, a subshell `cd` instead of pushd, `! -name "*.zip"` exclusion, and `unzip -t` integrity validation. CI pipeline hardened with per-job timeouts, pre/post-build disk/memory diagnostics, and `build-metrics.json` artifact.
 
 ---
 
 # ✅ Bugs Fixed This Session (2026-05-09)
+
+---
+
+## ✅ FIX 49 — AppStore ZIP Build: Recursive Self-Inclusion → SIGTERM (v2.9.37)
+
+**Fixed in:** v2.9.37
+
+**Root cause:** `scripts/build-appstore.sh` constructed `ZIP_OUT` as a relative path (e.g. `dist/appstore/linux-all-appstore-v2.9.36.zip`). The script then called `pushd "$BUILD_TMPDIR"` to change into the staging tree. At that point, the relative `ZIP_OUT` resolved to `BUILD_TMPDIR/dist/appstore/linux-all-appstore-v2.9.36.zip` — **inside the staging tree**. When `find .` was piped to `zip -@ "$ZIP_OUT"`, zip created the parent dirs and began writing the archive there. On the next iteration of `find`, the growing ZIP file was included as an input, which caused zip to embed a copy of the partially-written archive into itself. This produced exponential growth in the output file until the OS sent SIGTERM (exit code 15) to kill the process.
+
+**Why it appeared at v2.9.36:** The `--output-dir` path was changed in CI but the relative-vs-absolute resolution was never validated. On a local run, the working directory happened to differ; in CI, `$GITHUB_WORKSPACE/dist/appstore` was being passed but the script's internal relative path logic produced the wrong effective path after `pushd`.
+
+**Fix — 5 layers of protection:**
+
+1. **`ORIG_DIR` capture at startup:**
+   ```bash
+   readonly ORIG_DIR="$(pwd)"
+   ```
+   Captured before any `pushd` or `cd`. All relative paths are resolved to absolute via `"${ORIG_DIR}/${rel}"` immediately after CLI parsing, before any directory change.
+
+2. **First recursion guard (after `OUTPUT_DIR` is resolved, before mkdir):**
+   ```bash
+   case "${ZIP_OUT}" in
+       "${BUILD_TMPDIR}"*)
+           log_err "FATAL: ZIP output is inside the staging tree — aborting."; exit 1 ;;
+   esac
+   ```
+
+3. **Nested ZIP detection (before `zip` runs):**
+   ```bash
+   NESTED_ZIPS="$(find "${BUILD_TMPDIR}" -name "*.zip" | wc -l)"
+   if [[ "$NESTED_ZIPS" -gt 0 ]]; then log_err "FATAL: ..."; exit 1; fi
+   ```
+
+4. **Second recursion guard (after `mkdir -p "$OUTPUT_DIR"`, before `zip` runs):**
+   Same `case` assertion repeated after filesystem state changes.
+
+5. **Subshell `cd` + `! -name "*.zip"` exclusion:**
+   ```bash
+   ( cd "${BUILD_TMPDIR}"
+     find . \( -type f -o -type l \) ! -name "*.zip" \
+       | LC_ALL=C sort \
+       | TZ=UTC0 zip -1 -X -q -@ "${ZIP_OUT}" )
+   ```
+   Even if all guards somehow failed, the `! -name "*.zip"` filter prevents any ZIP file from being included in the archive.
+
+**Additional hardening in this release:**
+- `unzip -tqq` integrity check after ZIP creation — fails the build if archive is corrupt
+- `build-metrics.json` artifact: version, app count, file count, ZIP size, compression %, build duration, SHA256
+- Per-job `timeout-minutes` in `appstore-validation.yml` (normalize:10, validate:15, build:20, smoke-test:15, guard:5)
+- Pre-build diagnostics step: `df -h`, `free -m`, `du -sh appstore/Apps/`, app count
+- Post-build diagnostics step (always): `df -h`, build artifact listing, `build-metrics.json`
+- CI passes absolute `OUTPUT_DIR="$GITHUB_WORKSPACE/dist/appstore"` — belt-and-suspenders against any future relative-path regression
+
+**Files changed:**
+- `scripts/build-appstore.sh` — complete rewrite (372 lines → ~450 lines)
+- `.github/workflows/appstore-validation.yml` — hardened pipeline
+
+---
 
 ---
 
