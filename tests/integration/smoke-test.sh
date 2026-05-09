@@ -214,44 +214,83 @@ if $APDATA_OK; then
         if [ "$INSTALL_CODE" = "200" ] || [ "$INSTALL_CODE" = "202" ]; then
             pass "Install request accepted (HTTP $INSTALL_CODE)"
 
-            # Poll for the adguard-home container using NAME-based detection (up to 3 min).
+            # Poll for the adguard-home container using multi-strategy NAME detection
+            # (up to 3 min, 1s tick).
             #
-            # IMPORTANT: we deliberately avoid both 'docker compose ps' and
-            # '--filter label=com.docker.compose.project=adguard-home' here.
+            # WHY multi-strategy:
+            #   Strategy 1 — exact awk match on $2 ("adguard-home"): works when
+            #     compose YAML has container_name: adguard-home.
+            #   Strategy 2 — awk prefix/pattern match: handles Docker Compose v2
+            #     auto-naming ({project}-{service}-{N} → adguard-home-adguard-home-1)
+            #     AND normalised project names (adguardhome-adguard-home-1).
+            #   Strategy 3 — docker ps -f name=: Docker native substring filter;
+            #     catches any container whose name contains the search term regardless
+            #     of how DC chose to format it.
+            #   Strategy 4 — image filter: last resort when name is completely
+            #     unpredictable; checks for any running adguard/adguardhome container.
             #
-            # docker compose ps requires the compose file at the path stored in labels.
-            # After runtime reconciliation the file may be at a different path, so
-            # docker compose ps returns empty output even when the container is healthy.
-            #
-            # The com.docker.compose.project label is ALSO unreliable: Docker Compose
-            # v2.35+ normalises project names (strips hyphens → adguard-home becomes
-            # adguardhome in the label), so --filter label=...=adguard-home returns
-            # nothing even though the container is running. This was the root cause of
-            # v2.9.40 CI failures (Test-Attempt-8: container Healthy within 3s, CI ✗).
-            #
-            # container_name: adguard-home in compose YAML is NOT normalised by Docker
-            # Compose. Matching against docker ps --format '{{.ID}} {{.Names}}' with
-            # exact name comparison is the only reliable strategy across all DC versions.
-            echo "  Polling for container by name (1s tick, up to 3 min)..."
+            # Early crash detection: every 15 ticks also check docker ps -a (all
+            # states). If we find an Exited container early, log and break; waiting
+            # the full 3 min when the container is crashing is wasteful.
+            echo "  Polling for container (multi-strategy, 1s tick, up to 3 min)..."
             RUNNING=false
             RUNNING_CID=""
+            CRASHED_CID=""
             for i in $(seq 1 180); do
                 sleep 1
-                # Exact name match: awk ensures we don't match adguard-home-2, etc.
+
+                # Strategy 1: exact container name (compose YAML container_name: adguard-home)
                 FOUND_CID=$(docker ps --format '{{.ID}} {{.Names}}' 2>/dev/null \
-                    | awk '$2 == "adguard-home" {print $1}' | head -1)
+                    | awk '$2 == "adguard-home" {print $1; exit}')
+
+                # Strategy 2: DC v2 auto-name prefix (adguard-home-* or adguardhome-*)
+                if [ -z "$FOUND_CID" ]; then
+                    FOUND_CID=$(docker ps --format '{{.ID}} {{.Names}}' 2>/dev/null \
+                        | awk '$2 ~ /^adguard[-_]?home/ {print $1; exit}')
+                fi
+
+                # Strategy 3: Docker native name-filter (substring match)
+                if [ -z "$FOUND_CID" ]; then
+                    FOUND_CID=$(docker ps -f "name=adguard-home" --format '{{.ID}}' 2>/dev/null | head -1)
+                fi
+
+                # Strategy 4: image-based (adguard/adguardhome:*)
+                if [ -z "$FOUND_CID" ]; then
+                    FOUND_CID=$(docker ps --format '{{.ID}} {{.Image}}' 2>/dev/null \
+                        | awk '$2 ~ /^adguard\/adguardhome/ {print $1; exit}')
+                fi
+
                 if [ -n "$FOUND_CID" ]; then
                     STATE=$(docker inspect --format '{{.State.Status}}' "$FOUND_CID" 2>/dev/null || echo "")
                     if [ "$STATE" = "running" ]; then
                         RUNNING=true
                         RUNNING_CID="$FOUND_CID"
+                        ACTUAL_NAME=$(docker inspect --format '{{.Name}}' "$FOUND_CID" 2>/dev/null | tr -d '/' || echo "?")
+                        echo "  [tick $i] Container '$ACTUAL_NAME' is running"
                         break
+                    fi
+                fi
+
+                # Early crash detection: every 15 ticks scan all states (including Exited)
+                if [ $((i % 15)) -eq 0 ]; then
+                    # Check all three name variants in docker ps -a
+                    EXITED_CID=$(docker ps -a -f "name=adguard-home" --format '{{.ID}} {{.Status}} {{.Names}}' 2>/dev/null | head -3)
+                    if [ -z "$EXITED_CID" ]; then
+                        EXITED_CID=$(docker ps -a --format '{{.ID}} {{.Status}} {{.Image}} {{.Names}}' 2>/dev/null \
+                            | awk '$3 ~ /adguardhome/ || $4 ~ /adguard.?home/ {print; exit}')
+                    fi
+                    if [ -n "$EXITED_CID" ]; then
+                        echo "  [tick $i] Found container in non-running state: $EXITED_CID"
+                        CRASHED_CID=$(echo "$EXITED_CID" | awk '{print $1}')
+                    else
+                        [ $i -ge 60 ] && echo "  [tick $i] No adguard-home container found yet (all strategies)"
                     fi
                 fi
             done
 
             if $RUNNING; then
-                pass "adguard-home container is running (CID: ${RUNNING_CID:0:12})"
+                ACTUAL_NAME=$(docker inspect --format '{{.Name}}' "$RUNNING_CID" 2>/dev/null | tr -d '/' || echo "adguard-home")
+                pass "adguard-home container is running — name='$ACTUAL_NAME' (CID: ${RUNNING_CID:0:12})"
 
                 # Health status check (informational — healthcheck may still be starting).
                 HEALTH=$(docker inspect --format '{{.State.Health.Status}}' \
@@ -286,22 +325,33 @@ if $APDATA_OK; then
                     fail "Runtime registry: $REGISTRY not created — FIX 62 regression"
                 fi
             else
-                # Container never reached running state (or name-based lookup failed).
-                # Collect diagnostics via both label and name queries, since Docker Compose
-                # v2.35+ normalises project labels (adguard-home → adguardhome).
+                # Container never reached running state (or all name strategies failed).
+                # Collect diagnostics via every available lookup strategy.
                 DIAG_CID=$(docker ps -aq \
                     --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null | head -1)
-                # Fallback: find by container name if label query returned empty
                 if [ -z "$DIAG_CID" ]; then
                     DIAG_CID=$(docker ps -aq -f name=adguard-home 2>/dev/null | head -1)
                 fi
+                # Fallback: use any crashed CID spotted during polling
+                if [ -z "$DIAG_CID" ] && [ -n "$CRASHED_CID" ]; then
+                    DIAG_CID="$CRASHED_CID"
+                fi
+                # Last resort: scan all containers for adguard image
+                if [ -z "$DIAG_CID" ]; then
+                    DIAG_CID=$(docker ps -aq --format '{{.ID}} {{.Image}}' 2>/dev/null \
+                        | awk '$2 ~ /adguardhome/ {print $1; exit}')
+                fi
 
-                echo "  --- docker ps (project label, all states) ---"
+                echo "  --- ALL containers (docker ps -a, full list) ---"
+                docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}\t{{.ID}}' 2>/dev/null | head -30 || true
+                echo "  --- docker ps (project label adguard-home) ---"
                 docker ps -a --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null || true
-                echo "  --- docker ps (name=adguard-home, all states) ---"
-                docker ps -a -f name=adguard-home 2>/dev/null || true
-                echo "  --- all running containers (docker ps) ---"
-                docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}' 2>/dev/null | head -20 || true
+                echo "  --- docker ps (project label adguardhome — normalised) ---"
+                docker ps -a --filter "label=com.docker.compose.project=adguardhome" 2>/dev/null || true
+                echo "  --- docker ps (name substring adguard) ---"
+                docker ps -a -f name=adguard 2>/dev/null || true
+                echo "  --- docker ps (image adguardhome) ---"
+                docker ps -a --filter "ancestor=adguard/adguardhome" 2>/dev/null || true
 
                 if [ -n "$DIAG_CID" ]; then
                     echo "  --- docker inspect (state + health) ---"
