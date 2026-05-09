@@ -1,7 +1,6 @@
 <script>
 import VMdEditor from '@kangc/v-md-editor'
 import { Swiper, SwiperSlide } from 'vue-awesome-swiper'
-import YAML from 'yaml'
 import business_OpenThirdApp from '@/mixins/app/Business_OpenThirdApp'
 import business_ShowNewAppTag from '@/mixins/app/Business_ShowNewAppTag'
 import commonI18n from '@/mixins/base/common-i18n'
@@ -123,7 +122,7 @@ export default {
       })
     },
     openConfigPanle() {
-      this.$emit('switchAppConfigContent', YAML.stringify(this.appDetailData.compose))
+      this.$emit('customInstall', this.appDetailData.id)
     },
   },
 }

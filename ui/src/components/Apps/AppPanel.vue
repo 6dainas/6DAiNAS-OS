@@ -839,6 +839,38 @@ export default {
       this.dockerComposeConfig = composeCommands
     },
 
+    // Called by AppDetailInfo's "Custom Install" dropdown.
+    // Fetches the real YAML (preserves x-casaos extensions that are stripped
+    // from the JSON endpoint) then opens the compose editor on slide 1.
+    async openCustomInstall(id) {
+      this.sidebarOpen = false
+      this.currentInstallId = id
+      try {
+        const res = await this.$openAPI.appManagement.appStore.composeApp(id, {
+          headers: { 'content-type': 'application/yaml', 'accept': 'application/yaml' },
+        })
+        if (res.status === 200) {
+          this.dockerComposeConfig = res.data
+          this.currentSlide = 1
+        }
+        else {
+          this.$buefy.toast.open({
+            message: this.$t('There was an error loading the data, please try again!'),
+            type: 'is-warning',
+          })
+        }
+      }
+      catch (e) {
+        this.$buefy.toast.open({
+          message: e?.response?.data?.message || e?.message || this.$t('Failed to fetch app compose file'),
+          type: 'is-danger',
+        })
+      }
+      finally {
+        this.currentInstallId = ''
+      }
+    },
+
     /**
      * @description: Save edit update
      * @return {*} void
@@ -1314,6 +1346,7 @@ export default {
             :show-detail-swiper="showDetailSwiper"
             @install="quickInstall"
             @switchAppConfigContent="switchAppConfigContent"
+            @customInstall="openCustomInstall"
           />
         </template>
       </AppSideBar>
