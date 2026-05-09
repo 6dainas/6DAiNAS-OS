@@ -89,8 +89,8 @@ jobs:
             -o /tmp/install.sh
           sudo bash /tmp/install.sh --version "${VERSION}"
 
-          echo "[setup] Waiting 20s for services to stabilise..."
-          sleep 20
+          echo "[setup] Waiting 30s for services to stabilise..."
+          sleep 30
 
           chmod +x "$GITHUB_WORKSPACE/tests/integration/smoke-test.sh"
           VERSION="${VERSION}" bash "$GITHUB_WORKSPACE/tests/integration/smoke-test.sh"

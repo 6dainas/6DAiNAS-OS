@@ -83,23 +83,48 @@ check_endpoint() {
 check_endpoint "GET /web/appgrid"                     "${BASE_URL}/web/appgrid"
 check_endpoint "GET /v2/app_management/appstore/apps" "${BASE_URL}/v2/app_management/appstore/apps"
 
-# Verify App Store actually has content
+# Wait for the appstore catalog to finish downloading (app-management fetches
+# the zip from GitHub on startup — can take 30-90s on slower connections).
+# Poll until adguard-home appears in the catalog, up to 3 minutes.
+section "Appstore Catalog Readiness"
+echo "  Waiting up to 3 min for catalog to load..."
+CATALOG_READY=false
+for i in $(seq 1 36); do
+    CODE=$(http_code "${BASE_URL}/v2/app_management/appstore/apps/adguard-home")
+    if [ "$CODE" = "200" ]; then
+        CATALOG_READY=true
+        break
+    fi
+    sleep 5
+done
+
+if $CATALOG_READY; then
+    pass "Appstore catalog loaded (adguard-home found)"
+else
+    fail "Appstore catalog not ready after 3 minutes (adguard-home still not found)"
+fi
+
+# Count actual apps by summing apps across all categories
 APP_COUNT=$(curl -sf --max-time 20 "${BASE_URL}/v2/app_management/appstore/apps" 2>/dev/null \
     | python3 -c "
 import sys, json
 try:
     d = json.load(sys.stdin)
-    apps = d.get('data', {}) or {}
-    # count top-level app keys
-    print(len(apps))
+    data = d.get('data', {}) or {}
+    # data is a dict of category -> [app, ...]; sum all app lists
+    total = sum(len(v) for v in data.values() if isinstance(v, list))
+    # fallback: if flat list
+    if total == 0 and isinstance(data, list):
+        total = len(data)
+    print(total)
 except Exception:
     print(0)
 " 2>/dev/null || echo "0")
 
 if [ "${APP_COUNT:-0}" -gt 10 ]; then
-    pass "App Store has content ($APP_COUNT app entries)"
+    pass "App Store catalog has $APP_COUNT apps"
 else
-    fail "App Store returned too few entries: $APP_COUNT (expected >10)"
+    fail "App Store catalog has only $APP_COUNT apps (expected >10)"
 fi
 
 # ── 4. Compose YAML GET returns correct Content-Type ─────────────────────────
@@ -136,13 +161,17 @@ else
         fail "Failed to fetch adguard-home compose YAML from appstore"
     else
         # Verify name field — guards against FIX 20 regression (empty name → random)
-        APP_NAME=$(printf '%s' "$COMPOSE_YAML" | grep -m1 '^name:' | awk '{print $2}' | tr -d '"' )
+        APP_NAME=$(printf '%s' "$COMPOSE_YAML" | grep -m1 '^name:' | awk '{print $2}' | tr -d '"')
         if [ "$APP_NAME" = "adguard-home" ]; then
             pass "Compose YAML contains correct name: $APP_NAME"
         else
             fail "Compose YAML name='$APP_NAME' (expected 'adguard-home') — FIX 20 regression?"
+            # Don't attempt install with a malformed YAML — it would install under a random name
+            COMPOSE_YAML=""
         fi
+    fi
 
+    if [ -n "$COMPOSE_YAML" ]; then
         # POST install — Content-Type: application/yaml (tests FIX 20)
         INSTALL_CODE=$(curl -sf -o /dev/null -w "%{http_code}" --max-time 20 \
             -X POST \
