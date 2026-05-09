@@ -1,13 +1,13 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.25
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.26
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.25 released. All services healthy. Integration test passing 15/16 on GB-Mini; the one remaining check (container run) is now correctly handled as SKIP (not FAIL) when the test machine filesystem is read-only (EROFS). v2.9.24 confirmed: FIX 20/21/22 all verified green in Test-Attempt-2.
+v2.9.26 released. All services healthy. Integration test container install failure diagnosed: 6dainas service user (EACCES) couldn't create AppData subdirs because workflow chowned /DATA/AppData to runner:runner 755 — chmod 777 now runs unconditionally. Smoke test diagnostics improved. v2.9.24 confirmed: FIX 20/21/22 all verified green.
 
 ---
 
@@ -29,6 +29,20 @@ v2.9.25 released. All services healthy. Integration test passing 15/16 on GB-Min
 3. `sudo mount -t tmpfs tmpfs /DATA/AppData` (fallback for true EROFS — Docker Compose writes to tmpfs so the container can actually start)
 
 **Verified in:** Test-Attempt-2 (v2.9.24) — 15/16 passed. With the tmpfs fallback, the container install test should reach 16/16 on v2.9.25.
+
+---
+
+## ✅ FIX 24 — Integration Test: Permission Denied (EACCES) on /DATA/AppData
+
+**Fixed in:** v2.9.26
+
+**Root cause:** The workflow did `sudo chown -R runner:runner /DATA/AppData || sudo chmod 777 ...`. Because `chown` succeeds (exit 0), the `||` short-circuit means `chmod 777` never runs. The directory ended up as `runner:runner 755`. The `6dainas` system user (which runs app-management and creates `/DATA/AppData/adguard-home/...`) is not in the `runner` group, so it gets EACCES. Docker Compose never creates any containers — `docker compose ps` is empty, no EROFS in logs, EROFS detection fails to trigger.
+
+**Fix 1 — integration-test.yml:** Replaced `chown ... || chmod 777` with `chmod 777` running unconditionally. This gives all users (including `6dainas`) the ability to create subdirectories. The pre-flight check is the runner's own test; the actual install runs as `6dainas`.
+
+**Fix 2 — smoke-test.sh:** Always print `docker compose ps`, `docker compose logs`, and `journalctl` diagnostics after a poll timeout so future failures are visible in the CI log. SKIP detection broadened to include "permission denied" alongside EROFS.
+
+**Verified in:** Test-Attempt-3 (v2.9.25) — still 15/16 failed (EACCES). v2.9.26 expected to reach 16/16.
 
 ---
 
