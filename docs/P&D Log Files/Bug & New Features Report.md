@@ -1,17 +1,57 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.37
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.38
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.37 released. Complete rewrite of `scripts/build-appstore.sh` to fix a recursive ZIP self-inclusion bug that caused SIGTERM (exit code 15) on every CI run. The ZIP output path was relative and resolved inside the staging tree after `pushd`, causing `find .` to feed the growing ZIP back into `zip`, producing exponential growth until the OS killed the process. Fixed with absolute path capture at startup, dual recursion guards, a subshell `cd` instead of pushd, `! -name "*.zip"` exclusion, and `unzip -t` integrity validation. CI pipeline hardened with per-job timeouts, pre/post-build disk/memory diagnostics, and `build-metrics.json` artifact.
+v2.9.38 released. Critical fix: `SetStoreAppID()` in `compose_app.go` only checked the `x-6dainas` extension key. All 160 appstore apps use `x-casaos:` extension (not `x-6dainas:`), so `store_app_id` was never injected into installed compose files. This caused the "installed" list in `ComposeAppStoreInfoList` to always be empty — the UI could never show which store apps were installed. Fixed by adding x-casaos fallback (mirroring the existing `StoreInfo()` pattern). Introduced `ComposeExtensionNameXCasaOSLegacy = "x-casaos"` constant; updated all hardcoded `"x-casaos"` strings across the service.
 
 ---
 
 # ✅ Bugs Fixed This Session (2026-05-09)
+
+---
+
+## ✅ FIX 50 — SetStoreAppID: x-casaos Extension Ignored → Installed Apps Never Tracked (v2.9.38)
+
+**Fixed in:** v2.9.38
+
+**Root cause:** `SetStoreAppID()` in `services/app-management/service/compose_app.go` checked only `a.Extensions[common.ComposeExtensionNameXCasaOS]` (i.e. `"x-6dainas"`). All 160 apps in the appstore use `x-casaos:` in their `docker-compose.yml` (not `x-6dainas:`), which is the original upstream CasaOS extension key.
+
+When `Install()` in `compose_service.go` called `composeApp.SetStoreAppID(composeApp.Name)`:
+1. `a.Extensions["x-6dainas"]` — not found for any appstore app
+2. `SetStoreAppID` returned `("", false)` → `store_app_id` field never written into compose YAML
+3. `reinjectExtensions` re-injected the extension map (without `store_app_id`) to disk
+4. On reload, `storeInfo.StoreAppID == nil` for every installed app
+5. `ComposeAppStoreInfoList` filtered them all out — installed list always empty
+6. UI App Store panel: every app showed "Install" button even after install
+
+The symptom appeared as logs like `"compose app does not have x-6dainas extension - might not be a compose app for 6DAiNAS-OS"` firing once per app install.
+
+`StoreInfo()` (project-level and service-level) already had the correct x-casaos fallback — only `SetStoreAppID` was missing it.
+
+**Fix:** Added x-casaos fallback to `SetStoreAppID()`, mirroring the existing `StoreInfo()` pattern:
+```go
+extension, ok := a.Extensions[common.ComposeExtensionNameXCasaOS]  // x-6dainas
+if !ok {
+    extension, ok = a.Extensions[common.ComposeExtensionNameXCasaOSLegacy]  // x-casaos
+    if !ok {
+        logger.Info("compose app does not have x-6dainas or x-casaos extension ...")
+        return "", false
+    }
+}
+```
+
+Introduced `ComposeExtensionNameXCasaOSLegacy = "x-casaos"` constant in `common/constants.go`. Updated all remaining hardcoded `"x-casaos"` strings in `compose_app.go` (lines 47, 1084), `route/v2/compose_app.go` (line 713), and `service/app.go` (line 18) to use the constant.
+
+**Files changed:**
+- `services/app-management/common/constants.go` — new `ComposeExtensionNameXCasaOSLegacy` constant
+- `services/app-management/service/compose_app.go` — `SetStoreAppID()` x-casaos fallback; constant refs
+- `services/app-management/service/app.go` — constant ref
+- `services/app-management/route/v2/compose_app.go` — constant ref
 
 ---
 

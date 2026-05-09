@@ -44,7 +44,7 @@ func (a *ComposeApp) StoreInfo(includeApps bool) (*codegen.ComposeAppStoreInfo, 
 	extensionKey := common.ComposeExtensionNameXCasaOS
 	ex, ok := a.Extensions[extensionKey]
 	if !ok {
-		extensionKey = "x-casaos"
+		extensionKey = common.ComposeExtensionNameXCasaOSLegacy
 		ex, ok = a.Extensions[extensionKey]
 		if !ok {
 			return nil, ErrComposeExtensionNameXCasaOSNotFound
@@ -115,16 +115,19 @@ func (a *ComposeApp) AuthorType() codegen.StoreAppAuthorType {
 }
 
 func (a *ComposeApp) SetStoreAppID(storeAppID string) (string, bool) {
-	// set store_app_id (by convention is the same as app name at install time if it does not exist)
+	// Prefer x-6dainas extension; fall back to x-casaos (all 160 appstore apps use x-casaos).
 	extension, ok := a.Extensions[common.ComposeExtensionNameXCasaOS]
 	if !ok {
-		logger.Info("compose app does not have x-6dainas extension - might not be a compose app for 6DAiNAS-OS", zap.String("app", a.Name))
-		return "", false
+		extension, ok = a.Extensions[common.ComposeExtensionNameXCasaOSLegacy]
+		if !ok {
+			logger.Info("compose app does not have x-6dainas or x-casaos extension - might not be a compose app for 6DAiNAS-OS", zap.String("app", a.Name))
+			return "", false
+		}
 	}
 
 	composeAppStoreInfo, ok := extension.(map[string]interface{})
 	if !ok {
-		logger.Info("compose app does not have valid x-6dainas extension - might not be a compose app for 6DAiNAS-OS", zap.String("app", a.Name))
+		logger.Info("compose app does not have valid x-6dainas/x-casaos extension - might not be a compose app for 6DAiNAS-OS", zap.String("app", a.Name))
 		return "", false
 	}
 
@@ -1078,7 +1081,7 @@ func (a *ComposeApp) SetUncontrolled(uncontrolled bool) error {
 	extensionKey := common.ComposeExtensionNameXCasaOS
 	xCasaos := a.Extensions[extensionKey]
 	if xCasaos == nil {
-		extensionKey = "x-casaos"
+		extensionKey = common.ComposeExtensionNameXCasaOSLegacy
 		xCasaos = a.Extensions[extensionKey]
 	}
 	xCasaosMap, ok := xCasaos.(map[string]interface{})

@@ -15,7 +15,7 @@ func (a *App) StoreInfo() (codegen.AppStoreInfo, error) {
 	ex, ok := a.Extensions[common.ComposeExtensionNameXCasaOS]
 	if !ok {
 		// fallback: support CasaOS-compatible compose files that use x-casaos extension
-		ex, ok = a.Extensions["x-casaos"]
+		ex, ok = a.Extensions[common.ComposeExtensionNameXCasaOSLegacy]
 		if !ok {
 			// service-level x-casaos/x-6dainas is optional (project-level extension used for icon/title etc.)
 			// return storeInfo, ErrComposeExtensionNameXCasaOSNotFound

@@ -710,7 +710,7 @@ func composeAppsWithStoreInfo(ctx context.Context, opts composeAppsWithStoreInfo
 		{
 			extVal := composeApp.Extensions[common.ComposeExtensionNameXCasaOS]
 			if extVal == nil {
-				extVal = composeApp.Extensions["x-casaos"]
+				extVal = composeApp.Extensions[common.ComposeExtensionNameXCasaOSLegacy]
 			}
 			if extMap, ok2 := extVal.(map[string]interface{}); ok2 {
 				if isUncontrolled, ok3 := extMap[common.ComposeExtensionPropertyNameIsUncontrolled].(bool); ok3 {

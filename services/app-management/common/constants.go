@@ -9,6 +9,7 @@ const (
 	ComposeAppAuthorCasaOSTeam = "6DAiNAS Team"
 
 	ComposeExtensionNameXCasaOS                = "x-6dainas"
+	ComposeExtensionNameXCasaOSLegacy          = "x-casaos" // upstream CasaOS extension key used by all appstore apps
 	ComposeExtensionPropertyNameStoreAppID     = "store_app_id"
 	ComposeExtensionPropertyNameTitle          = "title"
 	ComposeExtensionPropertyNameIsUncontrolled = "is_uncontrolled"
