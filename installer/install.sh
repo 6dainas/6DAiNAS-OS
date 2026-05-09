@@ -326,8 +326,29 @@ _ensure_docker_compose() {
     return 0
   fi
   info "Installing Docker Compose plugin..."
-  DEBIAN_FRONTEND=noninteractive $PKG_MGR install -y -qq docker-compose-plugin 2>/dev/null | tail -2 || \
-    warn "Docker Compose plugin unavailable — app containers may not function."
+  # Try apt first (works when Docker's official repo is configured)
+  if DEBIAN_FRONTEND=noninteractive $PKG_MGR install -y -qq docker-compose-plugin 2>/dev/null && docker compose version >/dev/null 2>&1; then
+    success "Docker Compose: $(docker compose version --short 2>/dev/null || echo 'ok')"
+    return 0
+  fi
+  # Fallback: download binary directly from GitHub (handles Ubuntu-packaged Docker)
+  info "apt docker-compose-plugin unavailable — downloading binary directly..."
+  local compose_ver="v2.35.1"
+  # Compose binary names use x86_64/aarch64/armv7, not amd64/arm64
+  local compose_arch
+  case "${ARCH:-amd64}" in
+    amd64) compose_arch="x86_64" ;;
+    arm64) compose_arch="aarch64" ;;
+    *)     compose_arch="${ARCH:-x86_64}" ;;
+  esac
+  local compose_url="https://github.com/docker/compose/releases/download/${compose_ver}/docker-compose-linux-${compose_arch}"
+  local compose_dst="/usr/local/lib/docker/cli-plugins/docker-compose"
+  mkdir -p /usr/local/lib/docker/cli-plugins
+  if curl -fsSL "$compose_url" -o "$compose_dst" 2>/dev/null && chmod +x "$compose_dst" && docker compose version >/dev/null 2>&1; then
+    success "Docker Compose: $(docker compose version --short 2>/dev/null || echo 'ok') (binary)"
+  else
+    warn "Docker Compose unavailable — app containers may not function."
+  fi
 }
 
 # ── Rclone ────────────────────────────────────────────────────────
