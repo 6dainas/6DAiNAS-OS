@@ -3,7 +3,6 @@ package service
 import (
 	"github.com/iampmpksamy/6dainas-os/services/app-management/codegen"
 	"github.com/iampmpksamy/6dainas-os/services/app-management/common"
-	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
 	"github.com/compose-spec/compose-go/loader"
 	"github.com/compose-spec/compose-go/types"
 )
@@ -18,7 +17,7 @@ func (a *App) StoreInfo() (codegen.AppStoreInfo, error) {
 		// fallback: support CasaOS-compatible compose files that use x-casaos extension
 		ex, ok = a.Extensions["x-casaos"]
 		if !ok {
-			logger.Error("extension `x-6dainas` not found")
+			// service-level x-casaos/x-6dainas is optional (project-level extension used for icon/title etc.)
 			// return storeInfo, ErrComposeExtensionNameXCasaOSNotFound
 		}
 	}

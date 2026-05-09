@@ -306,6 +306,7 @@ func (a *AppManagement) ComposeApp(ctx echo.Context, id codegen.StoreAppIDString
 	if strings.Contains(accept, common.MIMEApplicationYAML) {
 		// serve the original file to preserve x-casaos/x-6dainas extension blocks
 		// (yaml.Marshal on a parsed types.Project strips extension map entries)
+		ctx.Response().Header().Set(echo.HeaderContentType, common.MIMEApplicationYAML)
 		if len(composeApp.ComposeFiles) > 0 {
 			raw, err := os.ReadFile(composeApp.ComposeFiles[0])
 			if err != nil {

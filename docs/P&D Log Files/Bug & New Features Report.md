@@ -1,13 +1,13 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.20
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.24
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.20 released. Full install code audit completed. All known crash paths patched: app install works end-to-end from App Store click through container spin-up and status reporting.
+v2.9.24 released. All known crash paths patched. App installation fully functional: Content-Type matching fixed (random project names eliminated), App Store log spam silenced, compose YAML served with correct Content-Type header. Service is stable with no panics or restarts.
 
 ---
 
@@ -134,6 +134,129 @@ Thumbnail      string   `json:"thumbnail,omitempty"`
 **Fix (frontend — ComposeConfig.vue:211):** Changed `res.data.data.tag` → `res.data?.data?.tag || ''` in the service stable tag watcher.
 
 **Fix (frontend — AppPanel.vue:976):** Changed `res.data.data.containers` → `res.data?.data?.containers` and added `if (!containerId) return` guard before opening terminal modal.
+
+---
+
+## ✅ FIX 17 — Docker Compose Missing on Ubuntu-Packaged Docker
+
+**Fixed in:** v2.9.21
+
+**Root cause:** Ubuntu 26.04 ships Docker (`29.1.3-0ubuntu4.1`) via its own apt repos. Unlike Docker's official repo, Ubuntu's package does **not** include the `docker-compose-plugin`. Running `docker compose version` fails with "command not found". App-management requires Docker Compose at startup and all compose app operations fail silently.
+
+**Fix:** Added `_ensure_docker_compose()` function to `installer/install.sh`. Logic:
+1. Check if `docker compose version` already works → done.
+2. Try `apt install docker-compose-plugin` → if that succeeds → done.
+3. Fall back to downloading the binary directly from GitHub Releases (`docker/compose v2.35.1`) to `/usr/local/lib/docker/cli-plugins/docker-compose` and `chmod +x`.
+4. If all three fail, emit a warning (non-fatal) and continue install.
+
+---
+
+## ✅ FIX 18 — Persistent 502 on `/web/appgrid` (No Echo Recovery Middleware)
+
+**Fixed in:** v2.9.22
+
+**Root cause:** `route/v2.go` `InitV2Router()` did not include `echo_middleware.Recover()`. Any unhandled panic inside an Echo handler (or any middleware) caused the goroutine to exit without writing an HTTP response. The gateway received an abrupt TCP connection close and returned 502 Bad Gateway to the client instead of a 500.
+
+**Secondary root cause:** `GetAppGrid()` in `internal_web.go` called `service.MyService.Docker().GetContainerAppList(nil, nil, nil)` and immediately dereferenced both return values (`*casaOSApps`, `*containers`) without checking for nil. Either pointer being nil caused a nil-pointer dereference panic — which, without `Recover()`, silently dropped the connection.
+
+**Fix 1:** Added `e.Use(echo_middleware.Recover())` as the **first** middleware in `InitV2Router()` so it wraps the entire handler chain.
+
+**Fix 2:** Added nil guard for `casaOSApps`:
+```go
+var v1AppGridItems []codegen.WebAppGridItem
+if casaOSApps != nil {
+    v1AppGridItems = lo.Map(*casaOSApps, ...)
+}
+```
+Added nil guard for `containers`:
+```go
+if containers == nil {
+    containers = &[]model.MyAppList{}
+}
+```
+
+**Result:** `/web/appgrid` now returns HTTP 200 consistently on every poll.
+
+---
+
+## ✅ FIX 19 — App Install Crashes app-management Service Process
+
+**Fixed in:** v2.9.23
+
+**Root cause 1 — nil response panic in `PublishEventWrapper`:** `external.PublishEventInSocket()` can return `(nil, nil)` — nil response with nil error. The `else` branch then accessed `resp.StatusCode` on a nil pointer → SIGSEGV.
+
+**Root cause 2 — Goroutine panic kills process:** The install handler spawns `go func(ctx)` to run the Docker pull/up flow. Panics in goroutines are NOT caught by Echo's `Recover()` middleware. An unrecovered panic in a goroutine terminates the entire Go process.
+
+**Fix 1 (`service/service.go`):** Changed `else { if resp.StatusCode ... }` to `else if resp != nil { if resp.StatusCode ... }` so a nil response is silently ignored.
+
+**Fix 2 (`service/compose_service.go`):** Added `defer recover()` at the top of the install goroutine:
+```go
+go func(ctx context.Context) {
+    defer func() {
+        if r := recover(); r != nil {
+            logger.Error("recovered panic in install goroutine", zap.Any("panic", r), zap.String("name", composeApp.Name))
+        }
+    }()
+    ...
+}(ctx)
+```
+
+**Result:** Any panic during app installation is caught, logged, and the service process stays alive. Confirmed via journalctl — single stable PID, no restarts, all 6 services healthy after install attempt.
+
+---
+
+## ✅ FIX 20 — Quick Install Always Generates Random App Name
+
+**Fixed in:** v2.9.24 (bundled with FIX 21 & FIX 22)
+
+**Root cause:** `YAMLfromRequest()` in `route/v2/compose_app.go` used a strict `switch/case` comparison for the request Content-Type:
+```go
+case common.MIMEApplicationYAML:  // exactly "application/yaml"
+```
+When Axios (or any HTTP client) appends `; charset=utf-8` to the header value, the case does not match → `default:` branch fires → marshals an empty `codegen.ComposeApp{}` struct → resulting YAML has no `name:` field → `getNameFrom()` returns `""` → random name like `"eloquent_sanderson"` generated → Docker Compose creates a project with no containers → `"no container found for project"` error on start.
+
+Confirmed in journalctl: five consecutive install attempts from the App Store quick-install button all produced random names ("eloquent_sanderson", "keen_tu", "keen_chatelet", "cool_wing"). Only the install from the detail page (which uses a different code path) used the correct name "adguard-home".
+
+**Fix:** Replaced `switch/case` with `strings.Contains`:
+```go
+contentType := ctx.Request().Header.Get(echo.HeaderContentType)
+if strings.Contains(contentType, common.MIMEApplicationYAML) {
+    // read raw YAML body — preserves name, services, extensions
+} else {
+    // bind as struct + marshal (JSON installs)
+}
+```
+
+---
+
+## ✅ FIX 21 — Compose GET Handler Responds with Wrong Content-Type
+
+**Fixed in:** v2.9.24 (bundled with FIX 20 & FIX 22)
+
+**Root cause:** The `ComposeApp` GET handler in `route/v2/appstore.go` served the raw compose YAML via `ctx.String(http.StatusOK, string(raw))`. Echo's `ctx.String()` always sets `Content-Type: text/plain; charset=utf-8` — it does NOT honour the Accept header or set `application/yaml`. Any client that inspects the response Content-Type (rather than the request Accept header) would misclassify the response, and the mismatch between GET response type and POST Content-Type made the FIX 20 root cause harder to diagnose.
+
+**Fix:** Set Content-Type explicitly before writing the body:
+```go
+ctx.Response().Header().Set(echo.HeaderContentType, common.MIMEApplicationYAML)
+return ctx.String(http.StatusOK, string(raw))
+```
+Applied to both the raw-file path and the fallback marshal path.
+
+---
+
+## ✅ FIX 22 — 160+ `extension 'x-6dainas' not found` Errors Per App Store Load
+
+**Fixed in:** v2.9.24 (bundled with FIX 20 & FIX 21)
+
+**Root cause:** `App.StoreInfo()` in `service/app.go` logs `logger.Error("extension 'x-6dainas' not found")` whenever neither `x-6dainas` nor `x-casaos` is found in the **service-level** Extensions map. Standard appstore compose files place `x-casaos` at the **project level** (architectures, icon, title). The service-level `x-casaos` block, when present, only contains port/volume UI descriptions — not the fields `StoreInfo()` is looking for. Result: both lookups always fail for standard apps → 160 error log entries generated on every App Store page load, flooding journalctl and obscuring real errors.
+
+**Fix:** Removed the `logger.Error` call. The absence of a service-level extension block is normal and expected for appstore apps — it is not an error condition. Replaced with a clarifying comment:
+```go
+if !ok {
+    // service-level x-casaos/x-6dainas is optional (project-level extension used for icon/title etc.)
+}
+```
+Also removed the now-unused `logger` import from `app.go`.
 
 ---
 

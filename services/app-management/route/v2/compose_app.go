@@ -609,31 +609,25 @@ func (a *AppManagement) CheckComposeAppHealthByID(ctx echo.Context, id codegen.C
 }
 
 func YAMLfromRequest(ctx echo.Context) ([]byte, error) {
-	var buf []byte
+	contentType := ctx.Request().Header.Get(echo.HeaderContentType)
 
-	switch ctx.Request().Header.Get(echo.HeaderContentType) {
-	case common.MIMEApplicationYAML:
-
-		_buf, err := io.ReadAll(ctx.Request().Body)
+	if strings.Contains(contentType, common.MIMEApplicationYAML) {
+		buf, err := io.ReadAll(ctx.Request().Body)
 		if err != nil {
 			return nil, err
 		}
-
-		buf = _buf
-
-	default:
-		var c codegen.ComposeApp
-		if err := ctx.Bind(&c); err != nil {
-			return nil, err
-		}
-
-		_buf, err := yaml.Marshal(c)
-		if err != nil {
-			return nil, err
-		}
-		buf = _buf
+		return buf, nil
 	}
 
+	var c codegen.ComposeApp
+	if err := ctx.Bind(&c); err != nil {
+		return nil, err
+	}
+
+	buf, err := yaml.Marshal(c)
+	if err != nil {
+		return nil, err
+	}
 	return buf, nil
 }
 
