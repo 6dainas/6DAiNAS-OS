@@ -37,8 +37,8 @@ readonly SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 readonly REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 readonly REPORTS_DIR="$REPO_ROOT/reports"
 readonly APPS_DIR="$REPO_ROOT/appstore/Apps"
-readonly APPSTORE_MOUNT="/var/lib/casaos/appstore"
-readonly CASAOS_DATA_DIR="/var/lib/casaos"
+readonly APPSTORE_MOUNT="/var/lib/6dainas/appstore"
+readonly CASAOS_DATA_DIR="/var/lib/6dainas"
 readonly APP_DATA_DIR="/DATA/AppData"
 
 # ── Colours ───────────────────────────────────────────────────────────────────

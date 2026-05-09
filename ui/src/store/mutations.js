@@ -195,7 +195,8 @@ const mutations = {
   },
 
   SET_LANGUAGE(state, val) {
-    state.casaos_lang = val
+    state.app_lang = val
+    state.casaos_lang = val // keep in sync for backward-compat reads
   },
 
   // TODO v2 does not have.

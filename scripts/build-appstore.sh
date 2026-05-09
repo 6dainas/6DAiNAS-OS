@@ -21,8 +21,8 @@
 #   --yml-only          Strip images/screenshots, include only .yml + JSON
 #   --strict            Fail on validation warnings too
 #
-# ZIP sysroot layout (CasaOS-compatible):
-#   sysroot/var/lib/casaos/appstore/default.new/
+# ZIP sysroot layout (6DAiNAS-OS-compatible):
+#   sysroot/var/lib/6dainas/appstore/default.new/
 #     Apps/{slug}/docker-compose.yml
 #     category-list.json
 #     featured-apps.json
@@ -42,7 +42,7 @@ readonly REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 readonly APPSTORE_DIR="$REPO_ROOT/appstore"
 readonly APPS_DIR="$APPSTORE_DIR/Apps"
 readonly REPORTS_DIR="$REPO_ROOT/reports"
-readonly SYSROOT_PATH="sysroot/var/lib/casaos/appstore/default.new"
+readonly SYSROOT_PATH="sysroot/var/lib/6dainas/appstore/default.new"
 
 # Capture the original working directory NOW, before any pushd or subshell.
 # We use this to resolve relative --output-dir arguments to absolute paths.

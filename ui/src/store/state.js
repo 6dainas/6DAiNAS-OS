@@ -80,7 +80,8 @@ const state = {
 
   device_id: 'xxx',
   access_id: 'dsdad',
-  casaos_lang: 'zh',
+  app_lang: 'zh',
+  casaos_lang: 'zh', // kept for backward-compat read in message_bus.js fallback
   notImportList: [],
 
   // WebSocket runtime state (managed by socketManager)

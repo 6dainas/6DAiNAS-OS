@@ -1,13 +1,15 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-10 | **Current Version:** v2.9.44
+**Last Updated:** 2026-05-10 | **Current Version:** v2.9.45
 
 ---
 
 # 🟢 Current System Status (2026-05-10)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.44 released. Production-grade survivability hardening: (1) FIX 65 — registry backup-on-write + corruption recovery: `saveRegistryUnlocked` copies primary to `.bak` before every write; `loadRegistryUnlocked` falls back to `.bak` on JSON parse failure, and degrades to empty registry if both fail — never crashes on corruption; (2) FIX 66 — startup reconciliation: `ReconcileOnStartup` runs at boot to clean stale `.install-lock` files, mark interrupted installs as failed, trigger `ReconcileAppFromDocker` for missing compose files, and register untracked Docker apps; (3) FIX 67 — install transaction lock: goroutine writes `.install-lock` before pull, removes on success/failure — stale locks > 1h cleaned at next startup; (4) FIX 68 — runtime state/metrics APIs: `GET /runtime/state` (per-app compose + lock file status, no Docker call) and `GET /runtime/metrics` (counts by install state); (5) FIX 69 — socketManager wired in main.js; `_reconcileState` extended to fetch `/runtime/state` and emit `6dainas:install:state-reconciled`; AppPanel.vue handles event to clear stuck install UI after WS reconnect; (6) FIX 70 — chaos smoke tests: registry corruption recovery, compose deletion + debug API trigger, metrics/state API baseline checks.
+v2.9.45 released. Full planning-document alignment per DOCKER-INTEGRATION.md + branding audit: (1) FIX 71 — Docker API version pinned to 1.52 in both `systemd/6dainas-app-management.service` and the embedded sysroot unit (was 1.44, engine exposes 1.54; root cause of Docker integration struggles); (2) FIX 72 — `register-ui-events.sh` boot-breaking path fixed: `/var/run/casaos/` → `/var/run/6dainas/` (path didn't exist on 6DAiNAS-OS systems, causing message-bus registration to silently fail at boot); (3) FIX 73 — `message_bus.js` full rewrite: sourceID `casaos-ui` → `6dainas-ui`, all 63 event strings updated, `casaos_lang` key → `app_lang` with backward-compat fallback; (4) FIX 74 — Vuex store `app_lang` field added alongside `casaos_lang`; `SET_LANGUAGE` mutation keeps both in sync; (5) FIX 75 — App Store author filter `by_casaos` → `by_6dainas` in AppPanel.vue; (6) FIX 76 — icon CDN `icon.casaos.io` → `icon.6dainas.io` across 6 files (AppPanel.vue, ImportPanel.vue, ComposeConfig.vue, container.go, appstore.go, route/v1/appstore.go); (7) FIX 77 — cloud OAuth redirect URIs `cloudoauth.files.casaos.app` → `cloudoauth.6dainas.io` in all three cloud driver files (google_drive, onedrive, dropbox); (8) FIX 78 — runtime/script path fixes: `6dainas-doctor.sh` APPSTORE_MOUNT/CASAOS_DATA_DIR updated, `build-appstore.sh` SYSROOT_PATH updated, `message_bus.build.js` output paths updated.
+
+**v2.9.44:** Production-grade survivability hardening: (1) FIX 65 — registry backup-on-write + corruption recovery: `saveRegistryUnlocked` copies primary to `.bak` before every write; `loadRegistryUnlocked` falls back to `.bak` on JSON parse failure, and degrades to empty registry if both fail — never crashes on corruption; (2) FIX 66 — startup reconciliation: `ReconcileOnStartup` runs at boot to clean stale `.install-lock` files, mark interrupted installs as failed, trigger `ReconcileAppFromDocker` for missing compose files, and register untracked Docker apps; (3) FIX 67 — install transaction lock: goroutine writes `.install-lock` before pull, removes on success/failure — stale locks > 1h cleaned at next startup; (4) FIX 68 — runtime state/metrics APIs: `GET /runtime/state` (per-app compose + lock file status, no Docker call) and `GET /runtime/metrics` (counts by install state); (5) FIX 69 — socketManager wired in main.js; `_reconcileState` extended to fetch `/runtime/state` and emit `6dainas:install:state-reconciled`; AppPanel.vue handles event to clear stuck install UI after WS reconnect; (6) FIX 70 — chaos smoke tests: registry corruption recovery, compose deletion + debug API trigger, metrics/state API baseline checks.
 
 **v2.9.43:** Three-part runtime registry engine: (1) FIX 62 — new `runtime_state.go` implements a full JSON ledger at `/var/lib/6dainas/runtime/runtime-registry.json` tracking every compose app through its lifecycle (installing → installed/failed, recovered); concurrent-safe via `sync.RWMutex`, atomic writes via temp-file rename; (2) FIX 63 — `Install()` upserts registry entry with `InstallStateInstalling` before goroutine launch and transitions to `InstallStateInstalled`/`InstallStateFailed` after `PullAndInstall`; `Uninstall()` calls `RemoveRegistryEntry` after successful teardown; `ReconcileAppFromDocker()` upserts with `InstallStateRecovered`; (3) FIX 64 — runtime debug endpoint `GET /v2/app_management/runtime/debug` returns registry snapshot, live app list, orphans, and missing apps; periodic reconciliation cron runs every 5 minutes; smoke test verifies registry entry created for adguard-home install.
 
@@ -22,6 +24,105 @@ v2.9.44 released. Production-grade survivability hardening: (1) FIX 65 — regis
 ---
 
 # ✅ Bugs Fixed This Session (2026-05-10)
+
+---
+
+## ✅ FIX 78 — Runtime/Script Path Corrections (v2.9.45)
+
+**Fixed in:** v2.9.45
+
+**Root cause:** Several scripts and build tools still referenced `/var/lib/casaos/` paths and CasaOS-specific sysroot layouts, causing incorrect behavior on 6DAiNAS-OS installations where the data directory is `/var/lib/6dainas/`.
+
+**Files changed:**
+- `scripts/6dainas-doctor.sh`: `APPSTORE_MOUNT="/var/lib/casaos/appstore"` → `/var/lib/6dainas/appstore`; `CASAOS_DATA_DIR="/var/lib/casaos"` → `/var/lib/6dainas`
+- `scripts/build-appstore.sh`: `SYSROOT_PATH="sysroot/var/lib/casaos/appstore/default.new"` → `sysroot/var/lib/6dainas/appstore/default.new`
+- `ui/message_bus.build.js`: `outPath` and `registerShellPath` updated to `6dainas` layout
+
+---
+
+## ✅ FIX 77 — Cloud OAuth Redirect URI Rebrand (v2.9.45)
+
+**Fixed in:** v2.9.45
+
+**Root cause:** All three cloud drive OAuth flows hardcoded `cloudoauth.files.casaos.app` as the redirect URI, making Google Drive, OneDrive, and Dropbox completely broken on 6DAiNAS-OS (the domain doesn't route to any 6DAiNAS service).
+
+**Files changed:**
+- `services/main/drivers/google_drive/util.go`: `redirect_uri` in token exchange + `AuthUrl` field
+- `services/main/drivers/onedrive/util.go`: `AuthUrl` field + `RedirectUri` field
+- `services/main/drivers/dropbox/util.go`: `redirect_uri` in token exchange + `AuthUrl` field
+
+All three now use `https://cloudoauth.6dainas.io`.
+
+---
+
+## ✅ FIX 76 — Icon CDN Rebrand: icon.casaos.io → icon.6dainas.io (v2.9.45)
+
+**Fixed in:** v2.9.45
+
+**Root cause:** App icon URLs were fetched from `icon.casaos.io`, which is not operated by 6DAiNAS-OS. All app icons would fail to load (404/connection refused) on a system that doesn't have the CasaOS icon CDN reachable.
+
+**Files changed:**
+- `ui/src/components/Apps/AppPanel.vue`
+- `ui/src/components/forms/ImportPanel.vue`
+- `ui/src/components/Apps/ComposeConfig.vue`
+- `services/app-management/service/container.go`
+- `services/app-management/service/appstore.go` (`.casaos-appstore` → `.6dainas-appstore`)
+- `services/main/route/v1/appstore.go`
+
+---
+
+## ✅ FIX 75 — App Store Author Filter: by_casaos → by_6dainas (v2.9.45)
+
+**Fixed in:** v2.9.45
+
+**Root cause:** App Store panel in `AppPanel.vue` used `by_casaos` as the author filter value and in the reverse-mapping function. Filter was visible to users as a CasaOS branding artifact.
+
+**Files changed:** `ui/src/components/Apps/AppPanel.vue`
+
+---
+
+## ✅ FIX 74 — Vuex Store: app_lang Field + SET_LANGUAGE Sync (v2.9.45)
+
+**Fixed in:** v2.9.45
+
+**Root cause:** `message_bus.js` read `store.app_lang` but the Vuex state only had `casaos_lang`. After the message_bus sourceID rebrand, the `app_lang` key would always read as empty string.
+
+**Files changed:**
+- `ui/src/store/state.js`: Added `app_lang: 'zh'` alongside existing `casaos_lang`
+- `ui/src/store/mutations.js`: `SET_LANGUAGE` now sets both `state.app_lang` and `state.casaos_lang`
+
+---
+
+## ✅ FIX 73 — message_bus.js Full Rebrand: casaos-ui → 6dainas-ui (v2.9.45)
+
+**Fixed in:** v2.9.45
+
+**Root cause:** All 63 event strings in `ui/src/events/message_bus.js` used `"casaos-ui:"` as the source prefix, and the `sourceID` constant was `"casaos-ui"`. Analytics events emitted by the UI were attributed to `casaos-ui`, breaking any event filtering/dashboards that expected `6dainas-ui` events. The `publicParameter` also read `store.casaos_lang` which was renamed.
+
+**Files changed:** `ui/src/events/message_bus.js` — complete rewrite of sourceID, all 63 event name strings, and the `app_lang` key in `publicParameter`.
+
+---
+
+## ✅ FIX 72 — register-ui-events.sh: Boot-Breaking Path Fix (v2.9.45)
+
+**Fixed in:** v2.9.45
+
+**Root cause:** `ui/register-ui-events.sh` hardcoded `/var/run/casaos/message-bus.url` and `/var/lib/casaos/ui-message-bus.json`. Neither path exists on 6DAiNAS-OS systems (runtime dir is `/var/run/6dainas/`, data dir is `/var/lib/6dainas/`). This caused the message-bus event registration to silently fail at every boot.
+
+**Files changed:**
+- `ui/register-ui-events.sh`: corrected both runtime and data directory paths
+
+---
+
+## ✅ FIX 71 — Docker API Version Pin: 1.44 → 1.52 (v2.9.45)
+
+**Fixed in:** v2.9.45
+
+**Root cause (from DOCKER-INTEGRATION.md):** The app-management systemd unit set `DOCKER_API_VERSION=1.44`. The Go Docker client is compiled against API 1.52; the engine exposes 1.54. Setting 1.44 forces the client into a compatibility mode that silently limits available API surface and can cause subtly incorrect behavior (e.g., missing container fields, deprecated endpoints). This was identified as a root cause of Docker integration struggles described in DOCKER-INTEGRATION.md.
+
+**Files changed:**
+- `systemd/6dainas-app-management.service`: `Environment=DOCKER_API_VERSION=1.44` → `1.52`
+- `services/app-management/build/sysroot/usr/lib/systemd/system/6dainas-app-management.service`: Added `Environment=DOCKER_API_VERSION=1.52`
 
 ---
 

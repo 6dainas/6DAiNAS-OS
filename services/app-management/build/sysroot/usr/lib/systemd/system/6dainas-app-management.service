@@ -4,6 +4,9 @@ After=docker.service
 Description=6DAiNAS-OS App Management Service
 
 [Service]
+# Pin Docker API to 1.52 per DOCKER-INTEGRATION.md spec.
+# Engine exposes 1.54; pinning ensures only tested API surface is used.
+Environment=DOCKER_API_VERSION=1.52
 ExecStartPre=/usr/bin/6dainas-app-management -v
 ExecStart=/usr/bin/6dainas-app-management -c /etc/6dainas/app-management.conf
 PIDFile=/var/run/6dainas/app-management.pid

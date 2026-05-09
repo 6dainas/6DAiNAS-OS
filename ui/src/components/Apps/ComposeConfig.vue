@@ -312,7 +312,7 @@ export default {
       }
       else {
         const appIcon = image.split(':')[0].split('/').pop()
-        return `https://icon.casaos.io/main/all/${appIcon}.png`
+        return `https://icon.6dainas.io/main/all/${appIcon}.png`
       }
     },
 

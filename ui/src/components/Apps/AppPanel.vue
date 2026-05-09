@@ -166,7 +166,7 @@ export default {
       authorMenu: [
         { count: 0, font: 'author', id: 0, name: 'All' },
         { count: 0, font: 'author', id: 1, name: 'official' },
-        { count: 0, font: 'author', id: 2, name: 'by_casaos' },
+        { count: 0, font: 'author', id: 2, name: 'by_6dainas' },
         { count: 0, font: 'author', id: 3, name: 'community' },
       ],
       sortMenu: [
@@ -556,12 +556,12 @@ export default {
         const { list, installed } = this._storeCache
 
         // Replicates service/compose_app.go AuthorType() logic so author filter
-        // works correctly client-side (avoids the backend "by_casaos" vs "bycasaos" mismatch).
+        // works correctly client-side (backend returns by_6dainas for 6DAiNAS team apps).
         const getAuthorType = (info) => {
           const author = (info.author || '').toLowerCase()
           const developer = (info.developer || '').toLowerCase()
           if (author && author === developer) return 'official'
-          if (author === '6dainas team') return 'by_casaos'
+          if (author === '6dainas team') return 'by_6dainas'
           return 'community'
         }
 
@@ -740,7 +740,7 @@ export default {
       }
       else {
         const appIcon = image.split(':')[0].split('/').pop()
-        return `https://icon.casaos.io/main/all/${appIcon}.png`
+        return `https://icon.6dainas.io/main/all/${appIcon}.png`
       }
     },
     /**

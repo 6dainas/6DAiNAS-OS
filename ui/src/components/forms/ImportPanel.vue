@@ -67,7 +67,7 @@ export default {
       yamlObj['x-casaos'] = {}
       yamlObj['x-casaos'].title = {}
       yamlObj['x-casaos'].title.en_us = serviceName
-      yamlObj['x-casaos'].icon = `https://icon.casaos.io/main/all/${serviceName}.png`
+      yamlObj['x-casaos'].icon = `https://icon.6dainas.io/main/all/${serviceName}.png`
       return stringify(yamlObj)
     },
 
