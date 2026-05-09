@@ -47,7 +47,7 @@ log_fix()   { printf "${GREEN}[FIX]${NC}   %s\n" "$*"; }
 # ── Trap & cleanup ────────────────────────────────────────────────────────────
 TMPFILE=""
 cleanup() {
-    [[ -n "$TMPFILE" && -f "$TMPFILE" ]] && rm -f "$TMPFILE"
+    if [[ -n "$TMPFILE" && -f "$TMPFILE" ]]; then rm -f "$TMPFILE"; fi
 }
 trap cleanup EXIT
 trap 'log_err "Interrupted"; exit 130' INT TERM
@@ -70,7 +70,7 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
-[[ -z "$APPS_DIR" ]] && APPS_DIR="$APPSTORE_DIR/Apps"
+if [[ -z "$APPS_DIR" ]]; then APPS_DIR="$APPSTORE_DIR/Apps"; fi
 
 # ── Preflight ────────────────────────────────────────────────────────────────
 if [[ ! -d "$APPS_DIR" ]]; then
@@ -193,8 +193,8 @@ process_app() {
 
     # ── F. Validate folder name ───────────────────────────────────────────────
     local has_uppercase=false has_invalid=false
-    echo "$folder" | grep -q '[A-Z]' && has_uppercase=true
-    echo "$folder" | grep -qvE '^[a-z0-9][a-z0-9_-]*$' && has_invalid=true
+    if echo "$folder" | grep -q '[A-Z]'; then has_uppercase=true; fi
+    if echo "$folder" | grep -qvE '^[a-z0-9][a-z0-9_-]*$'; then has_invalid=true; fi
 
     if $has_uppercase || $has_invalid; then
         ((app_issues++)) || true

@@ -46,7 +46,7 @@ log_sect() { printf "\n${BOLD}── %s ──${NC}\n" "$*"; }
 
 # ── Trap ──────────────────────────────────────────────────────────────────────
 TMPDIR_WORK=""
-cleanup() { [[ -n "$TMPDIR_WORK" ]] && rm -rf "$TMPDIR_WORK"; }
+cleanup() { if [[ -n "$TMPDIR_WORK" ]]; then rm -rf "$TMPDIR_WORK"; fi }
 trap cleanup EXIT
 trap 'printf "\n"; log_fail "Interrupted"; exit 130' INT TERM
 
@@ -64,7 +64,7 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
-[[ -z "$APPS_DIR" ]] && APPS_DIR="$APPSTORE_DIR/Apps"
+if [[ -z "$APPS_DIR" ]]; then APPS_DIR="$APPSTORE_DIR/Apps"; fi
 
 # ── Preflight ────────────────────────────────────────────────────────────────
 if [[ ! -d "$APPS_DIR" ]]; then
@@ -293,7 +293,7 @@ validate_app() {
 
     # ── 9. Port conflicts ─────────────────────────────────────────────────────
     while IFS= read -r port; do
-        [[ -z "$port" ]] && continue
+        if [[ -z "$port" ]]; then continue; fi
         if [[ -n "${SEEN_PORTS[$port]+x}" ]]; then
             # Only flag cross-app conflicts; same app can bind a port on both TCP and UDP.
             if [[ "${SEEN_PORTS[$port]}" != "$slug" ]]; then

@@ -1,17 +1,48 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.35
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.36
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.35 released. Two CI pipeline blockers eliminated: (1) `validate-appstore.sh` was crashing on any warned app due to a `set -e` interaction with `[[ ]] &&` — now uses `if/fi`; (2) install API `check_port_conflict=false` query param was silently ignored because the route always passed an empty `InstallComposeAppParams{}` — port 53 was always flagged by systemd-resolved, causing HTTP 400 on every CI install test.
+v2.9.36 released. Systematic elimination of all `set -Eeuo pipefail` interaction bugs across three pipeline scripts (`validate-appstore.sh`, `normalize-appstore.sh`, `build-appstore.sh`). Every `[[ condition ]] && command` at statement level has been converted to `if/fi` — 8 patterns fixed across 3 files. These were silently crashing the AppStore Validation & Build CI job on every run since v2.9.33.
 
 ---
 
 # ✅ Bugs Fixed This Session (2026-05-09)
+
+---
+
+## ✅ FIX 48 — Pipeline Scripts: Systematic `set -e` + `[[ ]] &&` Elimination (v2.9.36)
+
+**Fixed in:** v2.9.36
+
+**Root cause:** All three pipeline scripts use `set -Eeuo pipefail`. In bash, `[[ condition ]] && command` at statement level returns exit code 1 when the condition is false (the `&&` short-circuits). With `set -e` active, this exit code 1 fires the "exit on error" mechanism, crashing the script mid-run. This caused the AppStore Validation & Build CI job to fail on every run since v2.9.33, regardless of whether any apps were actually broken.
+
+**8 patterns fixed across 3 files:**
+
+| File | Line | Pattern | Consequence |
+|------|------|---------|-------------|
+| `validate-appstore.sh` | 49 | `[[ -n "$TMPDIR_WORK" ]] && rm -rf` in cleanup | If TMPDIR_WORK empty, cleanup aborts |
+| `validate-appstore.sh` | 67 | `[[ -z "$APPS_DIR" ]] && APPS_DIR=...` | With `--apps-dir` set, APPS_DIR is non-empty → condition false → **script exits at line 67, before processing any apps** |
+| `validate-appstore.sh` | 296 | `[[ -z "$port" ]] && continue` in while loop | Any non-empty port causes exit in port-conflict loop |
+| `normalize-appstore.sh` | 50 | `[[ -n "$TMPFILE" && ... ]] && rm -f` in cleanup | If TMPFILE empty, cleanup aborts |
+| `normalize-appstore.sh` | 73 | `[[ -z "$APPS_DIR" ]] && APPS_DIR=...` | Same as validate line 67 — exits immediately when `--apps-dir` is passed |
+| `normalize-appstore.sh` | 196 | `grep -q '[A-Z]' && has_uppercase=true` | Lowercase folder name (grep exits 1) → **script aborts on first app** |
+| `normalize-appstore.sh` | 197 | `grep -qvE '...' && has_invalid=true` | Valid folder name (grep exits 1) → script aborts |
+| `build-appstore.sh` | 61 | `[[ -n "$BUILD_TMPDIR" && ... ]] && rm -rf` in cleanup | If BUILD_TMPDIR empty, cleanup aborts |
+| `build-appstore.sh` | 147–148 | `[[ -f "*.yaml" && ! -f "*.yml" ]] && mv` | If .yaml not present (normal case), mv skipped but compound exits 1 → script aborts |
+| `build-appstore.sh` | 160 | `[[ -f "$src" ]] && cp ... \|\| log_warn` | Rewritten to `if/else/fi` for clarity |
+| `build-appstore.sh` | 180 | `[[ -f "$ZIP_OUT" ]] && rm -f "$ZIP_OUT"` | If ZIP doesn't exist yet (first run), exits 1 → build aborts before ZIP is created |
+
+**Fix:** All patterns converted to `if [[ condition ]]; then command; fi` (or `if/else/fi`). The `if` construct evaluates to 0 regardless of which branch runs, so `set -e` never fires.
+
+**Patterns verified as safe (NOT changed):**
+- `build-appstore.sh:134` — `[[ ]] && echo ... || echo ...` inside `$(...)` subshell — safe
+- `normalize-appstore.sh:304` — `[[ ]] && { exit 0; } || { exit 1; }` intentional branch with `||` fallback — safe
+- `validate-appstore.sh:334` — `elif [[ ]] && $STRICT` — in `elif` condition position, exempt from `set -e`
 
 ---
 

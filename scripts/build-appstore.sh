@@ -58,7 +58,7 @@ log_step() { printf "\n${BOLD}── %s${NC}\n" "$*"; }
 # ── Trap & cleanup ────────────────────────────────────────────────────────────
 BUILD_TMPDIR=""
 cleanup() {
-    [[ -n "$BUILD_TMPDIR" && -d "$BUILD_TMPDIR" ]] && rm -rf "$BUILD_TMPDIR"
+    if [[ -n "$BUILD_TMPDIR" && -d "$BUILD_TMPDIR" ]]; then rm -rf "$BUILD_TMPDIR"; fi
 }
 trap cleanup EXIT
 trap 'log_err "Build interrupted"; exit 130' INT TERM
@@ -144,8 +144,9 @@ for dir in "$APPS_DIR"/*/; do
         # Full copy (all files in app dir)
         cp -r "$dir/." "$dest/"
         # Ensure canonical compose name
-        [[ -f "$dest/docker-compose.yaml" && ! -f "$dest/docker-compose.yml" ]] \
-            && mv "$dest/docker-compose.yaml" "$dest/docker-compose.yml"
+        if [[ -f "$dest/docker-compose.yaml" && ! -f "$dest/docker-compose.yml" ]]; then
+            mv "$dest/docker-compose.yaml" "$dest/docker-compose.yml"
+        fi
     fi
 
     log_info "  Staged: $slug"
@@ -157,7 +158,7 @@ log_ok "Staged $APP_COUNT apps"
 # Copy catalog metadata files
 for f in category-list.json featured-apps.json recommend-list.json; do
     src="$APPSTORE_DIR/$f"
-    [[ -f "$src" ]] && cp "$src" "$SYSROOT_ABS/$f" || log_warn "Missing: $f"
+    if [[ -f "$src" ]]; then cp "$src" "$SYSROOT_ABS/$f"; else log_warn "Missing: $f"; fi
 done
 
 # ── Step 3: Set deterministic timestamps ─────────────────────────────────────
@@ -177,7 +178,7 @@ log_step "Step 4/5 — Building ZIP"
 mkdir -p "$OUTPUT_DIR"
 
 # Remove old ZIP if present
-[[ -f "$ZIP_OUT" ]] && rm -f "$ZIP_OUT"
+if [[ -f "$ZIP_OUT" ]]; then rm -f "$ZIP_OUT"; fi
 
 # Deterministic ZIP: sort file list, strip extra attributes (-X)
 pushd "$BUILD_TMPDIR" > /dev/null
