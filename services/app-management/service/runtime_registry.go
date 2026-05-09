@@ -220,16 +220,33 @@ func ReconcileAppFromDocker(ctx context.Context, appID string) (string, error) {
 		ComposeName:    appID,
 		RuntimeManaged: true,
 	}
+	metaPath := filepath.Join(workDir, "metadata.json")
 	metaData, err := json.MarshalIndent(recoveredMeta, "", "  ")
 	if err == nil {
-		metaPath := filepath.Join(workDir, "metadata.json")
 		tmp := metaPath + ".tmp"
 		if writeErr := os.WriteFile(tmp, metaData, 0o600); writeErr == nil {
 			if renameErr := os.Rename(tmp, metaPath); renameErr != nil {
 				_ = os.Remove(tmp)
+				metaPath = "" // write failed — don't reference bad path in registry
 			}
+		} else {
+			metaPath = ""
 		}
+	} else {
+		metaPath = ""
 	}
+
+	// Record recovered app in the runtime registry so the debug API and
+	// periodic reconciler treat it as a known, managed entry.
+	UpsertRegistryEntry(RegistryEntry{
+		ID:             appID,
+		ComposeName:    appID,
+		Source:         "recovered",
+		InstallState:   InstallStateRecovered,
+		ComposePath:    composePath,
+		MetadataPath:   metaPath,
+		RuntimeManaged: true,
+	})
 
 	return composePath, nil
 }

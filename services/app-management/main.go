@@ -98,6 +98,22 @@ func main() {
 			panic(err)
 		}
 
+		// Periodic compose reconciliation — syncs the runtime registry with the
+		// live Docker state and reconstructs missing compose files if containers
+		// still exist. Runs every 5 minutes with a 2-minute per-run timeout.
+		if _, err := crontab.AddFunc("@every 5m", func() {
+			rctx, rcancel := context.WithTimeout(context.Background(), 2*time.Minute)
+			defer rcancel()
+			apps, err := service.MyService.Compose().List(rctx)
+			if err != nil {
+				logger.Error("[RECONCILE] periodic reconciliation error", zap.Error(err))
+				return
+			}
+			logger.Info("[RECONCILE] periodic reconciliation complete", zap.Int("apps", len(apps)))
+		}); err != nil {
+			panic(err)
+		}
+
 		crontab.Start()
 		defer crontab.Stop()
 

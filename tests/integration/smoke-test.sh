@@ -274,6 +274,17 @@ if $APDATA_OK; then
                 else
                     fail "Persistence: metadata.json missing — FIX 52 regression"
                 fi
+                # Verify the runtime registry was updated (FIX 62 — v2.9.43).
+                REGISTRY=/var/lib/6dainas/runtime/runtime-registry.json
+                if [ -f "$REGISTRY" ]; then
+                    if grep -q '"adguard-home"' "$REGISTRY" 2>/dev/null; then
+                        pass "Runtime registry: adguard-home entry present"
+                    else
+                        fail "Runtime registry: adguard-home entry missing from $REGISTRY"
+                    fi
+                else
+                    fail "Runtime registry: $REGISTRY not created — FIX 62 regression"
+                fi
             else
                 # Container never reached running state (or name-based lookup failed).
                 # Collect diagnostics via both label and name queries, since Docker Compose

@@ -100,6 +100,21 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 	// identified during recovery even if the compose file is later deleted.
 	PersistAppMetadata(composeApp.Name, isStoreApp, "")
 
+	// Mark the app as installing in the runtime registry so the debug API
+	// and reconciler can observe in-progress installs across restarts.
+	registrySource := "custom"
+	if isStoreApp {
+		registrySource = "appstore"
+	}
+	UpsertRegistryEntry(RegistryEntry{
+		ID:          composeApp.Name,
+		ComposeName: composeApp.Name,
+		Source:      registrySource,
+		InstallState: InstallStateInstalling,
+		ComposePath:  yamlFilePath,
+		MetadataPath: filepath.Join(workingDirectory, "metadata.json"),
+	})
+
 	// load project
 	composeApp, err = LoadComposeAppFromConfigFile(composeApp.Name, yamlFilePath)
 
@@ -136,8 +151,24 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 			go PublishEventWrapper(ctx, common.EventTypeAppInstallError, map[string]string{
 				common.PropertyTypeMessage.Name: err.Error(),
 			})
-
+			UpsertRegistryEntry(RegistryEntry{
+				ID:           composeApp.Name,
+				ComposeName:  composeApp.Name,
+				Source:       registrySource,
+				InstallState: InstallStateFailed,
+				ComposePath:  yamlFilePath,
+				MetadataPath: filepath.Join(workingDirectory, "metadata.json"),
+			})
 			logger.Error("failed to install compose app", zap.Error(err), zap.String("name", composeApp.Name))
+		} else {
+			UpsertRegistryEntry(RegistryEntry{
+				ID:           composeApp.Name,
+				ComposeName:  composeApp.Name,
+				Source:       registrySource,
+				InstallState: InstallStateInstalled,
+				ComposePath:  yamlFilePath,
+				MetadataPath: filepath.Join(workingDirectory, "metadata.json"),
+			})
 		}
 	}(ctx)
 
@@ -162,8 +193,9 @@ func (s *ComposeService) Uninstall(ctx context.Context, composeApp *ComposeApp, 
 			go PublishEventWrapper(ctx, common.EventTypeAppUninstallError, map[string]string{
 				common.PropertyTypeMessage.Name: err.Error(),
 			})
-
 			logger.Error("failed to uninstall compose app", zap.Error(err), zap.String("name", composeApp.Name))
+		} else {
+			RemoveRegistryEntry(composeApp.Name)
 		}
 	}(ctx)
 

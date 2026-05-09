@@ -1,13 +1,15 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.42
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.43
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.42 released. Four-part compose identity fix: (1) FIX 59 — `NewComposeAppFromYAML` now auto-infers missing `name:` field from x-casaos/x-6dainas title or service name instead of returning HTTP 400; fixes frontend manual install "compose app name is not specified" error; (2) FIX 60 — `ComposeConfig.vue` App Name blur handler now derives `configData.name` from sanitized title, and `outputConfigDataCommands` always ensures `name:` is set before emitting YAML; (3) FIX 61 — `AppMetadata` enhanced with `compose_name` and `runtime_managed` fields; recovery engine persists metadata after reconstruction; (4) 13 unit tests added covering `sanitizeComposeName`, `inferNameFromYAML`, `injectNameIntoYAML`, and `NewComposeAppFromYAML` auto-heal paths.
+v2.9.43 released. Three-part runtime registry engine: (1) FIX 62 — new `runtime_state.go` implements a full JSON ledger at `/var/lib/6dainas/runtime/runtime-registry.json` tracking every compose app through its lifecycle (installing → installed/failed, recovered); concurrent-safe via `sync.RWMutex`, atomic writes via temp-file rename; (2) FIX 63 — `Install()` upserts registry entry with `InstallStateInstalling` before goroutine launch and transitions to `InstallStateInstalled`/`InstallStateFailed` after `PullAndInstall`; `Uninstall()` calls `RemoveRegistryEntry` after successful teardown; `ReconcileAppFromDocker()` upserts with `InstallStateRecovered`; (3) FIX 64 — runtime debug endpoint `GET /v2/app_management/runtime/debug` returns registry snapshot, live app list, orphans, and missing apps; periodic reconciliation cron runs every 5 minutes; smoke test verifies registry entry created for adguard-home install.
+
+**v2.9.42:** Four-part compose identity fix: (1) FIX 59 — `NewComposeAppFromYAML` now auto-infers missing `name:` field from x-casaos/x-6dainas title or service name instead of returning HTTP 400; fixes frontend manual install "compose app name is not specified" error; (2) FIX 60 — `ComposeConfig.vue` App Name blur handler now derives `configData.name` from sanitized title, and `outputConfigDataCommands` always ensures `name:` is set before emitting YAML; (3) FIX 61 — `AppMetadata` enhanced with `compose_name` and `runtime_managed` fields; recovery engine persists metadata after reconstruction; (4) 13 unit tests added covering `sanitizeComposeName`, `inferNameFromYAML`, `injectNameIntoYAML`, and `NewComposeAppFromYAML` auto-heal paths.
 
 **v2.9.41:** Three-part fix for Docker Compose v2.35+ project name normalisation breaking CI container detection: (1) FIX 56 — CI smoke test container polling replaced from Docker project-label filter (unreliable post-normalisation) to exact container-NAME match using `docker ps --format '{{.ID}} {{.Names}}' | awk` with 180×1s iterations; (2) FIX 57 — `compose_service.go` now explicitly reinjects the `name:` field into compose YAML after `yaml.Marshal` (which strips it via `yaml:"-"` tag), ensuring the on-disk compose file is always a valid named compose document; (3) FIX 58 — runtime reconciler (`runtime_registry.go`) now injects stable `com.6dainas.app.id` and `com.6dainas.runtime.managed` labels into reconstructed service definitions for reliable container lookup independent of Docker Compose project name normalisation.
 
@@ -18,6 +20,51 @@ v2.9.42 released. Four-part compose identity fix: (1) FIX 59 — `NewComposeAppF
 ---
 
 # ✅ Bugs Fixed This Session (2026-05-09)
+
+---
+
+## ✅ FIX 64 — Runtime Debug Endpoint + Periodic Reconciliation Cron (v2.9.43)
+
+**Fixed in:** v2.9.43
+
+**Problem:** No operational visibility into the gap between the registry and live Docker state. No automated periodic sync.
+
+**Changes:**
+- `route/v2/runtime_debug.go`: `RuntimeDebugHandler` — calls `LoadRuntimeRegistry()` + `MyService.Compose().List()`, computes orphans (in registry but not live) and missing (live but not in registry), returns all as JSON.
+- `route/v2.go`: registers `GET /v2/app_management/runtime/debug` after codegen handler registration. Accessible from localhost without JWT.
+- `main.go`: periodic reconciliation cron every 5 minutes — calls `Compose().List()` with 2-minute context timeout. Triggers `ReconcileAppFromDocker` for any app whose compose file is missing but Docker containers still exist.
+- `tests/integration/smoke-test.sh`: after install container running check, verifies `/var/lib/6dainas/runtime/runtime-registry.json` exists and contains `"adguard-home"` entry.
+
+---
+
+## ✅ FIX 63 — Wire UpsertRegistryEntry into Install/Uninstall/ReconcileAppFromDocker (v2.9.43)
+
+**Fixed in:** v2.9.43
+
+**Problem:** The registry engine existed but was never called — all install/uninstall operations were invisible to the registry.
+
+**Changes:**
+- `service/compose_service.go` `Install()`: upserts `InstallStateInstalling` before goroutine launch (using `registrySource` derived from `isStoreApp`); inside goroutine, upserts `InstallStateInstalled` on `PullAndInstall` success or `InstallStateFailed` on error.
+- `service/compose_service.go` `Uninstall()`: calls `RemoveRegistryEntry(composeApp.Name)` after successful `composeApp.Uninstall()`.
+- `service/runtime_registry.go` `ReconcileAppFromDocker()`: calls `UpsertRegistryEntry` with `InstallStateRecovered, RuntimeManaged: true` after successful compose file reconstruction and metadata.json write.
+
+---
+
+## ✅ FIX 62 — Runtime Registry JSON Engine (v2.9.43)
+
+**Fixed in:** v2.9.43
+
+**Problem:** No authoritative, persistent source of truth for installed compose apps across Docker restarts, service crashes, or partial cleanups. The recovery engine could reconstruct compose files but had no ledger tracking what it had done.
+
+**Implementation:** `service/runtime_state.go` — new file, 178 lines:
+- `InstallState` type: `installing`, `installed`, `failed`, `recovered`
+- `RegistryEntry` struct: id, compose_name, source, install_state, installed_at, updated_at, runtime_managed, compose_path, metadata_path
+- `RuntimeRegistryFile` struct: version + `apps map[string]RegistryEntry`
+- Registry path: `/var/lib/6dainas/runtime/runtime-registry.json` (derived from `config.AppInfo.AppsPath` — respects test overrides)
+- `LoadRuntimeRegistry()` — read-locked; returns empty registry on first boot
+- `UpsertRegistryEntry()` — write-locked, best-effort; preserves existing `InstalledAt` on updates
+- `RemoveRegistryEntry()` — write-locked, idempotent
+- All JSON ops use the package-level `json` alias (jsoniter) — no `encoding/json` import collision
 
 ---
 
