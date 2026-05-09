@@ -1,13 +1,13 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.29
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.30
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.29 released. FIX 26 confirmed working in Test-Attempt-6 — container created, started, and reached Healthy. Two more fixes: smoke test NDJSON parser (Docker Compose 2.35.1 output format), and UI "Open" URL producing `10.0.0.6undefined` when store_info.index is absent.
+v2.9.30 released. Three fixes from Test-Attempt-7 analysis: smoke-test port-conflict bypass + curl bug, SetUncontrolled x-casaos fallback, and the critical WebAppGridItem JSON tag mismatch that caused all app context menu items (Settings, Update, Tips) to be hidden after install.
 
 ---
 
@@ -103,6 +103,52 @@ ReadWritePaths=/run/6dainas /run/docker.sock /DATA/AppData
 **Observed in:** Test-Attempt-6 Screenshot 162929 — browser shows `10.0.0.6undefined` when clicking "Open" on adguard-home.
 
 ---
+
+---
+
+## ✅ FIX 29 — Smoke Test: Install POST returns `HTTP 400000` (curl -f flag bug + port conflict)
+
+**Fixed in:** v2.9.30
+
+**Root cause 1 — curl concatenation:** The smoke test used `curl -sf -o /dev/null -w "%{http_code}"`. When the server returns HTTP 400, `curl -f` exits non-zero (intended to fail silently on 4xx/5xx). But `-w "%{http_code}"` already wrote `"400"` to stdout before curl exited, and the `|| echo "000"` fallback appended `"000"`. Result: `INSTALL_CODE="400000"` — treated as a non-200/202 failure.
+
+**Root cause 2 — actual HTTP 400:** The `POST /v2/app_management/compose-apps` endpoint runs a port conflict check against `/proc/net/tcp` and `/proc/net/tcp6`. AdGuard Home maps port 53 (DNS). On Ubuntu, `systemd-resolved` binds `127.0.0.53:53` which appears in `/proc/net` as a LISTEN socket. The service flags port 53 as in-use → returns HTTP 400 "there are ports in use". This is correct behaviour for a real user (don't install a DNS server if port 53 is already taken), but it breaks the CI regression test which only cares about whether the *install pipeline* works, not port availability on the test machine.
+
+**Fix 1:** Changed `curl -sf` to `curl -s` (removed `-f`). Without `-f`, curl exits 0 for any HTTP response and writes only the clean status code from `-w "%{http_code}"`, giving `INSTALL_CODE="400"` instead of `"400000"`.
+
+**Fix 2:** Added `?check_port_conflict=false` to the install URL in the smoke test, bypassing the port check for the regression test scenario.
+
+---
+
+## ✅ FIX 30 — SetUncontrolled ignores x-casaos extension (no-op for appstore apps)
+
+**Fixed in:** v2.9.30
+
+**Root cause:** `SetUncontrolled()` in `compose_app.go` only looked up `a.Extensions["x-6dainas"]`. All CasaOS appstore apps use `x-casaos` extension. `SetUncontrolled` was therefore a silent no-op for every installed app — `is_uncontrolled` was never written to the compose YAML.
+
+**Fix:** Added `x-casaos` fallback: tries `x-6dainas` first, falls back to `x-casaos` if not found (same pattern as `StoreInfo()` and `composeAppsWithStoreInfo()`).
+
+---
+
+## ✅ FIX 31 — App Context Menu: Settings/Update/Tips missing after install (JSON tag mismatch)
+
+**Fixed in:** v2.9.30
+
+**Root cause:** `codegen.WebAppGridItem.AppType` had JSON tag `json:"appType"` (camelCase). The UI (`AppCard.vue`, `AppSection.vue`, `MergeStorages.vue`) reads `item.app_type` (snake_case) in every condition that shows/hides menu items. Because `item.app_type` was always `undefined` (the field arrived as `appType` and JS doesn't auto-convert), ALL type-guard computed properties returned `false`:
+- `isV2App()` → `false` → Settings, Update, Tips all hidden
+- `isV1App()` → `false` → Export/Rebuild hidden
+- `isContainerApp()` → `false` → dropdown itself always visible (accidentally correct)
+- `isLinkApp()` → `false` → Uninstall shows instead of Delete (accidentally correct)
+
+Net effect: every installed app's right-click menu showed only "Open" and "Uninstall" — no Settings, no Update, no Tips. Same mismatch for `IsUncontrolled` (`json:"isUncontrolled"` vs UI's `item.is_uncontrolled`).
+
+**Fix:** Changed JSON tags in `codegen/dummy.go`:
+- `AppType`: `json:"appType"` → `json:"app_type"`
+- `AuthorType`: `json:"authorType"` → `json:"author_type"`
+- `IsUncontrolled`: `json:"isUncontrolled"` → `json:"is_uncontrolled"`
+- `StoreAppID`: `json:"storeAppID"` → `json:"store_app_id"`
+
+**Impact:** This restores the full app context menu for all installed compose apps: Settings, Check for Update, Tips, and Uninstall now appear correctly based on app type.
 
 ---
 

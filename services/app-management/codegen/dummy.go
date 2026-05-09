@@ -189,18 +189,18 @@ func (c ComposeAppValidationErrors) MarshalJSON() ([]byte, error) {
 // --- Web grid ---
 
 type WebAppGridItem struct {
-	AppType        AppType             `json:"appType"`
-	AuthorType     *StoreAppAuthorType `json:"authorType,omitempty"`
+	AppType        AppType             `json:"app_type"`
+	AuthorType     *StoreAppAuthorType `json:"author_type,omitempty"`
 	Hostname       *string             `json:"hostname,omitempty"`
 	Icon           *string             `json:"icon,omitempty"`
 	Image          *string             `json:"image,omitempty"`
 	Index          *string             `json:"index,omitempty"`
-	IsUncontrolled *bool               `json:"isUncontrolled,omitempty"`
+	IsUncontrolled *bool               `json:"is_uncontrolled,omitempty"`
 	Name           *string             `json:"name,omitempty"`
 	Port           *string             `json:"port,omitempty"`
 	Scheme         *Scheme             `json:"scheme,omitempty"`
 	Status         *string             `json:"status,omitempty"`
-	StoreAppID     *string             `json:"storeAppID,omitempty"`
+	StoreAppID     *string             `json:"store_app_id,omitempty"`
 	Title          *map[string]string  `json:"title,omitempty"`
 }
 

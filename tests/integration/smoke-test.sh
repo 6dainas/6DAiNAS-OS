@@ -183,12 +183,17 @@ if $APDATA_OK; then
     fi
 
     if [ -n "$COMPOSE_YAML" ]; then
-        # POST install — Content-Type: application/yaml (tests FIX 20)
-        INSTALL_CODE=$(curl -sf -o /dev/null -w "%{http_code}" --max-time 20 \
+        # POST install — Content-Type: application/yaml (tests FIX 20).
+        # check_port_conflict=false: bypass port collision check in CI (port 53 is bound
+        # by systemd-resolved on 127.0.0.53; /proc/net/tcp lists it so the service would
+        # otherwise reject adguard-home with HTTP 400).
+        # Use -s (not -sf): -f exits non-zero on 4xx and, combined with -w "%{http_code}",
+        # produces concatenated output like "400000" instead of a clean status code.
+        INSTALL_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 \
             -X POST \
             -H "Content-Type: application/yaml" \
             --data-binary "$COMPOSE_YAML" \
-            "${BASE_URL}/v2/app_management/compose-apps" 2>/dev/null || echo "000")
+            "${BASE_URL}/v2/app_management/compose-apps?check_port_conflict=false" 2>/dev/null)
 
         if [ "$INSTALL_CODE" = "200" ] || [ "$INSTALL_CODE" = "202" ]; then
             pass "Install request accepted (HTTP $INSTALL_CODE)"

@@ -1064,17 +1064,18 @@ func getNameFrom(composeYAML []byte) string {
 }
 
 func (a *ComposeApp) SetUncontrolled(uncontrolled bool) error {
-	xCasaos := a.Extensions[common.ComposeExtensionNameXCasaOS]
+	extensionKey := common.ComposeExtensionNameXCasaOS
+	xCasaos := a.Extensions[extensionKey]
+	if xCasaos == nil {
+		extensionKey = "x-casaos"
+		xCasaos = a.Extensions[extensionKey]
+	}
 	xCasaosMap, ok := xCasaos.(map[string]interface{})
-
-	// set to controlled app
 	if !ok {
 		logger.Error("failed to get map compose app extensions", zap.String("composeAppID", a.Name))
 		return ErrComposeExtensionNameXCasaOSNotFound
-	} else {
-		xCasaosMap[common.ComposeExtensionPropertyNameIsUncontrolled] = uncontrolled
-		a.Extensions[common.ComposeExtensionNameXCasaOS] = xCasaosMap
 	}
-
+	xCasaosMap[common.ComposeExtensionPropertyNameIsUncontrolled] = uncontrolled
+	a.Extensions[extensionKey] = xCasaosMap
 	return nil
 }
