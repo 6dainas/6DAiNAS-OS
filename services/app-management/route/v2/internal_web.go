@@ -19,7 +19,7 @@ import (
 
 func (a *AppManagement) GetAppGrid(ctx echo.Context) error {
 	// v2 Apps
-	composeAppsWithStoreInfo, err := composeAppsWithStoreInfo(ctx.Request().Context(), composeAppsWithStoreInfoOpts{
+	composeAppsWithStoreInfo, composeContainerIDs, err := composeAppsWithStoreInfo(ctx.Request().Context(), composeAppsWithStoreInfoOpts{
 		checkIsUpdateAvailable: false,
 	})
 	if err != nil {
@@ -53,27 +53,14 @@ func (a *AppManagement) GetAppGrid(ctx echo.Context) error {
 		})
 	}
 
-	// containers from compose apps
-	composeAppContainers := []codegen.ContainerSummary{}
-	for _, app := range composeAppsWithStoreInfo {
-		composeApp := (service.ComposeApp)(*app.Compose)
-		containerLists, err := composeApp.Containers(ctx.Request().Context())
-		if err != nil {
-			logger.Error("failed to get containers for compose app", zap.Error(err), zap.String("app", composeApp.Name))
-			continue
-		}
-
-		for _, containcontainerList := range containerLists {
-			composeAppContainers = append(composeAppContainers, containcontainerList...)
-		}
-	}
-
+	// composeContainerIDs is already populated by composeAppsWithStoreInfo() above —
+	// no second round of Docker API calls needed here.
 	var containerAppGridItems []codegen.WebAppGridItem
 	if containers == nil {
 		containers = &[]model.MyAppList{}
 	}
 	containerAppGridItems = lo.FilterMap(*containers, func(app model.MyAppList, i int) (codegen.WebAppGridItem, bool) {
-		if lo.ContainsBy(composeAppContainers, func(container codegen.ContainerSummary) bool { return container.ID == app.ID }) {
+		if lo.Contains(composeContainerIDs, app.ID) {
 			// already exists as compose app, skipping...
 			return codegen.WebAppGridItem{}, false
 		}
@@ -90,12 +77,7 @@ func (a *AppManagement) GetAppGrid(ctx echo.Context) error {
 
 			// see recreateContainer() func from https://github.com/docker/compose/blob/v2/pkg/compose/convergence.go
 			if replaceLabel, ok := container.Labels[api.ContainerReplaceLabel]; ok {
-				if lo.ContainsBy(
-					composeAppContainers,
-					func(container codegen.ContainerSummary) bool {
-						return container.ID == replaceLabel
-					},
-				) {
+				if lo.Contains(composeContainerIDs, replaceLabel) {
 					// this is a replacement container for a compose app, skipping...
 					return codegen.WebAppGridItem{}, false
 				}

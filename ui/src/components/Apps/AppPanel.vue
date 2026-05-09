@@ -499,7 +499,7 @@ export default {
     },
 
     /**
-     * @description: Get App store list
+     * @description: Get App store list. Fetches full catalog once, then filters client-side.
      * @param {*}
      * @return {*} void
      */
@@ -507,33 +507,42 @@ export default {
       this.isLoading = true
 
       try {
-        const category = this.currentCate?.name || 'All'
-        const authorType = this.currentAuthor?.name || 'All'
-        let res
-        if (authorType !== 'All' && category !== 'All') {
-          res = await this.$openAPI.appManagement.appStore
-            .composeAppStoreInfoList(category, authorType)
-            .then(res => res.data.data)
-        }
-        else if (authorType !== 'All') {
-          res = await this.$openAPI.appManagement.appStore
-            .composeAppStoreInfoList(undefined, authorType)
-            .then(res => res.data.data)
-        }
-        else if (category !== 'All') {
-          res = await this.$openAPI.appManagement.appStore
-            .composeAppStoreInfoList(category, undefined, false)
-            .then(res => res.data.data)
-        }
-        else {
-          res = await this.$openAPI.appManagement.appStore
+        // Fetch full unfiltered catalog once and cache it. Subsequent filter
+        // changes (category / author) are applied client-side without a network round-trip.
+        if (!this._storeCache) {
+          const res = await this.$openAPI.appManagement.appStore
             .composeAppStoreInfoList()
             .then(res => res.data.data)
+          this._storeCache = {
+            list: this.$safeObject(res?.list),
+            installed: this.$safeArray(res?.installed),
+          }
         }
 
-        const list = this.$safeObject(res?.list)
-        const listRes = Object.keys(list).map((id) => {
-          const main_app_info = list[id]
+        const category = this.currentCate?.name || 'All'
+        const authorType = this.currentAuthor?.name || 'All'
+        const { list, installed } = this._storeCache
+
+        // Replicates service/compose_app.go AuthorType() logic so author filter
+        // works correctly client-side (avoids the backend "by_casaos" vs "bycasaos" mismatch).
+        const getAuthorType = (info) => {
+          const author = (info.author || '').toLowerCase()
+          const developer = (info.developer || '').toLowerCase()
+          if (author && author === developer) return 'official'
+          if (author === '6dainas team') return 'by_casaos'
+          return 'community'
+        }
+
+        const filtered = Object.fromEntries(
+          Object.entries(list).filter(([, info]) => {
+            const catMatch = category === 'All' || info.category === category
+            const authMatch = authorType === 'All' || getAuthorType(info) === authorType
+            return catMatch && authMatch
+          })
+        )
+
+        const listRes = Object.keys(filtered).map((id) => {
+          const main_app_info = filtered[id]
           return {
             id,
             category: main_app_info.category,
@@ -543,18 +552,20 @@ export default {
             title: ice_i18n(main_app_info.title),
             state: 0,
             architectures: main_app_info.architectures,
-            // scheme: main_app_info.apps[id].scheme,
-            // port: main_app_info.apps[id].port_map,
-            // index: main_app_info.apps[id].index,
           }
         })
         this.pageList = listRes
-        this.installedList = this.$safeArray(res?.installed)
+        this.installedList = installed
       }
       catch (e) {
         console.log('load store list error', e)
       }
       this.isLoading = false
+    },
+
+    refreshStoreList() {
+      this._storeCache = null
+      this.getStoreList()
     },
 
     /**
@@ -616,6 +627,7 @@ export default {
      */
     quickInstall(id) {
       this.sidebarOpen = false
+      this.currentInstallId = id
       this.$openAPI.appManagement.appStore
         .composeApp(id, {
           headers: {
@@ -638,7 +650,6 @@ export default {
                 animation: 'zoom-in',
                 events: {
                   submit: () => {
-                    this.currentInstallId = id
                     this.installComposeApp(res.data, id)
                   },
                 },
@@ -652,6 +663,7 @@ export default {
             }
           }
           else {
+            this.currentInstallId = ''
             this.$buefy.toast.open({
               message: this.$t(`There was an error installing the application, please try again!`),
               type: 'is-warning',
@@ -659,6 +671,7 @@ export default {
           }
         })
         .catch((e) => {
+          this.currentInstallId = ''
           this.$buefy.toast.open({
             message: e?.response?.data?.message || e?.message || this.$t('Failed to fetch app compose file'),
             type: 'is-danger',
@@ -727,6 +740,7 @@ export default {
         .installComposeApp(dockerComposeCommands, false, true)
         .then((res) => {
           if (res.status !== 200) {
+            this.currentInstallId = ''
             this.dockerComposeConfig = dockerComposeCommands
             this.currentSlide = 1
             this.errInfo = res.data
@@ -736,8 +750,14 @@ export default {
               type: 'is-warning',
             })
           }
+          else {
+            // Show progress dialog immediately without waiting for the WebSocket event.
+            // The WS 'app:install-begin' still fires and updates the dialog text.
+            this.currentSlide = 2
+          }
         })
         .catch((e) => {
+          this.currentInstallId = ''
           if (e?.response?.status === 400) {
             this.dockerComposeConfig = dockerComposeCommands
             this.currentSlide = 1
@@ -1491,7 +1511,7 @@ export default {
               v-show="searchAndSourcesStatus !== 'showSearch'"
               :total-apps="pageList.length"
               class="ml-2"
-              @refreshAppStore="getStoreList"
+              @refreshAppStore="refreshStoreList"
               @refreshSize="refreshAppStoreSourceManagementSizeStatus"
             />
           </div>

@@ -1,13 +1,13 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.30
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.31
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.30 released. Three fixes from Test-Attempt-7 analysis: smoke-test port-conflict bypass + curl bug, SetUncontrolled x-casaos fallback, and the critical WebAppGridItem JSON tag mismatch that caused all app context menu items (Settings, Update, Tips) to be hidden after install.
+v2.9.31 released. Four UX performance and reliability fixes: install button now shows loading state immediately and progress dialog appears without waiting for WebSocket; N+1 Docker API calls in GetAppGrid eliminated; App Store filter clicks are now instant (client-side, no backend round-trip); backend app store list halves StoreInfo() calls per request.
 
 ---
 
@@ -149,6 +149,48 @@ Net effect: every installed app's right-click menu showed only "Open" and "Unins
 - `StoreAppID`: `json:"storeAppID"` → `json:"store_app_id"`
 
 **Impact:** This restores the full app context menu for all installed compose apps: Settings, Check for Update, Tips, and Uninstall now appear correctly based on app type.
+
+---
+
+## ✅ FIX 32 — Install button stuck + progress dialog missing
+
+**Fixed in:** v2.9.31
+
+**Root cause 1 — Install button stuck:** `quickInstall()` in `AppPanel.vue` only set `this.currentInstallId = id` inside the `submit` callback of the tip modal (for apps with `x-casaos.tips.before_install`). For apps without tips — the majority of apps — it called `installComposeApp()` directly without ever setting `currentInstallId`. The Install button's `:loading` binding (`item.id == currentInstallId`) therefore always resolved to `false`, so the button showed no loading state and appeared to do nothing until the WebSocket event arrived.
+
+**Root cause 2 — Progress dialog missing:** `currentSlide = 2` (the install progress dialog) was set only in `sockets['app:install-begin']` — a WebSocket event. If the WebSocket message was delayed, lost, or the panel was opened after the install started, `currentSlide` never transitioned and the progress dialog never appeared.
+
+**Fix:** Set `this.currentInstallId = id` at the very start of `quickInstall()` (before the YAML fetch), so the button enters loading state immediately on click. Clear it in error paths. In `installComposeApp()`, set `this.currentSlide = 2` immediately in the `.then()` success branch without waiting for the WebSocket. The WS event still fires and enriches the dialog text (`currentInstallAppName`, `currentInstallAppText`) but is no longer the gating mechanism for showing the dialog.
+
+---
+
+## ✅ FIX 33 — GetAppGrid N+1 Docker API calls
+
+**Fixed in:** v2.9.31
+
+**Root cause:** `GetAppGrid` in `internal_web.go` called `composeApp.Containers()` in two separate loops. The first call happened inside `composeAppsWithStoreInfo()` (once per app, to determine container status). The second was a dedicated loop that collected all container IDs into `composeAppContainers` for deduplication. With N installed apps, this produced 2N Docker API calls per dashboard load (e.g., 10 calls for 5 apps).
+
+**Fix:** Changed `composeAppsWithStoreInfo()` to return a second value `[]string` — a flat list of all container IDs collected from the existing first-pass `Containers()` call. `GetAppGrid` now uses these IDs directly for deduplication (`lo.Contains(composeContainerIDs, app.ID)`), eliminating the entire second loop. The function was converted from `lo.MapValues` to a manual `for` loop to allow accumulation into the shared `allContainerIDs` slice.
+
+---
+
+## ✅ FIX 34 — App Store filter clicks hit the backend (N requests instead of 1)
+
+**Fixed in:** v2.9.31
+
+**Root cause:** Every time the user clicked a category or author filter in the App Store, the `currentCate`/`currentAuthor` watchers incremented `counterPatchGetStoreList`, which triggered `getStoreList()`. That function made a fresh API request to `GET /v2/app_management/appstore/apps` on every filter change — including full catalog re-download and re-processing on the backend (~160 apps × 2 `StoreInfo()` calls each = 320 calls per request, ~450ms round-trip).
+
+**Fix:** `getStoreList()` now fetches the full unfiltered catalog once and caches it in `this._storeCache`. Subsequent filter changes are applied client-side with `Array.filter()` — instant with no network requests. The author filter replicates the Go `AuthorType()` logic in JS (compares `author` vs `developer` for Official; checks for `"6DAiNAS Team"` for ByCasaos; Community otherwise), which also fixes a pre-existing bug where the `by_casaos` filter returned an empty catalog because the backend enum value `"bycasaos"` didn't match the UI's `"by_casaos"` string. `refreshStoreList()` (called from `@refreshAppStore` when store sources change) clears the cache before re-fetching.
+
+---
+
+## ✅ FIX 34b — App Store backend: double StoreInfo() calls per request
+
+**Fixed in:** v2.9.31
+
+**Root cause:** `ComposeAppStoreInfoList()` in `appstore.go` ran two passes over the catalog: `lo.PickBy` (filtering by CPU architecture, one `StoreInfo()` call per app) then `lo.MapValues` (building the response list, another `StoreInfo()` call per app). This doubled the number of `StoreInfo()` calls from 160 to 320 per request.
+
+**Fix:** Merged both passes into a single `for` loop: call `StoreInfo()` once per app, skip the app if its architecture list doesn't include the current CPU, otherwise add it to the result map. Halves `StoreInfo()` calls from 320 to 160 per `/appstore/apps` request.
 
 ---
 

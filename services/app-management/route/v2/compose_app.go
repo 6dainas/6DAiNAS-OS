@@ -23,7 +23,7 @@ import (
 var ErrComposeAppIDNotProvided = errors.New("compose AppID (compose project name) is not provided")
 
 func (a *AppManagement) MyComposeAppList(ctx echo.Context) error {
-	composeAppsWithStoreInfo, err := composeAppsWithStoreInfo(ctx.Request().Context(), composeAppsWithStoreInfoOpts{
+	composeAppsWithStoreInfo, _, err := composeAppsWithStoreInfo(ctx.Request().Context(), composeAppsWithStoreInfoOpts{
 		checkIsUpdateAvailable: true,
 	})
 	if err != nil {
@@ -638,15 +638,22 @@ type composeAppsWithStoreInfoOpts struct {
 	// We must ensure that this endpoint responds as quickly as possible.
 }
 
-func composeAppsWithStoreInfo(ctx context.Context, opts composeAppsWithStoreInfoOpts) (map[string]codegen.ComposeAppWithStoreInfo, error) {
+// composeAppsWithStoreInfo returns all installed compose apps enriched with store metadata,
+// plus a flat slice of every container ID belonging to those apps (used by GetAppGrid to
+// deduplicate standalone containers without a second round of Docker API calls).
+func composeAppsWithStoreInfo(ctx context.Context, opts composeAppsWithStoreInfoOpts) (map[string]codegen.ComposeAppWithStoreInfo, []string, error) {
 	composeApps, err := service.MyService.Compose().List(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	return lo.MapValues(composeApps, func(composeApp *service.ComposeApp, id string) codegen.ComposeAppWithStoreInfo {
+	result := make(map[string]codegen.ComposeAppWithStoreInfo, len(composeApps))
+	var allContainerIDs []string
+
+	for id, composeApp := range composeApps {
 		if composeApp == nil {
-			return codegen.ComposeAppWithStoreInfo{}
+			result[id] = codegen.ComposeAppWithStoreInfo{}
+			continue
 		}
 
 		composeAppWithStoreInfo := codegen.ComposeAppWithStoreInfo{
@@ -660,13 +667,13 @@ func composeAppsWithStoreInfo(ctx context.Context, opts composeAppsWithStoreInfo
 		storeInfo, err := composeApp.StoreInfo(true)
 		if err != nil {
 			logger.Error("failed to get store info", zap.Error(err), zap.String("composeAppID", id))
-			return composeAppWithStoreInfo
+			result[id] = composeAppWithStoreInfo
+			continue
 		}
 
 		composeAppWithStoreInfo.StoreInfo = storeInfo
 
 		if opts.checkIsUpdateAvailable {
-			// check if updateAvailable
 			updateAvailable := service.MyService.AppStoreManagement().IsUpdateAvailable(composeApp)
 			composeAppWithStoreInfo.UpdateAvailable = &updateAvailable
 		}
@@ -674,19 +681,29 @@ func composeAppsWithStoreInfo(ctx context.Context, opts composeAppsWithStoreInfo
 		// status
 		if storeInfo.Main == nil {
 			logger.Error("failed to get main app", zap.String("composeAppID", id))
-			return composeAppWithStoreInfo
+			result[id] = composeAppWithStoreInfo
+			continue
 		}
 
 		containerLists, err := composeApp.Containers(ctx)
 		if err != nil {
 			logger.Error("failed to get containers", zap.Error(err), zap.String("composeAppID", id))
-			return composeAppWithStoreInfo
+			result[id] = composeAppWithStoreInfo
+			continue
+		}
+
+		// Collect all container IDs for deduplication in GetAppGrid.
+		for _, containers := range containerLists {
+			for _, c := range containers {
+				allContainerIDs = append(allContainerIDs, c.ID)
+			}
 		}
 
 		mainContainers, ok := containerLists[*storeInfo.Main]
 		if !ok {
 			logger.Error("failed to get main app container", zap.String("composeAppID", id))
-			return composeAppWithStoreInfo
+			result[id] = composeAppWithStoreInfo
+			continue
 		}
 
 		// read isUncontrolled from x-6dainas extension, fall back to x-casaos for appstore apps
@@ -705,10 +722,13 @@ func composeAppsWithStoreInfo(ctx context.Context, opts composeAppsWithStoreInfo
 		// guard against empty container slice before indexing
 		if len(mainContainers) == 0 {
 			logger.Error("main app container list is empty", zap.String("composeAppID", id))
-			return composeAppWithStoreInfo
+			result[id] = composeAppWithStoreInfo
+			continue
 		}
 		composeAppWithStoreInfo.Status = &mainContainers[0].State
 
-		return composeAppWithStoreInfo
-	}), nil
+		result[id] = composeAppWithStoreInfo
+	}
+
+	return result, allContainerIDs, nil
 }

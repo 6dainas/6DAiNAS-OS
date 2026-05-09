@@ -145,32 +145,20 @@ func (a *AppManagement) ComposeAppStoreInfoList(ctx echo.Context, params codegen
 
 	cpuArch := pkg_utils.GetCPUArch()
 
-	// Filter applications based on CPU architecture
-	catalog = lo.PickBy(catalog, func(appStoreID string, composeApp *service.ComposeApp) bool {
+	// Single pass: filter by CPU architecture and build list simultaneously,
+	// avoiding a second round of StoreInfo() calls compared to the prior two-pass approach.
+	list := make(map[string]codegen.ComposeAppStoreInfo, len(catalog))
+	for appStoreID, composeApp := range catalog {
 		storeInfo, err := composeApp.StoreInfo(true)
 		if err != nil {
 			logger.Error("Failed to get app store information", zap.Error(err), zap.String("appStoreID", appStoreID))
-			return false
+			continue
 		}
-
-		// If architecture information is empty, assume it supports all architectures
-		if storeInfo.Architectures == nil {
-			return true
+		if storeInfo.Architectures != nil && !lo.Contains(*storeInfo.Architectures, cpuArch) {
+			continue
 		}
-		// Check if the application supports the current CPU architecture
-		return lo.Contains(*storeInfo.Architectures, cpuArch)
-	})
-
-	// list
-	list := lo.MapValues(catalog, func(composeApp *service.ComposeApp, appStoreID string) codegen.ComposeAppStoreInfo {
-		storeInfo, err := composeApp.StoreInfo(true)
-		if err != nil {
-			logger.Error("failed to get store info", zap.Error(err), zap.String("appStoreID", appStoreID))
-			return codegen.ComposeAppStoreInfo{}
-		}
-
-		return *storeInfo
-	})
+		list[appStoreID] = *storeInfo
+	}
 
 	data := &codegen.ComposeAppStoreInfoLists{
 		List: &list,
