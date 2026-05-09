@@ -146,11 +146,17 @@ fi
 section "App Install — adguard-home (FIX 20 regression check)"
 
 # Pre-install cleanup: remove any adguard-home state from previous test runs.
-# docker compose down requires the compose file; use label-based rm as fallback.
+# docker compose down requires the compose file; fall back to label and name removal.
+# NOTE: Docker Compose v2.35+ normalises project names (adguard-home → adguardhome),
+# so the com.docker.compose.project label may not match the unhyphenated string.
+# Use both label-filter AND container-name filter to catch all variants.
 echo "  Pre-install cleanup (stale state from previous runs)..."
 docker compose -p adguard-home down --remove-orphans --volumes 2>/dev/null || true
 STALE=$(docker ps -aq --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null || true)
 if [ -n "$STALE" ]; then docker rm -f $STALE 2>/dev/null || true; fi
+# Also remove by container name in case project label was normalised
+STALE_NAME=$(docker ps -aq -f name=adguard-home 2>/dev/null || true)
+if [ -n "$STALE_NAME" ]; then docker rm -f $STALE_NAME 2>/dev/null || true; fi
 sudo rm -rf /DATA/AppData/adguard-home /var/lib/6dainas/apps/adguard-home 2>/dev/null || true
 
 # Pre-flight: the 6dainas service user must be able to create subdirs in /DATA/AppData.
@@ -208,26 +214,37 @@ if $APDATA_OK; then
         if [ "$INSTALL_CODE" = "200" ] || [ "$INSTALL_CODE" = "202" ]; then
             pass "Install request accepted (HTTP $INSTALL_CODE)"
 
-            # Poll for container state using Docker label-based detection (up to 3 min).
+            # Poll for the adguard-home container using NAME-based detection (up to 3 min).
             #
-            # IMPORTANT: we deliberately avoid 'docker compose ps' here.
-            # docker compose ps requires the compose file to be reachable at the
-            # path stored in container labels. After runtime reconciliation the file
-            # may be reconstructed at a different path, and docker compose ps would
-            # return empty output even while the container is running normally.
-            # Docker labels set by 'docker compose up' are the authoritative source.
-            echo "  Polling for container (label-based, up to 3 min)..."
+            # IMPORTANT: we deliberately avoid both 'docker compose ps' and
+            # '--filter label=com.docker.compose.project=adguard-home' here.
+            #
+            # docker compose ps requires the compose file at the path stored in labels.
+            # After runtime reconciliation the file may be at a different path, so
+            # docker compose ps returns empty output even when the container is healthy.
+            #
+            # The com.docker.compose.project label is ALSO unreliable: Docker Compose
+            # v2.35+ normalises project names (strips hyphens → adguard-home becomes
+            # adguardhome in the label), so --filter label=...=adguard-home returns
+            # nothing even though the container is running. This was the root cause of
+            # v2.9.40 CI failures (Test-Attempt-8: container Healthy within 3s, CI ✗).
+            #
+            # container_name: adguard-home in compose YAML is NOT normalised by Docker
+            # Compose. Matching against docker ps --format '{{.ID}} {{.Names}}' with
+            # exact name comparison is the only reliable strategy across all DC versions.
+            echo "  Polling for container by name (1s tick, up to 3 min)..."
             RUNNING=false
             RUNNING_CID=""
-            for i in $(seq 1 36); do
-                sleep 5
-                CID=$(docker ps -q \
-                    --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null | head -1)
-                if [ -n "$CID" ]; then
-                    STATE=$(docker inspect --format '{{.State.Status}}' "$CID" 2>/dev/null || echo "")
+            for i in $(seq 1 180); do
+                sleep 1
+                # Exact name match: awk ensures we don't match adguard-home-2, etc.
+                FOUND_CID=$(docker ps --format '{{.ID}} {{.Names}}' 2>/dev/null \
+                    | awk '$2 == "adguard-home" {print $1}' | head -1)
+                if [ -n "$FOUND_CID" ]; then
+                    STATE=$(docker inspect --format '{{.State.Status}}' "$FOUND_CID" 2>/dev/null || echo "")
                     if [ "$STATE" = "running" ]; then
                         RUNNING=true
-                        RUNNING_CID="$CID"
+                        RUNNING_CID="$FOUND_CID"
                         break
                     fi
                 fi
@@ -258,14 +275,22 @@ if $APDATA_OK; then
                     fail "Persistence: metadata.json missing — FIX 52 regression"
                 fi
             else
-                # Container never reached running state.
-                # Use Docker label queries for diagnostics — docker compose commands
-                # may not work if the compose file path in labels is stale/missing.
+                # Container never reached running state (or name-based lookup failed).
+                # Collect diagnostics via both label and name queries, since Docker Compose
+                # v2.35+ normalises project labels (adguard-home → adguardhome).
                 DIAG_CID=$(docker ps -aq \
                     --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null | head -1)
+                # Fallback: find by container name if label query returned empty
+                if [ -z "$DIAG_CID" ]; then
+                    DIAG_CID=$(docker ps -aq -f name=adguard-home 2>/dev/null | head -1)
+                fi
 
-                echo "  --- docker ps (project=adguard-home, all states) ---"
+                echo "  --- docker ps (project label, all states) ---"
                 docker ps -a --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null || true
+                echo "  --- docker ps (name=adguard-home, all states) ---"
+                docker ps -a -f name=adguard-home 2>/dev/null || true
+                echo "  --- all running containers (docker ps) ---"
+                docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}' 2>/dev/null | head -20 || true
 
                 if [ -n "$DIAG_CID" ]; then
                     echo "  --- docker inspect (state + health) ---"
@@ -297,17 +322,15 @@ if $APDATA_OK; then
             fi
 
             # Cleanup test install.
-            # docker compose down needs the compose file to identify containers;
-            # if the file is missing (e.g. from a previous failed cleanup) it will
-            # fail silently (|| true).  The label-based force-rm below ensures
-            # containers are ALWAYS removed regardless of compose file state, so the
-            # machine never accumulates stale project state between test runs.
+            # docker compose down needs the compose file; use label and name fallbacks
+            # to ensure cleanup succeeds regardless of DC project name normalisation.
             echo "  Cleaning up..."
             docker compose -p adguard-home down --remove-orphans --volumes 2>/dev/null || true
             LINGER=$(docker ps -aq --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null || true)
-            if [ -n "$LINGER" ]; then
-                docker rm -f $LINGER 2>/dev/null || true
-            fi
+            if [ -n "$LINGER" ]; then docker rm -f $LINGER 2>/dev/null || true; fi
+            # Also remove by container name (DC v2.35+ normalises project labels)
+            LINGER_NAME=$(docker ps -aq -f name=adguard-home 2>/dev/null || true)
+            if [ -n "$LINGER_NAME" ]; then docker rm -f $LINGER_NAME 2>/dev/null || true; fi
             sudo rm -rf /DATA/AppData/adguard-home 2>/dev/null || true
             sudo rm -rf /var/lib/6dainas/apps/adguard-home 2>/dev/null || true
 

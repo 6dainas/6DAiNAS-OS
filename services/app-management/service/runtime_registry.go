@@ -147,10 +147,17 @@ func ReconcileAppFromDocker(ctx context.Context, appID string) (string, error) {
 			cname = strings.TrimPrefix(c.Names[0], "/")
 		}
 
+		// Stable 6DAiNAS labels allow container lookup via
+		// --filter label=com.6dainas.app.id=<appID>, independent of
+		// Docker Compose project name normalization.
 		services[svcName] = map[string]interface{}{
 			"image":          image,
 			"container_name": cname,
 			"restart":        "unless-stopped",
+			"labels": map[string]string{
+				"com.6dainas.app.id":          appID,
+				"com.6dainas.runtime.managed": "true",
+			},
 		}
 		if mainSvc == "" {
 			mainSvc = svcName

@@ -74,12 +74,11 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 		return err
 	}
 
-	// yaml.Marshal on a compose-go types.Project strips x-casaos/x-6dainas extension
-	// blocks, so installed apps would lose their store metadata (icon, title, category).
-	// Re-inject the extension map into the YAML that will be written to disk.
-	if len(composeApp.Extensions) > 0 {
-		composeYAMLInterpolated = reinjectExtensions(composeYAMLInterpolated, composeApp.Extensions)
-	}
+	// yaml.Marshal on a compose-go types.Project strips both the name: field (yaml:"-"
+	// tag on types.Project.Name) and x-casaos/x-6dainas extension blocks.
+	// Always reinject both so the on-disk YAML is a valid named compose file and
+	// installed apps retain their store metadata (icon, title, category).
+	composeYAMLInterpolated = reinjectNameAndExtensions(composeYAMLInterpolated, composeApp.Name, composeApp.Extensions)
 
 	workingDirectory, err := s.PrepareWorkingDirectory(composeApp.Name)
 	if err != nil {
@@ -311,24 +310,31 @@ func validateAppName(name string) error {
 	return nil
 }
 
-// reinjectExtensions adds x-casaos / x-6dainas extension blocks back into compose
-// YAML produced by yaml.Marshal(*types.Project), which strips them.
-// Without this, installed apps lose their icon, title, and category metadata.
-func reinjectExtensions(composeYAML []byte, extensions map[string]interface{}) []byte {
+// reinjectNameAndExtensions adds the name: field and x-casaos/x-6dainas extension
+// blocks back into compose YAML produced by yaml.Marshal(*types.Project).
+//
+// compose-go's types.Project.Name has a `yaml:"-"` tag so yaml.Marshal strips it.
+// Extensions are also stripped. Without this, the on-disk compose file is anonymous
+// (Docker Compose derives a random or directory-based project name) and installed
+// apps lose their store metadata (icon, title, category).
+func reinjectNameAndExtensions(composeYAML []byte, name string, extensions map[string]interface{}) []byte {
 	var doc map[string]interface{}
 	if err := yaml.Unmarshal(composeYAML, &doc); err != nil {
-		logger.Warn("[INSTALL] failed to parse compose YAML for extension injection — writing without extensions", zap.Error(err))
+		logger.Warn("[INSTALL] failed to parse compose YAML for name/extension injection — writing without", zap.Error(err))
 		return composeYAML
 	}
 	if doc == nil {
 		doc = make(map[string]interface{})
+	}
+	if name != "" {
+		doc["name"] = name
 	}
 	for k, v := range extensions {
 		doc[k] = v
 	}
 	enriched, err := yaml.Marshal(doc)
 	if err != nil {
-		logger.Warn("[INSTALL] failed to re-marshal compose YAML with extensions — writing without extensions", zap.Error(err))
+		logger.Warn("[INSTALL] failed to re-marshal compose YAML with name/extensions — writing without", zap.Error(err))
 		return composeYAML
 	}
 	return enriched
