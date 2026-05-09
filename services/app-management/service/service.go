@@ -132,12 +132,16 @@ func PublishEventWrapper(ctx context.Context, eventType message_bus.EventType, p
 			logger.Error("failed to publish event", zap.Error(err))
 			return
 		}
+		if response == nil || response.HTTPResponse == nil {
+			logger.Error("failed to publish event - nil response from message bus")
+			return
+		}
 		defer response.HTTPResponse.Body.Close()
 
 		if response.StatusCode() != http.StatusOK {
 			logger.Error("failed to publish event", zap.String("status code", response.Status()))
 		}
-	} else {
+	} else if resp != nil {
 		if resp.StatusCode != http.StatusOK {
 			logger.Error("failed to publish event", zap.String("status code", resp.Status))
 		}

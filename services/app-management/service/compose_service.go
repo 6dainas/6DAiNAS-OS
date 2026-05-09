@@ -90,6 +90,11 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 	}
 
 	go func(ctx context.Context) {
+		defer func() {
+			if r := recover(); r != nil {
+				logger.Error("recovered panic in install goroutine", zap.Any("panic", r), zap.String("name", composeApp.Name))
+			}
+		}()
 		s.installationInProgress.Store(composeApp.Name, true)
 		defer func() {
 			s.installationInProgress.Delete(composeApp.Name)
