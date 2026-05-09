@@ -41,9 +41,15 @@ import (
 type ComposeApp codegen.ComposeApp
 
 func (a *ComposeApp) StoreInfo(includeApps bool) (*codegen.ComposeAppStoreInfo, error) {
-	ex, ok := a.Extensions[common.ComposeExtensionNameXCasaOS]
+	// prefer x-6dainas extension; fall back to x-casaos for CasaOS-compatible appstore compose files
+	extensionKey := common.ComposeExtensionNameXCasaOS
+	ex, ok := a.Extensions[extensionKey]
 	if !ok {
-		return nil, ErrComposeExtensionNameXCasaOSNotFound
+		extensionKey = "x-casaos"
+		ex, ok = a.Extensions[extensionKey]
+		if !ok {
+			return nil, ErrComposeExtensionNameXCasaOSNotFound
+		}
 	}
 
 	var storeInfo codegen.ComposeAppStoreInfo
@@ -53,7 +59,7 @@ func (a *ComposeApp) StoreInfo(includeApps bool) (*codegen.ComposeAppStoreInfo, 
 	}
 
 	// TODO refactor this with ComposeAppWithStoreInfo
-	isUncontrolled, ok := a.Extensions[common.ComposeExtensionNameXCasaOS].(map[string]interface{})[common.ComposeExtensionPropertyNameIsUncontrolled].(bool)
+	isUncontrolled, ok := a.Extensions[extensionKey].(map[string]interface{})[common.ComposeExtensionPropertyNameIsUncontrolled].(bool)
 	if ok {
 		storeInfo.IsUncontrolled = &isUncontrolled
 	}

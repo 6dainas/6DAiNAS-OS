@@ -15,8 +15,12 @@ func (a *App) StoreInfo() (codegen.AppStoreInfo, error) {
 
 	ex, ok := a.Extensions[common.ComposeExtensionNameXCasaOS]
 	if !ok {
-		logger.Error("extension `x-6dainas` not found")
-		// return storeInfo, ErrComposeExtensionNameXCasaOSNotFound
+		// fallback: support CasaOS-compatible compose files that use x-casaos extension
+		ex, ok = a.Extensions["x-casaos"]
+		if !ok {
+			logger.Error("extension `x-6dainas` not found")
+			// return storeInfo, ErrComposeExtensionNameXCasaOSNotFound
+		}
 	}
 
 	// add image to store info for check stable version function.
