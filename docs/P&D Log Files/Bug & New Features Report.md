@@ -1,13 +1,13 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.14
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.16
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.14 released. App Store fully operational: 160 apps load, icons display, architecture filter works correctly.
+v2.9.16 released. App Store fully operational: 160 apps load with icons, architecture filter correct, Featured Apps carousel wired up, Install button working end-to-end.
 
 ---
 
@@ -35,7 +35,37 @@ v2.9.14 released. App Store fully operational: 160 apps load, icons display, arc
 
 **Fix:** Added `x-casaos` fallback in both `ComposeApp.StoreInfo()` and `App.StoreInfo()`. Tries `x-6dainas` first (for future native apps), falls back to `x-casaos` for all existing CasaOS-compatible appstore apps.
 
-**Icon CDN status:** `cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/` confirmed accessible (HTTP 200). Icons will load correctly once architecture fix is deployed.
+**Icon CDN status:** `cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@main/` confirmed accessible (HTTP 200).
+
+---
+
+## ✅ FIX 9 — Featured Apps Carousel Showing Gray Boxes
+
+**Fixed in:** v2.9.15
+
+**Root cause:** `ComposeAppStoreInfo` struct in `codegen/dummy.go` was missing `Thumbnail` and `ScreenshotLink` fields. When `loader.Transform(ex, &storeInfo)` ran, the `thumbnail` and `screenshot_link` values from the YAML were silently discarded — nowhere in the struct to write them. The frontend carousel received `undefined` for both fields and rendered gray placeholder boxes.
+
+**Fix:** Added two fields to the struct:
+```go
+ScreenshotLink []string `json:"screenshot_link,omitempty"`
+Thumbnail      string   `json:"thumbnail,omitempty"`
+```
+
+**Verify:** All 9 recommended apps (`immich`, `memos`, `n8n`, `archivebox`, `ragflow`, `teable`, `peanut`, `openclaw`, `weknora`) exist in the catalog with matching `store_app_id` values and valid `thumbnail:` URLs. CDN confirmed HTTP 200 for all images.
+
+---
+
+## ✅ FIX 10 — Install Button Crash + Extension-Stripped YAML
+
+**Fixed in:** v2.9.16
+
+**Root cause (frontend):** Three `.catch()` handlers in `AppPanel.vue` (`quickInstall`, `installComposeApp`, `applyComposeAppSettings`) accessed `e.response.data` without first checking if `e.response` exists. When the underlying HTTP request fails at network/gateway level (no response received), `e.response` is `undefined`. The catch block then threw a secondary `TypeError: Cannot read properties of undefined (reading 'data')` which silently swallowed the original error.
+
+**Root cause (backend):** The `GET /appstore/apps/{id}/compose` YAML path called `yaml.Marshal(composeApp)` on a parsed `types.Project`. Go's YAML marshaler does not serialize `map[string]interface{}` extension entries (`x-casaos`, `x-6dainas`) because they have no struct tags. The frontend received YAML stripped of all extension blocks, POSTed it to install, and the install backend could not find any store extension → installation silently failed.
+
+**Fix (frontend):** All three catch blocks updated to use optional chaining (`e?.response?.data?.message || e?.message || fallback`) so the real error is shown instead of a secondary crash.
+
+**Fix (backend):** The YAML handler now reads and serves the original `docker-compose.yml` from disk (`composeApp.ComposeFiles[0]`) instead of marshaling. Extensions are preserved intact and installation works correctly.
 
 ---
 
@@ -151,6 +181,14 @@ The live NAS device runs original CasaOS backend (`casaos_access_token` cookie).
 **Status:** Known / Workaround in place
 
 `pnpm build` exhausts RAM on the NAS server (10.0.0.2) causing mid-compile OOM kill. GitHub Actions (EC2 runners) handles production builds. For local builds, use the EC2 instance.
+
+---
+
+## ⚠️ ISSUE 3 — Featured Apps Carousel Still Gray on Live NAS
+
+**Status:** Pending deploy of v2.9.15
+
+The struct fix for `Thumbnail` and `ScreenshotLink` is in v2.9.15. Live NAS must be updated (run installer or `apt upgrade` if packaged) before the carousel images appear.
 
 ---
 
