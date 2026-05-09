@@ -295,7 +295,10 @@ validate_app() {
     while IFS= read -r port; do
         [[ -z "$port" ]] && continue
         if [[ -n "${SEEN_PORTS[$port]+x}" ]]; then
-            warn_msgs+=("port $port conflicts with app '${SEEN_PORTS[$port]}'"); ((app_warn++)) || true
+            # Only flag cross-app conflicts; same app can bind a port on both TCP and UDP.
+            if [[ "${SEEN_PORTS[$port]}" != "$slug" ]]; then
+                warn_msgs+=("port $port conflicts with app '${SEEN_PORTS[$port]}'"); ((app_warn++)) || true
+            fi
         else
             SEEN_PORTS["$port"]="$slug"
         fi
