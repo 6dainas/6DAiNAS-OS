@@ -145,18 +145,34 @@ fi
 # ── 5. App install end-to-end ─────────────────────────────────────────────────
 section "App Install — adguard-home (FIX 20 regression check)"
 
+# Detect whether the runner user needs sudo to access the Docker socket.
+# On self-hosted runners (e.g. GB-Mini) the runner account may not be in the
+# docker group, causing docker ps to exit non-zero silently (2>/dev/null hides
+# the "permission denied" error, leaving FOUND_CID always empty).
+# Using sudo docker is safe on all runners — it works even when direct access
+# already exists, since sudo escalates to root which always has socket access.
+DOCKER="docker"
+if ! docker ps -q >/dev/null 2>&1; then
+    if sudo docker ps -q >/dev/null 2>&1; then
+        DOCKER="sudo docker"
+        echo "  [docker] Runner cannot access Docker socket directly — using sudo docker"
+    else
+        echo "  [docker] WARNING: neither 'docker' nor 'sudo docker' succeeded; container checks will be empty"
+    fi
+fi
+
 # Pre-install cleanup: remove any adguard-home state from previous test runs.
 # docker compose down requires the compose file; fall back to label and name removal.
 # NOTE: Docker Compose v2.35+ normalises project names (adguard-home → adguardhome),
 # so the com.docker.compose.project label may not match the unhyphenated string.
 # Use both label-filter AND container-name filter to catch all variants.
 echo "  Pre-install cleanup (stale state from previous runs)..."
-docker compose -p adguard-home down --remove-orphans --volumes 2>/dev/null || true
-STALE=$(docker ps -aq --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null || true)
-if [ -n "$STALE" ]; then docker rm -f $STALE 2>/dev/null || true; fi
+$DOCKER compose -p adguard-home down --remove-orphans --volumes 2>/dev/null || true
+STALE=$($DOCKER ps -aq --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null || true)
+if [ -n "$STALE" ]; then $DOCKER rm -f $STALE 2>/dev/null || true; fi
 # Also remove by container name in case project label was normalised
-STALE_NAME=$(docker ps -aq -f name=adguard-home 2>/dev/null || true)
-if [ -n "$STALE_NAME" ]; then docker rm -f $STALE_NAME 2>/dev/null || true; fi
+STALE_NAME=$($DOCKER ps -aq -f name=adguard-home 2>/dev/null || true)
+if [ -n "$STALE_NAME" ]; then $DOCKER rm -f $STALE_NAME 2>/dev/null || true; fi
 sudo rm -rf /DATA/AppData/adguard-home /var/lib/6dainas/apps/adguard-home 2>/dev/null || true
 
 # Pre-flight: the 6dainas service user must be able to create subdirs in /DATA/AppData.
@@ -240,32 +256,32 @@ if $APDATA_OK; then
                 sleep 1
 
                 # Strategy 1: exact container name (compose YAML container_name: adguard-home)
-                FOUND_CID=$(docker ps --format '{{.ID}} {{.Names}}' 2>/dev/null \
+                FOUND_CID=$($DOCKER ps --format '{{.ID}} {{.Names}}' 2>/dev/null \
                     | awk '$2 == "adguard-home" {print $1; exit}')
 
                 # Strategy 2: DC v2 auto-name prefix (adguard-home-* or adguardhome-*)
                 if [ -z "$FOUND_CID" ]; then
-                    FOUND_CID=$(docker ps --format '{{.ID}} {{.Names}}' 2>/dev/null \
+                    FOUND_CID=$($DOCKER ps --format '{{.ID}} {{.Names}}' 2>/dev/null \
                         | awk '$2 ~ /^adguard[-_]?home/ {print $1; exit}')
                 fi
 
                 # Strategy 3: Docker native name-filter (substring match)
                 if [ -z "$FOUND_CID" ]; then
-                    FOUND_CID=$(docker ps -f "name=adguard-home" --format '{{.ID}}' 2>/dev/null | head -1)
+                    FOUND_CID=$($DOCKER ps -f "name=adguard-home" --format '{{.ID}}' 2>/dev/null | head -1)
                 fi
 
                 # Strategy 4: image-based (adguard/adguardhome:*)
                 if [ -z "$FOUND_CID" ]; then
-                    FOUND_CID=$(docker ps --format '{{.ID}} {{.Image}}' 2>/dev/null \
+                    FOUND_CID=$($DOCKER ps --format '{{.ID}} {{.Image}}' 2>/dev/null \
                         | awk '$2 ~ /^adguard\/adguardhome/ {print $1; exit}')
                 fi
 
                 if [ -n "$FOUND_CID" ]; then
-                    STATE=$(docker inspect --format '{{.State.Status}}' "$FOUND_CID" 2>/dev/null || echo "")
+                    STATE=$($DOCKER inspect --format '{{.State.Status}}' "$FOUND_CID" 2>/dev/null || echo "")
                     if [ "$STATE" = "running" ]; then
                         RUNNING=true
                         RUNNING_CID="$FOUND_CID"
-                        ACTUAL_NAME=$(docker inspect --format '{{.Name}}' "$FOUND_CID" 2>/dev/null | tr -d '/' || echo "?")
+                        ACTUAL_NAME=$($DOCKER inspect --format '{{.Name}}' "$FOUND_CID" 2>/dev/null | tr -d '/' || echo "?")
                         echo "  [tick $i] Container '$ACTUAL_NAME' is running"
                         break
                     fi
@@ -274,9 +290,9 @@ if $APDATA_OK; then
                 # Early crash detection: every 15 ticks scan all states (including Exited)
                 if [ $((i % 15)) -eq 0 ]; then
                     # Check all three name variants in docker ps -a
-                    EXITED_CID=$(docker ps -a -f "name=adguard-home" --format '{{.ID}} {{.Status}} {{.Names}}' 2>/dev/null | head -3)
+                    EXITED_CID=$($DOCKER ps -a -f "name=adguard-home" --format '{{.ID}} {{.Status}} {{.Names}}' 2>/dev/null | head -3)
                     if [ -z "$EXITED_CID" ]; then
-                        EXITED_CID=$(docker ps -a --format '{{.ID}} {{.Status}} {{.Image}} {{.Names}}' 2>/dev/null \
+                        EXITED_CID=$($DOCKER ps -a --format '{{.ID}} {{.Status}} {{.Image}} {{.Names}}' 2>/dev/null \
                             | awk '$3 ~ /adguardhome/ || $4 ~ /adguard.?home/ {print; exit}')
                     fi
                     if [ -n "$EXITED_CID" ]; then
@@ -289,11 +305,11 @@ if $APDATA_OK; then
             done
 
             if $RUNNING; then
-                ACTUAL_NAME=$(docker inspect --format '{{.Name}}' "$RUNNING_CID" 2>/dev/null | tr -d '/' || echo "adguard-home")
+                ACTUAL_NAME=$($DOCKER inspect --format '{{.Name}}' "$RUNNING_CID" 2>/dev/null | tr -d '/' || echo "adguard-home")
                 pass "adguard-home container is running — name='$ACTUAL_NAME' (CID: ${RUNNING_CID:0:12})"
 
                 # Health status check (informational — healthcheck may still be starting).
-                HEALTH=$(docker inspect --format '{{.State.Health.Status}}' \
+                HEALTH=$($DOCKER inspect --format '{{.State.Health.Status}}' \
                     "$RUNNING_CID" 2>/dev/null || echo "")
                 case "$HEALTH" in
                     healthy)  pass "adguard-home container health: healthy" ;;
@@ -327,10 +343,10 @@ if $APDATA_OK; then
             else
                 # Container never reached running state (or all name strategies failed).
                 # Collect diagnostics via every available lookup strategy.
-                DIAG_CID=$(docker ps -aq \
+                DIAG_CID=$($DOCKER ps -aq \
                     --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null | head -1)
                 if [ -z "$DIAG_CID" ]; then
-                    DIAG_CID=$(docker ps -aq -f name=adguard-home 2>/dev/null | head -1)
+                    DIAG_CID=$($DOCKER ps -aq -f name=adguard-home 2>/dev/null | head -1)
                 fi
                 # Fallback: use any crashed CID spotted during polling
                 if [ -z "$DIAG_CID" ] && [ -n "$CRASHED_CID" ]; then
@@ -338,28 +354,28 @@ if $APDATA_OK; then
                 fi
                 # Last resort: scan all containers for adguard image
                 if [ -z "$DIAG_CID" ]; then
-                    DIAG_CID=$(docker ps -aq --format '{{.ID}} {{.Image}}' 2>/dev/null \
+                    DIAG_CID=$($DOCKER ps -aq --format '{{.ID}} {{.Image}}' 2>/dev/null \
                         | awk '$2 ~ /adguardhome/ {print $1; exit}')
                 fi
 
-                echo "  --- ALL containers (docker ps -a, full list) ---"
-                docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}\t{{.ID}}' 2>/dev/null | head -30 || true
+                echo "  --- ALL containers ($DOCKER ps -a, full list) ---"
+                $DOCKER ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}\t{{.ID}}' 2>/dev/null | head -30 || true
                 echo "  --- docker ps (project label adguard-home) ---"
-                docker ps -a --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null || true
+                $DOCKER ps -a --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null || true
                 echo "  --- docker ps (project label adguardhome — normalised) ---"
-                docker ps -a --filter "label=com.docker.compose.project=adguardhome" 2>/dev/null || true
+                $DOCKER ps -a --filter "label=com.docker.compose.project=adguardhome" 2>/dev/null || true
                 echo "  --- docker ps (name substring adguard) ---"
-                docker ps -a -f name=adguard 2>/dev/null || true
+                $DOCKER ps -a -f name=adguard 2>/dev/null || true
                 echo "  --- docker ps (image adguardhome) ---"
-                docker ps -a --filter "ancestor=adguard/adguardhome" 2>/dev/null || true
+                $DOCKER ps -a --filter "ancestor=adguard/adguardhome" 2>/dev/null || true
 
                 if [ -n "$DIAG_CID" ]; then
                     echo "  --- docker inspect (state + health) ---"
-                    docker inspect \
+                    $DOCKER inspect \
                         --format '{{.Name}}  status={{.State.Status}}  health={{.State.Health.Status}}' \
                         "$DIAG_CID" 2>/dev/null || true
                     echo "  --- docker logs (last 20 lines) ---"
-                    docker logs --tail 20 "$DIAG_CID" 2>/dev/null || true
+                    $DOCKER logs --tail 20 "$DIAG_CID" 2>/dev/null || true
                 fi
 
                 echo "  --- app-management journal (last 8 min) ---"
@@ -370,7 +386,7 @@ if $APDATA_OK; then
                     | grep -i "read.only\|EROFS\|permission denied\|read-only file" | wc -l)
                 ENV_ISSUE_D=0
                 if [ -n "$DIAG_CID" ]; then
-                    ENV_ISSUE_D=$(docker logs "$DIAG_CID" 2>/dev/null \
+                    ENV_ISSUE_D=$($DOCKER logs "$DIAG_CID" 2>/dev/null \
                         | grep -i "read.only\|EROFS\|permission denied" | wc -l)
                 fi
                 ENV_TOTAL=$(( ENV_ISSUE + ENV_ISSUE_D ))
@@ -386,12 +402,12 @@ if $APDATA_OK; then
             # docker compose down needs the compose file; use label and name fallbacks
             # to ensure cleanup succeeds regardless of DC project name normalisation.
             echo "  Cleaning up..."
-            docker compose -p adguard-home down --remove-orphans --volumes 2>/dev/null || true
-            LINGER=$(docker ps -aq --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null || true)
-            if [ -n "$LINGER" ]; then docker rm -f $LINGER 2>/dev/null || true; fi
+            $DOCKER compose -p adguard-home down --remove-orphans --volumes 2>/dev/null || true
+            LINGER=$($DOCKER ps -aq --filter "label=com.docker.compose.project=adguard-home" 2>/dev/null || true)
+            if [ -n "$LINGER" ]; then $DOCKER rm -f $LINGER 2>/dev/null || true; fi
             # Also remove by container name (DC v2.35+ normalises project labels)
-            LINGER_NAME=$(docker ps -aq -f name=adguard-home 2>/dev/null || true)
-            if [ -n "$LINGER_NAME" ]; then docker rm -f $LINGER_NAME 2>/dev/null || true; fi
+            LINGER_NAME=$($DOCKER ps -aq -f name=adguard-home 2>/dev/null || true)
+            if [ -n "$LINGER_NAME" ]; then $DOCKER rm -f $LINGER_NAME 2>/dev/null || true; fi
             sudo rm -rf /DATA/AppData/adguard-home 2>/dev/null || true
             sudo rm -rf /var/lib/6dainas/apps/adguard-home 2>/dev/null || true
 

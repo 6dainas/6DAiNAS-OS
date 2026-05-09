@@ -100,5 +100,17 @@ jobs:
           echo "[setup] Waiting 30s for services to stabilise..."
           sleep 30
 
+          # Verify Docker socket access for the runner user.
+          # If direct access fails, ensure 'sudo docker' will work (the smoke
+          # test auto-detects and falls back to sudo when the runner is not
+          # in the docker group).
+          if docker ps >/dev/null 2>&1; then
+            echo "[setup] Docker accessible directly (runner is in docker group)"
+          else
+            echo "[setup] Docker not directly accessible — smoke test will use 'sudo docker'"
+            # Attempt to add runner to docker group for future runs (no-op if already added)
+            sudo usermod -aG docker "${USER:-runner}" 2>/dev/null || true
+          fi
+
           chmod +x "$GITHUB_WORKSPACE/tests/integration/smoke-test.sh"
           VERSION="${VERSION}" bash "$GITHUB_WORKSPACE/tests/integration/smoke-test.sh"
