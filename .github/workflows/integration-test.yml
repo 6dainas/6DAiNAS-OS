@@ -60,14 +60,21 @@ jobs:
           echo "  Host: $(hostname)  |  $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
           echo "════════════════════════════════════════════════════════"
 
-          # Fix /DATA/AppData permissions
-          sudo mkdir -p /DATA/AppData
-          if ! touch /DATA/AppData/.write-test 2>/dev/null; then
+          # Ensure /DATA/AppData is writable (Docker Compose needs to create subdirs there).
+          # On GB-Mini the /DATA volume is sometimes mounted read-only — escalate through three strategies.
+          sudo mkdir -p /DATA/AppData 2>/dev/null || true
+          if ! mkdir -p /DATA/AppData/.write-test 2>/dev/null; then
+            echo "[setup] /DATA/AppData not writable — trying remount rw..."
             sudo mount -o remount,rw /DATA 2>/dev/null || true
+            if ! mkdir -p /DATA/AppData/.write-test 2>/dev/null; then
+              echo "[setup] remount failed — mounting tmpfs over /DATA/AppData..."
+              sudo mkdir -p /DATA/AppData
+              sudo mount -t tmpfs tmpfs /DATA/AppData 2>/dev/null || true
+            fi
           fi
+          rmdir /DATA/AppData/.write-test 2>/dev/null || true
           sudo chown -R "$USER":"$USER" /DATA/AppData 2>/dev/null || \
             sudo chmod 777 /DATA/AppData 2>/dev/null || true
-          rm -f /DATA/AppData/.write-test
 
           # Uninstall previous version
           echo "[setup] Uninstalling previous version..."
