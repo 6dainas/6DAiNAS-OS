@@ -1,17 +1,51 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.32
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.33
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.32 released. Three appstore compatibility fixes: raw YAML with x-casaos/x-6dainas extensions now served correctly (BuildCatalog preserves file path); all 160 app folder names normalized to canonical CasaOS slugs matching their compose `name:` field; all compose files standardized to `docker-compose.yml`. Also includes v2.9.31 UX improvements (install button loading state, N+1 Docker API fix, client-side store filtering).
+v2.9.33 released. Production-grade AppStore pipeline: 5 new scripts (`normalize-appstore.sh`, `validate-appstore.sh`, `build-appstore.sh`, `test-install.sh`, `6dainas-doctor.sh`) and a GitHub Actions CI workflow (`appstore-validation.yml`). Builds deterministic, reproducible ZIP artifacts from the appstore, validates all 160 apps for CasaOS compatibility, and runs compose dry-run smoke tests on every PR touching `appstore/`. Also fixes a stray heredoc artifact in the build script.
 
 ---
 
 # ✅ Bugs Fixed This Session (2026-05-09)
+
+---
+
+## ✅ FIX 38 — AppStore Pipeline: Production-grade Scripts & CI (v2.9.33)
+
+**Fixed in:** v2.9.33
+
+**Deliverables:**
+
+### `scripts/normalize-appstore.sh`
+Full normalization engine with `slugify()` fallback logic, CRLF detection+fix, compose filename canonicalization (`docker-compose.yaml` → `docker-compose.yml`), folder rename via `git mv`, slug-uniqueness check, and `cache/slug-map.json` + `reports/normalization-report.txt` output. Modes: `--fix`, `--dry-run`, report-only. `set -Eeuo pipefail` with trap/cleanup.
+
+### `scripts/validate-appstore.sh`
+Full validation framework: YAML syntax via `python3-yaml`, x-casaos field completeness (title, main, icon, category, author, developer, description), port conflict detection across all apps, icon/screenshot URL presence, deprecated key warnings (`version:`, `links:`), `/DATA/AppData` volume convention check, `restart:` policy check. Generates: `reports/validation-report.txt`, `reports/broken-apps.txt`, `reports/warnings.txt`, `reports/compatibility-matrix.json`. `--strict` flag treats warnings as failures.
+
+### `scripts/build-appstore.sh`
+Deterministic ZIP builder using `SOURCE_DATE_EPOCH` for reproducible timestamps, sorted file list, `-X` flag (no extra attrs). Outputs CasaOS sysroot layout (`sysroot/var/lib/casaos/appstore/default.new/Apps/`). Step 1 runs validation; Step 5 produces SHA256 checksum, `manifest.json` (all 160 app metadata), and `release-report.txt`. Fixed a stray `$JSON_DATA` / `PYEOF` artifact from initial write.
+
+### `scripts/test-install.sh`
+Install simulation engine: locates app, validates metadata, runs `docker compose config` (syntax check), pulls images, starts compose with `--detach`, polls containers for healthy state (configurable timeout), tears down. Supports `--all`, `--parallel --jobs N`, `--dry-run`, `--keep`, `--cleanup`. Generates `reports/test-install-report.txt`. Overrides `/DATA/AppData` binds to `./test-data/<slug>` to avoid touching host paths.
+
+### `scripts/6dainas-doctor.sh`
+Runtime diagnostic covering 9 categories: Docker daemon reachability, Docker socket permissions, core service HTTP health (Gateway :80, AppManagement :8089, UserData :8040, MessageBus :8041), AppStore mount + ZIP + extraction, repo `appstore/Apps/` integrity, x-casaos metadata completeness, volume writability, SQLite integrity (`PRAGMA integrity_check`), WebSocket/EventBus SSE endpoint. Outputs `reports/doctor-report.txt` or `--json` for machine parsing. Supports `--quick` for fast CI runs.
+
+### `.github/workflows/appstore-validation.yml`
+5-job CI pipeline triggered on changes to `appstore/**` or pipeline scripts:
+- **normalize**: Report-only slug/filename check, uploads `normalization-report`
+- **validate**: Full validation (fails PR on broken apps), uploads all 4 reports
+- **build**: Deterministic ZIP build, uploads `appstore-{version}` artifact with ZIP + SHA256 + manifest + release-report
+- **smoke-test**: `--dry-run` compose syntax check across all 160 apps
+- **guard**: Quality gate — fails PR if validate or build jobs fail; warns on normalization issues
+
+### `.gitignore` additions
+Added `reports/`, `cache/`, `dist/appstore/`, `test-data/` to prevent pipeline artifacts from being committed.
 
 ---
 

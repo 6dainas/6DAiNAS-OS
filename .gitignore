@@ -25,3 +25,9 @@ tmp/
 # OS
 .DS_Store
 Thumbs.db
+
+# AppStore pipeline outputs
+reports/
+cache/
+dist/appstore/
+test-data/
