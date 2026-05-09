@@ -1,17 +1,61 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.34
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.35
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.34 released. Critical App Management runtime fixes: random `dazzling_jones` project names eliminated; CRLF-corrupt slugs fixed; `x-casaos` extension blocks now preserved in installed compose files; path migration fallback for apps installed under old CasaOS paths; frontend install timeout prevents infinite spinner; WebSocket name-guard fixed for delayed events.
+v2.9.35 released. Two CI pipeline blockers eliminated: (1) `validate-appstore.sh` was crashing on any warned app due to a `set -e` interaction with `[[ ]] &&` — now uses `if/fi`; (2) install API `check_port_conflict=false` query param was silently ignored because the route always passed an empty `InstallComposeAppParams{}` — port 53 was always flagged by systemd-resolved, causing HTTP 400 on every CI install test.
 
 ---
 
 # ✅ Bugs Fixed This Session (2026-05-09)
+
+---
+
+## ✅ FIX 45–47 — CI Pipeline Blockers (v2.9.35)
+
+**Fixed in:** v2.9.35
+
+### FIX 45 — `validate-appstore.sh` crashes on warned apps (`set -e` + `&&`)
+
+**Root cause:** Line 346 of `scripts/validate-appstore.sh`:
+```bash
+[[ "$status" == "pass" ]] && log_pass "[$slug] ALL CHECKS PASSED"
+```
+When `status` is `"warn"` (e.g. for `adminer`, which has no `/DATA/AppData` volume binding), `[[ "warn" == "pass" ]]` returns exit code 1. With `set -Eeuo pipefail` active, a compound command (`[[ ]] && cmd`) that evaluates to 1 at statement level causes `set -e` to fire and exit the script. The CI validate job was therefore exiting with code 1 after the first warned app, treating all warnings as fatal failures.
+
+**Fix:** Changed to `if [[ "$status" == "pass" ]]; then log_pass "[$slug] ALL CHECKS PASSED"; fi`. The `if` construct is exempt from `set -e` regardless of the branch taken.
+
+**File:** `scripts/validate-appstore.sh:346`
+
+---
+
+### FIX 46 — Install API ignores `check_port_conflict=false` → HTTP 400
+
+**Root cause:** `services/app-management/codegen/dummy.go:487`:
+```go
+e.POST(baseURL+"/compose-apps", func(c echo.Context) error {
+    return si.InstallComposeApp(c, InstallComposeAppParams{})
+})
+```
+The route handler always forwarded an empty `InstallComposeAppParams{}` to the business logic — the `check_port_conflict` and `dry_run` query parameters were never parsed from the request. In the handler (`route/v2/compose_app.go:308`): `if params.CheckPortConflict == nil || *params.CheckPortConflict` — nil evaluates as "run check". On CI, port 53 is bound by `systemd-resolved` (127.0.0.53), so the port conflict check always found port 53 in use and returned HTTP 400. The smoke test was correctly passing `?check_port_conflict=false` but that value never reached the check.
+
+**Fix:** Parse both `check_port_conflict` and `dry_run` from `c.QueryParam()` using `strconv.ParseBool` before calling the handler. Added `"strconv"` import to `codegen/dummy.go`.
+
+**File:** `services/app-management/codegen/dummy.go:487`
+
+---
+
+### FIX 47 — Smoke test install failure prints no diagnostics
+
+**Root cause:** The `curl` call used `-o /dev/null` which discarded the response body. When install returned HTTP 400, the CI log showed only `Install POST failed (HTTP 400)` with no indication of which validation failed or what the actual error message was.
+
+**Fix:** Changed to capture both the response body and the status code via `curl -w "\n%{http_code}"`. The body is extracted via `head -n -1` and printed to stdout on any non-200 response.
+
+**File:** `tests/integration/smoke-test.sh:192`
 
 ---
 
