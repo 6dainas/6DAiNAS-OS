@@ -640,9 +640,34 @@ export default {
      * follow this.configData
      * var : this.configData
      * */
+    /**
+     * Convert a human-readable app title to a valid Docker Compose project name.
+     * Backend validates against ^[a-z0-9][a-z0-9_-]*$ — same rules applied here.
+     */
+    sanitizeComposeName(title = '') {
+      return (title || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, '-')   // non-valid chars → hyphen
+        .replace(/-+/g, '-')            // collapse consecutive hyphens
+        .replace(/^-+|-+$/g, '')        // strip leading/trailing hyphens
+        .slice(0, 63) || ''
+    },
+
     outputConfigDataCommands(val) {
       // configData tans to docker-compose.yml
       let ConfigData = cloneDeep(val)
+
+      // Backend requires a top-level name: field. Derive it from the app title
+      // if the user has not explicitly set it (e.g. starting from a blank form).
+      if (!ConfigData.name) {
+        const title = ConfigData['x-casaos']?.title?.custom
+          || ConfigData['x-casaos']?.title?.en_us
+          || Object.keys(ConfigData.services || {})[0]
+          || ''
+        if (title) {
+          ConfigData.name = this.sanitizeComposeName(title)
+        }
+      }
       for (const servicesKey in val.services) {
         // 数据源
         const service = val.services[servicesKey]
@@ -847,7 +872,14 @@ export default {
 
           <ValidationProvider v-slot="{ errors, valid }" name="composeAppName" rules="required">
             <b-field :label="`${$t('App Name')} *`" :message="$t(errors)" :type="{ 'is-danger': errors[0], 'is-success': valid }">
-              <b-input :placeholder="$t('e.g.,Your App Name')" :value="ice_i18n(configData['x-casaos'].title)" @blur="(E) => (configData['x-casaos'].title.custom = E.target._value)" />
+              <b-input
+                :placeholder="$t('e.g.,Your App Name')"
+                :value="ice_i18n(configData['x-casaos'].title)"
+                @blur="(E) => {
+                  configData['x-casaos'].title.custom = E.target._value
+                  configData.name = sanitizeComposeName(E.target._value)
+                }"
+              />
             </b-field>
           </ValidationProvider>
 

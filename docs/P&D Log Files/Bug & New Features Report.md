@@ -1,13 +1,15 @@
 # 📄 6DAiNAS-OS — Bug & New Features Report
 
-**Last Updated:** 2026-05-09 | **Current Version:** v2.9.41
+**Last Updated:** 2026-05-09 | **Current Version:** v2.9.42
 
 ---
 
 # 🟢 Current System Status (2026-05-09)
 
 6DAiNAS-OS is in a **stable and deployable state**.
-v2.9.41 released. Three-part fix for Docker Compose v2.35+ project name normalisation breaking CI container detection: (1) FIX 56 — CI smoke test container polling replaced from Docker project-label filter (unreliable post-normalisation) to exact container-NAME match using `docker ps --format '{{.ID}} {{.Names}}' | awk` with 180×1s iterations; (2) FIX 57 — `compose_service.go` now explicitly reinjects the `name:` field into compose YAML after `yaml.Marshal` (which strips it via `yaml:"-"` tag), ensuring the on-disk compose file is always a valid named compose document; (3) FIX 58 — runtime reconciler (`runtime_registry.go`) now injects stable `com.6dainas.app.id` and `com.6dainas.runtime.managed` labels into reconstructed service definitions for reliable container lookup independent of Docker Compose project name normalisation.
+v2.9.42 released. Four-part compose identity fix: (1) FIX 59 — `NewComposeAppFromYAML` now auto-infers missing `name:` field from x-casaos/x-6dainas title or service name instead of returning HTTP 400; fixes frontend manual install "compose app name is not specified" error; (2) FIX 60 — `ComposeConfig.vue` App Name blur handler now derives `configData.name` from sanitized title, and `outputConfigDataCommands` always ensures `name:` is set before emitting YAML; (3) FIX 61 — `AppMetadata` enhanced with `compose_name` and `runtime_managed` fields; recovery engine persists metadata after reconstruction; (4) 13 unit tests added covering `sanitizeComposeName`, `inferNameFromYAML`, `injectNameIntoYAML`, and `NewComposeAppFromYAML` auto-heal paths.
+
+**v2.9.41:** Three-part fix for Docker Compose v2.35+ project name normalisation breaking CI container detection: (1) FIX 56 — CI smoke test container polling replaced from Docker project-label filter (unreliable post-normalisation) to exact container-NAME match using `docker ps --format '{{.ID}} {{.Names}}' | awk` with 180×1s iterations; (2) FIX 57 — `compose_service.go` now explicitly reinjects the `name:` field into compose YAML after `yaml.Marshal` (which strips it via `yaml:"-"` tag), ensuring the on-disk compose file is always a valid named compose document; (3) FIX 58 — runtime reconciler (`runtime_registry.go`) now injects stable `com.6dainas.app.id` and `com.6dainas.runtime.managed` labels into reconstructed service definitions for reliable container lookup independent of Docker Compose project name normalisation.
 
 **v2.9.40:** Two-part CI validation fix: (1) FIX 54 — CI smoke test container polling replaced from `docker compose ps` (requires compose file context, fails after runtime reconciliation) to `docker ps --filter label + docker inspect` (Docker-state-authoritative, compose-file-independent); persistence file validation added inside the running check (before cleanup). (2) FIX 55 — installed-apps tracking fallback: `ComposeAppStoreInfoList` now uses `composeApp.Name` as `store_app_id` when the compose extension block lacks the field (apps installed before v2.9.38), preventing the "failed to get store info - nil value" error that caused all pre-v2.9.38 installs to disappear from the UI installed list.
 
@@ -16,6 +18,84 @@ v2.9.41 released. Three-part fix for Docker Compose v2.35+ project name normalis
 ---
 
 # ✅ Bugs Fixed This Session (2026-05-09)
+
+---
+
+## ✅ FIX 61 — AppMetadata: compose_name + runtime_managed Fields + Recovery Persistence (v2.9.42)
+
+**Fixed in:** v2.9.42
+
+**Root cause:** `AppMetadata` struct only tracked `id`, `source`, and `compose_path`. After runtime recovery, no metadata was written to disk — subsequent restarts still had to re-inspect Docker containers to identify the app. No record of whether an app was managed by the recovery engine.
+
+**Fix:**
+- Added `compose_name` (mirrors top-level `name:` in docker-compose.yml) and `runtime_managed` (bool, true when written by recovery engine) to `AppMetadata`.
+- `PersistAppMetadata` now sets `ComposeName = appID` (by convention, they are always identical at install time).
+- `ReconcileAppFromDocker` now writes a `metadata.json` with `RuntimeManaged: true, Source: "recovered"` after reconstructing the compose file, so the next boot doesn't re-enter recovery mode.
+
+**Files changed:** `services/app-management/service/runtime_registry.go`
+
+---
+
+## ✅ FIX 60 — Frontend: ComposeConfig Always Emits compose YAML with name: Field (v2.9.42)
+
+**Fixed in:** v2.9.42
+
+**Root cause:** `ComposeConfig.vue` emits the compose YAML string to the parent via `outputConfigDataCommands`. The initial `configData` has no `name` key (only `services` and `x-casaos`). When the user fills in the App Name field, the `@blur` handler only set `configData['x-casaos'].title.custom` — it did NOT derive or set `configData.name`. As a result, the emitted YAML had no `name:` field → backend HTTP 400.
+
+**Fix:**
+1. Added `sanitizeComposeName(title)` method: lowercases, replaces invalid characters with hyphens, strips leading/trailing hyphens, caps at 63 chars.
+2. Updated App Name `@blur` handler to also set `configData.name = sanitizeComposeName(E.target._value)` immediately when the user finishes typing.
+3. Updated `outputConfigDataCommands` to derive and set `ConfigData.name` from title or first service key before emitting YAML, as a safety fallback for the case where `name` was never explicitly set.
+
+**Example fix in `outputConfigDataCommands`:**
+```js
+if (!ConfigData.name) {
+    const title = ConfigData['x-casaos']?.title?.custom
+        || ConfigData['x-casaos']?.title?.en_us
+        || Object.keys(ConfigData.services || {})[0] || ''
+    if (title) ConfigData.name = this.sanitizeComposeName(title)
+}
+```
+
+**Files changed:** `ui/src/components/Apps/ComposeConfig.vue`
+
+---
+
+## ✅ FIX 59 — Backend: Auto-Infer Missing compose name: Field Instead of HTTP 400 (v2.9.42)
+
+**Fixed in:** v2.9.42
+
+**Symptom:** Frontend manual install POST to `/v2/app_management/compose-apps` returned:
+```
+HTTP 400 Bad Request
+"compose app name is not specified — add a top-level 'name:' field to docker-compose.yml"
+```
+
+**Root cause:** `NewComposeAppFromYAML` rejected YAML without `name:` immediately. The frontend form (`ComposeConfig.vue`) never populated `configData.name`, so the emitted YAML lacked `name:`. Additionally, imported compose files from the CasaOS appstore or user pastes may legitimately omit `name:`.
+
+**Fix:** Instead of hard-failing, attempt to infer a valid compose name before returning an error. Three new helpers added to `compose_app.go`:
+
+- **`sanitizeComposeName(title string) string`**: converts human-readable string to a valid Docker Compose project name (lowercase, non-alphanumeric runs → single hyphen, max 63 chars).
+- **`inferNameFromYAML(composeYAML []byte) string`**: checks in order: `x-casaos`/`x-6dainas` extension title (custom, en_us, en) → first service `container_name` → first service key.
+- **`injectNameIntoYAML(composeYAML []byte, name string) []byte`**: atomically sets the `name:` top-level key in the YAML document.
+
+`NewComposeAppFromYAML` now:
+```go
+if getNameFrom(yaml) == "" {
+    if inferred := inferNameFromYAML(yaml); inferred != "" {
+        yaml = injectNameIntoYAML(yaml, inferred)
+        logger.Info("[INSTALL] auto-inferred missing compose name", zap.String("inferred", inferred))
+    } else {
+        return nil, ErrComposeAppNameMissing
+    }
+}
+```
+
+**Backward compatibility:** Only fires when `name:` is absent or empty. Compose files with explicit `name:` are unchanged.
+
+**Tests:** 13 unit tests in `service/compose_name_test.go` covering all helpers and the auto-heal path.
+
+**Files changed:** `services/app-management/service/compose_app.go`, `services/app-management/service/compose_name_test.go`
 
 ---
 

@@ -42,12 +42,14 @@ var _ = json // suppress "declared but not used" lint if json is never used dire
 // AppMetadata is a lightweight descriptor persisted alongside docker-compose.yml.
 // If the compose file is later deleted, metadata.json provides a recovery breadcrumb.
 type AppMetadata struct {
-	ID          string    `json:"id"`
-	Title       string    `json:"title,omitempty"`
-	StoreApp    bool      `json:"store_app"`
-	InstalledAt time.Time `json:"installed_at"`
-	Source      string    `json:"source"` // "appstore" | "custom"
-	ComposePath string    `json:"compose_path"`
+	ID             string    `json:"id"`
+	Title          string    `json:"title,omitempty"`
+	StoreApp       bool      `json:"store_app"`
+	InstalledAt    time.Time `json:"installed_at"`
+	Source         string    `json:"source"`          // "appstore" | "custom"
+	ComposePath    string    `json:"compose_path"`
+	ComposeName    string    `json:"compose_name"`    // mirrors the top-level name: field in docker-compose.yml
+	RuntimeManaged bool      `json:"runtime_managed"` // true when written by the runtime recovery engine
 }
 
 // PersistAppMetadata writes metadata.json into the app's working directory via an
@@ -72,6 +74,7 @@ func PersistAppMetadata(appID string, isStoreApp bool, title string) {
 		InstalledAt: time.Now().UTC(),
 		Source:      source,
 		ComposePath: filepath.Join(dir, common.ComposeYAMLFileName),
+		ComposeName: appID, // by convention: compose name == app ID at install time
 	}
 
 	data, err := json.MarshalIndent(meta, "", "  ")
@@ -204,5 +207,29 @@ func ReconcileAppFromDocker(ctx context.Context, appID string) (string, error) {
 		zap.Int("containers", len(containers)),
 		zap.String("main_service", mainSvc),
 	)
+
+	// Persist recovery metadata so subsequent restarts can identify this app's
+	// source without re-inspecting Docker containers.
+	recoveredMeta := AppMetadata{
+		ID:             appID,
+		Title:          appID,
+		StoreApp:       false,
+		InstalledAt:    time.Now().UTC(),
+		Source:         "recovered",
+		ComposePath:    composePath,
+		ComposeName:    appID,
+		RuntimeManaged: true,
+	}
+	metaData, err := json.MarshalIndent(recoveredMeta, "", "  ")
+	if err == nil {
+		metaPath := filepath.Join(workDir, "metadata.json")
+		tmp := metaPath + ".tmp"
+		if writeErr := os.WriteFile(tmp, metaData, 0o600); writeErr == nil {
+			if renameErr := os.Rename(tmp, metaPath); renameErr != nil {
+				_ = os.Remove(tmp)
+			}
+		}
+	}
+
 	return composePath, nil
 }

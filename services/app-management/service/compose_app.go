@@ -956,12 +956,117 @@ func removeRuntime(a *ComposeApp) {
 	}
 }
 
+// sanitizeComposeName converts a human-readable string into a valid Docker Compose
+// project name: lowercase, non-[a-z0-9_] runs replaced by a single hyphen, leading
+// and trailing hyphens stripped, capped at 63 characters. Returns "" when no valid
+// characters remain.
+func sanitizeComposeName(title string) string {
+	s := strings.ToLower(strings.TrimSpace(title))
+	out := make([]byte, 0, len(s))
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_':
+			out = append(out, c)
+		default:
+			if len(out) > 0 && out[len(out)-1] != '-' {
+				out = append(out, '-')
+			}
+		}
+	}
+	// Strip trailing hyphen left by the loop
+	for len(out) > 0 && out[len(out)-1] == '-' {
+		out = out[:len(out)-1]
+	}
+	result := string(out)
+	if len(result) > 63 {
+		result = strings.TrimRight(result[:63], "-")
+	}
+	return result
+}
+
+// inferNameFromYAML attempts to derive a valid compose project name from YAML that
+// lacks a top-level name: field. Checks in order:
+//  1. x-6dainas / x-casaos extension title (custom, en_us, en)
+//  2. First service container_name
+//  3. First service key
+//
+// Returns "" when no suitable name can be found.
+func inferNameFromYAML(composeYAML []byte) string {
+	var doc map[string]interface{}
+	if err := yaml.Unmarshal(composeYAML, &doc); err != nil || doc == nil {
+		return ""
+	}
+
+	for _, extKey := range []string{
+		common.ComposeExtensionNameXCasaOS,
+		common.ComposeExtensionNameXCasaOSLegacy,
+	} {
+		ext, ok := doc[extKey].(map[string]interface{})
+		if !ok {
+			continue
+		}
+		titleMap, ok := ext["title"].(map[string]interface{})
+		if !ok {
+			continue
+		}
+		for _, lang := range []string{"custom", "en_us", "en"} {
+			if t, ok := titleMap[lang].(string); ok {
+				if s := sanitizeComposeName(t); s != "" {
+					return s
+				}
+			}
+		}
+	}
+
+	svcs, ok := doc["services"].(map[string]interface{})
+	if !ok {
+		return ""
+	}
+	for svcName, svcRaw := range svcs {
+		if svc, ok := svcRaw.(map[string]interface{}); ok {
+			if cn, ok := svc["container_name"].(string); ok {
+				if s := sanitizeComposeName(cn); s != "" {
+					return s
+				}
+			}
+		}
+		if s := sanitizeComposeName(svcName); s != "" {
+			return s
+		}
+	}
+	return ""
+}
+
+// injectNameIntoYAML sets the top-level name: key in compose YAML.
+// Used to heal nameless YAML before it is parsed by compose-go.
+func injectNameIntoYAML(composeYAML []byte, name string) []byte {
+	var doc map[string]interface{}
+	if err := yaml.Unmarshal(composeYAML, &doc); err != nil || doc == nil {
+		return composeYAML
+	}
+	doc["name"] = name
+	out, err := yaml.Marshal(doc)
+	if err != nil {
+		return composeYAML
+	}
+	return out
+}
+
 func NewComposeAppFromYAML(yaml []byte, skipInterpolation, skipValidation bool) (*ComposeApp, error) {
-	// Reject nameless compose YAML before allocating any resources.
-	// A missing name: field used to generate a random "dazzling_jones"-style
-	// project name which broke the entire install pipeline downstream.
+	// If name: is absent or empty, attempt to infer one from extension title or
+	// service name before allocating any resources. This handles:
+	//   - Manual GUI installs (frontend form fills title but may omit name:)
+	//   - Imported CasaOS appstore compose files (may predate the name: requirement)
+	//   - Recovered compose files reconstructed by the runtime reconciliation engine
+	// If no name can be inferred, reject early so the install fails cleanly.
 	if getNameFrom(yaml) == "" {
-		return nil, ErrComposeAppNameMissing
+		if inferred := inferNameFromYAML(yaml); inferred != "" {
+			yaml = injectNameIntoYAML(yaml, inferred)
+			logger.Info("[INSTALL] auto-inferred missing compose name", zap.String("inferred", inferred))
+		} else {
+			return nil, ErrComposeAppNameMissing
+		}
 	}
 
 	tmpWorkingDir, err := os.MkdirTemp("", "6dainas-compose-app-*")
