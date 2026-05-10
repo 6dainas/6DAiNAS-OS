@@ -1,0 +1,76 @@
+# Promtail config for 6DAiNAS-OS log shipping.
+#
+# Loki itself is NOT bundled in the default observability compose. To enable:
+#   1. Deploy a Loki instance (single-node compose snippet in docs).
+#   2. Update `clients[].url` below to point to it.
+#   3. Bring up the `logs` profile: `docker compose --profile logs up -d`
+#
+# Until then promtail will buffer locally and reattempt; this file only
+# documents the intended config and is safe to leave in place.
+
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/promtail/positions.yaml
+
+clients:
+  - url: http://127.0.0.1:3100/loki/api/v1/push
+    backoff_config:
+      min_period: 500ms
+      max_period: 5m
+      max_retries: 10
+    batchwait: 1s
+    batchsize: 1048576
+
+scrape_configs:
+
+  # ── 6DAiNAS-OS service logs (file-based) ────────────────────────────────
+  - job_name: 6dainas-services
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: 6dainas
+          host: 6dainas-os
+          __path__: /var/log/6dainas/*.log
+
+    pipeline_stages:
+      - regex:
+          expression: '^(?P<ts>\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?)\s+(?P<level>[A-Z]+)\s+(?P<msg>.*)$'
+      - timestamp:
+          source: ts
+          format: '2006-01-02T15:04:05.000Z'
+          fallback_formats:
+            - '2006-01-02T15:04:05Z'
+            - '2006-01-02 15:04:05'
+      - labels:
+          level:
+
+  # ── Docker container stdout/stderr ──────────────────────────────────────
+  - job_name: docker-containers
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 30s
+    relabel_configs:
+      - source_labels: ['__meta_docker_container_name']
+        regex: '/(.*)'
+        target_label: container
+      - source_labels: ['__meta_docker_container_log_stream']
+        target_label: stream
+      - source_labels: ['__meta_docker_container_label_com_docker_compose_project']
+        target_label: compose_project
+      - source_labels: ['__meta_docker_container_label_com_docker_compose_service']
+        target_label: compose_service
+
+  # ── Systemd journal (optional, requires journal mount) ──────────────────
+  - job_name: journal
+    journal:
+      max_age: 12h
+      labels:
+        job: systemd-journal
+    relabel_configs:
+      - source_labels: ['__journal__systemd_unit']
+        target_label: unit
+      - source_labels: ['__journal__hostname']
+        target_label: host

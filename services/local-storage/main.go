@@ -31,6 +31,7 @@ import (
 	"github.com/iampmpksamy/6dainas-os/common/external"
 	"github.com/iampmpksamy/6dainas-os/common/model"
 	"github.com/iampmpksamy/6dainas-os/common/utils/logger"
+	"github.com/iampmpksamy/6dainas-os/common/utils/metrics"
 	"github.com/iampmpksamy/6dainas-os/services/local-storage/common"
 	"github.com/iampmpksamy/6dainas-os/services/local-storage/pkg/config"
 	"github.com/iampmpksamy/6dainas-os/services/local-storage/route"
@@ -82,6 +83,13 @@ func main() {
 	e.HideBanner = true
 	e.Use(echo_middleware.Recover())
 	e.Use(echo_middleware.CORS())
+	// Prometheus instrumentation — additive, no behaviour change.
+	e.Use(echo.WrapMiddleware(metrics.Default.InstrumentHandler("local_storage")))
+	e.Use(echo.WrapMiddleware(metrics.Default.PanicAndInFlight("local_storage")))
+	metrics.Default.RegisterBuildInfo("local_storage", version, "private build")
+
+	// Prometheus metrics — restrict via network ACL in production.
+	e.GET("/metrics", echo.WrapHandler(metrics.Default.Handler()))
 
 	// Liveness probe
 	e.GET("/ping", func(c echo.Context) error {

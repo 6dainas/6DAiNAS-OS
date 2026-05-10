@@ -1,0 +1,65 @@
+# 6DAiNAS-OS Alertmanager skeleton.
+#
+# Routing tree is wired but no notification destinations are configured —
+# all alerts route to the `null` receiver by default. Add a real receiver
+# (slack/pagerduty/webhook/email) under `receivers:` and update `route.receiver`.
+
+global:
+  resolve_timeout: 5m
+  # SMTP / Slack secrets MUST come from a sealed secret store, not this file.
+
+# Templates can be added under /etc/alertmanager/templates/
+templates: []
+
+route:
+  receiver: 'null'
+  group_by: ['alertname', 'severity', 'subsystem']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+  routes:
+    - matchers:
+        - severity = "critical"
+      receiver: 'null'
+      group_wait: 10s
+      continue: true
+
+    - matchers:
+        - subsystem = "storage"
+      receiver: 'null'
+      continue: true
+
+    - matchers:
+        - subsystem = "security"
+      receiver: 'null'
+
+inhibit_rules:
+  # Rule 1: Suppress warnings if a critical is firing for the same subsystem.
+  # Uses `subsystem` only (not `service`) because DaemonDisconnect critical alerts
+  # carry a `subsystem` label but not always a `service` label from the target.
+  - source_matchers:
+      - severity = "critical"
+    target_matchers:
+      - severity = "warning"
+    equal: ['subsystem']
+
+  # Rule 2: Suppress app-management warnings when the service itself is down.
+  # This prevents StuckInstalls/PullDurationHigh from firing during a service outage
+  # where installs cannot make progress regardless.
+  - source_matchers:
+      - alertname = "ServiceDown"
+    target_matchers:
+      - subsystem = "app-management"
+    equal: []
+
+receivers:
+  - name: 'null'
+  # Example slack receiver — uncomment & fill in.
+  # - name: 'ops-slack'
+  #   slack_configs:
+  #     - api_url: 'https://hooks.slack.com/services/REDACTED/REDACTED/REDACTED'
+  #       channel: '#6dainas-alerts'
+  #       send_resolved: true
+  #       title: '{{ template "slack.default.title" . }}'
+  #       text: '{{ template "slack.default.text" . }}'

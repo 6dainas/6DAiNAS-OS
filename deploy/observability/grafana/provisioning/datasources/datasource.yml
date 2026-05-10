@@ -1,0 +1,28 @@
+# Grafana datasource provisioning — auto-wires Prometheus on first start.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    uid: 6dainas-prometheus
+    access: proxy
+    # Both Prometheus and Grafana run with network_mode: host, so we use 127.0.0.1.
+    url: http://127.0.0.1:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 15s
+      httpMethod: POST
+      manageAlerts: false
+      prometheusType: Prometheus
+      prometheusVersion: 2.54.1
+      cacheLevel: Low
+
+  # Loki is provisioned but commented out — uncomment after deploying Loki.
+  # - name: Loki
+  #   type: loki
+  #   uid: 6dainas-loki
+  #   access: proxy
+  #   url: http://127.0.0.1:3100
+  #   isDefault: false
+  #   editable: false

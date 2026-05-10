@@ -1,0 +1,106 @@
+# 6DAiNAS-OS Prometheus configuration
+#
+# Service discovery: file-based (file_sd_config). The targets file is generated
+# by /scripts/observability-up.sh from /var/run/6dainas/*.url and refreshed
+# every minute by the same script's --refresh-targets mode (or a systemd
+# timer). This sidesteps the ephemeral-port problem of the 6DAiNAS Go
+# microservices.
+#
+# Multi-node: replace static_configs / file_sd_configs with consul_sd or
+# dns_sd_configs once a service-discovery mechanism is deployed cluster-wide.
+
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 6dainas-os
+    node: ${HOSTNAME:-unknown}
+
+rule_files:
+  - /etc/prometheus/recording-rules.yml
+  - /etc/prometheus/alert-rules.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - "127.0.0.1:9093"
+
+scrape_configs:
+
+  # ── Prometheus self ───────────────────────────────────────────────────────
+  - job_name: prometheus
+    static_configs:
+      - targets: ["127.0.0.1:9090"]
+        labels:
+          service: prometheus
+
+  # ── Alertmanager self ─────────────────────────────────────────────────────
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["127.0.0.1:9093"]
+        labels:
+          service: alertmanager
+
+  # ── Host metrics (node-exporter) ──────────────────────────────────────────
+  - job_name: node-exporter
+    static_configs:
+      - targets: ["127.0.0.1:9100"]
+        labels:
+          service: node-exporter
+
+  # ── Container metrics (cAdvisor) ──────────────────────────────────────────
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["127.0.0.1:8081"]
+        labels:
+          service: cadvisor
+    metric_relabel_configs:
+      # Drop high-cardinality container_label_* metrics
+      - source_labels: [__name__]
+        regex: 'container_label_.*'
+        action: drop
+
+  # ── 6DAiNAS-OS Go services ────────────────────────────────────────────────
+  # The static targets below cover the well-known endpoints. The dynamic
+  # endpoints (ephemeral 127.0.0.1:<random>) are discovered via file_sd by
+  # /scripts/observability-up.sh writing to ./targets/6dainas-services.json.
+  - job_name: 6dainas-services
+    file_sd_configs:
+      - files:
+          - /etc/prometheus/targets/6dainas-services.json
+        refresh_interval: 30s
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: '127\.0\.0\.1:(\d+)'
+        target_label: instance
+        replacement: '${1}'
+    metric_relabel_configs:
+      # Cap the `image` label on pull-duration histograms to prevent explosion if
+      # a caller passes a full digest (sha256:...) or a long tag. Normalise image
+      # tags to "registry/repo:tag" without digest suffix.
+      - source_labels: [image]
+        regex: '^([^@]+)@sha256:[0-9a-f]+$'
+        target_label: image
+        replacement: '${1}'
+      # Drop any per-request or per-session labels that should never reach TSDB.
+      # These patterns catch accidental unbounded labels added by future code.
+      - source_labels: [__name__]
+        regex: '.*'
+        action: keep  # placeholder: extend with drop rules as new metrics are added
+
+  # ── Gateway metrics (well-known reverse-proxy port) ───────────────────────
+  # Gateway also exposes /v1/metrics via its management loopback endpoint;
+  # the file_sd job above will discover it. This static_config catches the
+  # public gateway port (80 or 8080) when /metrics is exposed via gateway
+  # route registration.
+  - job_name: 6dainas-gateway-public
+    static_configs:
+      - targets: ["127.0.0.1:8080"]
+        labels:
+          service: gateway-public
+    metrics_path: /v1/metrics
+    # If the public port returns 401 because /v1/metrics is auth-protected,
+    # this scrape will fail silently — the file_sd job is the source of truth.
+    honor_labels: true

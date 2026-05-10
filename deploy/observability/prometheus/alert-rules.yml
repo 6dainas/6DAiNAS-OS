@@ -1,0 +1,134 @@
+# 6DAiNAS-OS Prometheus alert rules.
+# All alerts include a runbook annotation pointing to /docs/observability/README.md.
+
+groups:
+
+  # ── Service-level alerts ─────────────────────────────────────────────────
+  - name: dainas-service-availability
+    interval: 30s
+    rules:
+      - alert: ServiceDown
+        # `up` is the standard Prometheus liveness gauge per scrape target.
+        expr: up{job=~"6dainas-services|6dainas-gateway-public"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          subsystem: runtime
+        annotations:
+          summary: "6DAiNAS service {{ $labels.service }} down for >2m"
+          description: "Prometheus has been unable to scrape {{ $labels.service }} ({{ $labels.instance }}) for over 2 minutes."
+          runbook: "/docs/observability/README.md#runbook-service-down"
+
+      - alert: HighErrorRate
+        expr: service:http_error_ratio:rate5m > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          subsystem: runtime
+        annotations:
+          summary: "Service {{ $labels.service }} 5xx error rate >5% for 5m"
+          description: "Error ratio is {{ $value | humanizePercentage }}. Investigate logs."
+          runbook: "/docs/observability/README.md#runbook-high-error-rate"
+
+      - alert: DaemonDisconnect
+        # message-bus is a control-plane prerequisite; any disconnect blocks user-service.
+        expr: up{service=~"message-bus|gateway"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          subsystem: runtime
+        annotations:
+          summary: "Daemon disconnect: {{ $labels.service }} unreachable"
+          description: "{{ $labels.service }} has been unreachable for >1m. Subsystems depending on it will degrade."
+          runbook: "/docs/observability/README.md#runbook-daemon-disconnect"
+
+  # ── App management alerts ─────────────────────────────────────────────────
+  - name: dainas-app-management
+    interval: 30s
+    rules:
+      - alert: StuckInstalls
+        expr: dainas_app_stuck_installs > 0
+        for: 5m
+        labels:
+          severity: warning
+          subsystem: app-management
+        annotations:
+          summary: "{{ $value }} stuck installs detected"
+          description: "Apps have been in 'installing' state for longer than the deadline. Run scripts/stuck-install-cleaner.sh."
+          runbook: "/docs/observability/README.md#runbook-stuck-installs"
+
+      - alert: PullDurationHigh
+        expr: app_management:pull_duration_seconds:p95 > 600
+        for: 10m
+        labels:
+          severity: warning
+          subsystem: app-management
+        annotations:
+          summary: "App image pull p95 > 10 min"
+          description: "Image pulls are taking longer than expected. Check disk pressure and registry connectivity."
+          runbook: "/docs/observability/README.md#runbook-slow-pulls"
+
+  # ── Resource pressure alerts ─────────────────────────────────────────────
+  - name: dainas-resources
+    interval: 30s
+    rules:
+      - alert: Overlay2DiskLow
+        # Threshold: < 2 GiB free on the docker overlay2 mount.
+        expr: |
+          (node_filesystem_avail_bytes{mountpoint="/var/lib/docker"} < 2 * 1024 * 1024 * 1024)
+            or
+          (node_filesystem_avail_bytes{mountpoint="/"} < 2 * 1024 * 1024 * 1024)
+        for: 5m
+        labels:
+          severity: critical
+          subsystem: storage
+        annotations:
+          summary: "Docker overlay2 disk has <2 GiB free"
+          description: "Mount {{ $labels.mountpoint }} has only {{ $value | humanize1024 }}B available."
+          runbook: "/docs/observability/README.md#runbook-disk-pressure"
+
+      - alert: InodeExhaustion
+        expr: |
+          (node_filesystem_files_free / node_filesystem_files) < 0.1
+            and
+          node_filesystem_files > 0
+        for: 5m
+        labels:
+          severity: warning
+          subsystem: storage
+        annotations:
+          summary: "Filesystem {{ $labels.mountpoint }} <10% inodes free"
+          description: "Inode exhaustion will manifest as 'no space left' errors despite free bytes."
+          runbook: "/docs/observability/README.md#runbook-inode-exhaustion"
+
+      - alert: HostMemoryPressure
+        expr: |
+          (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 0.92
+        for: 5m
+        labels:
+          severity: warning
+          subsystem: runtime
+        annotations:
+          summary: "Host memory >92% in use for 5m"
+          description: "Sustained memory pressure may trigger OOM-kill of services."
+          runbook: "/docs/observability/README.md#runbook-memory-pressure"
+
+  # ── Certificate alerts ───────────────────────────────────────────────────
+  # DISABLED: dainas_tls_cert_expiry_seconds is not registered by any service in
+  # the current codebase. This rule would produce a "no data" non-firing alert that
+  # silently masks real cert issues. Re-enable once a TLS exporter emits the metric.
+  # See /docs/observability/README.md#runbook-cert-expiry for setup instructions.
+  #
+  # - name: dainas-certificates
+  #   interval: 5m
+  #   rules:
+  #     - alert: CertificateExpiringSoon
+  #       expr: dainas_tls_cert_expiry_seconds < 14 * 86400
+  #       for: 30m
+  #       labels:
+  #         severity: warning
+  #         subsystem: security
+  #       annotations:
+  #         summary: "TLS cert {{ $labels.cert_name }} expires in <14 days"
+  #         description: "{{ $labels.cert_name }} expires at {{ $value | humanizeTimestamp }}."
+  #         runbook: "/docs/observability/README.md#runbook-cert-expiry"

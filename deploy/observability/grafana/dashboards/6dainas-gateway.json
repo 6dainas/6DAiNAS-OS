@@ -1,0 +1,76 @@
+{
+  "uid": "6dainas-gateway",
+  "title": "6DAiNAS-OS Gateway",
+  "tags": ["6dainas", "gateway"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {"from": "now-3h", "to": "now"},
+  "templating": {"list": []},
+  "annotations": {"list": []},
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Gateway request rate by route",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "6dainas-prometheus"},
+      "targets": [
+        {"expr": "gateway:requests:rate5m", "legendFormat": "{{route}} {{status}}", "refId": "A"}
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Active WS connections",
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "6dainas-prometheus"},
+      "targets": [
+        {"expr": "gateway:ws_connections:current", "refId": "A"}
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Registered routes",
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "6dainas-prometheus"},
+      "targets": [
+        {"expr": "max(dainas_gateway_routes_total)", "refId": "A"}
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Gateway errors/sec (5xx)",
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "6dainas-prometheus"},
+      "targets": [
+        {"expr": "sum(rate(dainas_gateway_requests_total{status=~\"5..\"}[5m]))", "refId": "A"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "reqps"}}
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Upstream latency p95 by service",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 8},
+      "datasource": {"type": "prometheus", "uid": "6dainas-prometheus"},
+      "targets": [
+        {"expr": "gateway:upstream_latency_seconds:p95", "legendFormat": "{{service}}", "refId": "A"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s"}}
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Status-code distribution",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 16},
+      "datasource": {"type": "prometheus", "uid": "6dainas-prometheus"},
+      "targets": [
+        {"expr": "sum by (status) (rate(dainas_gateway_requests_total[5m]))", "legendFormat": "{{status}}", "refId": "A"}
+      ]
+    }
+  ]
+}

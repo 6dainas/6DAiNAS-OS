@@ -1,0 +1,104 @@
+{
+  "uid": "6dainas-runtime-overview",
+  "title": "6DAiNAS-OS Runtime Overview",
+  "tags": ["6dainas", "runtime"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "templating": {"list": []},
+  "annotations": {"list": []},
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Services Up",
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "6dainas-prometheus"},
+      "targets": [
+        {"expr": "count(up{job=~\"6dainas-services|6dainas-gateway-public\"} == 1)", "refId": "A"}
+      ],
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {"mode": "absolute", "steps": [
+            {"color": "red", "value": null},
+            {"color": "yellow", "value": 4},
+            {"color": "green", "value": 6}
+          ]}
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Services Down",
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "6dainas-prometheus"},
+      "targets": [
+        {"expr": "count(up{job=~\"6dainas-services|6dainas-gateway-public\"} == 0) or vector(0)", "refId": "A"}
+      ],
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "colorMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {"mode": "absolute", "steps": [
+            {"color": "green", "value": null},
+            {"color": "red", "value": 1}
+          ]}
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Request rate (req/s) by service",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "6dainas-prometheus"},
+      "targets": [
+        {"expr": "service:http_requests:rate5m", "legendFormat": "{{service}}", "refId": "A"}
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Error ratio (5xx / total) by service",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "datasource": {"type": "prometheus", "uid": "6dainas-prometheus"},
+      "targets": [
+        {"expr": "service:http_error_ratio:rate5m", "legendFormat": "{{service}}", "refId": "A"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "percentunit"}}
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Request latency p50/p95/p99 (all services)",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "datasource": {"type": "prometheus", "uid": "6dainas-prometheus"},
+      "targets": [
+        {"expr": "histogram_quantile(0.50, sum by (le) (rate({__name__=~\".*_http_request_duration_seconds_bucket\"}[5m])))", "legendFormat": "p50", "refId": "A"},
+        {"expr": "service:http_request_duration_seconds:p95", "legendFormat": "p95 {{service}}", "refId": "B"},
+        {"expr": "service:http_request_duration_seconds:p99", "legendFormat": "p99 {{service}}", "refId": "C"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s"}}
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Service health table",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 16},
+      "datasource": {"type": "prometheus", "uid": "6dainas-prometheus"},
+      "targets": [
+        {"expr": "up{job=~\"6dainas-services|6dainas-gateway-public\"}", "format": "table", "instant": true, "refId": "A"}
+      ]
+    }
+  ]
+}

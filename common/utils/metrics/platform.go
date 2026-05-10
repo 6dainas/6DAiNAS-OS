@@ -17,7 +17,10 @@
 //	metrics.Platform.ServiceRestart("message-bus")
 package metrics
 
-import "sync"
+import (
+	"strings"
+	"sync"
+)
 
 // platformMetrics holds all named runtime counters and gauges.
 type platformMetrics struct {
@@ -96,6 +99,10 @@ func newPlatformMetrics() *platformMetrics {
 // the /metrics output with a consistent naming scheme.
 //
 //	metrics.Platform.ServiceRestart("message-bus").Inc()
+//
+// NOTE: The Counter() API does not support labels; per-service counters are
+// implemented as distinct metric names using the service name as a suffix.
+// This matches Prometheus exposition format (no label embedding in metric names).
 func (p *platformMetrics) ServiceRestart(serviceName string) *Counter {
 	p.restartMu.Lock()
 	defer p.restartMu.Unlock()
@@ -103,8 +110,11 @@ func (p *platformMetrics) ServiceRestart(serviceName string) *Counter {
 	if c, ok := p.restarts[serviceName]; ok {
 		return c
 	}
+	// Use a distinct metric name per service. The name must match the Prometheus
+	// naming regex [a-zA-Z_:][a-zA-Z0-9_:]* — replace hyphens with underscores.
+	safeName := strings.ReplaceAll(serviceName, "-", "_")
 	c := Default.Counter(
-		"dainas_service_restarts_total{service=\""+serviceName+"\"}",
+		"dainas_service_restarts_total_"+safeName,
 		"Total systemctl restarts triggered for "+serviceName,
 	)
 	p.restarts[serviceName] = c

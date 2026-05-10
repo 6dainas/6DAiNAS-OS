@@ -1,0 +1,23 @@
+# Grafana dashboard provisioning — picks up every JSON file under
+# /var/lib/grafana/dashboards (mapped from ./grafana/dashboards in the repo).
+apiVersion: 1
+
+providers:
+  - name: "6DAiNAS-OS"
+    orgId: 1
+    folder: "6DAiNAS-OS"
+    folderUid: 6dainas-os
+    type: file
+    # disableDeletion: true prevents operators from accidentally deleting provisioned
+    # dashboards via the UI. Dashboard source-of-truth is the git repo.
+    disableDeletion: true
+    # editable: false makes provisioned dashboards read-only in the UI.
+    # Changes must go through git → redeploy → Grafana auto-reloads within 30s.
+    editable: false
+    updateIntervalSeconds: 30
+    # allowUiUpdates: false prevents saving UI edits that would be overwritten on
+    # next provisioning cycle and cause operator confusion.
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

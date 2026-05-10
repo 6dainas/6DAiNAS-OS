@@ -33,6 +33,7 @@ type Registry struct {
 	counters    map[string]*counter
 	gauges      map[string]*gauge
 	histograms  map[string]*histogram
+	collectors  []func() string // external collectors that emit raw exposition text
 	startTime   time.Time
 }
 
@@ -48,6 +49,19 @@ func NewRegistry() *Registry {
 		startTime:  time.Now(),
 	}
 	return r
+}
+
+// RegisterCollector adds an external collector that returns a chunk of
+// Prometheus text-format output every Gather() call. Used by labelled vectors
+// (CounterVec, HistogramVec, GaugeVec) that cannot be expressed by the
+// label-less Counter/Gauge/Histogram primitives.
+//
+// Collector callbacks must be safe to invoke concurrently and should produce
+// a self-contained block ending in a newline.
+func (r *Registry) RegisterCollector(fn func() string) {
+	r.mu.Lock()
+	r.collectors = append(r.collectors, fn)
+	r.mu.Unlock()
 }
 
 // ── Counter ───────────────────────────────────────────────────────────────────
@@ -266,10 +280,11 @@ func (r *Registry) Gather() string {
 	for _, n := range hNames {
 		h := r.histograms[n]
 		fmt.Fprintf(&sb, "# HELP %s %s\n# TYPE %s histogram\n", n, h.help, n)
-		cumulative := int64(0)
+		// Each bucket already holds the cumulative count (Observe increments every
+		// bucket where v <= upper), so emit directly without re-summing. Re-summing
+		// would double-count because Observe already produces cumulative values.
 		for _, b := range h.buckets {
 			cnt := atomic.LoadInt64(&b.count)
-			cumulative += cnt
 			upper := b.upper
 			var upperStr string
 			if upper == math.Inf(1) {
@@ -277,7 +292,7 @@ func (r *Registry) Gather() string {
 			} else {
 				upperStr = fmt.Sprintf("%g", upper)
 			}
-			fmt.Fprintf(&sb, "%s_bucket{le=\"%s\"} %d\n", n, upperStr, cumulative)
+			fmt.Fprintf(&sb, "%s_bucket{le=\"%s\"} %d\n", n, upperStr, cnt)
 		}
 		fmt.Fprintf(&sb, "%s_bucket{le=\"+Inf\"} %d\n", n, atomic.LoadInt64(&h.count))
 		h.sumMu.Lock()
@@ -285,7 +300,13 @@ func (r *Registry) Gather() string {
 		h.sumMu.Unlock()
 		fmt.Fprintf(&sb, "%s_sum %g\n%s_count %d\n", n, sum, n, atomic.LoadInt64(&h.count))
 	}
+
+	// ── External collectors (labelled vectors) ───────────────────────────────
+	collectors := append([]func() string(nil), r.collectors...)
 	r.mu.RUnlock()
+	for _, fn := range collectors {
+		sb.WriteString(fn())
+	}
 
 	return sb.String()
 }

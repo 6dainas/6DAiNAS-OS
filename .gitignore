@@ -34,3 +34,7 @@ test-data/
 
 # Local reference files
 reference/
+
+# Observability stack secrets (committed: .env.example only)
+deploy/observability/.env
+deploy/observability/prometheus/targets/*.json.*
