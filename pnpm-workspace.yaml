@@ -1,2 +1,13 @@
 packages:
   - 'apps/ui'
+allowBuilds:
+  '@vue-office/docx': true
+  '@vue-office/excel': true
+  '@vue-office/pdf': true
+  core-js: true
+  postinstall-postinstall: true
+  swiper: true
+  unrs-resolver: true
+  vue-demi: true
+  vue-popperjs: true
+  yorkie: true

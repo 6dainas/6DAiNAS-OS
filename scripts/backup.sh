@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# backup.sh — 6DAiNAS-OS state backup and restore
+# Usage:
+#   backup.sh              Create a timestamped backup
+#   backup.sh restore <file>  Restore from a backup archive
+
+set -euo pipefail
+
+BASEDIR="/home/sixdainas/6DAiNAS-OS"
+BACKUP_DIR="$BASEDIR/backups"
+KEEP_COUNT=5
+
+CONFDIR="/etc/casaos"
+DBDIR="/var/lib/casaos/db"
+RUNDIR="/var/run/casaos"
+LOGDIR="/var/log/casaos"
+
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+CYAN='\033[0;36m'
+YELLOW='\033[1;33m'
+RESET='\033[0m'
+
+info()  { printf "${CYAN}[INFO]${RESET}  %s\n" "$*"; }
+ok()    { printf "${GREEN}[OK]${RESET}    %s\n" "$*"; }
+warn()  { printf "${YELLOW}[WARN]${RESET}  %s\n" "$*"; }
+error() { printf "${RED}[ERROR]${RESET} %s\n" "$*" >&2; }
+
+cmd_backup() {
+  mkdir -p "$BACKUP_DIR"
+
+  local ts; ts=$(date '+%Y%m%d_%H%M%S')
+  local staging; staging=$(mktemp -d /tmp/casaos-backup-XXXXXX)
+  local archive="$BACKUP_DIR/casaos-backup-${ts}.tar.gz"
+
+  # shellcheck disable=SC2064
+  trap "rm -rf '${staging}'" RETURN
+
+  info "Staging backup to $staging..."
+
+  # --- configs ---
+  if [[ -d "$CONFDIR" ]]; then
+    mkdir -p "$staging/etc/casaos"
+    cp -a "$CONFDIR"/. "$staging/etc/casaos/" 2>/dev/null || warn "No configs found in $CONFDIR"
+    info "Configs: $(ls "$CONFDIR"/*.conf "$CONFDIR"/*.ini 2>/dev/null | wc -l) files"
+  else
+    warn "Config dir $CONFDIR not found — skipping"
+  fi
+
+  # --- SQLite databases ---
+  if [[ -d "$DBDIR" ]]; then
+    mkdir -p "$staging/var/lib/casaos/db"
+    for db in "$DBDIR"/*.db; do
+      [[ -f "$db" ]] || continue
+      cp -a "$db" "$staging/var/lib/casaos/db/"
+    done
+    local db_count; db_count=$(find "$DBDIR" -name '*.db' 2>/dev/null | wc -l)
+    info "Databases: $db_count .db files"
+  else
+    warn "DB dir $DBDIR not found — skipping"
+  fi
+
+  # --- gateway routes (runtime reference) ---
+  if [[ -f "$RUNDIR/routes.json" ]]; then
+    mkdir -p "$staging/var/run/casaos"
+    cp "$RUNDIR/routes.json" "$staging/var/run/casaos/"
+    info "Gateway routes: routes.json included"
+  else
+    warn "routes.json not found in $RUNDIR — skipping"
+  fi
+
+  # --- logs ---
+  if [[ -d "$LOGDIR" ]]; then
+    mkdir -p "$staging/var/log/casaos"
+    for log in "$LOGDIR"/*.log; do
+      [[ -f "$log" ]] || continue
+      cp -a "$log" "$staging/var/log/casaos/"
+    done
+    local log_count; log_count=$(find "$LOGDIR" -name '*.log' 2>/dev/null | wc -l)
+    info "Logs: $log_count .log files"
+  else
+    warn "Log dir $LOGDIR not found — skipping"
+  fi
+
+  # --- create archive ---
+  info "Compressing archive..."
+  tar -czf "$archive" -C "$staging" .
+  local size; size=$(du -sh "$archive" | cut -f1)
+  ok "Backup created: $archive ($size)"
+
+  # --- rotate: keep last KEEP_COUNT backups ---
+  local count
+  count=$(find "$BACKUP_DIR" -name 'casaos-backup-*.tar.gz' | wc -l)
+  if (( count > KEEP_COUNT )); then
+    info "Rotating old backups (keeping last $KEEP_COUNT)..."
+    find "$BACKUP_DIR" -name 'casaos-backup-*.tar.gz' \
+      | sort \
+      | head -n "$(( count - KEEP_COUNT ))" \
+      | while read -r old; do
+          rm -f "$old"
+          info "Removed old backup: $old"
+        done
+  fi
+
+  echo "$archive"
+}
+
+cmd_restore() {
+  local archive="$1"
+
+  if [[ -z "$archive" ]]; then
+    error "Usage: $0 restore <backup-file>"
+    exit 1
+  fi
+
+  if [[ ! -f "$archive" ]]; then
+    error "Backup file not found: $archive"
+    exit 1
+  fi
+
+  warn "This will overwrite live config and database files."
+  printf "Restore from %s? [y/N] " "$archive"
+  read -r confirm
+  if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+    info "Restore cancelled."
+    exit 0
+  fi
+
+  local staging; staging=$(mktemp -d /tmp/casaos-restore-XXXXXX)
+  # shellcheck disable=SC2064
+  trap "rm -rf '${staging}'" RETURN
+
+  info "Extracting $archive..."
+  tar -xzf "$archive" -C "$staging"
+
+  # Restore configs
+  if [[ -d "$staging/etc/casaos" ]]; then
+    mkdir -p "$CONFDIR"
+    cp -a "$staging/etc/casaos"/. "$CONFDIR/"
+    ok "Configs restored to $CONFDIR"
+  fi
+
+  # Restore databases
+  if [[ -d "$staging/var/lib/casaos/db" ]]; then
+    mkdir -p "$DBDIR"
+    cp -a "$staging/var/lib/casaos/db"/. "$DBDIR/"
+    ok "Databases restored to $DBDIR"
+  fi
+
+  # Restore logs (non-destructive append — skip if target exists to avoid overwrite)
+  if [[ -d "$staging/var/log/casaos" ]]; then
+    mkdir -p "$LOGDIR"
+    for f in "$staging/var/log/casaos"/*; do
+      local dest="$LOGDIR/$(basename "$f").restored"
+      cp -a "$f" "$dest"
+    done
+    ok "Logs restored to $LOGDIR (with .restored suffix to avoid overwrite)"
+  fi
+
+  ok "Restore complete from: $archive"
+  warn "Restart services for changes to take effect: ./scripts/service-manager.sh restart"
+}
+
+case "${1:-backup}" in
+  backup)  cmd_backup ;;
+  restore) cmd_restore "${2:-}" ;;
+  *)
+    error "Unknown command: $1"
+    echo "Usage: $0 [backup|restore <file>]" >&2
+    exit 1
+    ;;
+esac

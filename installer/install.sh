@@ -426,7 +426,7 @@ Check_Docker_Install() {
         if [[ $? -ne 0 ]]; then
             Install_Docker
         elif [[ ${Docker_Version:0:2} -lt "${MINIMUM_DOCER_VERSION}" ]]; then
-            Show 1 "Recommended minimum Docker version is \e[33m${MINIMUM_DOCER_VERSION}.xx.xx\e[0m,\Current Docker verison is \e[33m${Docker_Version}\e[0m,\nPlease uninstall current Docker and rerun the CasaOS installation script."
+            Show 1 "Recommended minimum Docker version is \e[33m${MINIMUM_DOCER_VERSION}.xx.xx\e[0m,\Current Docker verison is \e[33m${Docker_Version}\e[0m,\nPlease uninstall current Docker and rerun the 6DAiNAS-OS installation script."
             exit 1
         else
             Show 0 "Current Docker verison is ${Docker_Version}."
@@ -443,14 +443,14 @@ Check_Docker_Install_Final() {
         if [[ $? -ne 0 ]]; then
             Install_Docker
         elif [[ ${Docker_Version:0:2} -lt "${MINIMUM_DOCER_VERSION}" ]]; then
-            Show 1 "Recommended minimum Docker version is \e[33m${MINIMUM_DOCER_VERSION}.xx.xx\e[0m,\Current Docker verison is \e[33m${Docker_Version}\e[0m,\nPlease uninstall current Docker and rerun the CasaOS installation script."
+            Show 1 "Recommended minimum Docker version is \e[33m${MINIMUM_DOCER_VERSION}.xx.xx\e[0m,\Current Docker verison is \e[33m${Docker_Version}\e[0m,\nPlease uninstall current Docker and rerun the 6DAiNAS-OS installation script."
             exit 1
         else
             Show 0 "Current Docker verison is ${Docker_Version}."
             Check_Docker_Running
         fi
     else
-        Show 1 "Installation failed, please run 'curl -fsSL https://get.docker.com | bash' and rerun the CasaOS installation script."
+        Show 1 "Installation failed, please run 'curl -fsSL https://get.docker.com | bash' and rerun the 6DAiNAS-OS installation script."
         exit 1
     fi
 }
@@ -475,7 +475,7 @@ Install_Docker() {
 
 #Configuration Addons
 Configuration_Addons() {
-    Show 2 "Configuration CasaOS Addons"
+    Show 2 "Configuration 6DAiNAS-OS Addons"
     #Remove old udev rules
     if [[ -f "${PREFIX}/etc/udev/rules.d/11-usb-mount.rules" ]]; then
         ${sudo_cmd} rm -rf "${PREFIX}/etc/udev/rules.d/11-usb-mount.rules"
@@ -549,7 +549,7 @@ DownloadAndInstallCasaOS() {
         ColorReset
     done
 
-    Show 2 "Installing CasaOS..."
+    Show 2 "Installing 6DAiNAS-OS..."
     SYSROOT_DIR=$(realpath -e "${BUILD_DIR}"/sysroot || Show 1 "Failed to find sysroot directory")
 
     # Generate manifest for uninstallation
@@ -559,7 +559,7 @@ DownloadAndInstallCasaOS() {
     GreyStart
     find "${SYSROOT_DIR}" -type f | ${sudo_cmd} cut -c ${#SYSROOT_DIR}- | ${sudo_cmd} cut -c 2- | ${sudo_cmd} tee "${MANIFEST_FILE}" || Show 1 "Failed to create manifest file"
 
-    ${sudo_cmd} cp -rf "${SYSROOT_DIR}"/* / || Show 1 "Failed to install CasaOS"
+    ${sudo_cmd} cp -rf "${SYSROOT_DIR}"/* / || Show 1 "Failed to install 6DAiNAS-OS"
     ColorReset
 
     SETUP_SCRIPT_DIR=$(realpath -e "${BUILD_DIR}"/scripts/setup/script.d || Show 1 "Failed to find setup script directory")
@@ -629,17 +629,17 @@ Welcome_Banner() {
     CASA_TAG=$(casaos -v)
 
     echo -e "${GREEN_LINE}${aCOLOUR[1]}"
-    echo -e " CasaOS ${CASA_TAG}${COLOUR_RESET} is running at${COLOUR_RESET}${GREEN_SEPARATOR}"
+    echo -e " 6DAiNAS-OS ${CASA_TAG}${COLOUR_RESET} is running at${COLOUR_RESET}${GREEN_SEPARATOR}"
     echo -e "${GREEN_LINE}"
     Get_IPs
     echo -e " Open your browser and visit the above address."
     echo -e "${GREEN_LINE}"
     echo -e ""
-    echo -e " ${aCOLOUR[2]}CasaOS Project  : https://github.com/IceWhaleTech/CasaOS"
-    echo -e " ${aCOLOUR[2]}CasaOS Team     : https://github.com/IceWhaleTech/CasaOS#maintainers"
-    echo -e " ${aCOLOUR[2]}CasaOS Discord  : https://discord.gg/knqAbbBbeX"
-    echo -e " ${aCOLOUR[2]}Website         : https://www.casaos.io"
-    echo -e " ${aCOLOUR[2]}Online Demo     : http://demo.casaos.io"
+    echo -e " ${aCOLOUR[2]}6DAiNAS-OS Project : https://github.com/IceWhaleTech/CasaOS"
+    echo -e " ${aCOLOUR[2]}6DAiNAS-OS Team    : https://github.com/IceWhaleTech/CasaOS#maintainers"
+    echo -e " ${aCOLOUR[2]}Discord            : https://discord.gg/knqAbbBbeX"
+    echo -e " ${aCOLOUR[2]}Website            : https://www.casaos.io"
+    echo -e " ${aCOLOUR[2]}Online Demo        : http://demo.casaos.io"
     echo -e ""
     echo -e " ${COLOUR_RESET}${aCOLOUR[1]}Uninstall       ${COLOUR_RESET}: casaos-uninstall"
     echo -e "${COLOUR_RESET}"

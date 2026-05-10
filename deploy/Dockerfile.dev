@@ -1,0 +1,148 @@
+# syntax=docker/dockerfile:1.7
+# Dockerfile.dev — 6DAiNAS-OS all-in-one development image
+#
+# Builds all six Go service binaries and the Vue.js UI in a single image,
+# then launches them via entrypoint.sh using a sequential startup script.
+#
+# Build: docker compose -f deploy/docker-compose.dev.yml up --build
+# Note:  CGO is intentionally disabled; core-api's Makefile used CGO_ENABLED=1
+#        with -static only for upx compression. The services themselves run fine
+#        without CGO in this dev context.
+
+# ── Stage 1: Go build ────────────────────────────────────────────────────────
+FROM golang:1.22-bookworm AS go-builder
+
+WORKDIR /src
+
+# Install build dependencies for codegen (oapi-codegen downloads its own tools)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git \
+        ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy go workspace and module files first for layer-cached dependency download
+COPY go.work go.work.sum ./
+COPY services/gateway/go.mod        services/gateway/go.sum*        ./services/gateway/
+COPY services/message-bus/go.mod    services/message-bus/go.sum*    ./services/message-bus/
+COPY services/user-service/go.mod   services/user-service/go.sum*   ./services/user-service/
+COPY services/core-api/go.mod       services/core-api/go.sum*       ./services/core-api/
+COPY services/storage-service/go.mod services/storage-service/go.sum* ./services/storage-service/
+COPY services/app-management/go.mod services/app-management/go.sum* ./services/app-management/
+COPY apps/cli/go.mod                apps/cli/go.sum*                ./apps/cli/
+
+# Download all workspace module dependencies
+RUN go work sync || true && \
+    go mod download -x 2>/dev/null || true
+
+# Copy full source
+COPY services/ ./services/
+COPY apps/cli/ ./apps/cli/
+
+# Run go generate for services that require codegen before compilation.
+# The generated files may already exist in source (committed); go generate is
+# idempotent and will overwrite them. We suppress network failures gracefully
+# since the message-bus OpenAPI URL is external — committed codegen files are
+# used as fallback if the URL is unreachable at build time.
+RUN set -e; \
+    for svc in message-bus user-service core-api storage-service app-management; do \
+        echo ">>> go generate ./services/${svc}/..."; \
+        cd /src/services/${svc} && go generate ./... 2>/dev/null || true; \
+        cd /src; \
+    done
+
+# Build each service binary; output to /dist/usr/bin to mirror the sysroot layout
+RUN mkdir -p /dist/usr/bin && \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+    go build -v -o /dist/usr/bin/casaos-gateway     ./services/gateway/... && \
+    \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+    go build -v -o /dist/usr/bin/casaos-message-bus ./services/message-bus/... && \
+    \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+    go build -v -o /dist/usr/bin/casaos-user-service ./services/user-service/... && \
+    \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+    go build -v -o /dist/usr/bin/casaos            ./services/core-api/... && \
+    \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+    go build -v -o /dist/usr/bin/casaos-local-storage ./services/storage-service/... && \
+    \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+    go build -v -o /dist/usr/bin/casaos-app-management ./services/app-management/...
+
+# ── Stage 2: Node / UI build ─────────────────────────────────────────────────
+FROM node:22-bookworm-slim AS ui-builder
+
+# Enable corepack so pnpm@9 (required by apps/ui/package.json) is available
+RUN corepack enable && corepack prepare pnpm@9.0.6 --activate
+
+WORKDIR /src
+
+# Copy workspace-level pnpm config first for dependency caching
+COPY pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY apps/ui/package.json ./apps/ui/
+
+# Install dependencies with frozen lockfile (fail fast on drift)
+RUN pnpm install --frozen-lockfile
+
+# Copy UI source and build
+COPY apps/ui/ ./apps/ui/
+RUN pnpm --filter casaos-main build
+
+# ── Stage 3: Runtime ─────────────────────────────────────────────────────────
+FROM debian:bookworm-slim AS runtime
+
+LABEL org.opencontainers.image.title="6DAiNAS-OS Dev"
+LABEL org.opencontainers.image.description="All-in-one CasaOS development image"
+LABEL org.opencontainers.image.source="https://github.com/IceWhaleTech/6DAiNAS-OS"
+
+# Runtime deps: curl for health probes; python3 for healthcheck.sh url_port helper;
+# mergerfs is optional (storage-service degrades gracefully when absent in dev)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        curl \
+        python3 \
+        ca-certificates \
+        iproute2 \
+        procps \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── Binaries ──────────────────────────────────────────────────────────────────
+COPY --from=go-builder /dist/usr/bin/ /usr/bin/
+
+# ── Config samples → /etc/casaos (deployed as live config on first boot) ─────
+# These are the canonical upstream defaults; entrypoint.sh copies them to the
+# live path only if the live file does not already exist (volume-mount safe).
+COPY services/gateway/build/sysroot/etc/casaos/gateway.ini.sample \
+     /etc/casaos/gateway.ini.sample
+COPY services/message-bus/build/sysroot/etc/casaos/message-bus.conf.sample \
+     /etc/casaos/message-bus.conf.sample
+COPY services/user-service/build/sysroot/etc/casaos/user-service.conf.sample \
+     /etc/casaos/user-service.conf.sample
+COPY services/core-api/build/sysroot/etc/casaos/casaos.conf.sample \
+     /etc/casaos/casaos.conf.sample
+COPY services/storage-service/build/sysroot/etc/casaos/local-storage.conf.sample \
+     /etc/casaos/local-storage.conf.sample
+COPY services/app-management/build/sysroot/etc/casaos/app-management.conf.sample \
+     /etc/casaos/app-management.conf.sample
+
+# ── Shell helpers (referenced by core-api and storage-service at runtime) ─────
+COPY services/core-api/build/sysroot/usr/share/casaos/shell/ \
+     /usr/share/casaos/shell/
+COPY services/storage-service/build/sysroot/usr/share/casaos/shell/ \
+     /usr/share/casaos/shell/
+
+# ── UI static assets ──────────────────────────────────────────────────────────
+# The gateway serves the UI from /var/lib/casaos/www by convention.
+COPY --from=ui-builder \
+     /src/apps/ui/build/sysroot/var/lib/casaos/www/ \
+     /var/lib/casaos/www/
+
+# ── Scripts (healthcheck + entrypoint) ───────────────────────────────────────
+COPY scripts/healthcheck.sh /scripts/healthcheck.sh
+COPY deploy/entrypoint.sh   /entrypoint.sh
+RUN chmod +x /scripts/healthcheck.sh /entrypoint.sh
+
+# Port 80 is the gateway public ingress
+EXPOSE 80
+
+ENTRYPOINT ["/entrypoint.sh"]

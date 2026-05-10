@@ -30,7 +30,7 @@ UNSTALL_DOCKER=false
 REMOVE_CASAOS_FILES=false
 REMOVE_CASAOS_CONTAINERS=false
 
-readonly TITLE="CasaOS Uninstaller"
+readonly TITLE="6DAiNAS-OS Uninstaller"
 
 readonly CASA_PATH=/casaOS/server
 
@@ -232,7 +232,7 @@ remove_serveice() {
     ((EUID)) && sudo_cmd="sudo"
     $sudo_cmd systemctl disable casaos
     if [ -f $service_path ]; then
-        show 2 "Try stop CasaOS system service."
+        show 2 "Try stop 6DAiNAS-OS system service."
         $sudo_cmd systemctl stop casaos.service # Stop before generation
     fi
     $sudo_cmd rm $1
@@ -244,12 +244,12 @@ install_whiptail
 if (whiptail --title "${TITLE}" --yesno --defaultno "Do you want uninstall docker?" 10 60); then
     UNSTALL_DOCKER=true
 else
-    if (whiptail --title "${TITLE}" --yesno --defaultno "Do you want remove all containers of CasaOS?" 10 60); then
+    if (whiptail --title "${TITLE}" --yesno --defaultno "Do you want remove all containers of 6DAiNAS-OS?" 10 60); then
         REMOVE_CASAOS_CONTAINERS=true
     fi
 fi
 
-if (whiptail --title "${TITLE}" --yesno --defaultno "Do you want remove all files of CasaOS?" 10 60); then
+if (whiptail --title "${TITLE}" --yesno --defaultno "Do you want remove all files of 6DAiNAS-OS?" 10 60); then
     REMOVE_CASAOS_FILES=true
 fi
 

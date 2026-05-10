@@ -1,0 +1,95 @@
+# docker-compose.dev.yml — 6DAiNAS-OS full-stack development stack
+#
+# Builds and runs the all-in-one development image defined in Dockerfile.dev.
+# All six Go services and the Vue.js UI run inside a single container, matching
+# the file-based service discovery model used by the native Linux install.
+#
+# Usage:
+#   docker compose -f deploy/docker-compose.dev.yml up --build
+#   docker compose -f deploy/docker-compose.dev.yml down -v   # destroy volumes too
+
+services:
+  casaos:
+    build:
+      context: ..                        # repo root — Dockerfile.dev COPYs from here
+      dockerfile: deploy/Dockerfile.dev
+    image: 6dainas-os-dev:latest
+    container_name: 6dainas-os-dev
+
+    # ── Ports ─────────────────────────────────────────────────────────────────
+    # Gateway binds 0.0.0.0:80 inside the container.
+    # Change the host-side port if 80 is occupied on your dev machine.
+    ports:
+      - "${HOST_PORT:-80}:80"
+
+    # ── Docker socket passthrough ──────────────────────────────────────────────
+    # Required by app-management to create/stop/inspect user app containers.
+    # SECURITY NOTE: This grants root-equivalent access to the host Docker daemon.
+    # Acceptable for local development; do not use in production or shared envs.
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+      # Persistent data volumes — survive container restart/rebuild.
+      # Named volumes isolate dev data from the host filesystem.
+      - casaos-lib:/var/lib/casaos          # app data, DB, appstore cache, UI assets
+      - casaos-log:/var/log/casaos          # service logs (inspect with: docker exec ... tail -f)
+
+      # Optional: mount your local /etc/casaos to override default configs.
+      # Uncomment to use host config files instead of the baked-in samples.
+      # - ./configs/etc-casaos:/etc/casaos
+
+    # ── Environment ───────────────────────────────────────────────────────────
+    environment:
+      # Controls gateway public port advertised in URL files and redirects.
+      # Must match the host-side port mapping above.
+      CASAOS_GATEWAY_PORT: "${HOST_PORT:-80}"
+
+      # Set to "debug" to increase log verbosity across all services.
+      CASAOS_LOG_LEVEL: "${CASAOS_LOG_LEVEL:-info}"
+
+      # Timezone — used by scheduler logic in core-api and log timestamps.
+      TZ: "${TZ:-UTC}"
+
+    # ── Capabilities ──────────────────────────────────────────────────────────
+    # storage-service uses mount(2) for mergerfs pool management.
+    # SYS_ADMIN is required for that syscall; drop it if you disable mergerfs
+    # (EnableMergerFS=false in local-storage.conf, which is the default sample).
+    cap_add:
+      - SYS_ADMIN     # required for mount syscall (mergerfs, loop devices)
+    # Allow pivot_root / mount propagation needed by storage-service internals
+    security_opt:
+      - apparmor:unconfined
+
+    # ── Health check ──────────────────────────────────────────────────────────
+    # Delegates to the project's healthcheck.sh script.
+    # The script exits 0 only when all services are running, have URL files,
+    # and respond to HTTP probes.  Adjust start_period if builds are slow.
+    healthcheck:
+      test: ["CMD", "/bin/bash", "/scripts/healthcheck.sh"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 90s     # allow time for all 6 services to start up
+
+    # ── Restart policy ────────────────────────────────────────────────────────
+    # "unless-stopped" keeps the container alive across Docker daemon restarts
+    # but respects an explicit `docker compose down`.
+    restart: unless-stopped
+
+    # ── Logging ───────────────────────────────────────────────────────────────
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "3"
+
+# ── Named volumes ──────────────────────────────────────────────────────────────
+volumes:
+  casaos-lib:
+    driver: local
+    labels:
+      com.6dainas.description: "CasaOS persistent data (apps, DB, appstore)"
+  casaos-log:
+    driver: local
+    labels:
+      com.6dainas.description: "CasaOS service log files"

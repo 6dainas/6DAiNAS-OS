@@ -1,5 +1,6 @@
 # Go
 /bin/
+**/bin/casaos*
 *.exe
 vendor/
 
@@ -29,3 +30,13 @@ docker-compose.override.yml
 # Environment
 .env
 .env.local
+
+# Backups
+backups/
+
+# Build output
+apps/ui/build/
+
+# Lock files
+go.work.sum
+pnpm-lock.yaml

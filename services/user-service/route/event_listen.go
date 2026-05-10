@@ -41,13 +41,19 @@ func EventListen() {
 			msg := make([]byte, 1024)
 			n, err := ws.Read(msg)
 			if err != nil {
-				logger.Error("err", zap.Any("err", err.Error()))
+				logger.Error("websocket read error, reconnecting", zap.Any("err", err.Error()))
+				break
 			}
 
 			var event message_bus.Event
 
 			if err := json.Unmarshal(msg[:n], &event); err != nil {
 				logger.Error("err", zap.Any("err", err.Error()))
+				continue
+			}
+			if event.Uuid == nil {
+				logger.Error("event uuid is nil, skipping", zap.Any("event", event))
+				continue
 			}
 			propertiesStr, err := json.Marshal(event.Properties)
 			if err != nil {
