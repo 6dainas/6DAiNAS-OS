@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http/httputil"
 	"net/url"
 	"os"
@@ -148,5 +149,37 @@ func savePathTargetMapTo(routesFilepath string, pathTargetMap map[string]string)
 		return err
 	}
 
-	return os.WriteFile(routesFilepath, content, 0o600)
+	// Atomic write: create a sibling temp file then rename into place.
+	// rename(2) is atomic on Linux (same filesystem), so a crash between
+	// WriteFile and Rename cannot leave a truncated or empty routes.json.
+	dir := filepath.Dir(routesFilepath)
+	tmp, err := os.CreateTemp(dir, ".routes-*.tmp")
+	if err != nil {
+		return fmt.Errorf("routes.json atomic write: create temp: %w", err)
+	}
+	tmpName := tmp.Name()
+	// Ensure temp file is cleaned up if anything after this point fails.
+	cleanupTmp := func() {
+		_ = os.Remove(tmpName)
+	}
+
+	if _, err = tmp.Write(content); err != nil {
+		tmp.Close()
+		cleanupTmp()
+		return fmt.Errorf("routes.json atomic write: write temp: %w", err)
+	}
+	if err = tmp.Chmod(0o600); err != nil {
+		tmp.Close()
+		cleanupTmp()
+		return fmt.Errorf("routes.json atomic write: chmod temp: %w", err)
+	}
+	if err = tmp.Close(); err != nil {
+		cleanupTmp()
+		return fmt.Errorf("routes.json atomic write: close temp: %w", err)
+	}
+	if err = os.Rename(tmpName, routesFilepath); err != nil {
+		cleanupTmp()
+		return fmt.Errorf("routes.json atomic write: rename to %s: %w", routesFilepath, err)
+	}
+	return nil
 }
