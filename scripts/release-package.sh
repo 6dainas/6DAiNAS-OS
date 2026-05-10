@@ -167,10 +167,13 @@ for GOARCH in "${ARCHS[@]}"; do
         cp "$f" "$STAGING/etc/6dainas/" 2>/dev/null || true
     done
 
-    # Create tarball
+    # Create tarball with normalized ownership so files extract as root:root on
+    # the target regardless of who built them. Without this, files extract with
+    # the builder's UID/GID (e.g. host-user 1000:1000), causing permission issues
+    # when bind-mounted into containers running as different UIDs.
     TARBALL="$RELEASE_DIR/6dainas-os-${VERSION}-linux-${GOARCH}.tar.gz"
     info "Creating tarball: $(basename "$TARBALL")..."
-    tar -czf "$TARBALL" -C "$STAGING" .
+    tar --owner=root --group=root --numeric-owner -czf "$TARBALL" -C "$STAGING" .
     pass "Tarball: $(du -h "$TARBALL" | cut -f1)"
 
     # Cleanup staging

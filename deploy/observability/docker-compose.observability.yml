@@ -146,6 +146,16 @@ services:
       - /dev/disk/:/dev/disk:ro
     devices:
       - /dev/kmsg
+    # The cadvisor image ships a built-in healthcheck that probes the default
+    # port 8080. We override --port to 8081 above to avoid colliding with the
+    # 6DAiNAS gateway, which makes the stock healthcheck always fail with
+    # "connection refused". Override here to match the actual bind port.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:${CADVISOR_PORT:-8081}/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     deploy:
       resources:
         limits:

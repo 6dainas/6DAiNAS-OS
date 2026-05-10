@@ -84,6 +84,10 @@ generate_targets() {
   fi
 
   printf '%s\n' "$entries" > "$tmp"
+  # mktemp creates 0600 by default; the file is bind-mounted into the prom/prometheus
+  # container which runs as nobody (UID 65534) and would get permission denied. The
+  # targets file contains only target addresses (no secrets), so 0644 is appropriate.
+  chmod 0644 "$tmp"
   mv -f "$tmp" "$TARGETS_FILE"
   log "wrote $(jq 'length' "$TARGETS_FILE") target group(s) to $TARGETS_FILE"
 }

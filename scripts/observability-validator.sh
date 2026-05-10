@@ -105,10 +105,31 @@ if have_jq && [[ -d "$RUNTIME_DIR" ]]; then
 fi
 
 # ── 4. Grafana health ───────────────────────────────────────────────────────
-if curl -fsS --max-time 5 "${GRAFANA_URL}/api/health" 2>/dev/null | grep -q '"database":"ok"'; then
+# Grafana can take 30-60s to initialise its sqlite database on first boot; retry
+# with backoff. Parse the JSON response with jq instead of grep so whitespace or
+# field reordering does not produce false negatives.
+grafana_status="missing"
+for attempt in 1 2 3 4 5; do
+  body=$(curl -fsS --max-time 5 "${GRAFANA_URL}/api/health" 2>/dev/null || true)
+  if [[ -n "$body" ]]; then
+    if have_jq; then
+      grafana_status=$(jq -r '.database // "missing"' <<<"$body" 2>/dev/null || echo "parse_error")
+    else
+      # Fallback: tolerant grep allowing whitespace around colon.
+      if grep -qE '"database"[[:space:]]*:[[:space:]]*"ok"' <<<"$body"; then
+        grafana_status="ok"
+      else
+        grafana_status="not_ok"
+      fi
+    fi
+    [[ "$grafana_status" == "ok" ]] && break
+  fi
+  sleep 3
+done
+if [[ "$grafana_status" == "ok" ]]; then
   ok "grafana.health" "${GRAFANA_URL}/api/health database=ok"
 else
-  fail "grafana.health" "${GRAFANA_URL}/api/health unreachable or database not ok"
+  fail "grafana.health" "${GRAFANA_URL}/api/health database=${grafana_status} after 5 attempts"
 fi
 
 # ── 5. Alertmanager status ──────────────────────────────────────────────────
@@ -123,16 +144,27 @@ fi
 # At 2 bytes/sample * 240 samples/day * 10,000 series = ~480 MB/day TSDB growth.
 readonly CARDINALITY_LIMIT=${CARDINALITY_LIMIT:-10000}
 if have_jq; then
+  # Prometheus returns seriesCountByMetricName as an array of {name, value} objects.
+  # The previous version used `to_entries[]` which wrapped each element as
+  # {key: idx, value: {name, value}}, so `select(.value > $lim)` was comparing the
+  # nested object against a number — jq's behaviour for object vs number is to
+  # treat objects as greater than any number, producing false-positive failures.
+  # Fix: iterate the array directly and compare the actual count field.
   offenders=$(curl -fsS --max-time 10 "${PROM_URL}/api/v1/status/tsdb" 2>/dev/null \
-    | jq --argjson lim "$CARDINALITY_LIMIT" \
-      '[.data.seriesCountByMetricName // [] | to_entries[]
+    | jq -r --argjson lim "$CARDINALITY_LIMIT" \
+      '[.data.seriesCountByMetricName // []
+        | .[]
         | select(.value > $lim)
-        | "\(.key)=\(.value)"] | join(", ")' \
+        | "\(.name)=\(.value)"] | join(", ")' \
       2>/dev/null || echo "")
-  if [[ -n "$offenders" && "$offenders" != '""' && "$offenders" != "" ]]; then
+  if [[ -n "$offenders" ]]; then
     fail "tsdb.cardinality" "metric(s) over ${CARDINALITY_LIMIT} series: ${offenders}"
   else
-    ok "tsdb.cardinality" "no metric exceeds ${CARDINALITY_LIMIT} series"
+    # Report the highest-cardinality metric as a measurement point so operators
+    # can see the headroom against the limit.
+    top=$(curl -fsS --max-time 10 "${PROM_URL}/api/v1/status/tsdb" 2>/dev/null \
+      | jq -r '.data.seriesCountByMetricName[0] | "\(.name)=\(.value)"' 2>/dev/null || echo "?")
+    ok "tsdb.cardinality" "no metric exceeds ${CARDINALITY_LIMIT} series (top: ${top})"
   fi
 
   # Also report total active series as a measurement point.
