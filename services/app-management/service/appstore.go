@@ -36,7 +36,11 @@ type appStore struct {
 	recommend   []string
 	url         string
 
-	lastAPPStoreSize int64
+	// changeDetector replaces the single lastAPPStoreSize int64.
+	// It tracks both ETag and Content-Length so CDNs that serve a constant
+	// Content-Length (e.g. pre-compressed assets with a static size) are
+	// handled correctly via ETag-first change detection.
+	changeDetector *updateChangeDetector
 }
 
 var (
@@ -68,6 +72,60 @@ func (s *appStore) CategoryMap() (map[string]codegen.CategoryInfo, error) {
 	return s.categoryMap, nil
 }
 
+// updateChangeDetector tracks the last-seen ETag and Content-Length for a
+// single appstore URL. ETag is preferred when the CDN sends it; size is the
+// fallback. Both must agree that nothing changed before we skip the download.
+type updateChangeDetector struct {
+	lastSize  int64
+	lastETag  string
+}
+
+// hasChanged probes the remote URL with a HEAD request and returns true if
+// the content appears to have changed since the last successful sync.
+// Fails-open (returns true) on any error so a network glitch never permanently
+// blocks a sync.
+func (d *updateChangeDetector) hasChanged(rawURL string) (bool, int64, string) {
+	headClient := &http.Client{Timeout: 10 * time.Second}
+	res, err := headClient.Head(rawURL)
+	if err != nil {
+		logger.Warn("[APPSTORE] HEAD request failed — forcing re-sync", zap.String("url", rawURL), zap.Error(err))
+		return true, -1, ""
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusOK {
+		logger.Warn("[APPSTORE] HEAD returned non-200 — forcing re-sync",
+			zap.String("url", rawURL), zap.Int("status", res.StatusCode))
+		return true, -1, ""
+	}
+
+	etag := res.Header.Get("ETag")
+	size := res.ContentLength
+
+	// ETag is the most reliable signal; use it when available.
+	if etag != "" && d.lastETag != "" {
+		if etag == d.lastETag {
+			logger.Info("[APPSTORE] ETag unchanged — skipping download", zap.String("url", rawURL), zap.String("etag", etag))
+			return false, size, etag
+		}
+		logger.Info("[APPSTORE] ETag changed — re-syncing", zap.String("url", rawURL), zap.String("new", etag), zap.String("old", d.lastETag))
+		return true, size, etag
+	}
+
+	// Fall back to Content-Length when ETag is absent.
+	// -1 means "unknown" — always re-sync in that case.
+	if size < 0 || d.lastSize < 0 {
+		logger.Info("[APPSTORE] Content-Length unknown — re-syncing", zap.String("url", rawURL))
+		return true, size, etag
+	}
+	if size == d.lastSize {
+		logger.Info("[APPSTORE] Content-Length unchanged — skipping download", zap.String("url", rawURL), zap.Int64("size", size))
+		return false, size, etag
+	}
+	logger.Info("[APPSTORE] Content-Length changed — re-syncing", zap.String("url", rawURL), zap.Int64("new", size), zap.Int64("old", d.lastSize))
+	return true, size, etag
+}
+
 func (s *appStore) UpdateCatalog() error {
 	isSuccessful := false
 
@@ -75,30 +133,22 @@ func (s *appStore) UpdateCatalog() error {
 		return err
 	}
 
-	// check wether the zip package size change
-	// if not, skip the update
-	{
-		// timeout 5s
-		http.DefaultClient.Timeout = 5 * time.Second
-		res, err := http.Head(s.url)
-		if err != nil {
-			return err
-		}
-		if res.StatusCode != http.StatusOK {
-			return fmt.Errorf("failed to get appstore size, status code: %d", res.StatusCode)
-		}
-		if res.ContentLength == s.lastAPPStoreSize {
-			logger.Info("appstore size not changed", zap.String("url", s.url))
-			return nil
-		}
-		logger.Info("appstore size changed, update app store", zap.String("url", s.url))
-
-		defer func() {
-			if isSuccessful {
-				s.lastAPPStoreSize = res.ContentLength
-			}
-		}()
+	// Check whether the appstore ZIP content has changed since the last sync.
+	// Use ETag-first, Content-Length fallback to avoid downloading identical content.
+	if s.changeDetector == nil {
+		s.changeDetector = &updateChangeDetector{}
 	}
+	changed, newSize, newETag := s.changeDetector.hasChanged(s.url)
+	if !changed {
+		return nil
+	}
+
+	defer func() {
+		if isSuccessful {
+			s.changeDetector.lastSize = newSize
+			s.changeDetector.lastETag = newETag
+		}
+	}()
 
 	workdir, err := s.WorkDir()
 	if err != nil {
@@ -106,14 +156,59 @@ func (s *appStore) UpdateCatalog() error {
 	}
 	tmpDir := workdir + ".tmp"
 
+	// Clean any stale tmp directory left by a previous interrupted sync.
+	if file.Exists(tmpDir) {
+		logger.Warn("[APPSTORE] stale tmpDir found — removing before re-download",
+			zap.String("tmpDir", tmpDir))
+		if rmErr := file.RMDir(tmpDir); rmErr != nil {
+			logger.Error("[APPSTORE] failed to remove stale tmpDir", zap.Error(rmErr))
+		}
+	}
+
 	defer func() {
-		if err := file.RMDir(tmpDir); err != nil {
-			logger.Error("failed to remove temp appstore workdir", zap.Error(err), zap.String("tmpDir", tmpDir))
+		// Always clean up the temp dir (even if extraction succeeded; the
+		// rename below moves it to workdir, so this is a no-op on success).
+		if file.Exists(tmpDir) {
+			if err := file.RMDir(tmpDir); err != nil {
+				logger.Error("failed to remove temp appstore workdir", zap.Error(err), zap.String("tmpDir", tmpDir))
+			}
 		}
 	}()
 
 	if err := downloadHelper.Download(s.url, tmpDir); err != nil {
-		return err
+		return fmt.Errorf("[APPSTORE] download failed: %w", err)
+	}
+
+	// Validate that the extraction produced a recognisable appstore layout.
+	// StoreRoot looks for an Apps/ directory; if absent the ZIP was corrupt or
+	// not an appstore package. Quarantine it rather than overwriting the live store.
+	tmpStoreRoot, rootErr := StoreRoot(tmpDir)
+	if rootErr != nil {
+		// Quarantine: move the bad download aside for diagnostics.
+		quarantineDir := workdir + ".quarantine"
+		_ = file.RMDir(quarantineDir)
+		if mvErr := os.Rename(tmpDir, quarantineDir); mvErr == nil {
+			logger.Error("[APPSTORE] corrupt appstore quarantined",
+				zap.String("url", s.url),
+				zap.String("quarantine", quarantineDir),
+				zap.Error(rootErr))
+		} else {
+			logger.Error("[APPSTORE] corrupt appstore (quarantine also failed)",
+				zap.String("url", s.url),
+				zap.Error(rootErr))
+		}
+		return fmt.Errorf("[APPSTORE] downloaded content is not a valid appstore (no Apps/ dir): %w", rootErr)
+	}
+
+	// Validate minimum app count to detect partial extractions.
+	const minAppsRequired = 1
+	trialCatalog, catalogErr := BuildCatalog(tmpStoreRoot)
+	if catalogErr != nil || len(trialCatalog) < minAppsRequired {
+		quarantineDir := workdir + ".quarantine"
+		_ = file.RMDir(quarantineDir)
+		_ = os.Rename(tmpDir, quarantineDir)
+		return fmt.Errorf("[APPSTORE] extracted store has only %d apps (minimum %d): %w",
+			len(trialCatalog), minAppsRequired, catalogErr)
 	}
 
 	// make a backup of existing workdir

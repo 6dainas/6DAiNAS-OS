@@ -335,7 +335,8 @@ func (a *ComposeApp) Containers(ctx context.Context) (map[string][]api.Container
 }
 
 func (a *ComposeApp) Pull(ctx context.Context) error {
-	// pull
+	// pull — each image pull runs under a per-image deadline derived from the
+	// parent context so a stalled Docker daemon does not block forever.
 	serviceNum := len(a.Services)
 
 	for i, app := range a.Services {
@@ -348,13 +349,23 @@ func (a *ComposeApp) Pull(ctx context.Context) error {
 				common.PropertyTypeImageName.Name: app.Image,
 			})
 
-			if err := docker.PullImage(ctx, app.Image, func(out io.ReadCloser) {
+			// Wrap the pull in a per-image timeout (30 minutes). Large images can
+			// take many minutes; 30 min is generous but prevents infinite hangs that
+			// leave partial overlay2 layers and a stuck install goroutine.
+			pullCtx, pullCancel := context.WithTimeout(ctx, 30*time.Minute)
+			defer pullCancel()
+
+			if err := docker.PullImage(pullCtx, app.Image, func(out io.ReadCloser) {
 				pullImageProgress(ctx, out, "INSTALL", serviceNum, i+1)
 			}); err != nil {
 				go PublishEventWrapper(ctx, common.EventTypeImagePullError, map[string]string{
 					common.PropertyTypeImageName.Name: app.Image,
 					common.PropertyTypeMessage.Name:   err.Error(),
 				})
+				// Propagate the pull error so PullAndInstall can abort and rollback.
+				// Previously this returned nil, silently continuing with a missing image
+				// and producing a container that immediately exits.
+				return fmt.Errorf("image pull failed for %s: %w", app.Image, err)
 			}
 
 			return nil
@@ -434,16 +445,21 @@ func (a *ComposeApp) UpWithCheckRequire(ctx context.Context, service api.Service
 }
 
 func (a *ComposeApp) PullAndApply(ctx context.Context, newComposeYAML []byte) error {
-	// backup current compose file
+	// backup current compose file (atomic copy via temp file)
 	currentComposeFile := a.ComposeFiles[0]
+	backupComposeFile := currentComposeFile + ".bak"
 
-	backupComposeFile := currentComposeFile + "." + "bak"
-	if err := file.CopySingleFile(currentComposeFile, backupComposeFile, ""); err != nil {
-		return err
+	// Read original for atomic backup; preserve byte-for-byte including x-casaos blocks.
+	origBytes, err := os.ReadFile(currentComposeFile)
+	if err != nil {
+		return fmt.Errorf("failed to read current compose file for backup: %w", err)
+	}
+	if err := os.WriteFile(backupComposeFile, origBytes, 0o600); err != nil {
+		return fmt.Errorf("failed to write compose backup: %w", err)
 	}
 
 	// start compose app
-	service, dockerClient, err := apiService()
+	composeService, dockerClient, err := apiService()
 	if err != nil {
 		return err
 	}
@@ -453,22 +469,44 @@ func (a *ComposeApp) PullAndApply(ctx context.Context, newComposeYAML []byte) er
 
 	defer func() {
 		if !success {
-			if err := file.CopySingleFile(backupComposeFile, currentComposeFile, ""); err != nil {
-				logger.Error("failed to restore original compose file", zap.Error(err), zap.String("src", backupComposeFile), zap.String("dst", currentComposeFile))
+			// Restore original compose file from backup (which retains x-casaos extensions).
+			if err := os.WriteFile(currentComposeFile, origBytes, 0o600); err != nil {
+				logger.Error("failed to restore original compose file from backup",
+					zap.Error(err), zap.String("dst", currentComposeFile))
 				return
 			}
 
-			if err := a.Up(ctx, service); err != nil {
-				logger.Error("failed to start original compose app", zap.Error(err), zap.String("name", a.Name))
-				return
+			rollbackCtx, rollbackCancel := context.WithTimeout(context.Background(), 3*time.Minute)
+			defer rollbackCancel()
+			if err := a.Up(rollbackCtx, composeService); err != nil {
+				logger.Error("failed to restart original compose app after rollback",
+					zap.Error(err), zap.String("name", a.Name))
 			}
-
 		}
+		// Always remove the backup once the operation is resolved.
+		_ = os.Remove(backupComposeFile)
 	}()
 
-	// save new compose file
-	if err := file.WriteToFullPath(newComposeYAML, currentComposeFile, 0o600); err != nil {
-		return err
+	// Ensure the new YAML has name and x-casaos injected before writing.
+	// newComposeYAML may have come from GenerateYAMLFromComposeApp (now fixed)
+	// or directly from the HTTP request body. Parse to extract name and extensions
+	// so reinjectNameAndExtensions can guarantee completeness.
+	//
+	// If the newComposeYAML already has name: and extensions (e.g. raw YAML from
+	// request), reinjectNameAndExtensions is a no-op for those keys.
+	newApp, parseErr := NewComposeAppFromYAML(newComposeYAML, true, true)
+	if parseErr == nil && newApp != nil {
+		newComposeYAML = reinjectNameAndExtensions(newComposeYAML, newApp.Name, newApp.Extensions)
+	}
+
+	// Atomic write: temp file + rename.
+	tmpCompose := currentComposeFile + ".new"
+	if err := os.WriteFile(tmpCompose, newComposeYAML, 0o600); err != nil {
+		return fmt.Errorf("failed to write new compose file: %w", err)
+	}
+	if err := os.Rename(tmpCompose, currentComposeFile); err != nil {
+		_ = os.Remove(tmpCompose)
+		return fmt.Errorf("failed to atomically replace compose file: %w", err)
 	}
 
 	newComposeApp, err := LoadComposeAppFromConfigFile(a.Name, currentComposeFile)
@@ -484,10 +522,10 @@ func (a *ComposeApp) PullAndApply(ctx context.Context, newComposeYAML []byte) er
 
 	defer PublishEventWrapper(ctx, common.EventTypeContainerStartEnd, nil)
 
-	err = newComposeApp.UpWithCheckRequire(ctx, service)
-
-	success = true
-
+	err = newComposeApp.UpWithCheckRequire(ctx, composeService)
+	if err == nil {
+		success = true
+	}
 	return err
 }
 
@@ -497,7 +535,7 @@ func (a *ComposeApp) Create(ctx context.Context, options api.CreateOptions, serv
 }
 
 func (a *ComposeApp) PullAndInstall(ctx context.Context) error {
-	service, dockerClient, err := apiService()
+	composeService, dockerClient, err := apiService()
 	if err != nil {
 		return err
 	}
@@ -507,6 +545,10 @@ func (a *ComposeApp) PullAndInstall(ctx context.Context) error {
 	if err := a.Pull(ctx); err != nil {
 		return err
 	}
+
+	// created tracks whether Create() succeeded so the deferred rollback knows
+	// whether it needs to tear down containers on Start() failure.
+	created := false
 
 	// create
 	if err := func() error {
@@ -544,13 +586,14 @@ func (a *ComposeApp) PullAndInstall(ctx context.Context) error {
 			a.Services[i].Devices = deviceMapFiltered
 		}
 
-		if err := a.Create(ctx, api.CreateOptions{}, service); err != nil {
+		if err := a.Create(ctx, api.CreateOptions{}, composeService); err != nil {
 			go PublishEventWrapper(ctx, common.EventTypeContainerCreateError, map[string]string{
 				common.PropertyTypeMessage.Name: err.Error(),
 			})
 			return err
 		}
 
+		created = true
 		return nil
 	}(); err != nil {
 		return err
@@ -560,13 +603,34 @@ func (a *ComposeApp) PullAndInstall(ctx context.Context) error {
 
 	defer PublishEventWrapper(ctx, common.EventTypeContainerStartEnd, nil)
 
-	if err := service.Start(ctx, a.Name, api.StartOptions{
+	if err := composeService.Start(ctx, a.Name, api.StartOptions{
 		CascadeStop: true,
 		Wait:        true,
 	}); err != nil {
 		go PublishEventWrapper(ctx, common.EventTypeContainerStartError, map[string]string{
 			common.PropertyTypeMessage.Name: err.Error(),
 		})
+
+		// Rollback: tear down the created-but-not-started containers so we do
+		// not leave orphaned "created" containers that confuse future installs
+		// and block port/volume re-use. Use a fresh background context because
+		// the install ctx may have been cancelled (e.g. HTTP request closed).
+		if created {
+			cleanCtx, cleanCancel := context.WithTimeout(context.Background(), 2*time.Minute)
+			defer cleanCancel()
+			if downErr := composeService.Down(cleanCtx, a.Name, api.DownOptions{
+				RemoveOrphans: true,
+				Images:        "local",
+				Volumes:       false,
+			}); downErr != nil {
+				logger.Error("[INSTALL] rollback after Start() failure: Down() also failed",
+					zap.String("app", a.Name), zap.Error(downErr))
+			} else {
+				logger.Info("[INSTALL] rollback after Start() failure: containers removed",
+					zap.String("app", a.Name))
+			}
+		}
+
 		return err
 	}
 
@@ -574,7 +638,7 @@ func (a *ComposeApp) PullAndInstall(ctx context.Context) error {
 }
 
 func (a *ComposeApp) Uninstall(ctx context.Context, deleteConfigFolder bool) error {
-	service, dockerClient, err := apiService()
+	composeService, dockerClient, err := apiService()
 	if err != nil {
 		return err
 	}
@@ -586,7 +650,7 @@ func (a *ComposeApp) Uninstall(ctx context.Context, deleteConfigFolder bool) err
 
 		defer PublishEventWrapper(ctx, common.EventTypeContainerStopEnd, nil)
 
-		if err := service.Stop(ctx, a.Name, api.StopOptions{}); err != nil {
+		if err := composeService.Stop(ctx, a.Name, api.StopOptions{}); err != nil {
 			go PublishEventWrapper(ctx, common.EventTypeContainerStopError, map[string]string{
 				common.PropertyTypeMessage.Name: err.Error(),
 			})
@@ -604,7 +668,7 @@ func (a *ComposeApp) Uninstall(ctx context.Context, deleteConfigFolder bool) err
 
 	defer PublishEventWrapper(ctx, common.EventTypeContainerRemoveEnd, nil)
 
-	if err := service.Down(ctx, a.Name, api.DownOptions{
+	if err := composeService.Down(ctx, a.Name, api.DownOptions{
 		RemoveOrphans: true,
 		Images:        "all",
 		Volumes:       true,
@@ -616,10 +680,22 @@ func (a *ComposeApp) Uninstall(ctx context.Context, deleteConfigFolder bool) err
 		return err
 	}
 
+	// Remove working directory (compose file, metadata.json, .install-lock, .bak, etc.)
+	// If RMDir fails, the compose file survives and the app re-appears in List()
+	// after the next boot. Log the error but do not fail the uninstall — the
+	// Docker project is already gone which is the critical part.
 	if err := file.RMDir(a.WorkingDir); err != nil {
+		logger.Error("[UNINSTALL] failed to remove working directory — orphaned compose file may cause ghost app on dashboard",
+			zap.Error(err), zap.String("path", a.WorkingDir))
 		go PublishEventWrapper(ctx, common.EventTypeImageRemoveError, map[string]string{
 			common.PropertyTypeMessage.Name: err.Error(),
 		})
+		// Best-effort: remove just the compose file so Docker Compose cannot reload it.
+		for _, composeFile := range a.ComposeFiles {
+			if rmErr := os.Remove(composeFile); rmErr == nil {
+				logger.Info("[UNINSTALL] removed compose file to prevent ghost app", zap.String("path", composeFile))
+			}
+		}
 	}
 
 	if !deleteConfigFolder {

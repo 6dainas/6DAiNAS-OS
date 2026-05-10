@@ -142,6 +142,14 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 		logger.Info("failed to update event properties from store info", zap.Error(err), zap.String("name", composeApp.Name))
 	}
 
+	// The install runs in a goroutine that must outlive the HTTP request.
+	// Use a detached background context that inherits the message-bus event
+	// properties (app name, icon, title) but is NOT cancelled when the HTTP
+	// client disconnects. Without this, a client refresh mid-pull would cancel
+	// the Docker image pull, leave partial overlay2 layers, and mark the install
+	// as failed even though Docker had nearly finished pulling.
+	installCtx := common.WithProperties(context.Background(), common.PropertiesFromContext(ctx))
+
 	go func(ctx context.Context) {
 		defer func() {
 			if r := recover(); r != nil {
@@ -186,7 +194,7 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 			})
 			_ = os.Remove(lockPath)
 		}
-	}(ctx)
+	}(installCtx)
 
 	return nil
 }

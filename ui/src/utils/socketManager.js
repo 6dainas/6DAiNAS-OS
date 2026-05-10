@@ -24,10 +24,11 @@ const RECONNECT_MAX_MS        = 30_000
 const RECONNECT_JITTER_MS     = 300
 const STATE_RECONCILE_DELAY_MS = 1_500  // wait after reconnect before re-fetching state
 
-let _socket   = null
-let _store    = null
-let _axios    = null
-let _isInit   = false
+let _socket         = null
+let _store          = null
+let _axios          = null
+let _runtimeClient  = null  // runtimeClient from runtimeClient.js — for cache invalidation
+let _isInit         = false
 
 // ── Reconnect state ──────────────────────────────────────────────────────────
 
@@ -66,18 +67,31 @@ const socketManager = {
     /**
      * init — wire the manager to the live socket, Vuex store, and axios.
      * Call once from main.js after socket is established.
+     *
+     * @param {object} socket        - socket.io client instance
+     * @param {object} store         - Vuex store
+     * @param {object} axios         - axios instance
+     * @param {object} [runtimeClient] - optional runtimeClient (from runtimeClient.js)
+     *                                   when provided, install/uninstall end events will
+     *                                   automatically invalidate the app-management cache
+     *                                   so the dashboard app grid shows fresh state.
      */
-    init(socket, store, axios) {
+    init(socket, store, axios, runtimeClient = null) {
         if (_isInit) return
-        _socket  = socket
-        _store   = store
-        _axios   = axios
-        _isInit  = true
+        _socket        = socket
+        _store         = store
+        _axios         = axios
+        _runtimeClient = runtimeClient
+        _isInit        = true
 
         _socket.on('connect',    _onConnect)
         _socket.on('disconnect', _onDisconnect)
         _socket.on('pong',       _onPong)
         _socket.on('connect_error', _onConnectError)
+
+        // Bug 20 fix: invalidate app-management TTL cache on install lifecycle events
+        // so the dashboard app grid never shows stale data after an install completes.
+        _registerInstallCacheInvalidators()
 
         _startHeartbeat()
         console.log('[SocketManager] initialized')
@@ -272,6 +286,16 @@ function _replaySubscriptions() {
 function _reconcileState() {
     if (!_axios || !_store) return
 
+    // Bug 20 fix: on reconnect, proactively invalidate the app-management cache
+    // so the first getList() after reconnect always fetches fresh data rather
+    // than returning a 60 s TTL cache hit from before the disconnect.
+    if (_runtimeClient && typeof _runtimeClient.invalidateCache === 'function') {
+        INSTALL_CACHE_PREFIXES.forEach(prefix => {
+            _runtimeClient.invalidateCache(prefix)
+        })
+        console.log('[SocketManager] app-management cache invalidated on reconnect')
+    }
+
     // Reconcile hardware utilization so system widgets show current data.
     _axios.get('/v1/sys/utilization').then(res => {
         const data = res?.data?.data
@@ -295,6 +319,48 @@ function _reconcileState() {
             console.log('[SocketManager] install state reconciled after reconnect', Object.keys(apps).length, 'apps')
         }
     }).catch(() => {})
+}
+
+// ── Bug 20: Install event cache invalidation ──────────────────────────────────
+//
+// When an install/uninstall lifecycle event arrives over the WebSocket, any
+// cached responses for the app-management API must be evicted immediately.
+// Without this, getList() in AppSection.vue may return stale data for up to
+// CACHE_TTL_STABLE_MS (60 s) after an install completes, causing the app to
+// appear missing from the dashboard even though it is installed.
+//
+// This function registers one-time listeners on the socket for the five
+// install lifecycle events. On each event it calls runtimeClient.invalidateCache()
+// with the two prefix paths that the app grid and compose list use.
+
+const INSTALL_INVALIDATE_EVENTS = [
+    'app:install-end',
+    'app:install-error',
+    'app:uninstall-end',
+    'app:apply-changes-end',
+    'app:update-end',
+]
+
+// Paths that the app-management API cache may hold stale entries for.
+// These are the prefixes passed to runtimeClient.get() and $openAPI calls.
+const INSTALL_CACHE_PREFIXES = [
+    '/v2/app_management/compose',
+    '/v2/app_management',
+]
+
+function _registerInstallCacheInvalidators() {
+    if (!_socket) return
+
+    INSTALL_INVALIDATE_EVENTS.forEach(event => {
+        _socket.on(event, () => {
+            if (_runtimeClient && typeof _runtimeClient.invalidateCache === 'function') {
+                INSTALL_CACHE_PREFIXES.forEach(prefix => {
+                    _runtimeClient.invalidateCache(prefix)
+                })
+                console.log(`[SocketManager] cache invalidated on ${event}`)
+            }
+        })
+    })
 }
 
 // ── Reconnect acknowledgement ─────────────────────────────────────────────────

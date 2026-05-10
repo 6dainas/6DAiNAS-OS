@@ -19,6 +19,7 @@ import '@/plugins/apiSanitizer'
 import RuntimeGuardPlugin from '@/core/runtimeGuard'
 import { ApiClientPlugin } from '@/runtime/apiClient'
 import socketManager from '@/utils/socketManager'
+import { createRuntimeClient } from '@/api/runtimeClient'
 import axios from 'axios'
 
 // Import Styles
@@ -145,7 +146,13 @@ store.dispatch('checkAuth')
 		// `socket` is the io() instance created above — it's already injected
 		// into Vue via VueSocketIOExt, so passing it directly avoids any
 		// prototype-access timing issue.
-		socketManager.init(socket, store, axios)
+		//
+		// Bug 20 fix: pass runtimeClient so socketManager can invalidate
+		// the TTL cache on install/uninstall lifecycle events. Without this,
+		// the dashboard app grid can show stale data for up to 60 s after
+		// an install completes because stable() responses are cached.
+		const _runtimeClientInstance = createRuntimeClient(axios)
+		socketManager.init(socket, store, axios, _runtimeClientInstance)
 	})
 
 

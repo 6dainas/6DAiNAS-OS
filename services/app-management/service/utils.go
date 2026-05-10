@@ -40,5 +40,18 @@ func GenerateYAMLFromComposeApp(compose ComposeApp) ([]byte, error) {
 			}
 		}
 	}
-	return yaml.Marshal(compose)
+
+	// yaml.Marshal on a compose-go types.Project strips:
+	//   - the top-level name: field   (yaml:"-" tag on types.Project.Name)
+	//   - all extension blocks        (x-casaos, x-6dainas)
+	//
+	// Without reinsertion the resulting YAML is anonymous and metadata-less.
+	// Any file written from this output (settings update, rollback backup) will
+	// cause apps to disappear from the dashboard and Custom Install to show blank.
+	raw, err := yaml.Marshal(compose)
+	if err != nil {
+		return nil, err
+	}
+
+	return reinjectNameAndExtensions(raw, compose.Name, compose.Extensions), nil
 }

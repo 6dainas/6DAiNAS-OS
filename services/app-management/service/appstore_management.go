@@ -154,6 +154,14 @@ func (a *AppStoreManagement) RegisterAppStore(ctx context.Context, appstoreURL s
 		for _, callback := range callbacks {
 			callback(appStoreMetadata)
 		}
+
+		// Bug 17 fix: purge the upgradable LRU cache whenever a new appstore
+		// is registered. Without this, IsUpdateAvailableWith() returns stale
+		// "not upgradable" answers for apps whose versions changed in the new
+		// store because the cache was populated from the old store's catalog.
+		a.isAppUpgradable.Purge()
+		logger.Info("[APPSTORE] isAppUpgradable cache purged after RegisterAppStore",
+			zap.String("url", appstoreURL))
 	}()
 
 	return nil
@@ -216,6 +224,11 @@ func (a *AppStoreManagement) RegisterAppStoreSync(ctx context.Context, appstoreU
 		callback(appStoreMetadata)
 	}
 
+	// Bug 17 fix: purge the upgradable LRU cache after sync registration too.
+	a.isAppUpgradable.Purge()
+	logger.Info("[APPSTORE] isAppUpgradable cache purged after RegisterAppStoreSync",
+		zap.String("url", appstoreURL))
+
 	return nil
 }
 
@@ -253,6 +266,13 @@ func (a *AppStoreManagement) UnregisterAppStore(appStoreID uint) error {
 			}
 		}
 	}
+
+	// Prune the package-level appStoreMap to prevent unbounded memory growth.
+	// appStoreMap entries accumulate whenever unique URLs are registered because
+	// AppStoreByURL() always inserts a new entry. Unregistration must evict.
+	appstoreKey := strings.ToLower(appStoreURL)
+	delete(appStoreMap, appstoreKey)
+	logger.Info("[APPSTORE] evicted entry from appStoreMap cache", zap.String("url", appStoreURL))
 
 	for _, fn := range a.onAppStoreUnregister {
 		if err := fn(appStoreURL); err != nil {

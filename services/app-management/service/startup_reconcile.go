@@ -31,15 +31,28 @@ func ReconcileOnStartup(ctx context.Context) {
 		lockFile := filepath.Join(config.AppInfo.AppsPath, e.Name(), ".install-lock")
 		if info, err := os.Stat(lockFile); err == nil {
 			// If lock is older than 1 hour, it is stale (crash recovery).
+			// Use 1 hour not 30 min because large image pulls can legitimately
+			// take > 30 min on slow NAS devices with multi-GB images.
 			if time.Since(info.ModTime()) > time.Hour {
 				_ = os.Remove(lockFile)
 				logger.Info("[STARTUP-RECONCILE] removed stale install lock", zap.String("app", e.Name()))
 			}
 		}
+
+		// Remove any temp compose files (.new, .tmp) left by a crashed atomic write.
+		for _, suffix := range []string{".new", ".tmp"} {
+			tmpCompose := filepath.Join(config.AppInfo.AppsPath, e.Name(), "docker-compose.yml"+suffix)
+			if _, err := os.Stat(tmpCompose); err == nil {
+				_ = os.Remove(tmpCompose)
+				logger.Info("[STARTUP-RECONCILE] removed orphaned temp compose file",
+					zap.String("app", e.Name()), zap.String("file", tmpCompose))
+			}
+		}
 	}
 
 	// step 2 — mark registry entries stuck in "installing" as failed.
-	CleanStaleInstallingEntries(30 * time.Minute)
+	// Use a 2-hour threshold to accommodate large image pulls (10+ GB AI images).
+	CleanStaleInstallingEntries(2 * time.Hour)
 
 	// step 3 — live Docker state (triggers per-app recovery for missing compose files).
 	apps, err := MyService.Compose().List(ctx)

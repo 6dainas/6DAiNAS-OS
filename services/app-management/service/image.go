@@ -197,6 +197,8 @@ func (t *Throttler) ThrottleFunc(f func()) {
 func pullImageProgress(ctx context.Context, out io.ReadCloser, notificationType string, totalImageNum int, currentImage int) {
 	layerNum := 0
 	completedLayerNum := 0
+	alreadyExistsCount := 0 // layers that were already cached (no download needed)
+
 	decoder := json.NewDecoder(out)
 	if decoder == nil {
 		logger.Error("failed to create json decoder")
@@ -204,6 +206,18 @@ func pullImageProgress(ctx context.Context, out io.ReadCloser, notificationType 
 	}
 
 	throttler := NewThrottler(500 * time.Millisecond)
+
+	emitProgress := func(pct int) {
+		if pct < 0 {
+			pct = 0
+		}
+		if pct > 100 {
+			pct = 100
+		}
+		go PublishEventWrapper(ctx, common.EventTypeAppInstallProgress, map[string]string{
+			common.PropertyTypeAppProgress.Name: fmt.Sprintf("%d", pct),
+		})
+	}
 
 	for decoder.More() {
 		var message jsonmessage.JSONMessage
@@ -213,36 +227,55 @@ func pullImageProgress(ctx context.Context, out io.ReadCloser, notificationType 
 		}
 
 		switch message.Status {
-		// pull a new layer
 		case string(Pull):
+			// A new layer is being fetched.
 			layerNum++
-		// pull a layer complete
+
 		case string(PullComplete):
+			// A layer download+extraction finished.
 			completedLayerNum++
+
+		case "Already exists":
+			// Layer was in the local cache — treat as instantly complete.
+			layerNum++
+			completedLayerNum++
+			alreadyExistsCount++
+
+		default:
+			// "Status: Image is up to date for X" or "Status: Downloaded newer image for X"
+			// These are final-status lines; the pull is 100% done.
+			if strings.HasPrefix(message.Status, "Status: Image is up to date for ") ||
+				strings.HasPrefix(message.Status, "Status: Downloaded newer image for ") {
+				emitProgress(100)
+				return
+			}
 		}
 
-		// layer progress
-		completedFraction := float32(completedLayerNum) / float32(layerNum)
+		// Calculate fractional progress.
+		// Guard against layerNum == 0 (no "Pulling fs layer" events yet) to
+		// avoid a divide-by-zero that produced NaN → progress stuck at 0.
+		var completedFraction float32
+		if layerNum > 0 {
+			completedFraction = float32(completedLayerNum) / float32(layerNum)
+		} else if alreadyExistsCount > 0 {
+			// All layers were cached — image is effectively 100% "downloaded".
+			completedFraction = 1.0
+		} else {
+			// No layer events yet; show a small non-zero value so the UI
+			// indicates activity rather than appearing stuck at 0%.
+			completedFraction = 0.0
+		}
 
-		// image progress
+		// Weight this image's contribution by its position in the pull sequence.
+		prevImagesFraction := float32(currentImage-1) / float32(totalImageNum)
 		currentImageFraction := float32(currentImage) / float32(totalImageNum)
-		progress := completedFraction * currentImageFraction * 100
+		progress := (prevImagesFraction + completedFraction*(currentImageFraction-prevImagesFraction)) * 100
 
-		// reduce the event send frequency
 		throttler.ThrottleFunc(func() {
-			go func(progress int) {
-				// ensure progress is in [0, 100]
-				if progress < 0 {
-					progress = 0
-				}
-				if progress > 100 {
-					progress = 100
-				}
-
-				PublishEventWrapper(ctx, common.EventTypeAppInstallProgress, map[string]string{
-					common.PropertyTypeAppProgress.Name: fmt.Sprintf("%d", progress),
-				})
-			}(int(progress))
+			emitProgress(int(progress))
 		})
 	}
+
+	// Stream ended — ensure we reach 100% for this image slot.
+	emitProgress(int(float32(currentImage) / float32(totalImageNum) * 100))
 }
