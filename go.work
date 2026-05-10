@@ -1,11 +1,11 @@
 go 1.22.5
 
 use (
+	./apps/cli
+	./services/app-management
 	./services/core-api
 	./services/gateway
 	./services/message-bus
-	./services/user-service
 	./services/storage-service
-	./services/app-management
-	./apps/cli
+	./services/user-service
 )
