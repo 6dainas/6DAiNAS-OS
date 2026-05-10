@@ -129,10 +129,10 @@ for GOARCH in "${ARCHS[@]}"; do
         info "Building $svc ($GOARCH)..."
         if CGO_ENABLED=0 GOOS=linux GOARCH="$ACTUAL_GOARCH" GOARM="$GOARM" \
             go build -ldflags "-X main.version=$VERSION -X main.buildDate=$BUILD_DATE" \
-            -o "$bin_out" "$svc_path/..." 2>/dev/null; then
+            -o "$bin_out" "$svc_path"; then
             pass "$bin_name → $(du -h "$bin_out" | cut -f1)"
         else
-            warn "Build failed for $svc/$GOARCH — skipping binary (check deps)"
+            fail "Build failed for $svc/$GOARCH — refusing to ship empty tarball"
         fi
     done
 
