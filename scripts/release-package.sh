@@ -128,7 +128,8 @@ for GOARCH in "${ARCHS[@]}"; do
 
         info "Building $svc ($GOARCH)..."
         if CGO_ENABLED=0 GOOS=linux GOARCH="$ACTUAL_GOARCH" GOARM="$GOARM" \
-            go build -ldflags "-X main.version=$VERSION -X main.buildDate=$BUILD_DATE" \
+            go build -trimpath \
+            -ldflags "-s -w -X main.version=$VERSION -X main.buildDate=$BUILD_DATE" \
             -o "$bin_out" "$svc_path"; then
             pass "$bin_name → $(du -h "$bin_out" | cut -f1)"
         else
