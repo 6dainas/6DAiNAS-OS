@@ -37,6 +37,3 @@ backups/
 # Build output
 apps/ui/build/
 
-# Lock files
-go.work.sum
-pnpm-lock.yaml
