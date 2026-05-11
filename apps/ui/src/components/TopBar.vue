@@ -389,9 +389,9 @@ export default {
         return this.saveData()
       }
       this.$buefy.dialog.confirm({
-        title: this.$t('Show news feed from CasaOS Blog'),
+        title: this.$t('Show news feed from 6DAiNAS-OS Blog'),
         message: this.$t(
-          'CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?',
+          '6DAiNAS-OS dashboard will get the the latest news feed of https://os-blog.6dainas.cloud via Internet, which might leave your visit records to the site. Do you accept?',
         ),
         type: 'is-dark',
         confirmText: this.$t('Accept'),
@@ -660,7 +660,7 @@ export default {
           >
             <div class="is-flex is-align-items-center is-flex-grow-1 _is-normal">
               <b-icon class="mr-1 ml-2" icon="news-outline" pack="casa" size="is-20" />
-              {{ $t("Show news feed from CasaOS Blog") }}
+              {{ $t("Show news feed from 6DAiNAS-OS Blog") }}
             </div>
             <div>
               <b-field>

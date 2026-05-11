@@ -205,8 +205,8 @@ export default {
     // one-off
     rssConfirm() {
       this.$buefy.dialog.confirm({
-        title: this.$t('Show news feed from CasaOS Blog'),
-        message: this.$t('6DAiNAS-OS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?'),
+        title: this.$t('Show news feed from 6DAiNAS-OS Blog'),
+        message: this.$t('6DAiNAS-OS dashboard will get the the latest news feed of https://os-blog.6dainas.cloud via Internet, which might leave your visit records to the site. Do you accept?'),
         type: 'is-dark',
         confirmText: this.$t('Accept'),
         cancelText: this.$t('Cancel'),
