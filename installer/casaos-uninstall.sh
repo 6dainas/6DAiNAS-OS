@@ -9,9 +9,9 @@
 #   This script uninstalls CasaOS to your path.
 #   Usage:
 #
-#   	$ curl -fsSL https://get.6dainas.cloud/uninstall.sh | bash
+#   	$ curl -fsSL https://install.6dainas.cloud/uninstall.sh | bash
 #   	  or
-#   	$ wget -qO- https://get.6dainas.cloud/uninstall.sh | bash
+#   	$ wget -qO- https://install.6dainas.cloud/uninstall.sh | bash
 #
 #   In automated environments, you may want to run as root.
 #   If using curl, we recommend using the -fsSL flags.

@@ -8,9 +8,9 @@
 #   This script update your CasaOS.
 #   Usage:
 #
-#   	$ wget -qO- https://get.6dainas.cloud/update | bash
+#   	$ wget -qO- https://install.6dainas.cloud/update | bash
 #   	  or
-#   	$ curl -fsSL https://get.6dainas.cloud/update | bash
+#   	$ curl -fsSL https://install.6dainas.cloud/update | bash
 #
 #   In automated environments, you may want to run as root.
 #   If using curl, we recommend using the -fsSL flags.
@@ -54,7 +54,7 @@ UNAME_M="$(uname -m)"
 readonly UNAME_M
 
 
-readonly CASA_UNINSTALL_URL="https://get.6dainas.cloud/uninstall/v0.4.4-1"
+readonly CASA_UNINSTALL_URL="https://install.6dainas.cloud/uninstall/v0.4.4-1"
 readonly CASA_UNINSTALL_PATH=/usr/bin/casaos-uninstall
 
 # REQUIREMENTS CONF PATH

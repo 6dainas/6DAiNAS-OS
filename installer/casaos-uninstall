@@ -9,9 +9,9 @@
 #   This script installs CasaOS to your system.
 #   Usage:
 #
-#   	$ curl -fsSL https://get.6dainas.cloud | bash
+#   	$ curl -fsSL https://install.6dainas.cloud | bash
 #   	  or
-#   	$ wget -qO- https://get.6dainas.cloud | bash
+#   	$ wget -qO- https://install.6dainas.cloud | bash
 #
 #   In automated environments, you may want to run as root.
 #   If using curl, we recommend using the -fsSL flags.
