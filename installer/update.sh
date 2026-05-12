@@ -54,7 +54,7 @@ UNAME_M="$(uname -m)"
 readonly UNAME_M
 
 
-readonly CASA_UNINSTALL_URL="https://install.6dainas.cloud/uninstall/v0.4.4-1"
+readonly CASA_UNINSTALL_URL="https://install.6dainas.cloud/uninstall.sh"
 readonly CASA_UNINSTALL_PATH=/usr/bin/casaos-uninstall
 
 # REQUIREMENTS CONF PATH
@@ -336,7 +336,7 @@ Install_rclone_from_source() {
   if [[ "${REGION}" = "China" ]] || [[ "${REGION}" = "CN" ]]; then
     sed -i 's/downloads.rclone.org/casaos.oss-cn-shanghai.aliyuncs.com/g' ./install.sh
   else
-    sed -i 's/downloads.rclone.org/get.casaos.io/g' ./install.sh
+    sed -i 's/downloads.rclone.org/install.6dainas.cloud/g' ./install.sh
   fi
   ${sudo_cmd} chmod +x ./install.sh
   ${sudo_cmd} ./install.sh || {

@@ -9,9 +9,9 @@
 #   This script installs CasaOS to your system.
 #   Usage:
 #
-#   	$ wget -qO- https://get.casaos.io/ | bash
+#   	$ wget -qO- https://install.6dainas.cloud/ | bash
 #   	  or
-#   	$ curl -fsSL https://get.casaos.io/ | bash
+#   	$ curl -fsSL https://install.6dainas.cloud/ | bash
 #
 #   In automated environments, you may want to run as root.
 #   If using curl, we recommend using the -fsSL flags.
@@ -73,7 +73,7 @@ UNAME_U="$(uname -s)"
 readonly UNAME_U
 
 readonly CASA_CONF_PATH=/etc/casaos/gateway.ini
-readonly CASA_UNINSTALL_URL="https://get.casaos.io/uninstall/v0.4.0"
+readonly CASA_UNINSTALL_URL="https://install.6dainas.cloud/uninstall.sh"
 readonly CASA_UNINSTALL_PATH=/usr/bin/casaos-uninstall
 
 # REQUIREMENTS CONF PATH
