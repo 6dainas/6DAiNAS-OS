@@ -1,17 +1,17 @@
 #!/usr/bin/bash
 #
-#           CasaOS Installer Script
+#           6DAiNAS-OS Installer Script
 #
-#   GitHub: https://github.com/IceWhaleTech/CasaOS
-#   Issues: https://github.com/IceWhaleTech/CasaOS/issues
+#   GitHub: https://github.com/6DAiNAS/6DAiNAS-OS
+#   Issues: https://github.com/6DAiNAS/6DAiNAS-OS/issues
 #   Requires: bash, mv, rm, tr, grep, sed, curl/wget, tar, smartmontools, parted, ntfs-3g, net-tools
 #
 #   This script installs CasaOS to your system.
 #   Usage:
 #
-#   	$ curl -fsSL https://get.casaos.io | bash
+#   	$ curl -fsSL https://get.6dainas.cloud | bash
 #   	  or
-#   	$ wget -qO- https://get.casaos.io | bash
+#   	$ wget -qO- https://get.6dainas.cloud | bash
 #
 #   In automated environments, you may want to run as root.
 #   If using curl, we recommend using the -fsSL flags.
@@ -30,7 +30,7 @@ echo '
  | |___| (_| \__ \ (_| | |__| |____) |
   \_____\__,_|___/\__,_|\____/|_____/ 
                                       
-   --- Made by IceWhale with YOU ---
+   --- India's 1st Open-Source NAS OS ---
 '
 
 set -e
@@ -41,7 +41,7 @@ set -e
 
 ((EUID)) && sudo_cmd="sudo"
 
-readonly TITLE="CasaOS Installer"
+readonly TITLE="6DAiNAS-OS Installer"
 
 # SYSTEM REQUIREMENTS
 readonly MINIMUM_DISK_SIZE_GB="5"

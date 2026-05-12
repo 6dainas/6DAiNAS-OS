@@ -1,4 +1,4 @@
-# get
-Installation scripts for IceWhale's products.
+# 6DAiNAS-OS Installer
+Installation scripts for 6DAiNAS-OS — India's 1st Open-Source NAS OS.
 
-- [./casaos.sh](/casaos.sh) ( [🕵inspect](https://github.com/IceWhaleTech/get/blob/main/casaos.sh) ) – for [CasaOS](https://casaos.io/)
+- [./install.sh](/install.sh) — Main installer for [6DAiNAS-OS](https://os.6dainas.cloud)

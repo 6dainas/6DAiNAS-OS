@@ -1,17 +1,17 @@
 #!/bin/bash
 #
-#           CasaOS Uninstaller Script
+#           6DAiNAS-OS Uninstaller Script
 #
-#   GitHub: https://github.com/IceWhaleTech/CasaOS
-#   Issues: https://github.com/IceWhaleTech/CasaOS/issues
+#   GitHub: https://github.com/6DAiNAS/6DAiNAS-OS
+#   Issues: https://github.com/6DAiNAS/6DAiNAS-OS/issues
 #   Requires: bash, mv, rm, tr, type, grep, sed, curl/wget, tar
 #
 #   This script uninstalls CasaOS to your path.
 #   Usage:
 #
-#   	$ curl -fsSL https://get.icewhale.io/uninstall.sh | bash
+#   	$ curl -fsSL https://get.6dainas.cloud/uninstall.sh | bash
 #   	  or
-#   	$ wget -qO- https://get.icewhale.io/uninstall.sh | bash
+#   	$ wget -qO- https://get.6dainas.cloud/uninstall.sh | bash
 #
 #   In automated environments, you may want to run as root.
 #   If using curl, we recommend using the -fsSL flags.

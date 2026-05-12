@@ -31,7 +31,7 @@ export default {
 	data() {
 		return {
 			isLoading: false,
-			items: this.vdata,
+			items: this.vdata || [],
 			min: 0
 		}
 	},
@@ -46,7 +46,7 @@ export default {
 	},
 	watch: {
 		vdata(val) {
-			this.items = val
+			this.items = val || []
 		}
 	},
 

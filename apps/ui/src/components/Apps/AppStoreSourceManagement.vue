@@ -89,7 +89,7 @@ function redirectURL() {
 	if (sourceDorpRef.value) {
 		sourceDorpRef.value.toggle();
 	}
-	window.open("https://awesome.casaos.io/content/3rd-party-app-stores/list.html", "_blank", "noopener");
+	window.open("https://os-blog.6dainas.cloud/post/app-stores", "_blank", "noopener");
 }
 
 function activeInput() {

@@ -1,16 +1,16 @@
 #!/usr/bin/bash
 #
-#           CasaOS Update Script v0.4.4-1#
-#   GitHub: https://github.com/IceWhaleTech/CasaOS
-#   Issues: https://github.com/IceWhaleTech/CasaOS/issues
+#           6DAiNAS-OS Update Script v0.4.4-1#
+#   GitHub: https://github.com/6DAiNAS/6DAiNAS-OS
+#   Issues: https://github.com/6DAiNAS/6DAiNAS-OS/issues
 #   Requires: bash, mv, rm, tr, grep, sed, curl/wget, tar, smartmontools, parted, ntfs-3g, net-tools
 # 
 #   This script update your CasaOS.
 #   Usage:
 #
-#   	$ wget -qO- https://get.casaos.io/update | bash
+#   	$ wget -qO- https://get.6dainas.cloud/update | bash
 #   	  or
-#   	$ curl -fsSL https://get.casaos.io/update | bash
+#   	$ curl -fsSL https://get.6dainas.cloud/update | bash
 #
 #   In automated environments, you may want to run as root.
 #   If using curl, we recommend using the -fsSL flags.
@@ -29,7 +29,7 @@ echo '
  | |___| (_| \__ \ (_| | |__| |____) |
   \_____\__,_|___/\__,_|\____/|_____/ 
                                       
-   --- Made by IceWhale with YOU ---
+   --- India's 1st Open-Source NAS OS ---
 '
 export PATH=/usr/sbin:$PATH
 set -e
@@ -54,7 +54,7 @@ UNAME_M="$(uname -m)"
 readonly UNAME_M
 
 
-readonly CASA_UNINSTALL_URL="https://get.casaos.io/uninstall/v0.4.4-1"
+readonly CASA_UNINSTALL_URL="https://get.6dainas.cloud/uninstall/v0.4.4-1"
 readonly CASA_UNINSTALL_PATH=/usr/bin/casaos-uninstall
 
 # REQUIREMENTS CONF PATH

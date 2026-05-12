@@ -1,9 +1,9 @@
 #!/bin/bash
 #
-#           CasaOS Uninstaller Script
+#           6DAiNAS-OS Uninstaller Script
 #
-#   GitHub: https://github.com/IceWhaleTech/CasaOS
-#   Issues: https://github.com/IceWhaleTech/CasaOS/issues
+#   GitHub: https://github.com/6DAiNAS/6DAiNAS-OS
+#   Issues: https://github.com/6DAiNAS/6DAiNAS-OS/issues
 #   Requires: bash, mv, rm, tr, grep, sed
 #
 #   This script installs CasaOS to your system.
@@ -26,7 +26,7 @@ echo '
  | |___| (_| \__ \ (_| | |__| |____) |
   \_____\__,_|___/\__,_|\____/|_____/ 
                                       
-   --- Made by IceWhale with YOU ---
+   --- India's 1st Open-Source NAS OS ---
 '
 
 ###############################################################################

@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 #
-#           CasaOS Installer Script
+#           6DAiNAS-OS Installer Script
 #
 #   GitHub: https://github.com/IceWhaleTech/CasaOS
 #   Issues: https://github.com/IceWhaleTech/CasaOS/issues
@@ -31,7 +31,7 @@ echo '
  | |___| (_| \__ \ (_| | |__| |____) |
   \_____\__,_|___/\__,_|\____/|_____/ 
                                       
-   --- Made by IceWhale with YOU ---
+   --- India's 1st Open-Source NAS OS ---
 '
 export PATH=/usr/sbin:$PATH
 export DEBIAN_FRONTEND=noninteractive
