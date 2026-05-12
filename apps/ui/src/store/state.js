@@ -22,7 +22,7 @@ const state = {
   searchEngineSwitch: true,
   existingAppsSwitch: true,
   recommendSwitch: true,
-  rssSwitch: false,
+  rssSwitch: true,
 
   siteLoading: true,
   needInitialization: false,

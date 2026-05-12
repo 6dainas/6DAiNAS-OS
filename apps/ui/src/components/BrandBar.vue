@@ -20,7 +20,6 @@
 
 <script>
 import DOMPurify from 'dompurify';
-import { parse} from 'rss-to-json'
 export default {
 	name: "brand-bar",
 	components: {},
@@ -61,11 +60,20 @@ export default {
 				this.$store.commit('SET_DEVICE_ID', params.i)
 				params.l = localStorage.getItem('lang') ? localStorage.getItem('lang') : navigator.language.toLowerCase().replace("-", "_");
 				let stringify = btoa(encodeURIComponent(JSON.stringify(params)))
-				let feed = await parse('https://os-blog.6dainas.cloud/feed/tag/dashboard/?key=' + stringify)
-				const newFeed = feed.items.map(item => {
+				let feedUrl = 'https://os-blog.6dainas.cloud/feed/tag/dashboard/?key=' + stringify
+
+				// Fetch RSS through CasaOS backend proxy to avoid CORS
+				let res = await this.$api.sys.getProxyRequestContent(encodeURIComponent(feedUrl))
+				let xmlData = res.data.data || res.data
+
+				const parser = new DOMParser()
+				const doc = parser.parseFromString(xmlData, 'text/xml')
+				const items = doc.querySelectorAll('item')
+
+				const newFeed = Array.from(items).map(item => {
 					return {
-						title: item.title,
-						link: DOMPurify.sanitize(item.link, { ALLOWED_URI_REGEXP: /^(?:(?:(?:f|ht)tps?|mailto|tel|callto|cid|xmpp):|[^a-z]|[a-z+.1-9]+(?:[^a-z+.1-9]|$))/i })
+						title: item.querySelector('title')?.textContent || '',
+						link: DOMPurify.sanitize(item.querySelector('link')?.textContent || '', { ALLOWED_URI_REGEXP: /^(?:(?:(?:f|ht)tps?|mailto|tel|callto|cid|xmpp):|[^a-z]|[a-z+.1-9]+(?:[^a-z+.1-9]|$))/i })
 					}
 				})
 				this.rss = newFeed

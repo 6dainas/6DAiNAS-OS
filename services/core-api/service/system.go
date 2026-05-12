@@ -261,11 +261,12 @@ func (c *systemService) GetDiskInfo() *disk.UsageStat {
 }
 
 func (c *systemService) GetNetState(name string) string {
-	if output, err := command.OnlyExec("source " + config.AppInfo.ShellPath + "/helper.sh ;CatNetCardState " + name); err != nil {
+	// Read directly from sysfs instead of shelling out (avoids exec hangs that crash the service)
+	data, err := os.ReadFile("/sys/class/net/" + name + "/operstate")
+	if err != nil {
 		return ""
-	} else {
-		return output
 	}
+	return strings.TrimSpace(string(data))
 }
 
 func (c *systemService) GetDirPathOne(path string) (m model.Path) {
