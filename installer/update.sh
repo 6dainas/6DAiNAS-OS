@@ -76,7 +76,8 @@ readonly aCOLOUR=(
 # CASAOS VARIABLES
 TARGET_ARCH=""
 TMP_ROOT=/tmp/casaos-installer
-CASA_DOWNLOAD_DOMAIN="https://github.com/"
+SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
+SIXDAINAS_VERSION="v0.4.16"
 
 
 # PACKAGE LIST OF CASAOS
@@ -178,7 +179,7 @@ Get_Download_Url_Domain() {
        REGION=$(${sudo_cmd} curl --connect-timeout 2 -s https://ifconfig.io/country_code || echo "")
     fi
     if [[ "${REGION}" = "China" ]] || [[ "${REGION}" = "CN" ]]; then
-        CASA_DOWNLOAD_DOMAIN="https://casaos.oss-cn-shanghai.aliyuncs.com/"
+        # China mirror can be added later
     fi
 }
 
@@ -203,16 +204,15 @@ Check_Arch() {
         ;;
     esac
     Show 0 "Your hardware architecture is : $UNAME_M"
-    CASA_PACKAGES=(
-        "${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS-Gateway/releases/download/v0.4.4-1/linux-${TARGET_ARCH}-casaos-gateway-v0.4.4-1.tar.gz"
-"${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS-MessageBus/releases/download/v0.4.4/linux-${TARGET_ARCH}-casaos-message-bus-v0.4.4.tar.gz"
-"${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS-UserService/releases/download/v0.4.4/linux-${TARGET_ARCH}-casaos-user-service-v0.4.4.tar.gz"
-"${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS-LocalStorage/releases/download/v0.4.4/linux-${TARGET_ARCH}-casaos-local-storage-v0.4.4.tar.gz"
-"${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS-AppManagement/releases/download/v0.4.4-1/linux-${TARGET_ARCH}-casaos-app-management-v0.4.4-1.tar.gz"
-"${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS/releases/download/v0.4.4/linux-${TARGET_ARCH}-casaos-v0.4.4.tar.gz"
-"${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS-CLI/releases/download/v0.4.4/linux-${TARGET_ARCH}-casaos-cli-v0.4.4.tar.gz"
-"${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS-UI/releases/download/v0.4.4-1/linux-all-casaos-v0.4.4-1.tar.gz"
-"${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS-AppStore/releases/download/v0.4.4/linux-all-appstore-v0.4.4.tar.gz" 
+    SIXDAINAS_PACKAGES=(
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-gateway-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-message-bus-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-user-service-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-local-storage-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-app-management-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-core-api-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-cli-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-all-casaos-${SIXDAINAS_VERSION}.tar.gz"
     )
 }
 
@@ -421,7 +421,7 @@ DownloadAndInstallCasaOS() {
 
         pushd "${TMP_DIR}"
 
-        for PACKAGE in "${CASA_PACKAGES[@]}"; do
+        for PACKAGE in "${SIXDAINAS_PACKAGES[@]}"; do
             Show 2 "Downloading ${PACKAGE}..."
           
             ${sudo_cmd} wget -t 3 -q --show-progress -c  "${PACKAGE}" || Show 1 "Failed to download package"
@@ -483,7 +483,7 @@ DownloadAndInstallCasaOS() {
     sed -i "/ServerAPI/d" "$PREFIX/etc/casaos/app-management.conf"
     sed -i "/ServerApi/d" "$PREFIX/etc/casaos/app-management.conf"
     sed -i '/appstore/d' "$PREFIX/etc/casaos/app-management.conf"
-    sed -i "/server/aappstore = ${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/_appstore/archive/refs/heads/main.zip" "$PREFIX/etc/casaos/app-management.conf"
+    sed -i "/server/aappstore = https://github.com/IceWhaleTech/_appstore/archive/refs/heads/main.zip" "$PREFIX/etc/casaos/app-management.conf"
     
     #Download Uninstall Script
     if [[ -f ${PREFIX}/tmp/casaos-uninstall ]]; then
