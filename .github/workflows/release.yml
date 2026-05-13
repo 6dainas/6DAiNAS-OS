@@ -1,0 +1,226 @@
+name: 6DAiNAS-OS Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+env:
+  GO_VERSION: "1.23"
+  NODE_VERSION: "22"
+  PNPM_VERSION: "9"
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        arch: [amd64, arm64, arm-7]
+        include:
+          - arch: amd64
+            goarch: amd64
+            goarm: ""
+          - arch: arm64
+            goarch: arm64
+            goarm: ""
+          - arch: arm-7
+            goarch: arm
+            goarm: "7"
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Get version tag
+        id: tag
+        run: echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+
+      - name: Build Go services
+        env:
+          GOOS: linux
+          GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm }}
+          CGO_ENABLED: 0
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          # Build each service and package with its sysroot
+          declare -A SERVICES=(
+            ["gateway"]="services/gateway:casaos-gateway"
+            ["message-bus"]="services/message-bus:casaos-message-bus"
+            ["user-service"]="services/user-service:casaos-user-service"
+            ["core-api"]="services/core-api:casaos"
+            ["storage-service"]="services/storage-service:casaos-local-storage"
+            ["app-management"]="services/app-management:casaos-app-management"
+          )
+
+          mkdir -p /tmp/packages
+
+          for svc in "${!SERVICES[@]}"; do
+            IFS=':' read -r dir binary <<< "${SERVICES[$svc]}"
+            echo "Building ${binary} from ${dir}..."
+
+            cd $GITHUB_WORKSPACE/${dir}
+
+            # Build binary
+            go build -ldflags "-s -w -X main.commit=$(git rev-parse --short HEAD) -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              -o /tmp/build/${binary} .
+
+            # Package: binary + sysroot configs
+            STAGE_DIR="/tmp/stage-${svc}"
+            mkdir -p "${STAGE_DIR}/usr/bin"
+            cp /tmp/build/${binary} "${STAGE_DIR}/usr/bin/"
+
+            if [ -d "build/sysroot" ]; then
+              cp -r build/sysroot/* "${STAGE_DIR}/"
+            fi
+
+            # Create tarball (same naming as CasaOS for installer compatibility)
+            cd /tmp
+            tar -czf "/tmp/packages/linux-${{ matrix.arch }}-casaos-${svc}-${VERSION}.tar.gz" \
+              -C "${STAGE_DIR}" .
+
+            echo "Packaged: linux-${{ matrix.arch }}-casaos-${svc}-${VERSION}.tar.gz"
+            cd $GITHUB_WORKSPACE
+          done
+
+      - name: Build CLI
+        env:
+          GOOS: linux
+          GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm }}
+          CGO_ENABLED: 0
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          cd apps/cli
+          go build -ldflags "-s -w" -o /tmp/build/casaos-cli .
+
+          STAGE_DIR="/tmp/stage-cli"
+          mkdir -p "${STAGE_DIR}/usr/bin"
+          cp /tmp/build/casaos-cli "${STAGE_DIR}/usr/bin/"
+
+          tar -czf "/tmp/packages/linux-${{ matrix.arch }}-casaos-cli-${VERSION}.tar.gz" \
+            -C "${STAGE_DIR}" .
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.arch }}
+          path: /tmp/packages/
+
+  build-ui:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Get version tag
+        id: tag
+        run: echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+
+      - name: Build UI
+        run: |
+          cd apps/ui
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Package UI
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          mkdir -p /tmp/packages
+          tar -czf "/tmp/packages/linux-all-casaos-${VERSION}.tar.gz" \
+            -C apps/ui/build/sysroot .
+
+      - name: Upload UI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages-ui
+          path: /tmp/packages/
+
+  release:
+    needs: [build, build-ui]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Get version tag
+        id: tag
+        run: echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: /tmp/artifacts
+
+      - name: Consolidate packages
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          mkdir -p /tmp/release
+
+          # Collect all tarballs per architecture
+          for arch in amd64 arm64 arm-7; do
+            echo "=== Consolidating ${arch} ==="
+            mkdir -p /tmp/consolidate-${arch}
+
+            # Copy arch-specific packages
+            cp /tmp/artifacts/packages-${arch}/*.tar.gz /tmp/consolidate-${arch}/ 2>/dev/null || true
+
+            # Copy UI (architecture-independent)
+            cp /tmp/artifacts/packages-ui/*.tar.gz /tmp/consolidate-${arch}/ 2>/dev/null || true
+
+            # Create single archive per architecture
+            cd /tmp/consolidate-${arch}
+            tar -czf "/tmp/release/6dainas-os-${arch}-${VERSION}.tar.gz" *.tar.gz
+
+            # Generate checksums
+            sha256sum "/tmp/release/6dainas-os-${arch}-${VERSION}.tar.gz" >> /tmp/release/checksums.txt
+          done
+
+          # Also copy individual tarballs for installer compatibility
+          cp /tmp/artifacts/packages-amd64/*.tar.gz /tmp/release/ 2>/dev/null || true
+          cp /tmp/artifacts/packages-arm64/*.tar.gz /tmp/release/ 2>/dev/null || true
+          cp /tmp/artifacts/packages-arm-7/*.tar.gz /tmp/release/ 2>/dev/null || true
+          cp /tmp/artifacts/packages-ui/*.tar.gz /tmp/release/ 2>/dev/null || true
+
+          echo "=== Release files ==="
+          ls -lh /tmp/release/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "6DAiNAS-OS ${{ steps.tag.outputs.version }}"
+          body: |
+            ## 6DAiNAS-OS ${{ steps.tag.outputs.version }}
+
+            ### Install
+            ```bash
+            curl -fsSL https://install.6dainas.cloud | sudo bash
+            ```
+
+            ### Downloads
+            | Architecture | File |
+            |---|---|
+            | x86_64 (AMD/Intel) | `6dainas-os-amd64-${{ steps.tag.outputs.version }}.tar.gz` |
+            | ARM64 (RPi 4/5) | `6dainas-os-arm64-${{ steps.tag.outputs.version }}.tar.gz` |
+            | ARMv7 (RPi 3) | `6dainas-os-arm-7-${{ steps.tag.outputs.version }}.tar.gz` |
+          files: /tmp/release/*
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: false

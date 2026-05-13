@@ -97,7 +97,8 @@ readonly GREEN_SEPARATOR="${aCOLOUR[0]}:$COLOUR_RESET"
 TARGET_ARCH=""
 TMP_ROOT=/tmp/casaos-installer
 REGION="UNKNOWN"
-CASA_DOWNLOAD_DOMAIN="https://github.com/"
+CASA_DOWNLOAD_DOMAIN="https://github.com/6dainas/6DAiNAS-OS/releases/download/"
+CASA_VERSION="v0.4.15"
 
 trap 'onCtrlC' INT
 onCtrlC() {
@@ -187,9 +188,7 @@ Get_Download_Url_Domain() {
     if [ "${REGION}" = "" ]; then
        REGION=$(${sudo_cmd} curl --connect-timeout 2 -s https://ifconfig.io/country_code || echo "")
     fi
-    if [[ "${REGION}" = "China" ]] || [[ "${REGION}" = "CN" ]]; then
-        CASA_DOWNLOAD_DOMAIN="https://casaos.oss-cn-shanghai.aliyuncs.com/"
-    fi
+    # China mirror can be added later if needed
 }
 
 # 1 Check Arch
@@ -214,14 +213,14 @@ Check_Arch() {
     esac
     Show 0 "Your hardware architecture is : $UNAME_M"
     CASA_PACKAGES=(
-        "${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS-Gateway/releases/download/v0.4.0/linux-${TARGET_ARCH}-casaos-gateway-v0.4.0.tar.gz"
-"${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS-MessageBus/releases/download/v0.4.0/linux-${TARGET_ARCH}-casaos-message-bus-v0.4.0.tar.gz"
-"${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS-UserService/releases/download/v0.4.0/linux-${TARGET_ARCH}-casaos-user-service-v0.4.0.tar.gz"
-"${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS-LocalStorage/releases/download/v0.4.0/linux-${TARGET_ARCH}-casaos-local-storage-v0.4.0.tar.gz"
-"${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS-AppManagement/releases/download/v0.4.0/linux-${TARGET_ARCH}-casaos-app-management-v0.4.0.tar.gz"
-"${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS/releases/download/v0.4.0/linux-${TARGET_ARCH}-casaos-v0.4.0.tar.gz" 
-"${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS-CLI/releases/download/v0.4.0/linux-${TARGET_ARCH}-casaos-cli-v0.4.0.tar.gz" 
-"${CASA_DOWNLOAD_DOMAIN}IceWhaleTech/CasaOS-UI/releases/download/v0.4.0/linux-all-casaos-v0.4.0.tar.gz" 
+        "${CASA_DOWNLOAD_DOMAIN}${CASA_VERSION}/linux-${TARGET_ARCH}-casaos-gateway-${CASA_VERSION}.tar.gz"
+        "${CASA_DOWNLOAD_DOMAIN}${CASA_VERSION}/linux-${TARGET_ARCH}-casaos-message-bus-${CASA_VERSION}.tar.gz"
+        "${CASA_DOWNLOAD_DOMAIN}${CASA_VERSION}/linux-${TARGET_ARCH}-casaos-user-service-${CASA_VERSION}.tar.gz"
+        "${CASA_DOWNLOAD_DOMAIN}${CASA_VERSION}/linux-${TARGET_ARCH}-casaos-local-storage-${CASA_VERSION}.tar.gz"
+        "${CASA_DOWNLOAD_DOMAIN}${CASA_VERSION}/linux-${TARGET_ARCH}-casaos-app-management-${CASA_VERSION}.tar.gz"
+        "${CASA_DOWNLOAD_DOMAIN}${CASA_VERSION}/linux-${TARGET_ARCH}-casaos-core-api-${CASA_VERSION}.tar.gz"
+        "${CASA_DOWNLOAD_DOMAIN}${CASA_VERSION}/linux-${TARGET_ARCH}-casaos-cli-${CASA_VERSION}.tar.gz"
+        "${CASA_DOWNLOAD_DOMAIN}${CASA_VERSION}/linux-all-casaos-${CASA_VERSION}.tar.gz"
     )
 }
 
