@@ -1,10 +1,23 @@
-# 6DAiNAS-OS Full Rebrand Plan — "casaos" → "6dainas"
+# 6DAiNAS-OS Full Rebrand Plan — Safe Production Strategy
 
 ## Objective
-Remove ALL "casaos" and "casa" references from user-visible system paths,
-binary names, service names, config directories, and installer outputs.
+Rebrand PUBLIC-FACING components only (binaries, services, UI, installer).
+KEEP internal paths (`/etc/casaos/`, `/var/lib/casaos/`) for upstream compatibility.
 
-**Target Release:** v0.5.0 (breaking change — not a minor update)
+**Reference:** `docs/6_dainas_os_safe_rebrand_guide_tamil_english.md`
+
+**Target Release:** v0.5.0
+
+## Architecture Decision
+```
+Public Branding = 6DAiNAS-OS (binaries, services, UI, installer)
+Internal Compatibility = CasaOS Core (paths, Go modules, configs)
+```
+
+**DO NOT CHANGE:**
+- `/etc/casaos/`, `/var/lib/casaos/`, `/usr/share/casaos/` — keeps data safe
+- Go module paths (`github.com/IceWhaleTech/*`) — keeps upstream sync
+- OAuth redirect URIs — registered with cloud providers
 
 ---
 
