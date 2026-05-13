@@ -420,8 +420,8 @@ Check_Docker_Running() {
 #Check Docker Installed and version
 Check_Docker_Install() {
     if [[ -x "$(command -v docker)" ]]; then
-        Docker_Version=$(${sudo_cmd} docker version --format '{{.Server.Version}}')
-        if [[ $? -ne 0 ]]; then
+        Docker_Version=$(${sudo_cmd} docker version --format '{{.Server.Version}}' 2>/dev/null || echo "")
+        if [[ -z "${Docker_Version}" ]]; then
             Install_Docker
         elif [[ ${Docker_Version:0:2} -lt "${MINIMUM_DOCER_VERSION}" ]]; then
             Show 1 "Recommended minimum Docker version is \e[33m${MINIMUM_DOCER_VERSION}.xx.xx\e[0m,\Current Docker verison is \e[33m${Docker_Version}\e[0m,\nPlease uninstall current Docker and rerun the 6DAiNAS-OS installation script."
@@ -437,8 +437,8 @@ Check_Docker_Install() {
 # Check Docker installed
 Check_Docker_Install_Final() {
     if [[ -x "$(command -v docker)" ]]; then
-        Docker_Version=$(${sudo_cmd} docker version --format '{{.Server.Version}}')
-        if [[ $? -ne 0 ]]; then
+        Docker_Version=$(${sudo_cmd} docker version --format '{{.Server.Version}}' 2>/dev/null || echo "")
+        if [[ -z "${Docker_Version}" ]]; then
             Install_Docker
         elif [[ ${Docker_Version:0:2} -lt "${MINIMUM_DOCER_VERSION}" ]]; then
             Show 1 "Recommended minimum Docker version is \e[33m${MINIMUM_DOCER_VERSION}.xx.xx\e[0m,\Current Docker verison is \e[33m${Docker_Version}\e[0m,\nPlease uninstall current Docker and rerun the 6DAiNAS-OS installation script."
