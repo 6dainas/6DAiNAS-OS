@@ -92,12 +92,22 @@ jobs:
           for svc in "${!SERVICES[@]}"; do
             IFS=':' read -r dir binary <<< "${SERVICES[$svc]}"
 
+            # Installer expects: build/sysroot/usr/bin/... and build/scripts/...
             STAGE_DIR="/tmp/stage-${svc}"
-            mkdir -p "${STAGE_DIR}/usr/bin"
-            cp /tmp/build/${binary} "${STAGE_DIR}/usr/bin/"
+            mkdir -p "${STAGE_DIR}/build/sysroot/usr/bin"
+            cp /tmp/build/${binary} "${STAGE_DIR}/build/sysroot/usr/bin/"
 
             if [ -d "${dir}/build/sysroot" ]; then
-              cp -r ${dir}/build/sysroot/* "${STAGE_DIR}/"
+              cp -r ${dir}/build/sysroot/* "${STAGE_DIR}/build/sysroot/"
+            fi
+
+            # Copy migration/setup scripts if they exist
+            if [ -d "${dir}/build/scripts" ]; then
+              cp -r ${dir}/build/scripts "${STAGE_DIR}/build/"
+            else
+              # Create empty script dirs so installer doesn't fail
+              mkdir -p "${STAGE_DIR}/build/scripts/migration/script.d"
+              mkdir -p "${STAGE_DIR}/build/scripts/setup/script.d"
             fi
 
             tar -czf "/tmp/packages/linux-${{ matrix.arch }}-casaos-${svc}-${VERSION}.tar.gz" \
@@ -142,9 +152,12 @@ jobs:
         env:
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          mkdir -p /tmp/packages
+          mkdir -p /tmp/packages /tmp/stage-ui/build/sysroot
+          cp -r apps/ui/build/sysroot/* /tmp/stage-ui/build/sysroot/
+          mkdir -p /tmp/stage-ui/build/scripts/migration/script.d
+          mkdir -p /tmp/stage-ui/build/scripts/setup/script.d
           tar -czf "/tmp/packages/linux-all-casaos-${VERSION}.tar.gz" \
-            -C apps/ui/build/sysroot .
+            -C /tmp/stage-ui .
 
       - name: Upload UI artifact
         uses: actions/upload-artifact@v4
