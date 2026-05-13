@@ -139,33 +139,33 @@ wait_http() {
 # ── Startup sequence ──────────────────────────────────────────────────────────
 
 # 1. Gateway — binds port 80 and writes management.url to RUNDIR
-start_service "gateway" /usr/bin/casaos-gateway
+start_service "gateway" /usr/bin/6dainas-gateway
 wait_urlfile "management.url" 30
 
 # 2. Message-bus — inter-service event system; all other services subscribe to it
-start_service "message-bus" /usr/bin/casaos-message-bus -c "${CFGDIR}/message-bus.conf"
+start_service "message-bus" /usr/bin/6dainas-message-bus -c "${CFGDIR}/message-bus.conf"
 wait_urlfile "message-bus.url" 30
 
 # 3. User-service — authentication; core-api depends on it for session validation
-start_service "user-service" /usr/bin/casaos-user-service -c "${CFGDIR}/user-service.conf"
+start_service "user-service" /usr/bin/6dainas-user-service -c "${CFGDIR}/user-service.conf"
 wait_urlfile "user-service.url" 30
 
 # 4. Core-api — main CasaOS API; depends on message-bus and user-service
-start_service "core-api" /usr/bin/casaos -c "${CFGDIR}/casaos.conf"
+start_service "core-api" /usr/bin/6dainas -c "${CFGDIR}/casaos.conf"
 wait_urlfile "casaos.url" 30
 
 # 5. Storage-service — disk/mount management; depends on core-api being up
 #    Run -init first (equivalent to casaos-local-storage-first.service) to
 #    perform one-time DB migrations, then start the main process.
 echo "[entrypoint] Running storage-service init migration..."
-/usr/bin/casaos-local-storage -init >> "${LOGDIR}/storage-service-init.log" 2>&1 || true
-start_service "storage-service" /usr/bin/casaos-local-storage -c "${CFGDIR}/local-storage.conf"
+/usr/bin/6dainas-local-storage -init >> "${LOGDIR}/storage-service-init.log" 2>&1 || true
+start_service "storage-service" /usr/bin/6dainas-local-storage -c "${CFGDIR}/local-storage.conf"
 wait_urlfile "local-storage.url" 30
 
 # 6. App-management — app store and container lifecycle management
 #    Requires Docker socket at /var/run/docker.sock; degrades gracefully if absent.
 if [[ -S /var/run/docker.sock ]]; then
-    start_service "app-management" /usr/bin/casaos-app-management -c "${CFGDIR}/app-management.conf"
+    start_service "app-management" /usr/bin/6dainas-app-management -c "${CFGDIR}/app-management.conf"
     wait_urlfile "app-management.url" 30
 else
     echo "[entrypoint] WARN: /var/run/docker.sock not found — app-management will not start"

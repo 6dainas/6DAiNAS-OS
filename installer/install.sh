@@ -73,7 +73,7 @@ readonly UNAME_U
 
 readonly CASA_CONF_PATH=/etc/casaos/gateway.ini
 readonly CASA_UNINSTALL_URL="https://install.6dainas.cloud/uninstall.sh"
-readonly CASA_UNINSTALL_PATH=/usr/bin/casaos-uninstall
+readonly CASA_UNINSTALL_PATH=/usr/bin/6dainas-uninstall
 
 # REQUIREMENTS CONF PATH
 # Udevil
@@ -98,7 +98,7 @@ TARGET_ARCH=""
 TMP_ROOT=/tmp/casaos-installer
 REGION="UNKNOWN"
 SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
-SIXDAINAS_VERSION="v0.4.16"
+SIXDAINAS_VERSION="v0.5.0"
 
 trap 'onCtrlC' INT
 onCtrlC() {
@@ -213,25 +213,25 @@ Check_Arch() {
     esac
     Show 0 "Your hardware architecture is : $UNAME_M"
     SIXDAINAS_PACKAGES=(
-        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-gateway-${SIXDAINAS_VERSION}.tar.gz"
-        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-message-bus-${SIXDAINAS_VERSION}.tar.gz"
-        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-user-service-${SIXDAINAS_VERSION}.tar.gz"
-        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-local-storage-${SIXDAINAS_VERSION}.tar.gz"
-        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-app-management-${SIXDAINAS_VERSION}.tar.gz"
-        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-core-api-${SIXDAINAS_VERSION}.tar.gz"
-        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-cli-${SIXDAINAS_VERSION}.tar.gz"
-        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-all-casaos-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-gateway-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-message-bus-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-user-service-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-local-storage-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-app-management-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-core-api-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-cli-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-all-6dainas-${SIXDAINAS_VERSION}.tar.gz"
     )
 }
 
 # PACKAGE LIST OF CASAOS (make sure the services are in the right order)
 CASA_SERVICES=(
-    "casaos-gateway.service"
-"casaos-message-bus.service"
-"casaos-user-service.service"
-"casaos-local-storage.service"
-"casaos-app-management.service"
-"casaos.service"  # must be the last one so update from UI can work 
+    "6dainas-gateway.service"
+"6dainas-message-bus.service"
+"6dainas-user-service.service"
+"6dainas-local-storage.service"
+"6dainas-app-management.service"
+"6dainas.service"  # must be the last one so update from UI can work 
 )
 
 # 2 Check Distribution
@@ -520,7 +520,7 @@ DownloadAndInstallCasaOS() {
             ColorReset
         done
 
-        for PACKAGE_FILE in linux-*-casaos-*.tar.gz; do
+        for PACKAGE_FILE in linux-*-6dainas-*.tar.gz; do
             Show 2 "Extracting ${PACKAGE_FILE}..."
             GreyStart
             ${sudo_cmd} tar zxf "${PACKAGE_FILE}" || Show 1 "Failed to extract package"
@@ -571,11 +571,11 @@ DownloadAndInstallCasaOS() {
     done
 
     #Download Uninstall Script
-    if [[ -f $PREFIX/tmp/casaos-uninstall ]]; then
-        ${sudo_cmd} rm -rf "$PREFIX/tmp/casaos-uninstall"
+    if [[ -f $PREFIX/tmp/6dainas-uninstall ]]; then
+        ${sudo_cmd} rm -rf "$PREFIX/tmp/6dainas-uninstall"
     fi
-    ${sudo_cmd} curl -fsSLk "$CASA_UNINSTALL_URL" >"$PREFIX/tmp/casaos-uninstall"
-    ${sudo_cmd} cp -rf "$PREFIX/tmp/casaos-uninstall" $CASA_UNINSTALL_PATH || {
+    ${sudo_cmd} curl -fsSLk "$CASA_UNINSTALL_URL" >"$PREFIX/tmp/6dainas-uninstall"
+    ${sudo_cmd} cp -rf "$PREFIX/tmp/6dainas-uninstall" $CASA_UNINSTALL_PATH || {
         Show 1 "Download uninstall script failed, Please check if your internet connection is working and retry."
         exit 1
     }
@@ -639,7 +639,7 @@ Welcome_Banner() {
     echo -e " ${aCOLOUR[2]}OS Portal       : https://os.6dainas.cloud"
     echo -e " ${aCOLOUR[2]}Blog            : https://os-blog.6dainas.cloud"
     echo -e ""
-    echo -e " ${COLOUR_RESET}${aCOLOUR[1]}Uninstall       ${COLOUR_RESET}: casaos-uninstall"
+    echo -e " ${COLOUR_RESET}${aCOLOUR[1]}Uninstall       ${COLOUR_RESET}: 6dainas-uninstall"
     echo -e "${COLOUR_RESET}"
 }
 

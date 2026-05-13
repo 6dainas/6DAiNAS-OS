@@ -4,8 +4,8 @@ After=casaos-message-bus.service
 Description=CasaOS Local Storage Service
 
 [Service]
-ExecStartPre=/usr/bin/casaos-local-storage -v
-ExecStart=/usr/bin/casaos-local-storage -c /etc/casaos/local-storage.conf
+ExecStartPre=/usr/bin/6dainas-local-storage -v
+ExecStart=/usr/bin/6dainas-local-storage -c /etc/casaos/local-storage.conf
 PIDFile=/var/run/casaos/local-storage.pid
 Restart=always
 Type=notify

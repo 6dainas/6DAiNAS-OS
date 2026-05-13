@@ -4,7 +4,7 @@ After=rclone.service
 Description=CasaOS Main Service
 
 [Service]
-ExecStart=/usr/bin/casaos -c /etc/casaos/casaos.conf
+ExecStart=/usr/bin/6dainas -c /etc/casaos/casaos.conf
 PIDFile=/var/run/casaos/casaos.pid
 Restart=always
 Type=notify

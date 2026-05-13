@@ -70,23 +70,23 @@ jobs:
           export CGO_ENABLED=0
 
           echo "=== Building all services (GOOS=${GOOS} GOARCH=${GOARCH} GOARM=${GOARM}) ==="
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos-gateway         ./services/gateway
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos-message-bus     ./services/message-bus
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos-user-service    ./services/user-service
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos                 ./services/core-api
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos-local-storage   ./services/storage-service
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos-app-management  ./services/app-management
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos-cli             ./apps/cli
+          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-gateway         ./services/gateway
+          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-message-bus     ./services/message-bus
+          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-user-service    ./services/user-service
+          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas                 ./services/core-api
+          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-local-storage   ./services/storage-service
+          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-app-management  ./services/app-management
+          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-cli             ./apps/cli
 
           echo "=== Packaging ==="
           declare -A SERVICES=(
-            ["gateway"]="services/gateway:casaos-gateway"
-            ["message-bus"]="services/message-bus:casaos-message-bus"
-            ["user-service"]="services/user-service:casaos-user-service"
-            ["core-api"]="services/core-api:casaos"
-            ["local-storage"]="services/storage-service:casaos-local-storage"
-            ["app-management"]="services/app-management:casaos-app-management"
-            ["cli"]="apps/cli:casaos-cli"
+            ["gateway"]="services/gateway:6dainas-gateway"
+            ["message-bus"]="services/message-bus:6dainas-message-bus"
+            ["user-service"]="services/user-service:6dainas-user-service"
+            ["core-api"]="services/core-api:6dainas"
+            ["local-storage"]="services/storage-service:6dainas-local-storage"
+            ["app-management"]="services/app-management:6dainas-app-management"
+            ["cli"]="apps/cli:6dainas-cli"
           )
 
           for svc in "${!SERVICES[@]}"; do
@@ -110,10 +110,10 @@ jobs:
               mkdir -p "${STAGE_DIR}/build/scripts/setup/script.d"
             fi
 
-            tar -czf "/tmp/packages/linux-${{ matrix.arch }}-casaos-${svc}-${VERSION}.tar.gz" \
+            tar -czf "/tmp/packages/linux-${{ matrix.arch }}-6dainas-${svc}-${VERSION}.tar.gz" \
               -C "${STAGE_DIR}" .
 
-            echo "Packaged: linux-${{ matrix.arch }}-casaos-${svc}-${VERSION}.tar.gz"
+            echo "Packaged: linux-${{ matrix.arch }}-6dainas-${svc}-${VERSION}.tar.gz"
           done
 
       - name: Upload build artifacts
@@ -156,7 +156,7 @@ jobs:
           cp -r apps/ui/build/sysroot/* /tmp/stage-ui/build/sysroot/
           mkdir -p /tmp/stage-ui/build/scripts/migration/script.d
           mkdir -p /tmp/stage-ui/build/scripts/setup/script.d
-          tar -czf "/tmp/packages/linux-all-casaos-${VERSION}.tar.gz" \
+          tar -czf "/tmp/packages/linux-all-6dainas-${VERSION}.tar.gz" \
             -C /tmp/stage-ui .
 
       - name: Upload UI artifact
