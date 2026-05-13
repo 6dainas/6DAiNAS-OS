@@ -46,6 +46,7 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
           GOARM: ${{ matrix.goarm }}
           CGO_ENABLED: 0
+          GOWORK: ${{ github.workspace }}/go.work
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
           # Build each service and package with its sysroot
@@ -94,6 +95,7 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
           GOARM: ${{ matrix.goarm }}
           CGO_ENABLED: 0
+          GOWORK: ${{ github.workspace }}/go.work
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
           cd apps/cli
