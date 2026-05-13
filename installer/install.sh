@@ -417,10 +417,22 @@ Check_Docker_Running() {
     done
 }
 
+#Get Docker version (with retry for slow daemon startup)
+Get_Docker_Version() {
+    for i in 1 2 3 4 5; do
+        Docker_Version=$(${sudo_cmd} docker version --format '{{.Server.Version}}' 2>/dev/null || echo "")
+        if [[ -n "${Docker_Version}" ]]; then
+            return 0
+        fi
+        sleep 3
+    done
+    Docker_Version=""
+}
+
 #Check Docker Installed and version
 Check_Docker_Install() {
     if [[ -x "$(command -v docker)" ]]; then
-        Docker_Version=$(${sudo_cmd} docker version --format '{{.Server.Version}}' 2>/dev/null || echo "")
+        Get_Docker_Version
         if [[ -z "${Docker_Version}" ]]; then
             Install_Docker
         elif [[ ${Docker_Version:0:2} -lt "${MINIMUM_DOCER_VERSION}" ]]; then
@@ -431,25 +443,6 @@ Check_Docker_Install() {
         fi
     else
         Install_Docker
-    fi
-}
-
-# Check Docker installed
-Check_Docker_Install_Final() {
-    if [[ -x "$(command -v docker)" ]]; then
-        Docker_Version=$(${sudo_cmd} docker version --format '{{.Server.Version}}' 2>/dev/null || echo "")
-        if [[ -z "${Docker_Version}" ]]; then
-            Install_Docker
-        elif [[ ${Docker_Version:0:2} -lt "${MINIMUM_DOCER_VERSION}" ]]; then
-            Show 1 "Recommended minimum Docker version is \e[33m${MINIMUM_DOCER_VERSION}.xx.xx\e[0m,\Current Docker verison is \e[33m${Docker_Version}\e[0m,\nPlease uninstall current Docker and rerun the 6DAiNAS-OS installation script."
-            exit 1
-        else
-            Show 0 "Current Docker verison is ${Docker_Version}."
-            Check_Docker_Running
-        fi
-    else
-        Show 1 "Installation failed, please run 'curl -fsSL https://get.docker.com | bash' and rerun the 6DAiNAS-OS installation script."
-        exit 1
     fi
 }
 
@@ -464,11 +457,19 @@ Install_Docker() {
     fi
     ColorReset
     if [[ $? -ne 0 ]]; then
-        Show 1 "Installation failed, please try again."
+        Show 1 "Docker installation failed, please try again."
         exit 1
-    else
-        Check_Docker_Install_Final
     fi
+
+    # Wait for Docker daemon to be ready
+    Show 2 "Waiting for Docker to start..."
+    Get_Docker_Version
+    if [[ -z "${Docker_Version}" ]]; then
+        Show 1 "Docker installed but daemon not responding. Please run: systemctl start docker && rerun installer."
+        exit 1
+    fi
+    Show 0 "Current Docker verison is ${Docker_Version}."
+    Check_Docker_Running
 }
 
 #Configuration Addons
