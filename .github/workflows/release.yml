@@ -40,19 +40,26 @@ jobs:
         id: tag
         run: echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
 
-      - name: Download Go dependencies
+      - name: Verify go.work and download dependencies
+        env:
+          GOWORK: ${{ github.workspace }}/go.work
         run: |
+          echo "=== go.work location ==="
+          cat go.work
+          echo ""
+          echo "=== GOWORK env ==="
+          echo "GOWORK=${GOWORK}"
+          echo ""
+          echo "=== Syncing workspace ==="
           go work sync
-          for dir in services/gateway services/message-bus services/user-service services/core-api services/storage-service services/app-management apps/cli; do
-            echo "Downloading deps for ${dir}..."
-            cd $GITHUB_WORKSPACE/${dir}
-            go mod download
-            cd $GITHUB_WORKSPACE
-          done
+          echo ""
+          echo "=== Downloading all module dependencies ==="
+          go mod download -x 2>&1 | tail -20
 
       - name: Build Go services
         env:
           VERSION: ${{ steps.tag.outputs.version }}
+          GOWORK: ${{ github.workspace }}/go.work
         run: |
           mkdir -p /tmp/build /tmp/packages
 
