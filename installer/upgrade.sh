@@ -6,7 +6,7 @@
 #   Issues: https://github.com/6DAiNAS/6DAiNAS-OS/issues
 #   Requires: bash, mv, rm, tr, grep, sed, curl/wget, tar, smartmontools, parted, ntfs-3g, net-tools
 #
-#   This script installs CasaOS to your system.
+#   This script installs 6DAiNAS-OS to your system.
 #   Usage:
 #
 #   	$ curl -fsSL https://install.6dainas.cloud | bash
@@ -23,14 +23,14 @@
 
 
 echo '
-   _____                 ____   _____ 
-  / ____|               / __ \ / ____|
- | |     __ _ ___  __ _| |  | | (___  
- | |    / _` / __|/ _` | |  | |\___ \ 
- | |___| (_| \__ \ (_| | |__| |____) |
-  \_____\__,_|___/\__,_|\____/|_____/ 
-                                      
-   --- India's 1st Open-Source NAS OS ---
+   __  ____    _    _ _   _    _    ____        ___  ____
+  / /_|  _ \  / \  (_) \ | |  / \  / ___|      / _ \/ ___|
+ | __ | | | |/ _ \ | |  \| | / _ \ \___ \ ___ | | | \___ \
+ | |_ | |_| / ___ \| | |\  |/ ___ \ ___) |___|| |_| |___) |
+  \__|____/_/   \_\_|_| \_/_/   \_\____/       \___/|____/
+
+   --- India'''s 1st Open-Source NAS OS ---
+'s 1st Open-Source NAS OS ---
 '
 
 set -e
