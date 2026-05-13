@@ -46,10 +46,23 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
           GOARM: ${{ matrix.goarm }}
           CGO_ENABLED: 0
-          GOWORK: ${{ github.workspace }}/go.work
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          # Build each service and package with its sysroot
+          # Build ALL from workspace root using go.work
+          mkdir -p /tmp/build /tmp/packages
+
+          LDFLAGS="-s -w -X main.commit=$(git rev-parse --short HEAD) -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+          echo "=== Building all services from workspace root ==="
+          go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos-gateway         ./services/gateway
+          go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos-message-bus     ./services/message-bus
+          go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos-user-service    ./services/user-service
+          go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos                 ./services/core-api
+          go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos-local-storage   ./services/storage-service
+          go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos-app-management  ./services/app-management
+          go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos-cli             ./apps/cli
+
+          echo "=== Packaging ==="
           declare -A SERVICES=(
             ["gateway"]="services/gateway:casaos-gateway"
             ["message-bus"]="services/message-bus:casaos-message-bus"
@@ -57,56 +70,25 @@ jobs:
             ["core-api"]="services/core-api:casaos"
             ["storage-service"]="services/storage-service:casaos-local-storage"
             ["app-management"]="services/app-management:casaos-app-management"
+            ["cli"]="apps/cli:casaos-cli"
           )
-
-          mkdir -p /tmp/packages
 
           for svc in "${!SERVICES[@]}"; do
             IFS=':' read -r dir binary <<< "${SERVICES[$svc]}"
-            echo "Building ${binary} from ${dir}..."
 
-            cd $GITHUB_WORKSPACE/${dir}
-
-            # Build binary
-            go build -ldflags "-s -w -X main.commit=$(git rev-parse --short HEAD) -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-              -o /tmp/build/${binary} .
-
-            # Package: binary + sysroot configs
             STAGE_DIR="/tmp/stage-${svc}"
             mkdir -p "${STAGE_DIR}/usr/bin"
             cp /tmp/build/${binary} "${STAGE_DIR}/usr/bin/"
 
-            if [ -d "build/sysroot" ]; then
-              cp -r build/sysroot/* "${STAGE_DIR}/"
+            if [ -d "${dir}/build/sysroot" ]; then
+              cp -r ${dir}/build/sysroot/* "${STAGE_DIR}/"
             fi
 
-            # Create tarball (same naming as CasaOS for installer compatibility)
-            cd /tmp
             tar -czf "/tmp/packages/linux-${{ matrix.arch }}-casaos-${svc}-${VERSION}.tar.gz" \
               -C "${STAGE_DIR}" .
 
             echo "Packaged: linux-${{ matrix.arch }}-casaos-${svc}-${VERSION}.tar.gz"
-            cd $GITHUB_WORKSPACE
           done
-
-      - name: Build CLI
-        env:
-          GOOS: linux
-          GOARCH: ${{ matrix.goarch }}
-          GOARM: ${{ matrix.goarm }}
-          CGO_ENABLED: 0
-          GOWORK: ${{ github.workspace }}/go.work
-          VERSION: ${{ steps.tag.outputs.version }}
-        run: |
-          cd apps/cli
-          go build -ldflags "-s -w" -o /tmp/build/casaos-cli .
-
-          STAGE_DIR="/tmp/stage-cli"
-          mkdir -p "${STAGE_DIR}/usr/bin"
-          cp /tmp/build/casaos-cli "${STAGE_DIR}/usr/bin/"
-
-          tar -czf "/tmp/packages/linux-${{ matrix.arch }}-casaos-cli-${VERSION}.tar.gz" \
-            -C "${STAGE_DIR}" .
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
