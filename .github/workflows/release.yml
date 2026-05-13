@@ -40,20 +40,29 @@ jobs:
         id: tag
         run: echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
 
+      - name: Download Go dependencies
+        run: |
+          go work sync
+          for dir in services/gateway services/message-bus services/user-service services/core-api services/storage-service services/app-management apps/cli; do
+            echo "Downloading deps for ${dir}..."
+            cd $GITHUB_WORKSPACE/${dir}
+            go mod download
+            cd $GITHUB_WORKSPACE
+          done
+
       - name: Build Go services
         env:
-          GOOS: linux
-          GOARCH: ${{ matrix.goarch }}
-          GOARM: ${{ matrix.goarm }}
-          CGO_ENABLED: 0
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          # Build ALL from workspace root using go.work
           mkdir -p /tmp/build /tmp/packages
 
           LDFLAGS="-s -w -X main.commit=$(git rev-parse --short HEAD) -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          export GOOS=linux
+          export GOARCH=${{ matrix.goarch }}
+          export GOARM=${{ matrix.goarm }}
+          export CGO_ENABLED=0
 
-          echo "=== Building all services from workspace root ==="
+          echo "=== Building all services (GOOS=${GOOS} GOARCH=${GOARCH} GOARM=${GOARM}) ==="
           go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos-gateway         ./services/gateway
           go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos-message-bus     ./services/message-bus
           go build -ldflags "${LDFLAGS}" -o /tmp/build/casaos-user-service    ./services/user-service
