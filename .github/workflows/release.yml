@@ -84,7 +84,7 @@ jobs:
             ["message-bus"]="services/message-bus:casaos-message-bus"
             ["user-service"]="services/user-service:casaos-user-service"
             ["core-api"]="services/core-api:casaos"
-            ["storage-service"]="services/storage-service:casaos-local-storage"
+            ["local-storage"]="services/storage-service:casaos-local-storage"
             ["app-management"]="services/app-management:casaos-app-management"
             ["cli"]="apps/cli:casaos-cli"
           )
