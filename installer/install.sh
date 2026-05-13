@@ -97,8 +97,8 @@ readonly GREEN_SEPARATOR="${aCOLOUR[0]}:$COLOUR_RESET"
 TARGET_ARCH=""
 TMP_ROOT=/tmp/casaos-installer
 REGION="UNKNOWN"
-DAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
-DAINAS_VERSION="v0.4.15"
+SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
+SIXDAINAS_VERSION="v0.4.15"
 
 trap 'onCtrlC' INT
 onCtrlC() {
@@ -212,15 +212,15 @@ Check_Arch() {
         ;;
     esac
     Show 0 "Your hardware architecture is : $UNAME_M"
-    DAINAS_PACKAGES=(
-        "${DAINAS_DOWNLOAD_DOMAIN}${DAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-gateway-${DAINAS_VERSION}.tar.gz"
-        "${DAINAS_DOWNLOAD_DOMAIN}${DAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-message-bus-${DAINAS_VERSION}.tar.gz"
-        "${DAINAS_DOWNLOAD_DOMAIN}${DAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-user-service-${DAINAS_VERSION}.tar.gz"
-        "${DAINAS_DOWNLOAD_DOMAIN}${DAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-local-storage-${DAINAS_VERSION}.tar.gz"
-        "${DAINAS_DOWNLOAD_DOMAIN}${DAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-app-management-${DAINAS_VERSION}.tar.gz"
-        "${DAINAS_DOWNLOAD_DOMAIN}${DAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-core-api-${DAINAS_VERSION}.tar.gz"
-        "${DAINAS_DOWNLOAD_DOMAIN}${DAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-cli-${DAINAS_VERSION}.tar.gz"
-        "${DAINAS_DOWNLOAD_DOMAIN}${DAINAS_VERSION}/linux-all-casaos-${DAINAS_VERSION}.tar.gz"
+    SIXDAINAS_PACKAGES=(
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-gateway-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-message-bus-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-user-service-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-local-storage-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-app-management-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-core-api-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-casaos-cli-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-all-casaos-${SIXDAINAS_VERSION}.tar.gz"
     )
 }
 
@@ -512,7 +512,7 @@ DownloadAndInstallCasaOS() {
 
         pushd "${TMP_DIR}"
 
-        for PACKAGE in "${DAINAS_PACKAGES[@]}"; do
+        for PACKAGE in "${SIXDAINAS_PACKAGES[@]}"; do
             Show 2 "Downloading ${PACKAGE}..."
             GreyStart
             ${sudo_cmd} curl -sLO "${PACKAGE}" || Show 1 "Failed to download package"
