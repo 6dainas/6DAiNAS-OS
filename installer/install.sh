@@ -224,14 +224,30 @@ Check_Arch() {
     )
 }
 
-# PACKAGE LIST OF CASAOS (make sure the services are in the right order)
+# Services to stop before install (includes old casaos names for upgrade path)
 CASA_SERVICES=(
+    "casaos-gateway.service"
+    "casaos-message-bus.service"
+    "casaos-user-service.service"
+    "casaos-local-storage.service"
+    "casaos-app-management.service"
+    "casaos.service"
     "6dainas-gateway.service"
-"6dainas-message-bus.service"
-"6dainas-user-service.service"
-"6dainas-local-storage.service"
-"6dainas-app-management.service"
-"6dainas.service"  # must be the last one so update from UI can work 
+    "6dainas-message-bus.service"
+    "6dainas-user-service.service"
+    "6dainas-local-storage.service"
+    "6dainas-app-management.service"
+    "6dainas.service"
+)
+
+# Services to start/check after install (new names only)
+SIXDAINAS_SERVICES=(
+    "6dainas-gateway.service"
+    "6dainas-message-bus.service"
+    "6dainas-user-service.service"
+    "6dainas-local-storage.service"
+    "6dainas-app-management.service"
+    "6dainas.service"
 )
 
 # 2 Check Distribution
@@ -535,7 +551,8 @@ DownloadAndInstallCasaOS() {
     for SERVICE in "${CASA_SERVICES[@]}"; do
         Show 2 "Stopping ${SERVICE}..."
         GreyStart
-        ${sudo_cmd} systemctl stop "${SERVICE}" || Show 3 "Service ${SERVICE} does not exist."
+        ${sudo_cmd} systemctl stop "${SERVICE}" 2>/dev/null || true
+        ${sudo_cmd} systemctl disable "${SERVICE}" 2>/dev/null || true
         ColorReset
     done
 
@@ -582,7 +599,7 @@ DownloadAndInstallCasaOS() {
 
     ${sudo_cmd} chmod +x $CASA_UNINSTALL_PATH
 
-    for SERVICE in "${CASA_SERVICES[@]}"; do
+    for SERVICE in "${SIXDAINAS_SERVICES[@]}"; do
         Show 2 "Starting ${SERVICE}..."
         GreyStart
         ${sudo_cmd} systemctl start "${SERVICE}" || Show 3 "Service ${SERVICE} does not exist."
@@ -596,7 +613,7 @@ Clean_Temp_Files() {
 }
 
 Check_Service_status() {
-    for SERVICE in "${CASA_SERVICES[@]}"; do
+    for SERVICE in "${SIXDAINAS_SERVICES[@]}"; do
         Show 2 "Checking ${SERVICE}..."
         if [[ $(${sudo_cmd} systemctl is-active "${SERVICE}") == "active" ]]; then
             Show 0 "${SERVICE} is running."
