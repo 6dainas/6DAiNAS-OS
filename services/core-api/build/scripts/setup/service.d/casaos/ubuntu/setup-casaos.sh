@@ -18,8 +18,8 @@ APP_NAME="6dainas"
 # copy config files
 CONF_PATH=/etc/casaos
 OLD_CONF_PATH=/etc/casaos.conf
-CONF_FILE=${CONF_PATH}/${APP_NAME}.conf
-CONF_FILE_SAMPLE=${CONF_PATH}/${APP_NAME}.conf.sample
+CONF_FILE=${CONF_PATH}/casaos.conf
+CONF_FILE_SAMPLE=${CONF_PATH}/casaos.conf.sample
 
 
 if [ -f "${OLD_CONF_PATH}" ]; then
