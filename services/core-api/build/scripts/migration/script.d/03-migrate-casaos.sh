@@ -75,7 +75,7 @@ DOWNLOAD_DOMAIN=$(__get_download_domain)
 BUILD_PATH=$(dirname "${BASH_SOURCE[0]}")/../../..
 SOURCE_ROOT=${BUILD_PATH}/sysroot
 
-APP_NAME="casaos"
+APP_NAME="6dainas"
 
 # check if migration is needed
 SOURCE_BIN_PATH=${SOURCE_ROOT}/usr/bin

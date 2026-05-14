@@ -2,8 +2,8 @@
 
 set -e
 
-readonly APP_NAME="casaos-local-storage"
-readonly APP_NAME_FIRST="casaos-local-storage-first"
+readonly APP_NAME="6dainas-local-storage"
+readonly APP_NAME_FIRST="6dainas-local-storage-first"
 readonly APP_NAME_SHORT="local-storage"
 
 # copy config files

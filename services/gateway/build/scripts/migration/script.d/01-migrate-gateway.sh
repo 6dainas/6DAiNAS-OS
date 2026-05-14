@@ -77,7 +77,7 @@ BUILD_PATH=$(dirname "${BASH_SOURCE[0]}")/../../..
 readonly BUILD_PATH
 readonly SOURCE_ROOT=${BUILD_PATH}/sysroot
 
-readonly APP_NAME="casaos-gateway"
+readonly APP_NAME="6dainas-gateway"
 readonly APP_NAME_FORMAL="CasaOS-Gateway"
 readonly APP_NAME_SHORT="gateway"
 readonly APP_NAME_LEGACY="casaos"

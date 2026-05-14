@@ -62,7 +62,7 @@ readonly NET_GETTER="curl -fsSLk"
 
 readonly CASA_VERSION_URL="https://api.casaos.io/casaos-api/version"
 readonly CASA_UNINSTALL_URL="https://install.6dainas.cloud/uninstall.sh"
-readonly CASA_UNINSTALL_PATH=/usr/bin/casaos-uninstall
+readonly CASA_UNINSTALL_PATH=/usr/bin/6dainas-uninstall
 
 # REQUIREMENTS CONF PATH
 # Udevil
@@ -92,9 +92,9 @@ TMP_ROOT=/tmp/casaos-installer
 
 
 CASA_SERVICES=(
-    "casaos-gateway.service"
-    "casaos-user-service.service"
-    "casaos.service"
+    "6dainas-gateway.service"
+    "6dainas-user-service.service"
+    "6dainas.service"
 )
 
 trap 'onCtrlC' INT

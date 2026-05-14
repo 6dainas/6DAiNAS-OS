@@ -2,7 +2,7 @@
 
 set -e
 
-readonly APP_NAME="casaos-app-management"
+readonly APP_NAME="6dainas-app-management"
 readonly APP_NAME_SHORT="app-management"
 
 # copy config files

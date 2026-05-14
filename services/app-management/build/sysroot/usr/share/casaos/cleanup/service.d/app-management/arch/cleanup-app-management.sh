@@ -3,10 +3,10 @@
 set -e
 
 readonly CASA_SERVICES=(
-    "casaos-app-management.service"
+    "6dainas-app-management.service"
 )
 
-readonly CASA_EXEC=casaos-app-management
+readonly CASA_EXEC=6dainas-app-management
 readonly CASA_CONF=/etc/casaos/app-management.conf
 readonly CASA_DB=/var/lib/casaos/db/app-management.db
 

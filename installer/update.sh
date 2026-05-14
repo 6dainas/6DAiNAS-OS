@@ -55,7 +55,7 @@ readonly UNAME_M
 
 
 readonly CASA_UNINSTALL_URL="https://install.6dainas.cloud/uninstall.sh"
-readonly CASA_UNINSTALL_PATH=/usr/bin/casaos-uninstall
+readonly CASA_UNINSTALL_PATH=/usr/bin/6dainas-uninstall
 
 # REQUIREMENTS CONF PATH
 # Udevil

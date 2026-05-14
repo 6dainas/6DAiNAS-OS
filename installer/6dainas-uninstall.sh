@@ -36,11 +36,11 @@ readonly CASA_PATH=/casaOS/server
 
 readonly casa_bin="casaos"
 install_path="/usr/local/bin"
-service_path=/usr/lib/systemd/system/casaos.service
+service_path=/usr/lib/systemd/system/6dainas.service
 if [ ! -d "/usr/lib/systemd/system" ]; then
-    service_path=/lib/systemd/system/casaos.service
+    service_path=/lib/systemd/system/6dainas.service
     if [ ! -d "/lib/systemd/system" ]; then
-        service_path=/etc/systemd/system/casaos.service
+        service_path=/etc/systemd/system/6dainas.service
     fi
 fi
 
@@ -233,7 +233,7 @@ remove_serveice() {
     $sudo_cmd systemctl disable casaos
     if [ -f $service_path ]; then
         show 2 "Try stop 6DAiNAS-OS system service."
-        $sudo_cmd systemctl stop casaos.service # Stop before generation
+        $sudo_cmd systemctl stop 6dainas.service # Stop before generation
     fi
     $sudo_cmd rm $1
     $sudo_cmd rm $2

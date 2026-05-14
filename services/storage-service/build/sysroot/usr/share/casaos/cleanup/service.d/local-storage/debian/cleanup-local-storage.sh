@@ -3,10 +3,10 @@
 set -e
 
 readonly CASA_SERVICES=(
-    "casaos-local-storage.service"
+    "6dainas-local-storage.service"
 )
 
-readonly CASA_EXEC=casaos-local-storage
+readonly CASA_EXEC=6dainas-local-storage
 readonly CASA_CONF=/etc/casaos/local-storage.conf
 readonly CASA_DB=/var/lib/casaos/db/local-storage.db
 

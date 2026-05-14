@@ -2,8 +2,8 @@
 
 set -e
 
-readonly CASA_EXEC=casaos-gateway
-readonly CASA_SERVICE=casaos-gateway.service
+readonly CASA_EXEC=6dainas-gateway
+readonly CASA_SERVICE=6dainas-gateway.service
 
 CASA_SERVICE_PATH=$(systemctl show ${CASA_SERVICE} --no-pager  --property FragmentPath | cut -d'=' -sf2)
 readonly CASA_SERVICE_PATH

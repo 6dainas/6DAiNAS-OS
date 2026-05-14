@@ -3,10 +3,10 @@
 set -e
 
 readonly CASA_SERVICES=(
-    "casaos-message-bus.service"
+    "6dainas-message-bus.service"
 )
 
-readonly CASA_EXEC=casaos-message-bus
+readonly CASA_EXEC=6dainas-message-bus
 readonly CASA_CONF=/etc/casaos/message-bus.conf
 readonly CASA_DB=/var/lib/casaos/db/message-bus.db
 

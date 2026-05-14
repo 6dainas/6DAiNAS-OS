@@ -13,7 +13,7 @@
 
 set -e
 
-APP_NAME="casaos"
+APP_NAME="6dainas"
 
 # copy config files
 CONF_PATH=/etc/casaos

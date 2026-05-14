@@ -2,7 +2,7 @@
 
 set -e
 
-readonly APP_NAME="casaos-message-bus"
+readonly APP_NAME="6dainas-message-bus"
 readonly APP_NAME_SHORT="message-bus"
 
 # copy config files
