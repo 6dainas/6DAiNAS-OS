@@ -642,7 +642,7 @@ Get_IPs() {
 
 # Show Welcome Banner
 Welcome_Banner() {
-    CASA_TAG=$(casaos -v)
+    CASA_TAG=$(6dainas -v)
 
     echo -e "${GREEN_LINE}${aCOLOUR[1]}"
     echo -e " 6DAiNAS-OS ${CASA_TAG}${COLOUR_RESET} is running at${COLOUR_RESET}${GREEN_SEPARATOR}"
