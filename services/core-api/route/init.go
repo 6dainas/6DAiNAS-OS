@@ -58,7 +58,12 @@ func InitInfo() {
 
 	mb.DriveModel = osRelease["MODEL"]
 	if len(mb.DriveModel) == 0 {
-		mb.DriveModel = "Casa"
+		// Try hostname as device name
+		if h, err := os.Hostname(); err == nil && len(h) > 0 {
+			mb.DriveModel = h
+		} else {
+			mb.DriveModel = "6DAiNAS"
+		}
 	}
 	os.Remove(config.AppInfo.DBPath + "/baseinfo.conf")
 	by, err := json.Marshal(mb)
