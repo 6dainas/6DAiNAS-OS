@@ -15,8 +15,9 @@ UserDataPath = /var/lib/casaos/conf
 [server]
 RunMode = release
 ServerApi = https://install.6dainas.cloud/api
+UpdateUrl = https://install.6dainas.cloud/update
 Handshake = socket.casaos.io
-Token = 
+Token =
 USBAutoMount =
 
 [system]
