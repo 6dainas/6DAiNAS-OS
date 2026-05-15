@@ -1,0 +1,1172 @@
+
+   __  ____    _    _ _   _    _    ____        ___  ____
+  / /_|  _ \  / \  (_) \ | |  / \  / ___|      / _ \/ ___|
+ | __ | | | |/ _ \ | |  \| | / _ \ \___ \ ___ | | | \___ \
+ | |_ | |_| / ___ \| | |\  |/ ___ \ ___) |___|| |_| |___) |
+  \__|____/_/   \_\_|_| \_/_/   \_\____/       \___/|____/
+
+   --- India's 1st Open-Source NAS OS ---
+
+[  OK  ] Your hardware architecture is : x86_64
+[  OK  ] Your System is : Linux
+[  OK  ] Your Linux Distribution is : debian
+[  OK  ] Memory capacity check passed.
+[  OK  ] Disk capacity check passed.
+Hit:1 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute InRelease
+Hit:2 https://download.docker.com/linux/ubuntu resolute InRelease
+Hit:3 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates InRelease
+Hit:4 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-backports InRelease
+Hit:5 http://security.ubuntu.com/ubuntu resolute-security InRelease
+Reading package lists... Done
+[  OK  ] Current Docker verison is 29.4.3.
+[ INFO ] Configuration 6DAiNAS-OS Addons
+/tmp/casaos-installer/tmp.dImSOOcIyZ /home/ubuntu
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-amd64-6dainas-gateway-v0.5.0.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-amd64-6dainas-message-bus-v0.5.0.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-amd64-6dainas-user-service-v0.5.0.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-amd64-6dainas-local-storage-v0.5.0.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-amd64-6dainas-app-management-v0.5.0.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-amd64-6dainas-core-api-v0.5.0.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-amd64-6dainas-cli-v0.5.0.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-all-6dainas-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-all-6dainas-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-app-management-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-cli-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-core-api-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-gateway-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-local-storage-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-message-bus-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-user-service-v0.5.0.tar.gz...
+/home/ubuntu
+[ INFO ] Stopping casaos-gateway.service...
+[ INFO ] Stopping casaos-message-bus.service...
+[ INFO ] Stopping casaos-user-service.service...
+[ INFO ] Stopping casaos-local-storage.service...
+[ INFO ] Stopping casaos-app-management.service...
+[ INFO ] Stopping casaos.service...
+[ INFO ] Stopping 6dainas-gateway.service...
+[ INFO ] Stopping 6dainas-message-bus.service...
+[ INFO ] Stopping 6dainas-user-service.service...
+[ INFO ] Stopping 6dainas-local-storage.service...
+[ INFO ] Stopping 6dainas-app-management.service...
+[ INFO ] Stopping 6dainas.service...
+[ INFO ] Running /tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/migration/script.d/01-migrate-gateway.sh...
+realpath: /usr/bin/casaos: No such file or directory
+realpath: /usr/local/bin/casaos: No such file or directory
+✅ CURRENT_VERSION: v0.4.8
+✅ SOURCE_VERSION: v0.4.8
+✅ Migration is not needed.
+[ INFO ] Running /tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/migration/script.d/02-migrate-user-service.sh...
+realpath: /usr/bin/casaos: No such file or directory
+realpath: /usr/local/bin/casaos: No such file or directory
+✅ CURRENT_VERSION: v0.4.8
+✅ SOURCE_VERSION: v0.4.8
+✅ Migration is not needed.
+[ INFO ] Running /tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/migration/script.d/03-migrate-casaos.sh...
+realpath: /usr/local/bin/6dainas: No such file or directory
+✅ CURRENT_VERSION: v0.5.0
+✅ SOURCE_VERSION: v0.5.0
+✅ Migration is not needed.
+[ INFO ] Running /tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/migration/script.d/04-migrate-local-storage.sh...
+realpath: /usr/bin/casaos: No such file or directory
+realpath: /usr/local/bin/casaos: No such file or directory
+✅ CURRENT_VERSION: v0.4.4
+✅ SOURCE_VERSION: v0.4.4
+✅ Migration is not needed.
+[ INFO ] Running /tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/migration/script.d/05-migrate-message-bus.sh...
+realpath: /usr/bin/casaos: No such file or directory
+realpath: /usr/local/bin/casaos: No such file or directory
+✅ CURRENT_VERSION: v0.4.4
+✅ SOURCE_VERSION: v0.4.4
+✅ Migration is not needed.
+[ INFO ] Running /tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/migration/script.d/06-migrate-app-management.sh...
+realpath: /usr/bin/casaos: No such file or directory
+realpath: /usr/local/bin/casaos: No such file or directory
+✅ CURRENT_VERSION: v0.4.16
+✅ SOURCE_VERSION: v0.4.16
+✅ Migration is not needed.
+[ INFO ] Installing 6DAiNAS-OS...
+/usr/local/bin/mergerfs.ctl
+/usr/lib/systemd/system/6dainas-user-service.service
+/usr/lib/systemd/system/6dainas-message-bus.service
+/usr/lib/systemd/system/6dainas-local-storage-first.service
+/usr/lib/systemd/system/6dainas-local-storage.service
+/usr/lib/systemd/system/6dainas-gateway.service
+/usr/lib/systemd/system/6dainas-gateway.service.buildroot
+/usr/lib/systemd/system/6dainas.service
+/usr/lib/systemd/system/rclone.service
+/usr/lib/systemd/system/6dainas-app-management.service.buildroot
+/usr/lib/systemd/system/6dainas-app-management.service
+/usr/share/casaos/shell/local-storage-helper.sh
+/usr/share/casaos/shell/helper.sh
+/usr/share/casaos/shell/assist.sh
+/usr/share/casaos/shell/usb-mount.sh
+/usr/share/casaos/shell/delete-old-service.sh
+/usr/share/casaos/shell/update.sh
+/usr/share/casaos/shell/usb-mount@.service
+/usr/share/casaos/cleanup/script.d/02-cleanup-user-service.sh
+/usr/share/casaos/cleanup/script.d/05-cleanup-message-bus.sh
+/usr/share/casaos/cleanup/script.d/04-cleanup-local-storage.sh
+/usr/share/casaos/cleanup/script.d/01-cleanup-gateway.sh
+/usr/share/casaos/cleanup/script.d/03-cleanup-casaos.sh
+/usr/share/casaos/cleanup/script.d/06-cleanup-app-management.sh
+/usr/share/casaos/cleanup/service.d/user-service/debian/cleanup-user-service.sh
+/usr/share/casaos/cleanup/service.d/user-service/debian/bullseye/cleanup-user-service.sh
+/usr/share/casaos/cleanup/service.d/user-service/arch/cleanup-user-service.sh
+/usr/share/casaos/cleanup/service.d/user-service/ubuntu/cleanup-user-service.sh
+/usr/share/casaos/cleanup/service.d/user-service/ubuntu/jammy/cleanup-user-service.sh
+/usr/share/casaos/cleanup/service.d/message-bus/debian/cleanup-message-bus.sh
+/usr/share/casaos/cleanup/service.d/message-bus/debian/bullseye/cleanup-message-bus.sh
+/usr/share/casaos/cleanup/service.d/message-bus/arch/cleanup-message-bus.sh
+/usr/share/casaos/cleanup/service.d/message-bus/ubuntu/cleanup-message-bus.sh
+/usr/share/casaos/cleanup/service.d/message-bus/ubuntu/jammy/cleanup-message-bus.sh
+/usr/share/casaos/cleanup/service.d/local-storage/debian/cleanup-local-storage.sh
+/usr/share/casaos/cleanup/service.d/local-storage/debian/bullseye/cleanup-local-storage.sh
+/usr/share/casaos/cleanup/service.d/local-storage/arch/cleanup-local-storage.sh
+/usr/share/casaos/cleanup/service.d/local-storage/ubuntu/cleanup-local-storage.sh
+/usr/share/casaos/cleanup/service.d/local-storage/ubuntu/jammy/cleanup-local-storage.sh
+/usr/share/casaos/cleanup/service.d/gateway/debian/cleanup-gateway.sh
+/usr/share/casaos/cleanup/service.d/gateway/debian/bullseye/cleanup-gateway.sh
+/usr/share/casaos/cleanup/service.d/gateway/arch/cleanup-gateway.sh
+/usr/share/casaos/cleanup/service.d/gateway/ubuntu/cleanup-gateway.sh
+/usr/share/casaos/cleanup/service.d/gateway/ubuntu/jammy/cleanup-gateway.sh
+/usr/share/casaos/cleanup/service.d/casaos/debian/cleanup-casaos.sh
+/usr/share/casaos/cleanup/service.d/casaos/debian/bullseye/cleanup-casaos.sh
+/usr/share/casaos/cleanup/service.d/casaos/arch/cleanup-casaos.sh
+/usr/share/casaos/cleanup/service.d/casaos/ubuntu/cleanup-casaos.sh
+/usr/share/casaos/cleanup/service.d/casaos/ubuntu/jammy/cleanup-casaos.sh
+/usr/share/casaos/cleanup/service.d/app-management/debian/cleanup-app-management.sh
+/usr/share/casaos/cleanup/service.d/app-management/debian/bullseye/cleanup-app-management.sh
+/usr/share/casaos/cleanup/service.d/app-management/arch/cleanup-app-management.sh
+/usr/share/casaos/cleanup/service.d/app-management/ubuntu/cleanup-app-management.sh
+/usr/share/casaos/cleanup/service.d/app-management/ubuntu/jammy/cleanup-app-management.sh
+/usr/bin/6dainas-user-service
+/usr/bin/6dainas-message-bus
+/usr/bin/6dainas-local-storage
+/usr/bin/6dainas-gateway
+/usr/bin/6dainas
+/usr/bin/6dainas-cli
+/usr/bin/6dainas-app-management
+/var/lib/casaos/manifest
+/var/lib/casaos/ui-message-bus.json
+/var/lib/casaos/www/vendors-node_modules_pnpm_lottie-web-vue_1_2_1_node_modules_lottie-web-vue_dist_lottie-web-vu-5e7819.9efd3243.js
+/var/lib/casaos/www/src_components_filebrowser_drop_DropBg_vue.c38a9c16.js
+/var/lib/casaos/www/app.bc337715.js
+/var/lib/casaos/www/src_components_filebrowser_drop_DropAddButton_vue.c6e158e0.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_vue-apexcharts_1_7_0_apexcharts_5_11_0_vue_2_7_16_node_modules_vue--76503a.14ea30f5.js
+/var/lib/casaos/www/src_views_Welcome_vue.5a03d3c8.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_events_3_3_0_node_modules_events_events_js.dfc86f83.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_vue-office_docx_1_6_3_vue-demi_0_14_6_vue_2_7_16__vue_2_7_16_node_m-d28139.91332ba6.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_VideoPlayer_vue.e5bdae3b.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_simple-uploader_js_0_6_0_node_modules_simple-uploader_js_dist_uploader_js.9c652bc4.js
+/var/lib/casaos/www/src_views_Login_vue.dc97e710.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_CodeEditor_vue-data_image_png_base64_iVBORw0KGgoAAAANSUhEU-4467b8.4e8b3f86.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_MarkdownEditor_vue.1b3fd745.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_codemirror_5_65_21_node_modules_codemirror_addon_comment_comment_js-000bfb.27c2b74a.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_gsap_3_15_0_node_modules_gsap_index_js.abf88a1f.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_tiptap_extension-highlight_2_27_2__tiptap_core_2_27_2__tiptap_pm_2_-d14c52.0bcff821.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_hitbox-js_1_0_2_node_modules_hitbox-js_index_js-node_modules_pnpm_l-25a4fa.72b1f7e1.js
+/var/lib/casaos/www/index.html
+/var/lib/casaos/www/src_components_filebrowser_viewers_ImageViewer_vue-data_image_svg_xml_3Csvg_xmlns_3D_22http_3-2b13a3.0d73b2af.js
+/var/lib/casaos/www/robots.txt
+/var/lib/casaos/www/favicon.svg
+/var/lib/casaos/www/vendors-node_modules_pnpm_artplayer_4_6_2_node_modules_artplayer_dist_artplayer_js-node_modul-c8f5d8.d54780e9.js
+/var/lib/casaos/www/src_components_wallpaper_WallpaperModal_vue.2dc06399.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_DocViewer_vue.79986e7f.js
+/var/lib/casaos/www/default-avatar.svg
+/var/lib/casaos/www/vendors-node_modules_pnpm_vue-office_excel_1_7_14_vue-demi_0_14_6_vue_2_7_16__vue_2_7_16_node-9dc895.c68921fc.js
+/var/lib/casaos/www/src_views_AppLauncherCheck_vue.367ce4c6.js
+/var/lib/casaos/www/js/custom.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_v-viewer_1_7_4_viewerjs_1_11_7_vue_2_7_16_node_modules_v-viewer_dis-c45701.dd5e6e35.js
+/var/lib/casaos/www/src_components_filebrowser_drop_DropContextMenu_vue.1ded1cd0.js
+/var/lib/casaos/www/src_components_filebrowser_drop_DropPage_vue.04440700.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_vue-smooth-reflow_0_1_12_vue_2_7_16_node_modules_vue-smooth-reflow_-a4ac84.412b330e.js
+/var/lib/casaos/www/ui/img/wallpaper01.jpg
+/var/lib/casaos/www/ui/img/wallpaper02.jpg
+/var/lib/casaos/www/src_components_filebrowser_drop_DropCenterIcon_vue.c6f32625.js
+/var/lib/casaos/www/favicon.ico
+/var/lib/casaos/www/browserconfig.xml
+/var/lib/casaos/www/vendors-node_modules_pnpm_uuid-validate_0_0_3_node_modules_uuid-validate_index_js-node_module-154ccf.f7c8e34e.js
+/var/lib/casaos/www/img/application-x-kexiproject-shortcut.dc5425d0.svg
+/var/lib/casaos/www/img/libreoffice-oasis-text.878a4ed6.svg
+/var/lib/casaos/www/img/virtualbox-vdi.1154fe87.svg
+/var/lib/casaos/www/img/driver/Dropbox.svg
+/var/lib/casaos/www/img/driver/OneDrive.svg
+/var/lib/casaos/www/img/driver/GoogleDrive.svg
+/var/lib/casaos/www/img/application-x-cd-image.7ea61c4a.svg
+/var/lib/casaos/www/img/application-x-yaml.707eb083.svg
+/var/lib/casaos/www/img/application-pgp-signature.de9af2c0.svg
+/var/lib/casaos/www/img/text-x-copying.a2e19d34.svg
+/var/lib/casaos/www/img/audio-midi.2e8e0122.svg
+/var/lib/casaos/www/img/sk_icon.74955c44.svg
+/var/lib/casaos/www/img/waiting-white.993f2c97.svg
+/var/lib/casaos/www/img/application-illustrator.54ff444e.svg
+/var/lib/casaos/www/img/text-x-tcl.3f136c29.svg
+/var/lib/casaos/www/img/text-x-generic.a45c715b.svg
+/var/lib/casaos/www/img/application-x-labplot2.9d6c7bab.svg
+/var/lib/casaos/www/img/PC.b6a4b76c.svg
+/var/lib/casaos/www/img/application-vnd.ms-publisher.e2063307.svg
+/var/lib/casaos/www/img/virtualbox-hdd.c5ebec9e.svg
+/var/lib/casaos/www/img/wallpaper01.6ea0f284.jpg
+/var/lib/casaos/www/img/application-x-object.858792e4.svg
+/var/lib/casaos/www/img/folder-video.2f022c4a.svg
+/var/lib/casaos/www/img/application-x-tzo.b8082096.svg
+/var/lib/casaos/www/img/newFile.03756957.svg
+/var/lib/casaos/www/img/text-rust.e3a73a89.svg
+/var/lib/casaos/www/img/text-x-sql.094bca2e.svg
+/var/lib/casaos/www/img/virtualbox-vbox.e62b8eda.svg
+/var/lib/casaos/www/img/application-x-sharedlib.d604fd68.svg
+/var/lib/casaos/www/img/message-news.03e5666d.svg
+/var/lib/casaos/www/img/application-vnd.ms-excel.573712eb.svg
+/var/lib/casaos/www/img/application-x-zip.9e0ff750.svg
+/var/lib/casaos/www/img/text-x-vala.7a6e630d.svg
+/var/lib/casaos/www/img/USB.b89ea53b.png
+/var/lib/casaos/www/img/x-office-presentation.c845dcc5.svg
+/var/lib/casaos/www/img/application-x-apple.a1f53ea4.svg
+/var/lib/casaos/www/img/wallpaper/wallpaper01.jpg
+/var/lib/casaos/www/img/wallpaper/wallpaper02.jpg
+/var/lib/casaos/www/img/libreoffice-oasis-master-document.a8c50c8a.svg
+/var/lib/casaos/www/img/application-x-skgc.b547d2db.svg
+/var/lib/casaos/www/img/text-x-cmake.2382e009.svg
+/var/lib/casaos/www/img/libreoffice-oasis-formula.4e549c3a.svg
+/var/lib/casaos/www/img/text-x-javascript.878f9da9.svg
+/var/lib/casaos/www/img/application-x-flash-video.40b7b62d.svg
+/var/lib/casaos/www/img/virtualbox-ovf.70a47f8d.svg
+/var/lib/casaos/www/img/application-x-lzop.02d4f834.svg
+/var/lib/casaos/www/img/loading.e5fce286.svg
+/var/lib/casaos/www/img/image-vnd.djvu.73a9d8bf.svg
+/var/lib/casaos/www/img/x-office-calendar.d6d63f77.svg
+/var/lib/casaos/www/img/font-x-generic.6694bf82.svg
+/var/lib/casaos/www/img/text-x-c++hdr.6224128f.svg
+/var/lib/casaos/www/img/casa-white.eada3fc5.svg
+/var/lib/casaos/www/img/iPhone_offline.d918b497.svg
+/var/lib/casaos/www/img/upfile.8d99bc0f.svg
+/var/lib/casaos/www/img/application-x-sogouskin.ef020f28.svg
+/var/lib/casaos/www/img/application-x-kdenlivetitle.e7e3a1d0.svg
+/var/lib/casaos/www/img/folder-publicshare.f480915c.svg
+/var/lib/casaos/www/img/application-x-deb.ed456c39.svg
+/var/lib/casaos/www/img/tablet_offline.c2f9f312.svg
+/var/lib/casaos/www/img/application-x-remote-connection.89bc9834.svg
+/var/lib/casaos/www/img/application-x-ar.4610cd60.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.presentation-template.3492dded.svg
+/var/lib/casaos/www/img/virtualbox-ova.ea42e926.svg
+/var/lib/casaos/www/img/text-x-script.51bd5afa.svg
+/var/lib/casaos/www/img/application-x-pem-key.d2ebe2c6.svg
+/var/lib/casaos/www/img/newFolder.8aa620cc.svg
+/var/lib/casaos/www/img/text-x-go.85589314.svg
+/var/lib/casaos/www/img/application-apk.9441ae85.svg
+/var/lib/casaos/www/img/application-vnd.appimage.cd0c87d0.svg
+/var/lib/casaos/www/img/application-sql.ff128ad6.svg
+/var/lib/casaos/www/img/text-x-hex.fc029bb3.svg
+/var/lib/casaos/www/img/application-x-java.347727a3.svg
+/var/lib/casaos/www/img/x-office-document.c6af8b42.svg
+/var/lib/casaos/www/img/application-x-bzdvi.932a25b3.svg
+/var/lib/casaos/www/img/folder-hdd.e3821fb2.svg
+/var/lib/casaos/www/img/video-x-generic.c4623f00.svg
+/var/lib/casaos/www/img/application-x-bzip.a1d8abf9.svg
+/var/lib/casaos/www/img/default-avatar.9dbd7921.svg
+/var/lib/casaos/www/img/audio-x-mp3-playlist.f62a605a.svg
+/var/lib/casaos/www/img/application-x-marble.ad587e65.svg
+/var/lib/casaos/www/img/virtualbox-vhd.3951e718.svg
+/var/lib/casaos/www/img/application-x-wine-extension-skb.66edbb69.svg
+/var/lib/casaos/www/img/application-json.da00da95.svg
+/var/lib/casaos/www/img/text-html.1f5bbd31.svg
+/var/lib/casaos/www/img/text-x-kotlin.f0145b8c.svg
+/var/lib/casaos/www/img/tablet_online.afbc9704.svg
+/var/lib/casaos/www/img/text-x-po.f363269e.svg
+/var/lib/casaos/www/img/application-x-kplato.79ceb59e.svg
+/var/lib/casaos/www/img/application-x-ms-dos-executable.168459ad.svg
+/var/lib/casaos/www/img/application-x-bzip-compressed-tar.d13dd56f.svg
+/var/lib/casaos/www/img/application-x-gzip.d427c521.svg
+/var/lib/casaos/www/img/casa-dark.eada3fc5.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.formula.616b63bc.svg
+/var/lib/casaos/www/img/disk.b2f02c1b.png
+/var/lib/casaos/www/img/smart_icon.1f0362de.svg
+/var/lib/casaos/www/img/CasaConnect.svg
+/var/lib/casaos/www/img/text-x-gettext-translation.36192948.svg
+/var/lib/casaos/www/img/drop_icon.06fa74b2.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.web-template.ee5a2697.svg
+/var/lib/casaos/www/img/application-x-gzpostscript.02115cbe.svg
+/var/lib/casaos/www/img/text-xml.2c254896.svg
+/var/lib/casaos/www/img/text-x-sass.966032fb.svg
+/var/lib/casaos/www/img/application-vnd.ms-infopath.9d3fb99f.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.chart.092fe1eb.svg
+/var/lib/casaos/www/img/application-vnd.flatpak.ref.ee0b5ac8.svg
+/var/lib/casaos/www/img/application-x-lzma-compressed-tar.663cb3cd.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.formula-template.fa9d8775.svg
+/var/lib/casaos/www/img/storage.d9bf5a21.svg
+/var/lib/casaos/www/img/text-x-haskell.aeee242b.svg
+/var/lib/casaos/www/img/text-x-readme.4c118e31.svg
+/var/lib/casaos/www/img/image-vnd.dgn.c816f7e2.svg
+/var/lib/casaos/www/img/text-x-tex.38b710a5.svg
+/var/lib/casaos/www/img/application-dicom.7359dc2c.svg
+/var/lib/casaos/www/img/text-dockerfile.112d56c9.svg
+/var/lib/casaos/www/img/application-pdf.83a51629.svg
+/var/lib/casaos/www/img/text-x-adasrc.3c34cfb8.svg
+/var/lib/casaos/www/img/application-xmind.916324e8.svg
+/var/lib/casaos/www/img/text-x-qml.1f529f1b.svg
+/var/lib/casaos/www/img/application-x-addon.8d8ef39a.svg
+/var/lib/casaos/www/img/image-svg+xml.374d2f22.svg
+/var/lib/casaos/www/img/text-x-ruby.a6664830.svg
+/var/lib/casaos/www/img/application-x-ace.fc34a7ce.svg
+/var/lib/casaos/www/img/application-x-wine-extension-skp.c7042df9.svg
+/var/lib/casaos/www/img/files.ee09a184.svg
+/var/lib/casaos/www/img/application-x-ms-shortcut.7f29c7ca.svg
+/var/lib/casaos/www/img/share-empty.8991b85f.svg
+/var/lib/casaos/www/img/libreoffice-oasis-database.625b5cad.svg
+/var/lib/casaos/www/img/application-x-arj.15ba4ba4.svg
+/var/lib/casaos/www/img/mobile_online.6542fde9.svg
+/var/lib/casaos/www/img/notebook_offline.40e4db7f.svg
+/var/lib/casaos/www/img/application-x-executable.a0ad07e7.svg
+/var/lib/casaos/www/img/application-x-perl.e61c9a85.svg
+/var/lib/casaos/www/img/desktop_offline.cc061165.svg
+/var/lib/casaos/www/img/application-photoshop.db55f8ba.svg
+/var/lib/casaos/www/img/swiper-left.ecd14e16.svg
+/var/lib/casaos/www/img/text-x-python.57a20b77.svg
+/var/lib/casaos/www/img/application-x-firmware.172e0a4b.svg
+/var/lib/casaos/www/img/self.924c06ac.svg
+/var/lib/casaos/www/img/Files.svg
+/var/lib/casaos/www/img/application-vnd.ms-powerpoint.template.macroenabled.12.81b3f5b9.svg
+/var/lib/casaos/www/img/application-epub+zip.3a0b253a.svg
+/var/lib/casaos/www/img/x-media-podcast.81eb0b01.svg
+/var/lib/casaos/www/img/folder-open.8eb53617.svg
+/var/lib/casaos/www/img/text-x-cobol.1c6f572c.svg
+/var/lib/casaos/www/img/message-partial.9e84c9e6.svg
+/var/lib/casaos/www/img/text-x-chdr.6e7a8f37.svg
+/var/lib/casaos/www/img/image-x-generic.a61c3cd7.svg
+/var/lib/casaos/www/img/appstore.674cf1c4.svg
+/var/lib/casaos/www/img/x-office-spreadsheet.d89a6d02.svg
+/var/lib/casaos/www/img/application-ogg.1e5fea6f.svg
+/var/lib/casaos/www/img/stock_addressbook.e6c840ba.svg
+/var/lib/casaos/www/img/text-x-changelog.4227cf59.svg
+/var/lib/casaos/www/img/application-x-rar.ddb1a3b8.svg
+/var/lib/casaos/www/img/audio-x-generic.e2ab28bc.svg
+/var/lib/casaos/www/img/application-postscript.ef57f8d1.svg
+/var/lib/casaos/www/img/folder-application.1f0923b9.svg
+/var/lib/casaos/www/img/inode-symlink.75cd9e5a.svg
+/var/lib/casaos/www/img/office-contact.38d6e298.svg
+/var/lib/casaos/www/img/application-x-osm+xml.ef212ae8.svg
+/var/lib/casaos/www/img/application-x-partial-download.0ca03c68.svg
+/var/lib/casaos/www/img/application-vnd.flatpak.12ec494b.svg
+/var/lib/casaos/www/img/casaos.d7851f67.svg
+/var/lib/casaos/www/img/x-content-software.18b50d5c.svg
+/var/lib/casaos/www/img/storage.f2f41b84.png
+/var/lib/casaos/www/img/libreoffice-oasis-presentation.6631f845.svg
+/var/lib/casaos/www/img/folder-download.81ca9168.svg
+/var/lib/casaos/www/img/icon/favicon-16x16.png
+/var/lib/casaos/www/img/icon/android-chrome-192x192.png
+/var/lib/casaos/www/img/icon/mstile-150x150.png
+/var/lib/casaos/www/img/icon/apple-touch-icon.png
+/var/lib/casaos/www/img/icon/favicon-32x32.png
+/var/lib/casaos/www/img/icon/safari-pinned-tab.svg
+/var/lib/casaos/www/img/icon/android-chrome-512x512.png
+/var/lib/casaos/www/img/text-x-install.e8df6135.svg
+/var/lib/casaos/www/img/text-x-fortran.ad8b2791.svg
+/var/lib/casaos/www/img/text-less.078631d1.svg
+/var/lib/casaos/www/img/application-x-rpm.936d8d09.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.spreadsheet-template.b54c3d6d.svg
+/var/lib/casaos/www/img/application-vnd.ms-access.1954735f.svg
+/var/lib/casaos/www/img/success.acbc760d.svg
+/var/lib/casaos/www/img/x-kde-nsplugin-generated.cffb2563.svg
+/var/lib/casaos/www/img/application-vnd.iccprofile.f4a26d70.svg
+/var/lib/casaos/www/img/image-x-compressed-xcf.29a1b8fb.svg
+/var/lib/casaos/www/img/application-x-root.bf05a951.svg
+/var/lib/casaos/www/img/application-vnd.ms-word.4fa99968.svg
+/var/lib/casaos/www/img/application-x-tar.8b51f2dd.svg
+/var/lib/casaos/www/img/folder-documents.c6a204b7.svg
+/var/lib/casaos/www/img/extension.472a9d17.svg
+/var/lib/casaos/www/img/logo.2c932bd1.png
+/var/lib/casaos/www/img/application-vnd.ms-cab-compressed.4d9eb6cf.svg
+/var/lib/casaos/www/img/folder-default.a33ff285.svg
+/var/lib/casaos/www/img/sad.c4facf17.svg
+/var/lib/casaos/www/img/android-package-archive.a037ec30.svg
+/var/lib/casaos/www/img/logo.bca2a8ce.svg
+/var/lib/casaos/www/img/application-x-plasma.327317bc.svg
+/var/lib/casaos/www/img/application-x-bittorrent.39a4997e.svg
+/var/lib/casaos/www/img/text-x-patch.23586832.svg
+/var/lib/casaos/www/img/default.0a7cfbf2.svg
+/var/lib/casaos/www/img/virtualbox-vbox-extpack.af7bb2a1.svg
+/var/lib/casaos/www/img/text-richtext.d9606265.svg
+/var/lib/casaos/www/img/libreoffice-oasis-spreadsheet.bf21551e.svg
+/var/lib/casaos/www/img/libreoffice-oasis-drawing.d6042bc0.svg
+/var/lib/casaos/www/img/iPhone.cdf4ceeb.svg
+/var/lib/casaos/www/img/application-x-archive.a2917602.svg
+/var/lib/casaos/www/img/USB.c014b55c.svg
+/var/lib/casaos/www/img/text-css.b6d19145.svg
+/var/lib/casaos/www/img/application-x-srt.b58d595e.svg
+/var/lib/casaos/www/img/application-x-tarz.34b5255e.svg
+/var/lib/casaos/www/img/application-vnd.visio.27de3eab.svg
+/var/lib/casaos/www/img/swiper-right.75232bdb.svg
+/var/lib/casaos/www/img/application-octet-stream.f8b4ec62.svg
+/var/lib/casaos/www/img/waiting-white.d8460985.svg
+/var/lib/casaos/www/img/application-x-kvtml.be29d99d.svg
+/var/lib/casaos/www/img/add_button.e3e5b20b.svg
+/var/lib/casaos/www/img/files.742ba35f.svg
+/var/lib/casaos/www/img/virtualbox-vmdk.26d360a3.svg
+/var/lib/casaos/www/img/text-vnd.trolltech.linguist.54640d06.svg
+/var/lib/casaos/www/img/text-x-authors.01647516.svg
+/var/lib/casaos/www/img/preview-widget.8e470153.svg
+/var/lib/casaos/www/img/notebook_online.9c486ba6.svg
+/var/lib/casaos/www/img/warning.95cb7d3f.svg
+/var/lib/casaos/www/img/application-x-kexi-connectiondata.8f7ac6a9.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.text-template.b038129a.svg
+/var/lib/casaos/www/img/folder-root.d109553c.svg
+/var/lib/casaos/www/img/text-x-rpm-spec.ea6d2585.svg
+/var/lib/casaos/www/img/desktop_online.deb9cc06.svg
+/var/lib/casaos/www/img/text-x-cpp.2138c4c1.svg
+/var/lib/casaos/www/img/wallpaper02.92a6b52e.jpg
+/var/lib/casaos/www/img/iPad.e2dc4173.svg
+/var/lib/casaos/www/img/danger.2ffb50c5.svg
+/var/lib/casaos/www/img/text-x-csharp.4b3f0718.svg
+/var/lib/casaos/www/img/application-x-macbinary.31cc2d54.svg
+/var/lib/casaos/www/img/package-x-generic.204425cf.svg
+/var/lib/casaos/www/img/application-certificate.a84bf60b.svg
+/var/lib/casaos/www/img/application-x-mobipocket-ebook.c2d84402.svg
+/var/lib/casaos/www/img/text-x-lua.53d29d6c.svg
+/var/lib/casaos/www/img/application-x-designer.8a8efb17.svg
+/var/lib/casaos/www/img/application-rss_xml.00ee7374.svg
+/var/lib/casaos/www/img/application-vnd.ms-excel.template.macroenabled.12.fadc9632.svg
+/var/lib/casaos/www/img/application-x-clementine.05c9955f.svg
+/var/lib/casaos/www/img/application-x-wine-extension-cpl.087a8577.svg
+/var/lib/casaos/www/img/text-x-typescript.9473342c.svg
+/var/lib/casaos/www/img/application-x-chm.0e98b746.svg
+/var/lib/casaos/www/img/text-x-preview.7df7a87f.svg
+/var/lib/casaos/www/img/text-x-scala.edb4b693.svg
+/var/lib/casaos/www/img/Laptop.828a2d86.svg
+/var/lib/casaos/www/img/folder-pictures.83b146db.svg
+/var/lib/casaos/www/img/upfolder.b221710b.svg
+/var/lib/casaos/www/img/unknown.5d134532.svg
+/var/lib/casaos/www/img/text-x-php.36b60fd3.svg
+/var/lib/casaos/www/img/application-vnd.snap.76e77609.svg
+/var/lib/casaos/www/img/text-x-pascal.035fb13c.svg
+/var/lib/casaos/www/img/share_img.46feea39.png
+/var/lib/casaos/www/img/sync.a19f1273.svg
+/var/lib/casaos/www/img/application-x-ruby.e829c81a.svg
+/var/lib/casaos/www/img/waiting.fe278587.svg
+/var/lib/casaos/www/img/text-x-java.4ca2ed28.svg
+/var/lib/casaos/www/img/application-x-compressed-tar.00a198ad.svg
+/var/lib/casaos/www/img/text-x-r.bf2b8df2.svg
+/var/lib/casaos/www/img/diskLearnMore-3.86579c7b.svg
+/var/lib/casaos/www/img/application-msonenote.ec4f9705.svg
+/var/lib/casaos/www/img/libreoffice-oasis-web.9d8521ee.svg
+/var/lib/casaos/www/img/gradient.dddee09d.png
+/var/lib/casaos/www/img/application-x-subrip.be32ca37.svg
+/var/lib/casaos/www/img/application-vnd.ms-powerpoint.f119364c.svg
+/var/lib/casaos/www/img/application-x-smb-workgroup.d56abac5.svg
+/var/lib/casaos/www/img/diskLearnMore-2.93f25b8a.svg
+/var/lib/casaos/www/img/application-x-arc.0db4d484.svg
+/var/lib/casaos/www/img/application-vnd.kde.bluedevil-sendfile.76947c02.svg
+/var/lib/casaos/www/img/application-msword-template.7062cff2.svg
+/var/lib/casaos/www/img/waiting.87739978.svg
+/var/lib/casaos/www/img/diskLearnMore-1.c42dadfc.svg
+/var/lib/casaos/www/img/text-markdown.8436c6ae.svg
+/var/lib/casaos/www/img/application-x-blender.2c8e45b5.svg
+/var/lib/casaos/www/img/image-vnd.dwg.87273e47.svg
+/var/lib/casaos/www/img/application-msoutlook.5b2f43f8.svg
+/var/lib/casaos/www/img/text-wiki.a34a0bde.svg
+/var/lib/casaos/www/img/application-x-theme.1e88712d.svg
+/var/lib/casaos/www/img/text-x-kvt.62c60e79.svg
+/var/lib/casaos/www/img/application-pgp.d68276df.svg
+/var/lib/casaos/www/img/text-x-c.25aaf170.svg
+/var/lib/casaos/www/img/application-x-fictionbook+xml.fc4b27e0.svg
+/var/lib/casaos/www/img/text-x-apport.14309b7a.svg
+/var/lib/casaos/www/img/folder-usb.c68bcbde.svg
+/var/lib/casaos/www/img/application-x-model.93dcd8be.svg
+/var/lib/casaos/www/img/add_btn.ceb22aff.svg
+/var/lib/casaos/www/img/application-x-java-archive.f6d0ab9f.svg
+/var/lib/casaos/www/img/application-x-trash.313ca0e9.svg
+/var/lib/casaos/www/img/application-x-shellscript.1dbd081e.svg
+/var/lib/casaos/www/img/application-vnd.ms-htmlhelp.6f71175d.svg
+/var/lib/casaos/www/img/iPhone_online.6542fde9.svg
+/var/lib/casaos/www/img/application-x-skg.6d546218.svg
+/var/lib/casaos/www/img/message-rfc822.13c706f2.svg
+/var/lib/casaos/www/vendors-node_modules_pnpm_vue-office_pdf_1_6_5_vue-demi_0_14_6_vue_2_7_16__vue_2_7_16_node_mo-0a89e6.7cc61c48.js
+/var/lib/casaos/www/src_components_Apps_TipEditorModal_vue-data_application_vnd_ms-fontobject_base64_lBkAAOAYAAAB-75fc7b.2760b0e0.js
+/var/lib/casaos/www/css/custom.css
+/var/lib/casaos/www/css/animate.min.css
+/var/lib/casaos/www/vendors-node_modules_pnpm_icewhale_casaos-appmanagement-openapi_0_4_17-alpha1_node_modules_ic-1f29df.c4e1f4e1.js
+/var/lib/casaos/www/src_views_Home_vue.9642e8cb.js
+/var/lib/casaos/www/src_components_filebrowser_drop_DropItem_vue.51333465.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_gsap_3_15_0_node_modules_gsap_CustomEase_js-node_modules_pnpm_vue-e-4a3e7e.ff5a3b4e.js
+/var/lib/casaos/www/src_components_Apps_AppPanel_vue.731b4752.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_kangc_v-md-editor_1_7_12_vue-template-compiler_2_7_16_vue_2_7_16_no-ec0f20.82ca851a.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_ExcelViewer_vue.3ff1db59.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_kangc_v-md-editor_1_7_12_vue-template-compiler_2_7_16_vue_2_7_16_no-3b24ae.55885770.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_PdfViewer_vue.2a73940e.js
+/var/lib/casaos/www/fonts/britti-sans-regular.e2c8dbaa.woff
+/var/lib/casaos/www/fonts/casaos.31d29ad5.woff
+/var/lib/casaos/www/fonts/casaos.56a0ca7f.ttf
+/var/lib/casaos/www/fonts/casaos.d891ebd3.eot
+/var/lib/casaos/www/fonts/materialdesignicons-webfont.52fd8e4e.woff
+/var/lib/casaos/www/fonts/materialdesignicons-webfont.015e7571.ttf
+/var/lib/casaos/www/fonts/materialdesignicons-webfont.85d55efc.eot
+/var/lib/casaos/www/fonts/materialdesignicons-webfont.43f2dfd1.woff2
+/var/lib/casaos/www/site.webmanifest
+/etc/bash_completion.d/casaos-cli-completion
+/etc/casaos/user-service.conf.sample
+/etc/casaos/message-bus.conf.sample
+/etc/casaos/local-storage.conf.sample
+/etc/casaos/gateway.ini.sample
+/etc/casaos/casaos.conf.sample
+/etc/casaos/env
+/etc/casaos/app-management.conf.sample
+/etc/casaos/start.d/register-ui-events.sh
+[ INFO ] Running /tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/setup/script.d/01-setup-gateway.sh...
+/tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/setup/script.d/01-setup-gateway.sh: line 18: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-gateway.sh...
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-gateway.service' → '/usr/lib/systemd/system/6dainas-gateway.service'.
+✅ setup-gateway.sh finished.
+[ INFO ] Running /tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/setup/script.d/02-setup-user-service.sh...
+/tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/setup/script.d/02-setup-user-service.sh: line 18: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-user-service.sh...
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-user-service.service' → '/usr/lib/systemd/system/6dainas-user-service.service'.
+✅ setup-user-service.sh finished.
+[ INFO ] Running /tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/setup/script.d/03-setup-casaos.sh...
+/tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/setup/script.d/03-setup-casaos.sh: line 17: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-casaos.sh...
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas.service' → '/usr/lib/systemd/system/6dainas.service'.
+✅ setup-casaos.sh finished.
+[ INFO ] Running /tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/setup/script.d/04-setup-local-storage.sh...
+/tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/setup/script.d/04-setup-local-storage.sh: line 18: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-local-storage.sh...
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-local-storage.service' → '/usr/lib/systemd/system/6dainas-local-storage.service'.
+✅ setup-local-storage.sh finished.
+[ INFO ] Running /tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/setup/script.d/05-setup-message-bus.sh...
+/tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/setup/script.d/05-setup-message-bus.sh: line 18: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-message-bus.sh...
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-message-bus.service' → '/usr/lib/systemd/system/6dainas-message-bus.service'.
+✅ setup-message-bus.sh finished.
+[ INFO ] Running /tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/setup/script.d/06-setup-app-management.sh...
+/tmp/casaos-installer/tmp.dImSOOcIyZ/build/scripts/setup/script.d/06-setup-app-management.sh: line 18: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-app-management.sh...
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-app-management.service' → '/usr/lib/systemd/system/6dainas-app-management.service'.
+✅ setup-app-management.sh finished.
+[ INFO ] Starting 6dainas-gateway.service...
+[ INFO ] Starting 6dainas-message-bus.service...
+[ INFO ] Starting 6dainas-user-service.service...
+[ INFO ] Starting 6dainas-local-storage.service...
+[ INFO ] Starting 6dainas-app-management.service...
+[ INFO ] Starting 6dainas.service...
+[ INFO ] Checking 6dainas-gateway.service...
+[  OK  ] 6dainas-gateway.service is running.
+[ INFO ] Checking 6dainas-message-bus.service...
+[  OK  ] 6dainas-message-bus.service is running.
+[ INFO ] Checking 6dainas-user-service.service...
+[  OK  ] 6dainas-user-service.service is running.
+[ INFO ] Checking 6dainas-local-storage.service...
+[  OK  ] 6dainas-local-storage.service is running.
+[ INFO ] Checking 6dainas-app-management.service...
+[  OK  ] 6dainas-app-management.service is running.
+[ INFO ] Checking 6dainas.service...
+[  OK  ] 6dainas.service is running.
+ ─────────────────────────────────────────────────────
+ 6DAiNAS-OS v0.5.0 is running at:
+ ─────────────────────────────────────────────────────
+ - http://172.31.41.101 (enp39s0)
+ Open your browser and visit the above address.
+ ─────────────────────────────────────────────────────
+
+ 6DAiNAS Project : https://github.com/6DAiNAS/6DAiNAS-OS
+ Website         : https://6dainas.cloud
+ OS Portal       : https://os.6dainas.cloud
+ Blog            : https://os-blog.6dainas.cloud
+
+ Uninstall       : 6dainas-uninstall
+
+ubuntu@ip-172-31-41-101:~$
+
+
+__________________________________________________________
+
+
+
+
+   __  ____    _    _ _   _    _    ____        ___  ____
+  / /_|  _ \  / \  (_) \ | |  / \  / ___|      / _ \/ ___|
+ | __ | | | |/ _ \ | |  \| | / _ \ \___ \ ___ | | | \___ \
+ | |_ | |_| / ___ \| | |\  |/ ___ \ ___) |___|| |_| |___) |
+  \__|____/_/   \_\_|_| \_/_/   \_\____/       \___/|____/
+
+   --- India's 1st Open-Source NAS OS ---
+
+[  OK  ] Your hardware architecture is : x86_64
+[  OK  ] Your System is : Linux
+[  OK  ] Your Linux Distribution is : debian
+[  OK  ] Memory capacity check passed.
+[  OK  ] Disk capacity check passed.
+Hit:1 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute InRelease
+Hit:2 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates InRelease
+Hit:3 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-backports InRelease
+Hit:4 https://download.docker.com/linux/ubuntu resolute InRelease
+Hit:5 http://security.ubuntu.com/ubuntu resolute-security InRelease
+Reading package lists... Done
+[  OK  ] Current Docker verison is 29.5.0.
+[ INFO ] Configuration 6DAiNAS-OS Addons
+/tmp/casaos-installer/tmp.TdVF35rBWR /home/ubuntu
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-amd64-6dainas-gateway-v0.5.0.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-amd64-6dainas-message-bus-v0.5.0.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-amd64-6dainas-user-service-v0.5.0.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-amd64-6dainas-local-storage-v0.5.0.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-amd64-6dainas-app-management-v0.5.0.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-amd64-6dainas-core-api-v0.5.0.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-amd64-6dainas-cli-v0.5.0.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.0/linux-all-6dainas-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-all-6dainas-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-app-management-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-cli-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-core-api-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-gateway-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-local-storage-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-message-bus-v0.5.0.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-user-service-v0.5.0.tar.gz...
+/home/ubuntu
+[ INFO ] Stopping casaos-gateway.service...
+[ INFO ] Stopping casaos-message-bus.service...
+[ INFO ] Stopping casaos-user-service.service...
+[ INFO ] Stopping casaos-local-storage.service...
+[ INFO ] Stopping casaos-app-management.service...
+[ INFO ] Stopping casaos.service...
+[ INFO ] Stopping 6dainas-gateway.service...
+[ INFO ] Stopping 6dainas-message-bus.service...
+[ INFO ] Stopping 6dainas-user-service.service...
+[ INFO ] Stopping 6dainas-local-storage.service...
+[ INFO ] Stopping 6dainas-app-management.service...
+[ INFO ] Stopping 6dainas.service...
+[ INFO ] Running /tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/migration/script.d/01-migrate-gateway.sh...
+realpath: /usr/bin/casaos: No such file or directory
+realpath: /usr/local/bin/casaos: No such file or directory
+✅ CURRENT_VERSION: v0.4.8
+✅ SOURCE_VERSION: v0.4.8
+✅ Migration is not needed.
+[ INFO ] Running /tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/migration/script.d/02-migrate-user-service.sh...
+realpath: /usr/bin/casaos: No such file or directory
+realpath: /usr/local/bin/casaos: No such file or directory
+✅ CURRENT_VERSION: v0.4.8
+✅ SOURCE_VERSION: v0.4.8
+✅ Migration is not needed.
+[ INFO ] Running /tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/migration/script.d/03-migrate-casaos.sh...
+realpath: /usr/local/bin/6dainas: No such file or directory
+✅ CURRENT_VERSION: v0.5.0
+✅ SOURCE_VERSION: v0.5.0
+✅ Migration is not needed.
+[ INFO ] Running /tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/migration/script.d/04-migrate-local-storage.sh...
+realpath: /usr/bin/casaos: No such file or directory
+realpath: /usr/local/bin/casaos: No such file or directory
+✅ CURRENT_VERSION: v0.4.4
+✅ SOURCE_VERSION: v0.4.4
+✅ Migration is not needed.
+[ INFO ] Running /tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/migration/script.d/05-migrate-message-bus.sh...
+realpath: /usr/bin/casaos: No such file or directory
+realpath: /usr/local/bin/casaos: No such file or directory
+✅ CURRENT_VERSION: v0.4.4
+✅ SOURCE_VERSION: v0.4.4
+✅ Migration is not needed.
+[ INFO ] Running /tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/migration/script.d/06-migrate-app-management.sh...
+realpath: /usr/bin/casaos: No such file or directory
+realpath: /usr/local/bin/casaos: No such file or directory
+✅ CURRENT_VERSION: v0.4.16
+✅ SOURCE_VERSION: v0.4.16
+✅ Migration is not needed.
+[ INFO ] Installing 6DAiNAS-OS...
+/usr/local/bin/mergerfs.ctl
+/usr/lib/systemd/system/6dainas-user-service.service
+/usr/lib/systemd/system/6dainas-message-bus.service
+/usr/lib/systemd/system/6dainas-local-storage-first.service
+/usr/lib/systemd/system/6dainas-local-storage.service
+/usr/lib/systemd/system/6dainas-gateway.service
+/usr/lib/systemd/system/6dainas-gateway.service.buildroot
+/usr/lib/systemd/system/6dainas.service
+/usr/lib/systemd/system/rclone.service
+/usr/lib/systemd/system/6dainas-app-management.service.buildroot
+/usr/lib/systemd/system/6dainas-app-management.service
+/usr/share/casaos/shell/local-storage-helper.sh
+/usr/share/casaos/shell/helper.sh
+/usr/share/casaos/shell/assist.sh
+/usr/share/casaos/shell/usb-mount.sh
+/usr/share/casaos/shell/delete-old-service.sh
+/usr/share/casaos/shell/update.sh
+/usr/share/casaos/shell/usb-mount@.service
+/usr/share/casaos/cleanup/script.d/02-cleanup-user-service.sh
+/usr/share/casaos/cleanup/script.d/05-cleanup-message-bus.sh
+/usr/share/casaos/cleanup/script.d/04-cleanup-local-storage.sh
+/usr/share/casaos/cleanup/script.d/01-cleanup-gateway.sh
+/usr/share/casaos/cleanup/script.d/03-cleanup-casaos.sh
+/usr/share/casaos/cleanup/script.d/06-cleanup-app-management.sh
+/usr/share/casaos/cleanup/service.d/user-service/debian/cleanup-user-service.sh
+/usr/share/casaos/cleanup/service.d/user-service/debian/bullseye/cleanup-user-service.sh
+/usr/share/casaos/cleanup/service.d/user-service/arch/cleanup-user-service.sh
+/usr/share/casaos/cleanup/service.d/user-service/ubuntu/cleanup-user-service.sh
+/usr/share/casaos/cleanup/service.d/user-service/ubuntu/jammy/cleanup-user-service.sh
+/usr/share/casaos/cleanup/service.d/message-bus/debian/cleanup-message-bus.sh
+/usr/share/casaos/cleanup/service.d/message-bus/debian/bullseye/cleanup-message-bus.sh
+/usr/share/casaos/cleanup/service.d/message-bus/arch/cleanup-message-bus.sh
+/usr/share/casaos/cleanup/service.d/message-bus/ubuntu/cleanup-message-bus.sh
+/usr/share/casaos/cleanup/service.d/message-bus/ubuntu/jammy/cleanup-message-bus.sh
+/usr/share/casaos/cleanup/service.d/local-storage/debian/cleanup-local-storage.sh
+/usr/share/casaos/cleanup/service.d/local-storage/debian/bullseye/cleanup-local-storage.sh
+/usr/share/casaos/cleanup/service.d/local-storage/arch/cleanup-local-storage.sh
+/usr/share/casaos/cleanup/service.d/local-storage/ubuntu/cleanup-local-storage.sh
+/usr/share/casaos/cleanup/service.d/local-storage/ubuntu/jammy/cleanup-local-storage.sh
+/usr/share/casaos/cleanup/service.d/gateway/debian/cleanup-gateway.sh
+/usr/share/casaos/cleanup/service.d/gateway/debian/bullseye/cleanup-gateway.sh
+/usr/share/casaos/cleanup/service.d/gateway/arch/cleanup-gateway.sh
+/usr/share/casaos/cleanup/service.d/gateway/ubuntu/cleanup-gateway.sh
+/usr/share/casaos/cleanup/service.d/gateway/ubuntu/jammy/cleanup-gateway.sh
+/usr/share/casaos/cleanup/service.d/casaos/debian/cleanup-casaos.sh
+/usr/share/casaos/cleanup/service.d/casaos/debian/bullseye/cleanup-casaos.sh
+/usr/share/casaos/cleanup/service.d/casaos/arch/cleanup-casaos.sh
+/usr/share/casaos/cleanup/service.d/casaos/ubuntu/cleanup-casaos.sh
+/usr/share/casaos/cleanup/service.d/casaos/ubuntu/jammy/cleanup-casaos.sh
+/usr/share/casaos/cleanup/service.d/app-management/debian/cleanup-app-management.sh
+/usr/share/casaos/cleanup/service.d/app-management/debian/bullseye/cleanup-app-management.sh
+/usr/share/casaos/cleanup/service.d/app-management/arch/cleanup-app-management.sh
+/usr/share/casaos/cleanup/service.d/app-management/ubuntu/cleanup-app-management.sh
+/usr/share/casaos/cleanup/service.d/app-management/ubuntu/jammy/cleanup-app-management.sh
+/usr/bin/6dainas-user-service
+/usr/bin/6dainas-message-bus
+/usr/bin/6dainas-local-storage
+/usr/bin/6dainas-gateway
+/usr/bin/6dainas
+/usr/bin/6dainas-cli
+/usr/bin/6dainas-app-management
+/var/lib/casaos/manifest
+/var/lib/casaos/ui-message-bus.json
+/var/lib/casaos/www/vendors-node_modules_pnpm_lottie-web-vue_1_2_1_node_modules_lottie-web-vue_dist_lottie-web-vu-5e7819.9efd3243.js
+/var/lib/casaos/www/src_components_filebrowser_drop_DropBg_vue.c38a9c16.js
+/var/lib/casaos/www/app.bc337715.js
+/var/lib/casaos/www/src_components_filebrowser_drop_DropAddButton_vue.c6e158e0.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_vue-apexcharts_1_7_0_apexcharts_5_11_0_vue_2_7_16_node_modules_vue--76503a.14ea30f5.js
+/var/lib/casaos/www/src_views_Welcome_vue.5a03d3c8.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_events_3_3_0_node_modules_events_events_js.dfc86f83.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_vue-office_docx_1_6_3_vue-demi_0_14_6_vue_2_7_16__vue_2_7_16_node_m-d28139.91332ba6.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_VideoPlayer_vue.e5bdae3b.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_simple-uploader_js_0_6_0_node_modules_simple-uploader_js_dist_uploader_js.9c652bc4.js
+/var/lib/casaos/www/src_views_Login_vue.dc97e710.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_CodeEditor_vue-data_image_png_base64_iVBORw0KGgoAAAANSUhEU-4467b8.4e8b3f86.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_MarkdownEditor_vue.1b3fd745.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_codemirror_5_65_21_node_modules_codemirror_addon_comment_comment_js-000bfb.27c2b74a.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_gsap_3_15_0_node_modules_gsap_index_js.abf88a1f.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_tiptap_extension-highlight_2_27_2__tiptap_core_2_27_2__tiptap_pm_2_-d14c52.0bcff821.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_hitbox-js_1_0_2_node_modules_hitbox-js_index_js-node_modules_pnpm_l-25a4fa.72b1f7e1.js
+/var/lib/casaos/www/index.html
+/var/lib/casaos/www/src_components_filebrowser_viewers_ImageViewer_vue-data_image_svg_xml_3Csvg_xmlns_3D_22http_3-2b13a3.0d73b2af.js
+/var/lib/casaos/www/robots.txt
+/var/lib/casaos/www/favicon.svg
+/var/lib/casaos/www/vendors-node_modules_pnpm_artplayer_4_6_2_node_modules_artplayer_dist_artplayer_js-node_modul-c8f5d8.d54780e9.js
+/var/lib/casaos/www/src_components_wallpaper_WallpaperModal_vue.2dc06399.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_DocViewer_vue.79986e7f.js
+/var/lib/casaos/www/default-avatar.svg
+/var/lib/casaos/www/vendors-node_modules_pnpm_vue-office_excel_1_7_14_vue-demi_0_14_6_vue_2_7_16__vue_2_7_16_node-9dc895.c68921fc.js
+/var/lib/casaos/www/src_views_AppLauncherCheck_vue.367ce4c6.js
+/var/lib/casaos/www/js/custom.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_v-viewer_1_7_4_viewerjs_1_11_7_vue_2_7_16_node_modules_v-viewer_dis-c45701.dd5e6e35.js
+/var/lib/casaos/www/src_components_filebrowser_drop_DropContextMenu_vue.1ded1cd0.js
+/var/lib/casaos/www/src_components_filebrowser_drop_DropPage_vue.04440700.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_vue-smooth-reflow_0_1_12_vue_2_7_16_node_modules_vue-smooth-reflow_-a4ac84.412b330e.js
+/var/lib/casaos/www/ui/img/wallpaper01.jpg
+/var/lib/casaos/www/ui/img/wallpaper02.jpg
+/var/lib/casaos/www/src_components_filebrowser_drop_DropCenterIcon_vue.c6f32625.js
+/var/lib/casaos/www/favicon.ico
+/var/lib/casaos/www/browserconfig.xml
+/var/lib/casaos/www/vendors-node_modules_pnpm_uuid-validate_0_0_3_node_modules_uuid-validate_index_js-node_module-154ccf.f7c8e34e.js
+/var/lib/casaos/www/img/application-x-kexiproject-shortcut.dc5425d0.svg
+/var/lib/casaos/www/img/libreoffice-oasis-text.878a4ed6.svg
+/var/lib/casaos/www/img/virtualbox-vdi.1154fe87.svg
+/var/lib/casaos/www/img/driver/Dropbox.svg
+/var/lib/casaos/www/img/driver/OneDrive.svg
+/var/lib/casaos/www/img/driver/GoogleDrive.svg
+/var/lib/casaos/www/img/application-x-cd-image.7ea61c4a.svg
+/var/lib/casaos/www/img/application-x-yaml.707eb083.svg
+/var/lib/casaos/www/img/application-pgp-signature.de9af2c0.svg
+/var/lib/casaos/www/img/text-x-copying.a2e19d34.svg
+/var/lib/casaos/www/img/audio-midi.2e8e0122.svg
+/var/lib/casaos/www/img/sk_icon.74955c44.svg
+/var/lib/casaos/www/img/waiting-white.993f2c97.svg
+/var/lib/casaos/www/img/application-illustrator.54ff444e.svg
+/var/lib/casaos/www/img/text-x-tcl.3f136c29.svg
+/var/lib/casaos/www/img/text-x-generic.a45c715b.svg
+/var/lib/casaos/www/img/application-x-labplot2.9d6c7bab.svg
+/var/lib/casaos/www/img/PC.b6a4b76c.svg
+/var/lib/casaos/www/img/application-vnd.ms-publisher.e2063307.svg
+/var/lib/casaos/www/img/virtualbox-hdd.c5ebec9e.svg
+/var/lib/casaos/www/img/wallpaper01.6ea0f284.jpg
+/var/lib/casaos/www/img/application-x-object.858792e4.svg
+/var/lib/casaos/www/img/folder-video.2f022c4a.svg
+/var/lib/casaos/www/img/application-x-tzo.b8082096.svg
+/var/lib/casaos/www/img/newFile.03756957.svg
+/var/lib/casaos/www/img/text-rust.e3a73a89.svg
+/var/lib/casaos/www/img/text-x-sql.094bca2e.svg
+/var/lib/casaos/www/img/virtualbox-vbox.e62b8eda.svg
+/var/lib/casaos/www/img/application-x-sharedlib.d604fd68.svg
+/var/lib/casaos/www/img/message-news.03e5666d.svg
+/var/lib/casaos/www/img/application-vnd.ms-excel.573712eb.svg
+/var/lib/casaos/www/img/application-x-zip.9e0ff750.svg
+/var/lib/casaos/www/img/text-x-vala.7a6e630d.svg
+/var/lib/casaos/www/img/USB.b89ea53b.png
+/var/lib/casaos/www/img/x-office-presentation.c845dcc5.svg
+/var/lib/casaos/www/img/application-x-apple.a1f53ea4.svg
+/var/lib/casaos/www/img/wallpaper/wallpaper01.jpg
+/var/lib/casaos/www/img/wallpaper/wallpaper02.jpg
+/var/lib/casaos/www/img/libreoffice-oasis-master-document.a8c50c8a.svg
+/var/lib/casaos/www/img/application-x-skgc.b547d2db.svg
+/var/lib/casaos/www/img/text-x-cmake.2382e009.svg
+/var/lib/casaos/www/img/libreoffice-oasis-formula.4e549c3a.svg
+/var/lib/casaos/www/img/text-x-javascript.878f9da9.svg
+/var/lib/casaos/www/img/application-x-flash-video.40b7b62d.svg
+/var/lib/casaos/www/img/virtualbox-ovf.70a47f8d.svg
+/var/lib/casaos/www/img/application-x-lzop.02d4f834.svg
+/var/lib/casaos/www/img/loading.e5fce286.svg
+/var/lib/casaos/www/img/image-vnd.djvu.73a9d8bf.svg
+/var/lib/casaos/www/img/x-office-calendar.d6d63f77.svg
+/var/lib/casaos/www/img/font-x-generic.6694bf82.svg
+/var/lib/casaos/www/img/text-x-c++hdr.6224128f.svg
+/var/lib/casaos/www/img/casa-white.eada3fc5.svg
+/var/lib/casaos/www/img/iPhone_offline.d918b497.svg
+/var/lib/casaos/www/img/upfile.8d99bc0f.svg
+/var/lib/casaos/www/img/application-x-sogouskin.ef020f28.svg
+/var/lib/casaos/www/img/application-x-kdenlivetitle.e7e3a1d0.svg
+/var/lib/casaos/www/img/folder-publicshare.f480915c.svg
+/var/lib/casaos/www/img/application-x-deb.ed456c39.svg
+/var/lib/casaos/www/img/tablet_offline.c2f9f312.svg
+/var/lib/casaos/www/img/application-x-remote-connection.89bc9834.svg
+/var/lib/casaos/www/img/application-x-ar.4610cd60.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.presentation-template.3492dded.svg
+/var/lib/casaos/www/img/virtualbox-ova.ea42e926.svg
+/var/lib/casaos/www/img/text-x-script.51bd5afa.svg
+/var/lib/casaos/www/img/application-x-pem-key.d2ebe2c6.svg
+/var/lib/casaos/www/img/newFolder.8aa620cc.svg
+/var/lib/casaos/www/img/text-x-go.85589314.svg
+/var/lib/casaos/www/img/application-apk.9441ae85.svg
+/var/lib/casaos/www/img/application-vnd.appimage.cd0c87d0.svg
+/var/lib/casaos/www/img/application-sql.ff128ad6.svg
+/var/lib/casaos/www/img/text-x-hex.fc029bb3.svg
+/var/lib/casaos/www/img/application-x-java.347727a3.svg
+/var/lib/casaos/www/img/x-office-document.c6af8b42.svg
+/var/lib/casaos/www/img/application-x-bzdvi.932a25b3.svg
+/var/lib/casaos/www/img/folder-hdd.e3821fb2.svg
+/var/lib/casaos/www/img/video-x-generic.c4623f00.svg
+/var/lib/casaos/www/img/application-x-bzip.a1d8abf9.svg
+/var/lib/casaos/www/img/default-avatar.9dbd7921.svg
+/var/lib/casaos/www/img/audio-x-mp3-playlist.f62a605a.svg
+/var/lib/casaos/www/img/application-x-marble.ad587e65.svg
+/var/lib/casaos/www/img/virtualbox-vhd.3951e718.svg
+/var/lib/casaos/www/img/application-x-wine-extension-skb.66edbb69.svg
+/var/lib/casaos/www/img/application-json.da00da95.svg
+/var/lib/casaos/www/img/text-html.1f5bbd31.svg
+/var/lib/casaos/www/img/text-x-kotlin.f0145b8c.svg
+/var/lib/casaos/www/img/tablet_online.afbc9704.svg
+/var/lib/casaos/www/img/text-x-po.f363269e.svg
+/var/lib/casaos/www/img/application-x-kplato.79ceb59e.svg
+/var/lib/casaos/www/img/application-x-ms-dos-executable.168459ad.svg
+/var/lib/casaos/www/img/application-x-bzip-compressed-tar.d13dd56f.svg
+/var/lib/casaos/www/img/application-x-gzip.d427c521.svg
+/var/lib/casaos/www/img/casa-dark.eada3fc5.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.formula.616b63bc.svg
+/var/lib/casaos/www/img/disk.b2f02c1b.png
+/var/lib/casaos/www/img/smart_icon.1f0362de.svg
+/var/lib/casaos/www/img/CasaConnect.svg
+/var/lib/casaos/www/img/text-x-gettext-translation.36192948.svg
+/var/lib/casaos/www/img/drop_icon.06fa74b2.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.web-template.ee5a2697.svg
+/var/lib/casaos/www/img/application-x-gzpostscript.02115cbe.svg
+/var/lib/casaos/www/img/text-xml.2c254896.svg
+/var/lib/casaos/www/img/text-x-sass.966032fb.svg
+/var/lib/casaos/www/img/application-vnd.ms-infopath.9d3fb99f.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.chart.092fe1eb.svg
+/var/lib/casaos/www/img/application-vnd.flatpak.ref.ee0b5ac8.svg
+/var/lib/casaos/www/img/application-x-lzma-compressed-tar.663cb3cd.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.formula-template.fa9d8775.svg
+/var/lib/casaos/www/img/storage.d9bf5a21.svg
+/var/lib/casaos/www/img/text-x-haskell.aeee242b.svg
+/var/lib/casaos/www/img/text-x-readme.4c118e31.svg
+/var/lib/casaos/www/img/image-vnd.dgn.c816f7e2.svg
+/var/lib/casaos/www/img/text-x-tex.38b710a5.svg
+/var/lib/casaos/www/img/application-dicom.7359dc2c.svg
+/var/lib/casaos/www/img/text-dockerfile.112d56c9.svg
+/var/lib/casaos/www/img/application-pdf.83a51629.svg
+/var/lib/casaos/www/img/text-x-adasrc.3c34cfb8.svg
+/var/lib/casaos/www/img/application-xmind.916324e8.svg
+/var/lib/casaos/www/img/text-x-qml.1f529f1b.svg
+/var/lib/casaos/www/img/application-x-addon.8d8ef39a.svg
+/var/lib/casaos/www/img/image-svg+xml.374d2f22.svg
+/var/lib/casaos/www/img/text-x-ruby.a6664830.svg
+/var/lib/casaos/www/img/application-x-ace.fc34a7ce.svg
+/var/lib/casaos/www/img/application-x-wine-extension-skp.c7042df9.svg
+/var/lib/casaos/www/img/files.ee09a184.svg
+/var/lib/casaos/www/img/application-x-ms-shortcut.7f29c7ca.svg
+/var/lib/casaos/www/img/share-empty.8991b85f.svg
+/var/lib/casaos/www/img/libreoffice-oasis-database.625b5cad.svg
+/var/lib/casaos/www/img/application-x-arj.15ba4ba4.svg
+/var/lib/casaos/www/img/mobile_online.6542fde9.svg
+/var/lib/casaos/www/img/notebook_offline.40e4db7f.svg
+/var/lib/casaos/www/img/application-x-executable.a0ad07e7.svg
+/var/lib/casaos/www/img/application-x-perl.e61c9a85.svg
+/var/lib/casaos/www/img/desktop_offline.cc061165.svg
+/var/lib/casaos/www/img/application-photoshop.db55f8ba.svg
+/var/lib/casaos/www/img/swiper-left.ecd14e16.svg
+/var/lib/casaos/www/img/text-x-python.57a20b77.svg
+/var/lib/casaos/www/img/application-x-firmware.172e0a4b.svg
+/var/lib/casaos/www/img/self.924c06ac.svg
+/var/lib/casaos/www/img/Files.svg
+/var/lib/casaos/www/img/application-vnd.ms-powerpoint.template.macroenabled.12.81b3f5b9.svg
+/var/lib/casaos/www/img/application-epub+zip.3a0b253a.svg
+/var/lib/casaos/www/img/x-media-podcast.81eb0b01.svg
+/var/lib/casaos/www/img/folder-open.8eb53617.svg
+/var/lib/casaos/www/img/text-x-cobol.1c6f572c.svg
+/var/lib/casaos/www/img/message-partial.9e84c9e6.svg
+/var/lib/casaos/www/img/text-x-chdr.6e7a8f37.svg
+/var/lib/casaos/www/img/image-x-generic.a61c3cd7.svg
+/var/lib/casaos/www/img/appstore.674cf1c4.svg
+/var/lib/casaos/www/img/x-office-spreadsheet.d89a6d02.svg
+/var/lib/casaos/www/img/application-ogg.1e5fea6f.svg
+/var/lib/casaos/www/img/stock_addressbook.e6c840ba.svg
+/var/lib/casaos/www/img/text-x-changelog.4227cf59.svg
+/var/lib/casaos/www/img/application-x-rar.ddb1a3b8.svg
+/var/lib/casaos/www/img/audio-x-generic.e2ab28bc.svg
+/var/lib/casaos/www/img/application-postscript.ef57f8d1.svg
+/var/lib/casaos/www/img/folder-application.1f0923b9.svg
+/var/lib/casaos/www/img/inode-symlink.75cd9e5a.svg
+/var/lib/casaos/www/img/office-contact.38d6e298.svg
+/var/lib/casaos/www/img/application-x-osm+xml.ef212ae8.svg
+/var/lib/casaos/www/img/application-x-partial-download.0ca03c68.svg
+/var/lib/casaos/www/img/application-vnd.flatpak.12ec494b.svg
+/var/lib/casaos/www/img/casaos.d7851f67.svg
+/var/lib/casaos/www/img/x-content-software.18b50d5c.svg
+/var/lib/casaos/www/img/storage.f2f41b84.png
+/var/lib/casaos/www/img/libreoffice-oasis-presentation.6631f845.svg
+/var/lib/casaos/www/img/folder-download.81ca9168.svg
+/var/lib/casaos/www/img/icon/favicon-16x16.png
+/var/lib/casaos/www/img/icon/android-chrome-192x192.png
+/var/lib/casaos/www/img/icon/mstile-150x150.png
+/var/lib/casaos/www/img/icon/apple-touch-icon.png
+/var/lib/casaos/www/img/icon/favicon-32x32.png
+/var/lib/casaos/www/img/icon/safari-pinned-tab.svg
+/var/lib/casaos/www/img/icon/android-chrome-512x512.png
+/var/lib/casaos/www/img/text-x-install.e8df6135.svg
+/var/lib/casaos/www/img/text-x-fortran.ad8b2791.svg
+/var/lib/casaos/www/img/text-less.078631d1.svg
+/var/lib/casaos/www/img/application-x-rpm.936d8d09.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.spreadsheet-template.b54c3d6d.svg
+/var/lib/casaos/www/img/application-vnd.ms-access.1954735f.svg
+/var/lib/casaos/www/img/success.acbc760d.svg
+/var/lib/casaos/www/img/x-kde-nsplugin-generated.cffb2563.svg
+/var/lib/casaos/www/img/application-vnd.iccprofile.f4a26d70.svg
+/var/lib/casaos/www/img/image-x-compressed-xcf.29a1b8fb.svg
+/var/lib/casaos/www/img/application-x-root.bf05a951.svg
+/var/lib/casaos/www/img/application-vnd.ms-word.4fa99968.svg
+/var/lib/casaos/www/img/application-x-tar.8b51f2dd.svg
+/var/lib/casaos/www/img/folder-documents.c6a204b7.svg
+/var/lib/casaos/www/img/extension.472a9d17.svg
+/var/lib/casaos/www/img/logo.2c932bd1.png
+/var/lib/casaos/www/img/application-vnd.ms-cab-compressed.4d9eb6cf.svg
+/var/lib/casaos/www/img/folder-default.a33ff285.svg
+/var/lib/casaos/www/img/sad.c4facf17.svg
+/var/lib/casaos/www/img/android-package-archive.a037ec30.svg
+/var/lib/casaos/www/img/logo.bca2a8ce.svg
+/var/lib/casaos/www/img/application-x-plasma.327317bc.svg
+/var/lib/casaos/www/img/application-x-bittorrent.39a4997e.svg
+/var/lib/casaos/www/img/text-x-patch.23586832.svg
+/var/lib/casaos/www/img/default.0a7cfbf2.svg
+/var/lib/casaos/www/img/virtualbox-vbox-extpack.af7bb2a1.svg
+/var/lib/casaos/www/img/text-richtext.d9606265.svg
+/var/lib/casaos/www/img/libreoffice-oasis-spreadsheet.bf21551e.svg
+/var/lib/casaos/www/img/libreoffice-oasis-drawing.d6042bc0.svg
+/var/lib/casaos/www/img/iPhone.cdf4ceeb.svg
+/var/lib/casaos/www/img/application-x-archive.a2917602.svg
+/var/lib/casaos/www/img/USB.c014b55c.svg
+/var/lib/casaos/www/img/text-css.b6d19145.svg
+/var/lib/casaos/www/img/application-x-srt.b58d595e.svg
+/var/lib/casaos/www/img/application-x-tarz.34b5255e.svg
+/var/lib/casaos/www/img/application-vnd.visio.27de3eab.svg
+/var/lib/casaos/www/img/swiper-right.75232bdb.svg
+/var/lib/casaos/www/img/application-octet-stream.f8b4ec62.svg
+/var/lib/casaos/www/img/waiting-white.d8460985.svg
+/var/lib/casaos/www/img/application-x-kvtml.be29d99d.svg
+/var/lib/casaos/www/img/add_button.e3e5b20b.svg
+/var/lib/casaos/www/img/files.742ba35f.svg
+/var/lib/casaos/www/img/virtualbox-vmdk.26d360a3.svg
+/var/lib/casaos/www/img/text-vnd.trolltech.linguist.54640d06.svg
+/var/lib/casaos/www/img/text-x-authors.01647516.svg
+/var/lib/casaos/www/img/preview-widget.8e470153.svg
+/var/lib/casaos/www/img/notebook_online.9c486ba6.svg
+/var/lib/casaos/www/img/warning.95cb7d3f.svg
+/var/lib/casaos/www/img/application-x-kexi-connectiondata.8f7ac6a9.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.text-template.b038129a.svg
+/var/lib/casaos/www/img/folder-root.d109553c.svg
+/var/lib/casaos/www/img/text-x-rpm-spec.ea6d2585.svg
+/var/lib/casaos/www/img/desktop_online.deb9cc06.svg
+/var/lib/casaos/www/img/text-x-cpp.2138c4c1.svg
+/var/lib/casaos/www/img/wallpaper02.92a6b52e.jpg
+/var/lib/casaos/www/img/iPad.e2dc4173.svg
+/var/lib/casaos/www/img/danger.2ffb50c5.svg
+/var/lib/casaos/www/img/text-x-csharp.4b3f0718.svg
+/var/lib/casaos/www/img/application-x-macbinary.31cc2d54.svg
+/var/lib/casaos/www/img/package-x-generic.204425cf.svg
+/var/lib/casaos/www/img/application-certificate.a84bf60b.svg
+/var/lib/casaos/www/img/application-x-mobipocket-ebook.c2d84402.svg
+/var/lib/casaos/www/img/text-x-lua.53d29d6c.svg
+/var/lib/casaos/www/img/application-x-designer.8a8efb17.svg
+/var/lib/casaos/www/img/application-rss_xml.00ee7374.svg
+/var/lib/casaos/www/img/application-vnd.ms-excel.template.macroenabled.12.fadc9632.svg
+/var/lib/casaos/www/img/application-x-clementine.05c9955f.svg
+/var/lib/casaos/www/img/application-x-wine-extension-cpl.087a8577.svg
+/var/lib/casaos/www/img/text-x-typescript.9473342c.svg
+/var/lib/casaos/www/img/application-x-chm.0e98b746.svg
+/var/lib/casaos/www/img/text-x-preview.7df7a87f.svg
+/var/lib/casaos/www/img/text-x-scala.edb4b693.svg
+/var/lib/casaos/www/img/Laptop.828a2d86.svg
+/var/lib/casaos/www/img/folder-pictures.83b146db.svg
+/var/lib/casaos/www/img/upfolder.b221710b.svg
+/var/lib/casaos/www/img/unknown.5d134532.svg
+/var/lib/casaos/www/img/text-x-php.36b60fd3.svg
+/var/lib/casaos/www/img/application-vnd.snap.76e77609.svg
+/var/lib/casaos/www/img/text-x-pascal.035fb13c.svg
+/var/lib/casaos/www/img/share_img.46feea39.png
+/var/lib/casaos/www/img/sync.a19f1273.svg
+/var/lib/casaos/www/img/application-x-ruby.e829c81a.svg
+/var/lib/casaos/www/img/waiting.fe278587.svg
+/var/lib/casaos/www/img/text-x-java.4ca2ed28.svg
+/var/lib/casaos/www/img/application-x-compressed-tar.00a198ad.svg
+/var/lib/casaos/www/img/text-x-r.bf2b8df2.svg
+/var/lib/casaos/www/img/diskLearnMore-3.86579c7b.svg
+/var/lib/casaos/www/img/application-msonenote.ec4f9705.svg
+/var/lib/casaos/www/img/libreoffice-oasis-web.9d8521ee.svg
+/var/lib/casaos/www/img/gradient.dddee09d.png
+/var/lib/casaos/www/img/application-x-subrip.be32ca37.svg
+/var/lib/casaos/www/img/application-vnd.ms-powerpoint.f119364c.svg
+/var/lib/casaos/www/img/application-x-smb-workgroup.d56abac5.svg
+/var/lib/casaos/www/img/diskLearnMore-2.93f25b8a.svg
+/var/lib/casaos/www/img/application-x-arc.0db4d484.svg
+/var/lib/casaos/www/img/application-vnd.kde.bluedevil-sendfile.76947c02.svg
+/var/lib/casaos/www/img/application-msword-template.7062cff2.svg
+/var/lib/casaos/www/img/waiting.87739978.svg
+/var/lib/casaos/www/img/diskLearnMore-1.c42dadfc.svg
+/var/lib/casaos/www/img/text-markdown.8436c6ae.svg
+/var/lib/casaos/www/img/application-x-blender.2c8e45b5.svg
+/var/lib/casaos/www/img/image-vnd.dwg.87273e47.svg
+/var/lib/casaos/www/img/application-msoutlook.5b2f43f8.svg
+/var/lib/casaos/www/img/text-wiki.a34a0bde.svg
+/var/lib/casaos/www/img/application-x-theme.1e88712d.svg
+/var/lib/casaos/www/img/text-x-kvt.62c60e79.svg
+/var/lib/casaos/www/img/application-pgp.d68276df.svg
+/var/lib/casaos/www/img/text-x-c.25aaf170.svg
+/var/lib/casaos/www/img/application-x-fictionbook+xml.fc4b27e0.svg
+/var/lib/casaos/www/img/text-x-apport.14309b7a.svg
+/var/lib/casaos/www/img/folder-usb.c68bcbde.svg
+/var/lib/casaos/www/img/application-x-model.93dcd8be.svg
+/var/lib/casaos/www/img/add_btn.ceb22aff.svg
+/var/lib/casaos/www/img/application-x-java-archive.f6d0ab9f.svg
+/var/lib/casaos/www/img/application-x-trash.313ca0e9.svg
+/var/lib/casaos/www/img/application-x-shellscript.1dbd081e.svg
+/var/lib/casaos/www/img/application-vnd.ms-htmlhelp.6f71175d.svg
+/var/lib/casaos/www/img/iPhone_online.6542fde9.svg
+/var/lib/casaos/www/img/application-x-skg.6d546218.svg
+/var/lib/casaos/www/img/message-rfc822.13c706f2.svg
+/var/lib/casaos/www/vendors-node_modules_pnpm_vue-office_pdf_1_6_5_vue-demi_0_14_6_vue_2_7_16__vue_2_7_16_node_mo-0a89e6.7cc61c48.js
+/var/lib/casaos/www/src_components_Apps_TipEditorModal_vue-data_application_vnd_ms-fontobject_base64_lBkAAOAYAAAB-75fc7b.2760b0e0.js
+/var/lib/casaos/www/css/custom.css
+/var/lib/casaos/www/css/animate.min.css
+/var/lib/casaos/www/vendors-node_modules_pnpm_icewhale_casaos-appmanagement-openapi_0_4_17-alpha1_node_modules_ic-1f29df.c4e1f4e1.js
+/var/lib/casaos/www/src_views_Home_vue.9642e8cb.js
+/var/lib/casaos/www/src_components_filebrowser_drop_DropItem_vue.51333465.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_gsap_3_15_0_node_modules_gsap_CustomEase_js-node_modules_pnpm_vue-e-4a3e7e.ff5a3b4e.js
+/var/lib/casaos/www/src_components_Apps_AppPanel_vue.731b4752.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_kangc_v-md-editor_1_7_12_vue-template-compiler_2_7_16_vue_2_7_16_no-ec0f20.82ca851a.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_ExcelViewer_vue.3ff1db59.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_kangc_v-md-editor_1_7_12_vue-template-compiler_2_7_16_vue_2_7_16_no-3b24ae.55885770.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_PdfViewer_vue.2a73940e.js
+/var/lib/casaos/www/fonts/britti-sans-regular.e2c8dbaa.woff
+/var/lib/casaos/www/fonts/casaos.31d29ad5.woff
+/var/lib/casaos/www/fonts/casaos.56a0ca7f.ttf
+/var/lib/casaos/www/fonts/casaos.d891ebd3.eot
+/var/lib/casaos/www/fonts/materialdesignicons-webfont.52fd8e4e.woff
+/var/lib/casaos/www/fonts/materialdesignicons-webfont.015e7571.ttf
+/var/lib/casaos/www/fonts/materialdesignicons-webfont.85d55efc.eot
+/var/lib/casaos/www/fonts/materialdesignicons-webfont.43f2dfd1.woff2
+/var/lib/casaos/www/site.webmanifest
+/etc/bash_completion.d/casaos-cli-completion
+/etc/casaos/user-service.conf.sample
+/etc/casaos/message-bus.conf.sample
+/etc/casaos/local-storage.conf.sample
+/etc/casaos/gateway.ini.sample
+/etc/casaos/casaos.conf.sample
+/etc/casaos/env
+/etc/casaos/app-management.conf.sample
+/etc/casaos/start.d/register-ui-events.sh
+[ INFO ] Running /tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/setup/script.d/01-setup-gateway.sh...
+/tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/setup/script.d/01-setup-gateway.sh: line 18: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-gateway.sh...
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-gateway.service' → '/usr/lib/systemd/system/6dainas-gateway.service'.
+✅ setup-gateway.sh finished.
+[ INFO ] Running /tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/setup/script.d/02-setup-user-service.sh...
+/tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/setup/script.d/02-setup-user-service.sh: line 18: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-user-service.sh...
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-user-service.service' → '/usr/lib/systemd/system/6dainas-user-service.service'.
+✅ setup-user-service.sh finished.
+[ INFO ] Running /tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/setup/script.d/03-setup-casaos.sh...
+/tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/setup/script.d/03-setup-casaos.sh: line 17: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-casaos.sh...
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas.service' → '/usr/lib/systemd/system/6dainas.service'.
+✅ setup-casaos.sh finished.
+[ INFO ] Running /tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/setup/script.d/04-setup-local-storage.sh...
+/tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/setup/script.d/04-setup-local-storage.sh: line 18: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-local-storage.sh...
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-local-storage.service' → '/usr/lib/systemd/system/6dainas-local-storage.service'.
+✅ setup-local-storage.sh finished.
+[ INFO ] Running /tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/setup/script.d/05-setup-message-bus.sh...
+/tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/setup/script.d/05-setup-message-bus.sh: line 18: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-message-bus.sh...
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-message-bus.service' → '/usr/lib/systemd/system/6dainas-message-bus.service'.
+✅ setup-message-bus.sh finished.
+[ INFO ] Running /tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/setup/script.d/06-setup-app-management.sh...
+/tmp/casaos-installer/tmp.TdVF35rBWR/build/scripts/setup/script.d/06-setup-app-management.sh: line 18: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-app-management.sh...
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-app-management.service' → '/usr/lib/systemd/system/6dainas-app-management.service'.
+✅ setup-app-management.sh finished.
+[ INFO ] Starting 6dainas-gateway.service...
+[ INFO ] Starting 6dainas-message-bus.service...
+[ INFO ] Starting 6dainas-user-service.service...
+[ INFO ] Starting 6dainas-local-storage.service...
+[ INFO ] Starting 6dainas-app-management.service...
+[ INFO ] Starting 6dainas.service...
+[ INFO ] Checking 6dainas-gateway.service...
+[  OK  ] 6dainas-gateway.service is running.
+[ INFO ] Checking 6dainas-message-bus.service...
+[  OK  ] 6dainas-message-bus.service is running.
+[ INFO ] Checking 6dainas-user-service.service...
+[  OK  ] 6dainas-user-service.service is running.
+[ INFO ] Checking 6dainas-local-storage.service...
+[  OK  ] 6dainas-local-storage.service is running.
+[ INFO ] Checking 6dainas-app-management.service...
+[  OK  ] 6dainas-app-management.service is running.
+[ INFO ] Checking 6dainas.service...
+[  OK  ] 6dainas.service is running.
+ ─────────────────────────────────────────────────────
+ 6DAiNAS-OS v0.5.0 is running at:
+ ─────────────────────────────────────────────────────
+ - http://172.31.14.149 (enp39s0)
+ Open your browser and visit the above address.
+ ─────────────────────────────────────────────────────
+
+ 6DAiNAS Project : https://github.com/6DAiNAS/6DAiNAS-OS
+ Website         : https://6dainas.cloud
+ OS Portal       : https://os.6dainas.cloud
+ Blog            : https://os-blog.6dainas.cloud
+
+ Uninstall       : 6dainas-uninstall
+
+ubuntu@ip-172-31-14-149:~$
+
+
