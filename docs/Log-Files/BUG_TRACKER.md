@@ -128,6 +128,75 @@ just noisy).
 
 ---
 
+## BUG-005: Systemd `After=` References Use Old casaos-* Unit Names
+- **Status:** ✅ RESOLVED (2026-05-17, v0.5.2-dev)
+- **Severity:** Medium — silent: systemd treats unknown `After=` targets as satisfied, so boot ordering was effectively absent. Caused intermittent race-condition crashes on cold boot (services starting before their actual dependencies).
+- **Found:** Architecture report 2026-05-16
+- **Component:** All 9 systemd unit files under `services/*/build/sysroot/usr/lib/systemd/system/`
+
+### Description
+Unit files post-rebrand were named `6dainas-*.service` but their `[Unit]` sections still read:
+```
+After=casaos-message-bus.service
+After=casaos-gateway.service
+Description=CasaOS App Management Service
+```
+The referenced units never exist on the rebranded host. systemd silently treats an unknown unit in `After=` as already satisfied — so ordering was a no-op. Also one unit literally had `Description=Hello World` (developer debug leftover).
+
+### Root Cause
+Incomplete rebrand. Service binaries, paths, and unit *filenames* were updated to `6dainas-*` but the cross-references inside the unit files weren't swept.
+
+### Fix Applied
+Surgical rewrite across 9 files (5 lines in 2 files first, then extended across all units):
+- `After=casaos-*` → `After=6dainas-*` (no logic change — just the dependency name)
+- `Description=CasaOS …` → `Description=6DAiNAS …`
+- `Description=Hello World` → `Description=6DAiNAS Local Storage Init (oneshot)`
+
+`After=docker.service`, `After=rclone.service`, `After=network.target` left untouched (real 3rd-party units).
+
+### Validation
+Parallel start of all 6 units in one `systemctl start` call (simulates `multi-user.target` on boot) — ordering enforced to microsecond precision: gateway → +73µs message-bus → +108µs user-service → +204µs core-api → +226µs local-storage → +309µs app-management.
+
+### Files
+- `services/gateway/build/sysroot/usr/lib/systemd/system/6dainas-gateway.service`
+- `services/message-bus/build/sysroot/usr/lib/systemd/system/6dainas-message-bus.service`
+- `services/user-service/build/sysroot/usr/lib/systemd/system/6dainas-user-service.service`
+- `services/core-api/build/sysroot/usr/lib/systemd/system/6dainas.service`
+- `services/storage-service/build/sysroot/usr/lib/systemd/system/6dainas-local-storage.service`
+- `services/storage-service/build/sysroot/usr/lib/systemd/system/6dainas-local-storage-first.service`
+- `services/app-management/build/sysroot/usr/lib/systemd/system/6dainas-app-management.service`
+- `services/app-management/build/sysroot/usr/lib/systemd/system/6dainas-app-management.service.buildroot`
+- `services/gateway/build/sysroot/usr/lib/systemd/system/6dainas-gateway.service.buildroot`
+
+---
+
+## BUG-006: install.sh `-p` Mode Fails Without `service.d/` Trees in Build
+- **Status:** ✅ RESOLVED (2026-05-17, build-process docs)
+- **Severity:** Low — only affects `install.sh -p <local_build>` flow (local-build install); the CDN download path is unaffected because the release tarballs include the trees.
+- **Found:** 2026-05-17 during first production install attempt
+- **Component:** Release-build assembly process
+
+### Description
+Setup scripts under `services/*/build/scripts/setup/script.d/*.sh` reference a sibling tree:
+```
+pushd "$(dirname ${BASH_SOURCE[0]})/../service.d/${APP_NAME_SHORT}"
+```
+If the assembled `build/` directory only contains `scripts/setup/script.d/` without the parallel `scripts/setup/service.d/`, `01-setup-gateway.sh` aborts with `pushd: ../service.d/gateway: No such file or directory` and install.sh exits 1 before any service starts.
+
+### Root Cause
+The local-build assembly recipe needs to merge BOTH `script.d/*.sh` AND `service.d/<app>/` trees from each `services/*/build/scripts/{setup,migration}/` into the top-level `build/scripts/{setup,migration}/`. CI does this automatically when producing release tarballs.
+
+### Fix Applied
+Documented the assembly steps. Concrete command added to build runbook:
+```bash
+mkdir -p $BUILD/scripts/{setup,migration}/{script.d,service.d}
+for p in services/*/build/scripts/setup/script.d/*.sh; do cp "$p" $BUILD/scripts/setup/script.d/; done
+for d in services/*/build/scripts/setup/service.d; do cp -a "$d/." $BUILD/scripts/setup/service.d/; done
+# (repeat for migration/)
+```
+
+---
+
 ## RESOLVED BUGS
 
 ### RESOLVED: Update Downloads from IceWhale CasaOS

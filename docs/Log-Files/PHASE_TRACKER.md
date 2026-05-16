@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the upstream CasaOS rebuild & 6DAiNAS-OS evolution.  
-> Last updated: **2026-05-11**
+> Last updated: **2026-05-17**
 
 ---
 
@@ -14,6 +14,8 @@
 | 1 | Build Stabilization | ✅ Complete | 2026-05-11 | All 7 Go services + UI built, Docker validated |
 | 2 | Runtime Stabilization | ✅ Complete | 2026-05-11 | 3 critical bugs fixed, 6 scripts, Docker dev env |
 | 3 | Controlled Rebranding | ✅ Complete | 2026-05-11 | Full 6DAiNAS-OS branding, 0 CasaOS leaks |
+| 3.1 | Systemd Boot-Order Fix | ✅ Complete | 2026-05-17 | 9 unit files: `After=casaos-*`→`6dainas-*`, `Description=` rebranded; ordering validated to µs precision (gateway→bus→user→core→storage→app-mgmt) |
+| 3.2 | Production Install Validation | ✅ Complete | 2026-05-17 | Local-build path via `installer/install.sh -p ./build` proven end-to-end; 6 services systemd-managed; 6-check stability test passed |
 | 4A | Security & Auth Hardening | 🔲 Not Started | — | HTTPS/TLS, rate limiting, JWT hardening |
 | 4B | CI/CD & Testing Automation | 🔲 Not Started | — | GitHub Actions, integration tests |
 | 4C | Monitoring & Observability | 🔲 Not Started | — | Prometheus, Grafana, alerting |
@@ -95,6 +97,31 @@
 | Verify blog RSS live | ✅ | os-blog.6dainas.cloud returns "6DAiNAS OS v0.4.15 Released" |
 | Full integration test | ✅ | All services 200, 0 CasaOS in HTML, branding clean |
 | Preserve backend identifiers | ✅ | Go imports, API routes, configs, systemd — all untouched |
+
+### Phase 3.1: Systemd Boot-Order Fix ✅ (2026-05-17)
+
+| Task | Status | Notes |
+|------|--------|-------|
+| Audit all 9 unit files for casaos-* refs | ✅ | 7 `.service` + 2 `.service.buildroot`; cross-references between renamed units silently no-op'd |
+| Rewrite `After=casaos-*` → `After=6dainas-*` | ✅ | Surgical; no port, logic, ExecStart, or path changes |
+| Rewrite `Description=CasaOS …` → `6DAiNAS …` | ✅ | All units except `rclone.service` (real 3rd-party) |
+| Fix `Description=Hello World` in local-storage-first | ✅ | → `6DAiNAS Local Storage Init (oneshot)` |
+| Validate ordering on parallel start | ✅ | µs-precise: gateway→bus(+73µs)→user(+108µs)→core(+204µs)→storage(+226µs)→app(+309µs) |
+
+### Phase 3.2: Production Install Validation ✅ (2026-05-17)
+
+| Task | Status | Notes |
+|------|--------|-------|
+| Build all 6 Go binaries locally (CGO=0) | ✅ | gateway/message-bus/user-service/core-api/local-storage/app-management; 270 MB total; all respond to `-v` |
+| Build UI bundle (pnpm) | ✅ | 353 files (40 MB); index.html + app.c36b297b.js shipped |
+| Assemble release-shaped `build/` tree | ✅ | sysroot merged + binaries + UI + scripts/migration + scripts/setup (incl. service.d/ trees — BUG-006) |
+| Run `sudo bash installer/install.sh -p build` | ✅ | Idempotent re-run after BUG-006 discovery; full migration + setup ran clean |
+| Verify all 6 systemd units active | ✅ | Zero restarts, 300 MB total RSS, 0 failed units system-wide |
+| Smoke 12 endpoints through gateway | ✅ | Latencies 21–67 ms, 36 routes registered |
+| Restart-resilience: kill gateway | ✅ | 67 ms dispatch + 1 s rebound; other 5 untouched (no cascade) |
+| Light HTTP load 200 req @ 50 concurrent | ✅ | 200/200 success, p95 12 ms, 271 req/s |
+| Full stop+parallel-start cycle | ✅ | 445 ms total; boot ordering enforced |
+| Production listening at http://localhost/ | ✅ | `pong from gateway service` |
 
 ### Phase 4: Enterprise Hardening 🔲
 

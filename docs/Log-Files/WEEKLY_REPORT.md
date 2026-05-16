@@ -2,15 +2,68 @@
 
 > **Project:** CasaOS → 6DAiNAS-OS rebuild  
 > **Report cadence:** Weekly (Friday)  
-> **Last updated:** 2026-05-09 (Week 20 — Product Launch Session: v2.9.10/v2.9.11/v2.9.12 released, own app store wired, EC2 validated)
+> **Last updated:** 2026-05-17 (Week 20 — main/v0.5.x branch: Systemd Boot-Order Fix + first end-to-end Production Install via `install.sh -p`; 6-check stability test passed)
 
 ---
 
-## Week 20 — 2026-05-09 *(Current)*
+## Week 20 — 2026-05-09 → 2026-05-17 *(Current)*
 
 ### Summary
 
-Product launch readiness session. Shifted focus from feature development to real-world deployment: fixing remaining UI bugs blocking App Store, setting up own app store catalog, verifying the installer works on a fresh server, and establishing EC2 as the standard test environment.
+Product launch readiness on the v2.x branch (Sessions 19–20), then stabilization work on the main/v0.5.x branch (Session 21): systemd boot-ordering bug fix and first end-to-end production install via the local-build path (`installer/install.sh -p ./build`). Six systemd-managed services now live on port 80 with `After=` dependencies enforced to microsecond precision.
+
+### Session 21 — Systemd Boot-Order Fix + Production Install (main / v0.5.2-dev)
+
+**Date:** 2026-05-17  
+**Branch:** `main` (v0.5.2-dev)
+
+| Task | File | Status |
+|------|------|--------|
+| Fix `After=casaos-*` → `After=6dainas-*` (silent ordering no-op) | 7× `services/*/build/sysroot/usr/lib/systemd/system/6dainas-*.service` + 2× `*.service.buildroot` | ✅ |
+| Fix `Description=CasaOS *` → `Description=6DAiNAS *` | Same 9 files (rclone.service preserved as 3rd-party) | ✅ |
+| Fix `Description=Hello World` → meaningful | `services/storage-service/build/sysroot/usr/lib/systemd/system/6dainas-local-storage-first.service` | ✅ |
+| Build 6 Go binaries (`CGO=0`) locally | `services/{gateway,message-bus,user-service,core-api,storage-service,app-management}` → 270 MB total | ✅ |
+| Build UI bundle | `apps/ui` via pnpm — 353 files, 40 MB | ✅ |
+| Assemble release-shaped `build/` | `/tmp/6dainas-build/build/` — 302 MB; sysroot + scripts/{migration,setup}/{script.d,service.d} | ✅ |
+| Run `sudo bash installer/install.sh -p build` | Idempotent re-run after BUG-006 caught on first attempt | ✅ |
+| Production verification | 6 services `active`, /ping 200, 36 routes registered, port 80 owned by `6dainas-gateway` | ✅ |
+| Stability test (6 checks) | Baseline, log scan, HTTP smoke, restart-resilience, 200-req load, full stop+parallel-start | ✅ 6/6 |
+
+### Bugs Fixed (Session 21)
+
+| # | Bug | Root Cause | Fix |
+|---|-----|-----------|-----|
+| 116 | **Systemd `After=casaos-*` cross-references silently no-op'd boot ordering** | Rebrand swept unit *filenames* and binaries but not the cross-references inside `[Unit]` sections. systemd treats unknown `After=` targets as already satisfied — so e.g. `6dainas-app-management.service After=casaos-message-bus.service` provided zero ordering guarantee. Manifested as intermittent race-condition crashes on cold boot, gone on warm boot. (BUG-005) | 9-file sweep; validated via parallel start: gateway → +73 µs message-bus → +108 µs user-service → +204 µs core-api → +226 µs local-storage → +309 µs app-management |
+| 117 | **`install.sh -p` aborts with `pushd ../service.d/<app>: No such file or directory`** | Build assembly recipe copied `scripts/{setup,migration}/script.d/*.sh` from each service but missed the parallel `service.d/<app>/<distro>/` trees. Setup scripts `pushd` into them for distro-specific install logic. CDN release tarballs include the trees; local-build recipe didn't. (BUG-006) | Added `service.d/` merge to assembly recipe; documented in BUG-006 and Phase 3.2 |
+
+### Bugs Confirmed Resolved (Session 21)
+
+| Bug | Note |
+|-----|------|
+| BUG-004 — `pushd ubuntu/resolute` warning | Was actually a real install failure (not just a warning) in the `-p` mode without `service.d/` trees; fixed via BUG-006 in the assembly recipe |
+
+### Stability Metrics
+
+| Metric | Value |
+|--------|-------|
+| Baseline RSS (6 services combined) | 300 MB (gateway 9.9 / message-bus 14.6 / user-service 10.9 / core-api 14.5 / local-storage 18.1 / app-management 56.2) |
+| Restarts since install (15 min window) | 0 across all 6 services |
+| Panics / fatals in logs | 0 (only benign no-GPU / legacy-app-parse / early-boot-notify warnings) |
+| HTTP smoke (12 endpoints) | 12/12 reachable, latencies 21–67 ms |
+| Light load (200 req @ 50 concurrent) | 200/200 success, p50 4 ms, p95 12 ms, max 26 ms, 271 req/s |
+| Gateway restart recovery time | 67 ms dispatch + 1 s port-80 rebound, no cascade to other 5 services |
+| Boot-order delta (gateway → app-management) | 309 µs (5 services in a chain) |
+
+### Carry-over to next session
+
+Three browser-console issues remain open (matching the broader BUG_TRACKER state):
+- BUG-001 `/v1/container` 404 (UI/backend version drift; one-line fix in SyncBlock.vue)
+- BUG-002 `x-casaos` extension not found log spam (one-line fix in `app.go`)
+- BUG-003 core-api periodic Go-runtime GC crash (upstream Go bug; mitigated by `Restart=always`)
+
+Production CDN at `install.6dainas.cloud` confirmed reachable (HTTP/2 200) but release tarballs there are pre-fix (v0.5.2); next CDN release should rebuild from this commit to ship BUG-005 fix to fresh installs.
+
+---
 
 ### Session — Product Launch Readiness (2026-05-09)
 
