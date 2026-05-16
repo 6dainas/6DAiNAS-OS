@@ -1,7 +1,7 @@
 [Unit]
-After=casaos-gateway.service
-After=casaos-message-bus.service
-Description=CasaOS Local Storage Service
+After=6dainas-gateway.service
+After=6dainas-message-bus.service
+Description=6DAiNAS Local Storage Service
 
 [Service]
 ExecStartPre=/usr/bin/6dainas-local-storage -v

@@ -1,7 +1,7 @@
 [Unit]
-After=casaos-message-bus.service
+After=6dainas-message-bus.service
 After=rclone.service
-Description=CasaOS Main Service
+Description=6DAiNAS Main Service
 
 [Service]
 ExecStart=/usr/bin/6dainas -c /etc/casaos/casaos.conf

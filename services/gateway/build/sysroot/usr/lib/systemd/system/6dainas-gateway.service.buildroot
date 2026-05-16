@@ -1,6 +1,6 @@
 [Unit]
 After=network.target
-Description=CasaOS Gateway
+Description=6DAiNAS Gateway
 
 [Service]
 ExecStartPre=/usr/bin/casaos-gateway -v

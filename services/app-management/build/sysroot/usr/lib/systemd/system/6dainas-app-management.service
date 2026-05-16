@@ -1,7 +1,7 @@
 [Unit]
-After=casaos-message-bus.service
+After=6dainas-message-bus.service
 After=docker.service
-Description=CasaOS App Management Service
+Description=6DAiNAS App Management Service
 
 [Service]
 ExecStartPre=/usr/bin/6dainas-app-management -v

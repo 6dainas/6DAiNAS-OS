@@ -1,6 +1,6 @@
 [Unit]
 Before=docker.service
-Description=Hello World
+Description=6DAiNAS Local Storage Init (oneshot)
 
 [Service]
 ExecStart=/usr/bin/6dainas-local-storage -init

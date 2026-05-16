@@ -1,6 +1,6 @@
 [Unit]
-After=casaos-message-bus.service
-Description=CasaOS User Service
+After=6dainas-message-bus.service
+Description=6DAiNAS User Service
 
 [Service]
 ExecStartPre=/usr/bin/6dainas-user-service -v
