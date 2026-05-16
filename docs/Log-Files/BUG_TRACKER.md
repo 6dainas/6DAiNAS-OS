@@ -1,5 +1,7 @@
 # 6DAiNAS-OS Bug Tracker
 
+> **Not a bug — by design:** the on-disk paths under `/etc/casaos/`, `/var/run/casaos/`, `/var/lib/casaos/`, `/var/log/casaos/`, and `/usr/share/casaos/` are intentionally kept on the legacy `casaos` name. See [`docs/Legacy-Path-Naming.md`](../Legacy-Path-Naming.md) for the deferred-rename rationale and the conditions under which the decision should be revisited.
+
 ---
 
 ## BUG-001: /v1/container 404 Error
