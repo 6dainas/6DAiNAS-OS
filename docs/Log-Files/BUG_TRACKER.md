@@ -174,6 +174,49 @@ Parallel start of all 6 units in one `systemctl start` call (simulates `multi-us
 
 ---
 
+## BUG-007: install.6dainas.cloud Worker Filters Out Prereleases
+- **Status:** OPEN (High Priority — blocks v0.6.0-beta install via the CDN)
+- **Severity:** High — fresh `curl -fsSL https://install.6dainas.cloud/ | bash` of v0.6.0-beta aborts with `gzip: stdin: not in gzip format` at the sysroot extract step
+- **Found:** 2026-05-18 (Installer-Bug-11, fresh AWS EC2 install of v0.6.0-beta)
+- **Component:** Cloudflare Worker behind `install.6dainas.cloud` (source not in this repo)
+
+### Description
+EC2 install of v0.6.0-beta downloads 8 tarballs from `install.6dainas.cloud/releases/v0.6.0-beta/`, then `tar -xz` of the first one (`linux-all-6dainas-v0.6.0-beta.tar.gz`) fails:
+```
+gzip: stdin: not in gzip format
+tar: Child returned status 1
+tar: Error is not recoverable: exiting now
+[FAILED] Failed to extract package
+```
+
+### Root Cause
+The Worker returns HTTP 404 with body `"404: Not Found"` (9 bytes) for every asset under `/releases/v0.6.0-beta/`. `install.sh`'s `curl -o file.tar.gz` saved those 9 bytes as the tarball.
+
+The Worker leaks its logic via error-message shapes:
+- unknown tag → body `'Release X not found'`
+- unknown filename within a known tag → body `'Asset X not found'`
+- **v0.6.0-beta** → body `'404: Not Found'` (generic) — meaning the Worker found the release object then bailed before the asset-lookup stage. The only thing between those two stages is a `prerelease` filter.
+
+v0.6.0-beta is the only release with `prerelease: true` set. Every prior release (v0.5.4, v0.5.3, v0.5.2, v0.5.1) was tagged as a regular release and works through the same Worker.
+
+Repo visibility check: `6dainas/6DAiNAS-OS` is **private** (`isPrivate: true`), which is why the Worker exists — it holds a GitHub PAT and proxies releases to anonymous installers. The Worker just happens to filter prereleases on the way through.
+
+### Fix
+Reference Worker at [`installer/cloudflare-install-worker.js`](../../installer/cloudflare-install-worker.js); deployment guide at [`docs/Installer_Bug/Installer-Bug-11-Fix.md`](../Installer_Bug/Installer-Bug-11-Fix.md). Either replace the entire Worker with the reference impl or delete the line `if (release.prerelease) return new Response('404: Not Found', { status: 404 });` from the existing Worker source in the Cloudflare account.
+
+Required Worker env: `GITHUB_TOKEN` (fine-grained token with `contents: read` on the repo).
+
+### One-line alternative (forfeits prerelease safety)
+```bash
+gh release edit v0.6.0-beta --prerelease=false
+```
+Side effect: any existing v0.5.x deployment running `update.sh` will auto-pick this up as latest. Currently the only known deployment is the user's NAS at v0.5.3, which we plan to upgrade anyway, so the side effect is small in practice — but the Worker fix is the correct long-term answer because future prereleases (v0.7.0-beta etc.) will hit this same bug.
+
+### Risk: HIGH if unaddressed
+Every future prerelease will fail the same way at the CDN until the Worker is fixed.
+
+---
+
 ## BUG-006: install.sh `-p` Mode Fails Without `service.d/` Trees in Build
 - **Status:** ✅ RESOLVED (2026-05-17, build-process docs)
 - **Severity:** Low — only affects `install.sh -p <local_build>` flow (local-build install); the CDN download path is unaffected because the release tarballs include the trees.
