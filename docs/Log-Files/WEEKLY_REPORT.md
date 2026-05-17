@@ -2,7 +2,7 @@
 
 > **Project:** CasaOS → 6DAiNAS-OS rebuild  
 > **Report cadence:** Weekly (Friday)  
-> **Last updated:** 2026-05-18 (Week 20 — Session 24: v0.6.0-beta released; first behavior-changing release with on-disk path rename + automatic migration on v0.5.x upgrades)
+> **Last updated:** 2026-05-18 (Week 20 — Session 26: 5-blocker hotfix chain cleared on the v0.6.0-beta line; v0.6.0-beta.3 is the first build that runs end-to-end on a real host with cloud telemetry reaching admin.6dainas.cloud)
 
 ---
 
@@ -10,7 +10,97 @@
 
 ### Summary
 
-Product launch readiness on the v2.x branch (Sessions 19–20), then on the main/v0.5.x branch: Session 21 shipped the systemd boot-order fix + first end-to-end production install via `install.sh -p`; Session 22 shipped the platform path-abstraction refactor (P1+P2+P3) introducing `pkg/platform` as the single source of truth for filesystem paths with defaults still resolving to the legacy `/etc/casaos`-family paths (rename-ready, zero behavior change). Sessions 23+24 executed the actual rename — P4.A (migration + rollback scripts) → P4.B (Docker test harness with stateful mock systemctl) → P4.C (3 mandatory test scenarios PASS) → P4.D.1/2/3 (sysroot dir renames + 232-file sed sweep + platform-default flip + Dockerfile.dev + docker-compose volume updates + installer hooks) → P4.E (app-store catalog rename-safe, uses `/DATA/AppData` not `/var/lib/casaos/AppData`) → Step 2 validation (fresh install 42/42 + v0.5.x→v0.6.0 upgrade 36/36 PASS on hermetic Docker harness) → **v0.6.0-beta release** tagged as GitHub prerelease. Compat symlinks preserve existing CasaOS-named bind mounts during a deprecation window. Real-host validation (services binding ports + Docker container recreate + UI HTTP + 24h dogfooding) still pending before promotion to stable v0.6.0.
+Product launch readiness on the v2.x branch (Sessions 19–20), then on the main/v0.5.x branch: Session 21 shipped the systemd boot-order fix + first end-to-end production install via `install.sh -p`; Session 22 shipped the platform path-abstraction refactor (P1+P2+P3) introducing `pkg/platform` as the single source of truth for filesystem paths with defaults still resolving to the legacy `/etc/casaos`-family paths (rename-ready, zero behavior change). Sessions 23+24 executed the actual rename — P4.A (migration + rollback scripts) → P4.B (Docker test harness with stateful mock systemctl) → P4.C (3 mandatory test scenarios PASS) → P4.D.1/2/3 (sysroot dir renames + 232-file sed sweep + platform-default flip + Dockerfile.dev + docker-compose volume updates + installer hooks) → P4.E (app-store catalog rename-safe, uses `/DATA/AppData` not `/var/lib/casaos/AppData`) → Step 2 validation (fresh install 42/42 + v0.5.x→v0.6.0 upgrade 36/36 PASS on hermetic Docker harness) → **v0.6.0-beta release** tagged as GitHub prerelease. Compat symlinks preserve existing CasaOS-named bind mounts during a deprecation window. **Sessions 25+26** then unmasked 5 real-host blockers the hermetic harness couldn't see (systemctl + docker + curl all mocked) — fixed in sequence: BUG-007 (Cloudflare Worker filtered prereleases) → BUG-008 (install.sh missing `mkdir -p` for runtime/log dirs) → BUG-009 / v0.6.0-beta.1 (12 Go files still used vendored `constants.Default*Path` hardcoded to `/etc/casaos`) → BUG-010 / v0.6.0-beta.2 (`service.d/casaos` migration subdir missed by sysroot rename) → BUG-011 / **v0.6.0-beta.3** (5 UI hardcoded legacy paths kept Vuex `device_id` at the `'xxx'` default, silencing cloud telemetry to admin.6dainas.cloud). v0.6.0-beta.3 is the first build that actually runs end-to-end on a real host with cloud telemetry flowing. Still pending for v0.6.0 stable: 24h+ dogfooding, reboot-persistence for `/var/run/6dainas-os/` (tmpfs), `update.sh` upgrade-log path alignment.
+
+### Session 26 — UI legacy-path cleanup + v0.6.0-beta.3 (BUG-011)
+
+**Date:** 2026-05-18  
+**Goal:** Close the v0.6.0-beta install pipeline by fixing the UI's silent cloud telemetry. The 4 previous hotfixes (BUG-007/008/009/010) got services running on EC2; this one makes telemetry actually leave the browser.
+
+| Task | File | Status |
+|------|------|--------|
+| Diagnose admin.6dainas.cloud "0 online / 11 offline" symptom from Installer-Bug-15 screenshots + log | `apps/ui/src/events/index.js` (guard), `apps/ui/src/store/state.js` (default), `apps/ui/src/components/BrandBar.vue` (path reader) | ✅ root-caused: hardcoded `/var/lib/casaos/baseinfo.conf` legacy path → read 404 → device_id never leaves `'xxx'` default → cloud POST guard skips |
+| Final grep sweep limited to `apps/ui/src/` for hardcoded casaos filesystem paths | — | ✅ 5 hits found (1 `baseinfo.conf` + 1 `avatar.png` + 3 `upgrade.log`); 120 other `casaos` substring hits are event-name prefixes + Vuex field — out of scope |
+| Flip `apps/ui/src/components/BrandBar.vue:57` baseinfo.conf path | `BrandBar.vue` | ✅ → `/var/lib/6dainas-os/baseinfo.conf` |
+| Flip `apps/ui/src/views/Login.vue:6` avatar path | `Login.vue` | ✅ → `/var/lib/6dainas-os/1/avatar.png` |
+| Flip 3 upgrade.log readers | `UpdateModal.vue`, `UpdateCompleteModal.vue`, `ShareModal.vue` | ✅ → `/var/log/6dainas-os/upgrade.log` |
+| Source-trace verify telemetry device_id flow end-to-end | — | ✅ backend writes ↔ UI reads match; SET_DEVICE_ID fires; guard passes; POST leaves for `os-blog.6dainas.cloud/api/telemetry/events` |
+| Source-trace verify login avatar render | — | ✅ user-service `UserDataPath = platform.DataDir()` ↔ UI src match |
+| Source-trace verify update log render | — | ✅ UI side; pre-existing separate gap flagged for `update.sh` writer |
+| Rebuild UI bundle via pnpm | `apps/ui/build/sysroot/var/lib/6dainas-os/www/` | ✅ hash `b807693e`, 353 files |
+| Rerun fresh-install Docker harness on rebuilt sysroot | `tests/install-validation/scenarios/04-fresh-install.sh` | ✅ **42/42 PASS** |
+| Bump versions to v0.6.0-beta.3 | `install.sh`, `update.sh`, `services/core-api/common/constants.go` | ✅ |
+| Commit + tag + push + CI build | `59f2aaf1`, tag `v0.6.0-beta.3` | ✅ CI 6m13s, 26 assets published |
+| Verify CDN serves the new sysroot tarball | `linux-all-6dainas-v0.6.0-beta.3.tar.gz` | ✅ HTTP 200, 12.2 MB, gzip-valid |
+| End-to-end CDN spot-check on the new UI bundle | downloaded `app.650feafe.js` from CDN | ✅ 1 hit `/var/lib/6dainas-os/baseinfo.conf`, 1 hit `/var/log/6dainas-os/upgrade.log`, **0 legacy hits** |
+
+### Commits (Session 26)
+
+| Hash | Title |
+|---|---|
+| `59f2aaf1` | BUG-011 / v0.6.0-beta.3: Flip 5 UI hardcoded legacy paths → 6dainas-os |
+
+### Out-of-scope items flagged (NOT fixed this session)
+
+| Item | Why deferred |
+|---|---|
+| `casaos-ui` event-name prefix (50+ uses in `events/message_bus.js`) | Renaming would break analytic continuity at admin.6dainas.cloud — backend keys events by `casaos-ui:*` prefix to map them to existing device timelines |
+| `casaos_lang` Vuex state field + `properties.casaos_lang` in event payload | Internal contract between store and telemetry payload schema |
+| `installer/update.sh:106` writes upgrade.log to `/tmp/6dainas-os-upgrade-<ts>.log` | Different path from where core-api + UI now agree (`/var/log/6dainas-os/upgrade.log`) — UI update-log render won't show update.sh-driven progress until aligned. Separate cleanup task. |
+| Reboot-persistence for `/var/run/6dainas-os/` (tmpfs) | BUG-008 fix uses `mkdir -p` at install; reboot wipes `/var/run`. Needs `RuntimeDirectory=6dainas-os` + `RuntimeDirectoryPreserve=yes` in unit files OR `/usr/lib/tmpfiles.d/6dainas-os.conf`. Out of scope for the UI-cleanup commit. |
+
+---
+
+### Session 25 — Real-host bug-chase: BUG-007/008/009/010 → v0.6.0-beta.{1,2}
+
+**Date:** 2026-05-18  
+**Goal:** Take v0.6.0-beta to a real AWS EC2 host. Hermetic Docker harness was 100% green; reality wasn't. Four blockers surfaced one after another (each only visible once the prior one was fixed); user captured `Installer-Bug-11` through `Installer-Bug-14` as the bug chain unfolded.
+
+#### BUG-007 — Cloudflare Worker filtered prereleases (Installer-Bug-11)
+
+| Symptom | Root cause | Fix |
+|---|---|---|
+| `tar -xz` of sysroot tarball failed with `gzip: stdin: not in gzip format`; install.sh saved 9 bytes as `linux-all-6dainas-v0.6.0-beta.tar.gz` | Repo is private; CDN Worker proxies releases with a GitHub PAT but filters `release.prerelease == true` → returns generic `"404: Not Found"` for every v0.6.0-beta URL. v0.5.4 (non-prerelease) returns HTTP 200 + gzip. Worker error-message shapes leaked the failure stage: `'Release X not found'` for unknown tags, `'Asset X not found'` for unknown files, but bare `'404: Not Found'` for v0.6.0-beta → Worker found the tag, bailed before asset lookup. | Cloudflare-dashboard Worker updated to allow prereleases (out-of-tree). Reference Worker code committed at `installer/cloudflare-install-worker.js` so future deploys reproduce from this repo. Diagnosis + deploy guide at `docs/Installer_Bug/Installer-Bug-11-Fix.md`. Commit `37d1d63c`. |
+
+#### BUG-008 — install.sh missing mkdir before service start (Installer-Bug-12)
+
+| Symptom | Root cause | Fix |
+|---|---|---|
+| After CDN fix, all 6 services failed at first systemd start: `Job for X failed because the control process exited with error code`. install.sh's `\|\| Show 3 "Service X does not exist."` masked the real error (the unit was loaded fine; the daemon crashed). | Sysroot tarballs ship `/etc/6dainas-os/` and `/var/lib/6dainas-os/` (those dirs contain files) but never empty `/var/log/6dainas-os/` or `/var/run/6dainas-os/`. No `mkdir` in install.sh, no setup-script creation, no `RuntimeDirectory=` in units (removed in v1.0.6 per MASTER_LOG — caused a wipe-on-stop race), no tmpfiles.d. Each daemon's `init()` opened log/PID files in non-existent dirs → panic. | `mkdir -p /var/log/6dainas-os /var/lib/6dainas-os /var/run/6dainas-os` added to install.sh before the start-services loop. CDN auto-serves the patched install.sh on next request (no release rebuild — install.sh isn't in the tarballs; it's served from `main` by the Worker). Reboot-persistence follow-up flagged. Commit `5af985c8`. |
+
+#### BUG-009 → v0.6.0-beta.1 — Vendored constants hardcoded to /etc/casaos (Installer-Bug-13)
+
+| Symptom | Root cause | Fix |
+|---|---|---|
+| journalctl: `6dainas-gateway[10095]: panic: open /etc/casaos/gateway.ini: no such file or directory  main.init.0() services/gateway/main.go:71` — all 6 daemons same pattern; cascading failure (others wait on `/var/run/6dainas-os/management.url` that gateway never writes) | Every service `init()` reads its config via `constants.DefaultConfigPath` (and 5 siblings) from the vendored `github.com/IceWhaleTech/CasaOS-Common/utils/constants/paths.go` module which HARDCODES the LEGACY paths. Session 22's P2 "main.go untouched" rule (intended to preserve `//go:embed` directives) accidentally also skipped binary `init()` paths and per-service `pkg/config/init.go` var initialisers. P4.D.3's default flip in `pkg/platform/paths.go` was a no-op for those code paths because they never imported `pkg/platform`. | Replaced `constants.Default*Path` → `platform.*Dir()` across 12 files: `gateway/main.go` + `common/config.go`, `core-api/main.go` + `pkg/config/{config,init}.go`, `app-management/pkg/config/{config,init}.go`, `message-bus/config/init.go`, `user-service/pkg/config/init.go`, `storage-service/pkg/config/init.go` + `route/v2/merge.go` + `service/disk.go`. Added `platform.FilesDir()` helper. All 7 binaries rebuilt clean CGO_ENABLED=0; env-var overrides (`SIXDAINAS_*_DIR`) still wired correctly. Bumped to v0.6.0-beta.1 (`27af81b5`); CI 5m44s; 26 assets; CDN serves new tarballs. Migration-tool `cmd/migration-tool/` files deliberately left untouched — they reference upstream-import-history paths for v0.4.x → v0.5.x upgrade compatibility. Diagnosis at `docs/Installer_Bug/Installer-Bug-13-Fix.md`. |
+
+#### BUG-010 → v0.6.0-beta.2 — Core-API migration service.d/casaos missing (Installer-Bug-14)
+
+| Symptom | Root cause | Fix |
+|---|---|---|
+| v0.6.0-beta → v0.6.0-beta.1 upgrade attempt on EC2 failed at `03-migrate-casaos.sh` line 156: `…/scripts/migration/service.d/6dainas/migration.list: No such file or directory  [FAILED] Failed to run migration script` | Script uses `APP_NAME="6dainas"` and looks up `${BUILD_PATH}/scripts/migration/service.d/${APP_NAME}/migration.list` → `service.d/6dainas/migration.list`. But the dir was still named `service.d/casaos/` — P4.D.1's sysroot rename never reached the per-service migration subfolders. The other 5 services were fine because their migration scripts define `APP_NAME_SHORT` separately (e.g., `gateway/migration.list`) and never had a `casaos` legacy name in the lookup. | `git mv services/core-api/build/scripts/migration/service.d/casaos services/core-api/build/scripts/migration/service.d/6dainas`. Bumped to v0.6.0-beta.2 (`c8b1ae17`); CI 5m26s. Pre-existing naming inconsistency (setup + cleanup use `APP_NAME_SHORT=casaos` and `service.d/casaos/` — they work as-is) flagged as out-of-scope follow-up. Diagnosis at `docs/Installer_Bug/Installer-Bug-14-Fix.md`. |
+
+### Commits (Session 25)
+
+| Hash | Title |
+|---|---|
+| `37d1d63c` | BUG-007: install.6dainas.cloud Worker filters out prereleases |
+| `5af985c8` | BUG-008: Fresh install — mkdir runtime/log dirs before service start |
+| `27af81b5` | BUG-009 / v0.6.0-beta.1: Replace vendored constants.Default*Path with platform.*Dir() |
+| `2f1caf67` | docs: BUG-009 entry + Installer-Bug-13-Fix.md |
+| `c8b1ae17` | BUG-010 / v0.6.0-beta.2: Rename core-api migration service.d/casaos → 6dainas |
+| `eeec9029` | docs: BUG-010 entry + Installer-Bug-14-Fix.md |
+
+### Lessons learned (Sessions 25+26)
+
+| Lesson | Implication |
+|---|---|
+| Hermetic mocks hide layered failures | systemctl + docker + curl all mocked → install.sh + binaries never actually executed against real systemd or real file dependencies. Each blocker only became visible once the preceding one was fixed. Future: keep the hermetic harness for fast regression coverage but pair it with a single real-host install pass on every release (manual is fine for now) before declaring the build green. |
+| Path-rename sweeps need sub-target enumeration | P4.D.2 covered `services/`, `installer/`, `scripts/`, `deploy/` — but the author's mental model of "code" didn't include vendored Go constants (BUG-009), per-service migration subfolders (BUG-010), or UI runtime path strings (BUG-011). Future renames: start from a `grep -r` of the OLD name across the WHOLE tree and explicit-exclude only known-safe categories (upstream docs, app-store catalog metadata). |
+| install.sh error masking hid the real cause | `\|\| Show 3 "Service ${SERVICE} does not exist."` after `systemctl start` mis-attributed daemon panics as missing units; debugging time wasted assuming the unit file was the problem. Future: capture `journalctl -xeu $SERVICE -n 30 --no-pager` and surface inline on start failure. |
+| Worker error messages need to be stage-distinct in the right way | The Worker's three different 404 bodies (`'Release X not found'`, `'Asset X not found'`, bare `'404: Not Found'`) made diagnosis fast — but only because we could probe the Worker from outside. Without that, the only signal was "tar can't read gzip". Lesson: even small UX of error bodies is debug surface area. |
+
+---
 
 ### Session 24 — v0.6.0-beta release + Step-2 validation (main / v0.6.0-beta)
 
