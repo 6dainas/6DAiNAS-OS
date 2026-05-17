@@ -98,7 +98,7 @@ TARGET_ARCH=""
 TMP_ROOT=/tmp/casaos-installer
 REGION="UNKNOWN"
 SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
-SIXDAINAS_VERSION="v0.6.0-beta.2"
+SIXDAINAS_VERSION="v0.6.0-beta.3"
 
 trap 'onCtrlC' INT
 onCtrlC() {

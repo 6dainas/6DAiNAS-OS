@@ -174,6 +174,45 @@ Parallel start of all 6 units in one `systemctl start` call (simulates `multi-us
 
 ---
 
+## BUG-011: UI Telemetry Broken — Hardcoded Legacy /var/lib/casaos/baseinfo.conf in BrandBar.vue
+- **Status:** ✅ RESOLVED in v0.6.0-beta.3
+- **Severity:** Medium — install + UI both work; only cloud telemetry to admin.6dainas.cloud is silent. All v0.6.0+ devices appear "offline" on the admin dashboard.
+- **Found:** 2026-05-18 (Installer-Bug-15 screenshot of admin.6dainas.cloud showing 0 online / 11 offline)
+- **Component:** `apps/ui/src/` — 5 files
+
+### Description
+After v0.6.0-beta.2 EC2 install completes successfully (services running, UI rendering, AdGuardHome + Immich installable), admin.6dainas.cloud shows the device as **offline**. No cloud telemetry POSTs leave the browser.
+
+### Root Cause
+UI hardcoded `getContent('/var/lib/casaos/baseinfo.conf')` in `BrandBar.vue:57`. Backend (after BUG-009) writes `baseinfo.conf` to `/var/lib/6dainas-os/baseinfo.conf` (via `config.AppInfo.DBPath = platform.DataDir()`). Read 404s → `SET_DEVICE_ID(params.i)` never fires → Vuex `device_id` stays at default `'xxx'` → `events/index.js:51` guard `if (!properties.device_id || properties.device_id === 'xxx') return;` skips every cloud telemetry POST → admin counts zero events → offline.
+
+P4.D.2's sed sweep covered `services/` + `installer/` + `scripts/` + `deploy/` but missed `apps/ui/src/`. Five hardcoded legacy filesystem paths slipped through.
+
+### Fix
+Flipped 5 paths in `apps/ui/src/`:
+
+| File | Path |
+|---|---|
+| `components/BrandBar.vue:57` | `/var/lib/casaos/baseinfo.conf` → `/var/lib/6dainas-os/baseinfo.conf` |
+| `views/Login.vue:6` | `/var/lib/casaos/1/avatar.png` → `/var/lib/6dainas-os/1/avatar.png` |
+| `components/settings/UpdateCompleteModal.vue:84` | `/var/log/casaos/upgrade.log` → `/var/log/6dainas-os/upgrade.log` |
+| `components/settings/UpdateModal.vue:77` | same |
+| `components/share/ShareModal.vue:88` | same |
+
+Rebuilt UI bundle (hash `b807693e`). Fresh-install harness 42/42 PASS on rebuilt sysroot.
+
+### What was deliberately NOT touched
+- `casaos-ui` event-name prefix (50+ uses in `events/message_bus.js`) — admin.6dainas.cloud backend keys events by this prefix to maintain device-timeline continuity
+- `casaos_lang` Vuex state field — internal contract between store and telemetry payload schema
+
+### Pre-existing related gap (NOT fixed here)
+`installer/update.sh:106` writes upgrade.log to `/tmp/6dainas-os-upgrade-<timestamp>.log` while core-api + UI now agree on `/var/log/6dainas-os/upgrade.log`. The UI poll won't see content from update.sh-driven upgrades. Out of scope for this UI cleanup.
+
+### Cross-references
+[Installer-Bug-15](../Installer_Bug/Installer-Bug-15-F/Installer-Bug-15), [Installer-Bug-15-Fix.md](../Installer_Bug/Installer-Bug-15-Fix.md). Fifth blocker in the BUG-007 → BUG-008 → BUG-009 → BUG-010 → BUG-011 chain. Final UI-layer miss from the P4.D path-rename sweep.
+
+---
+
 ## BUG-010: Core-API Migration Dir Still Named `service.d/casaos/` (Script Expects `service.d/6dainas/`)
 - **Status:** ✅ RESOLVED in v0.6.0-beta.2 (commit `c8b1ae17`, tag `v0.6.0-beta.2`)
 - **Severity:** Medium — blocks any in-place upgrade to a NEW v0.6.0-beta.X version (CURRENT_VERSION and SOURCE_VERSION differ, triggers migration); doesn't block initial fresh install because CURRENT_VERSION=CURRENT_VERSION_NOT_FOUND skips the migration entirely

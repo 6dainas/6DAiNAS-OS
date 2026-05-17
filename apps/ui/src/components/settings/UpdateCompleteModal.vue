@@ -49,7 +49,7 @@ export default {
 			timer: 0,
 			updateTimer: 0,
 			markdown: ``,
-			githubUrl: `https://github.com/IceWhaleTech/CasaOS`,
+			githubUrl: `https://github.com/6dainas/`,
 			shareTitle: `I'm using 6DAiNAS-OS, a simple, easy-to-use, elegant open-source home cloud system, try it like me.`,
 			shareSites: [
 				'facebook',
@@ -81,7 +81,7 @@ export default {
 		 */
 		getUpdateLogs() {
 			this.updateTimer = setInterval(() => {
-				this.$api.file.getContent(`/var/log/casaos/upgrade.log`).then(res => {
+				this.$api.file.getContent(`/var/log/6dainas-os/upgrade.log`).then(res => {
 
 					this.updateLogs = res.data.data;
 					if (this.updateLogs.includes(`CasaOS upgrade successfully`)) {
