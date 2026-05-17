@@ -618,6 +618,19 @@ DownloadAndInstallCasaOS() {
 
     ${sudo_cmd} chmod +x $CASA_UNINSTALL_PATH
 
+    # BUG-008: services panic on first start if /var/log/6dainas-os or
+    # /var/run/6dainas-os don't exist (binaries open log/PID files there
+    # during init() and don't MkdirAll first). Sysroot tarballs ship
+    # /etc/6dainas-os and /var/lib/6dainas-os because they contain files,
+    # but never these two empty dirs. /var/run is tmpfs — proper long-term
+    # fix is RuntimeDirectory= in each unit file (or tmpfiles.d) shipped
+    # in the next release tarball; mkdir here is the first-install patch.
+    ${sudo_cmd} mkdir -p \
+        /var/log/6dainas-os \
+        /var/lib/6dainas-os \
+        /var/run/6dainas-os \
+        || Show 1 "Failed to create 6dainas-os runtime/log/lib directories"
+
     for SERVICE in "${SIXDAINAS_SERVICES[@]}"; do
         Show 2 "Starting ${SERVICE}..."
         GreyStart

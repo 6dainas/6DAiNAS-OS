@@ -174,6 +174,64 @@ Parallel start of all 6 units in one `systemctl start` call (simulates `multi-us
 
 ---
 
+## BUG-008: Fresh v0.6.0-beta Install — Services Panic on First Start (Missing Runtime/Log Dirs)
+- **Status:** ✅ RESOLVED for first-install (installer/install.sh patched); ⚠️ partial — `/var/run/6dainas-os/` still wiped on every reboot until long-term fix ships
+- **Severity:** High — fresh install on a host with no prior CasaOS leaves all 6 services failing to start
+- **Found:** 2026-05-18 (Installer-Bug-12, fresh AWS EC2 install of v0.6.0-beta after BUG-007 fix)
+- **Component:** Build + installer — sysroot tarballs + `installer/install.sh`
+
+### Description
+After the Worker fix (BUG-007) let v0.6.0-beta assets download cleanly, the EC2 install extracts the sysroot, runs setup scripts, and reaches the start-services loop — then all 6 services fail systemd start:
+```
+[ INFO ] Starting 6dainas-gateway.service...
+Job for 6dainas-gateway.service failed because the control process exited with error code.
+[NOTICE] Service 6dainas-gateway.service does not exist.    ← install.sh's own helper text; misleading
+```
+Pattern repeats for `6dainas-message-bus`, `6dainas-user-service`, `6dainas-local-storage`, `6dainas-app-management`, `6dainas.service`. Install ends with `[FAILED] 6dainas-gateway.service is not running, Please reinstall.`
+
+### Root Cause
+Sysroot tarballs ship `/etc/6dainas-os/` and `/var/lib/6dainas-os/` because they contain files. They do NOT ship empty directories for `/var/log/6dainas-os/` or `/var/run/6dainas-os/`. Nothing in the flow creates them:
+- `installer/install.sh` had no `mkdir` for these
+- Setup scripts only copy `*.conf.sample` → `*.conf` and `systemctl enable`
+- Unit files have no `RuntimeDirectory=` (was removed in v1.0.6 per MASTER_LOG)
+- No `tmpfiles.d` snippet exists anywhere in the repo
+
+Each service's binary `init()` reads its config (which points `LogPath = /var/log/6dainas-os/` and `runtimepath = /var/run/6dainas-os`) and the logger / PID-writer attempts to open a file in a non-existent dir → panic → systemd reports "Job failed" → install.sh's `systemctl start ${SERVICE} || Show 3 "Service ${SERVICE} does not exist."` prints the misleading second line.
+
+Did NOT show up in v0.5.4 EC2 fresh-install because that host most likely had a pre-existing legacy `/var/log/casaos/` dir from a prior CasaOS run (or because the vendored CasaOS-Common logger silently MkdirAll's the dir for the legacy path — in which case the path rename to `/var/log/6dainas-os/` would still need the dir created, just maybe lazily by the binary instead of eagerly by the installer).
+
+### Fix (shipped — first-install path)
+Patched `installer/install.sh` to `mkdir -p /var/log/6dainas-os /var/lib/6dainas-os /var/run/6dainas-os` right before the start-services loop. Cloudflare Worker serves the patched install.sh from `main` on next request — no release rebuild needed.
+
+### Follow-up (NOT yet shipped — reboot persistence)
+`/var/run/` is tmpfs and gets wiped on every boot. The install.sh fix covers first-install, but the system will break after the first reboot until one of these ships in a release tarball:
+
+- **Option A (preferred):** Add to every unit file:
+  ```
+  [Service]
+  RuntimeDirectory=6dainas-os
+  RuntimeDirectoryPreserve=yes
+  LogsDirectory=6dainas-os
+  StateDirectory=6dainas-os
+  ```
+  `RuntimeDirectoryPreserve=yes` is critical — without it, stopping one service wipes `/var/run/6dainas-os/` and breaks the others (this is the v1.0.6 incident in MASTER_LOG).
+
+- **Option B:** Ship `services/<any>/build/sysroot/usr/lib/tmpfiles.d/6dainas-os.conf`:
+  ```
+  d /var/run/6dainas-os 0755 root root -
+  d /var/log/6dainas-os 0755 root root -
+  d /var/lib/6dainas-os 0755 root root -
+  ```
+
+### Files
+- `installer/install.sh` (patched — `mkdir -p` block added before start-services loop)
+- `docs/Installer_Bug/Installer-Bug-12-Fix.md` (diagnosis + long-term fix options)
+
+### Cross-references
+[Installer-Bug-12](../Installer_Bug/Installer-Bug-12) (raw EC2 log), [Installer-Bug-12-Fix.md](../Installer_Bug/Installer-Bug-12-Fix.md), MASTER_LOG entry "v1.0.6: RuntimeDirectory=6dainas wiped /var/run/6dainas on service stop" (the historical reason `RuntimeDirectory=` was removed and why the follow-up MUST include `RuntimeDirectoryPreserve=yes`).
+
+---
+
 ## BUG-007: install.6dainas.cloud Worker Filters Out Prereleases
 - **Status:** OPEN (High Priority — blocks v0.6.0-beta install via the CDN)
 - **Severity:** High — fresh `curl -fsSL https://install.6dainas.cloud/ | bash` of v0.6.0-beta aborts with `gzip: stdin: not in gzip format` at the sysroot extract step
