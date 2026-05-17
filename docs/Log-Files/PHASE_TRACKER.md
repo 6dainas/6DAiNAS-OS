@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the upstream CasaOS rebuild & 6DAiNAS-OS evolution.  
-> Last updated: **2026-05-17**
+> Last updated: **2026-05-17 (Phase 3.3 — Platform path abstraction shipped)**
 
 ---
 
@@ -16,6 +16,7 @@
 | 3 | Controlled Rebranding | ✅ Complete | 2026-05-11 | Full 6DAiNAS-OS branding, 0 CasaOS leaks |
 | 3.1 | Systemd Boot-Order Fix | ✅ Complete | 2026-05-17 | 9 unit files: `After=casaos-*`→`6dainas-*`, `Description=` rebranded; ordering validated to µs precision (gateway→bus→user→core→storage→app-mgmt) |
 | 3.2 | Production Install Validation | ✅ Complete | 2026-05-17 | Local-build path via `installer/install.sh -p ./build` proven end-to-end; 6 services systemd-managed; 6-check stability test passed |
+| 3.3 | Platform Path Abstraction (P1+P2+P3) | ✅ Complete | 2026-05-17 | New `pkg/platform` Go module + `scripts/lib/paths.sh` are the single source of truth for `/etc/casaos`, `/var/run/casaos`, `/var/lib/casaos`, `/var/log/casaos`, `/usr/share/casaos`. 14 Go files + 7 shell scripts migrated. Defaults stay at legacy paths (zero behavior change, rename-ready). Env override via `SIXDAINAS_*_DIR`. Hot-swapped on prod, 0 restarts. P4–P6 (default flip + migration script) plan'd at [Refactor-Planning.md](../Refactor-Planning.md). |
 | 4A | Security & Auth Hardening | 🔲 Not Started | — | HTTPS/TLS, rate limiting, JWT hardening |
 | 4B | CI/CD & Testing Automation | 🔲 Not Started | — | GitHub Actions, integration tests |
 | 4C | Monitoring & Observability | 🔲 Not Started | — | Prometheus, Grafana, alerting |
@@ -122,6 +123,27 @@
 | Light HTTP load 200 req @ 50 concurrent | ✅ | 200/200 success, p95 12 ms, 271 req/s |
 | Full stop+parallel-start cycle | ✅ | 445 ms total; boot ordering enforced |
 | Production listening at http://localhost/ | ✅ | `pong from gateway service` |
+
+### Phase 3.3: Platform Path Abstraction (P1+P2+P3) ✅ (2026-05-17)
+
+Decision: **staged rollout** per [`Refactor-Planning.md`](../Refactor-Planning.md) § 11.2 — capture all the architectural value of a single source of truth for filesystem paths WITHOUT renaming any path on disk. Defaults still resolve to `/etc/casaos`, `/var/lib/casaos`, etc.
+
+| Task | Status | Notes |
+|------|--------|-------|
+| P1: Create `pkg/platform/paths.go` Go module | ✅ | Module `github.com/6dainas/6DAiNAS-OS/pkg/platform`. 5 root functions, 11 sub-roots, 4 per-service helpers. Env-var override via `SIXDAINAS_*_DIR`. 6 unit tests pass. Added to `go.work`. |
+| P2: Migrate Go source to `platform.*()` | ✅ | 11 Go files across 6 services + cli: 3 config-constant files (`const`→`var`), 2 `ShellPath` defaults, route handlers (`user.go`, `health.go`, `system.go`, `docker.go`, `merge.go`), `apps/cli/cmd/root.go`. Migration-tool files + `main.go` embed directives deliberately untouched. |
+| P3: Create `scripts/lib/paths.sh` + migrate ops scripts | ✅ | Shared bash exports matching `SIXDAINAS_*_DIR` env vars. 7 scripts source it: `healthcheck`, `service-manager`, `log-viewer`, `watchdog`, `backup`, `docker-test`, `deploy/entrypoint`. Per-distro setup/cleanup scripts + systemd units + Dockerfile.dev left for P4 (default-flip release). |
+| Build + unit tests | ✅ | `go test ./pkg/platform/` 6/6 pass; `go build` clean for all 7 binaries (270 MB); `bash -n` syntax OK on 8 modified scripts; env override end-to-end verified |
+| Hot-swap on production install | ✅ | Pre-swap backup at `/tmp/6dainas-rollback-20260517-054646/` (262 MB); all 6 systemd units `active` immediately post-swap, 0 restarts, `/ping` returns `pong`, 36 routes registered (same as pre-swap) |
+
+**Commits:** `00ac00af` (plan) → `6af8dda4` (P1) → `7a24584b` (P2) → `5bac7b1a` (P3).
+
+**Reversibility (three layers, all live):**
+- Running binaries: `cp -av /tmp/6dainas-rollback-20260517-054646/* /usr/bin/` + systemctl restart
+- Source: `git revert 5bac7b1a 7a24584b 6af8dda4` (each phase independently revertable)
+- Behavior: there is none to revert; defaults resolve to legacy paths identical to v0.5.3
+
+**Not yet tested:** full installer flow with new binaries, fresh-install on clean host, app install lifecycle, backup/restore through migrated scripts, 24h dogfooding window, reboot persistence.
 
 ### Phase 4: Enterprise Hardening 🔲
 

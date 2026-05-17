@@ -1,6 +1,8 @@
 # 6DAiNAS-OS Bug Tracker
 
-> **Not a bug — by design:** the on-disk paths under `/etc/casaos/`, `/var/run/casaos/`, `/var/lib/casaos/`, `/var/log/casaos/`, and `/usr/share/casaos/` are intentionally kept on the legacy `casaos` name. See [`docs/Legacy-Path-Naming.md`](../Legacy-Path-Naming.md) for the deferred-rename rationale and the conditions under which the decision should be revisited.
+> **Not a bug — by design:** the on-disk paths under `/etc/casaos/`, `/var/run/casaos/`, `/var/lib/casaos/`, `/var/log/casaos/`, and `/usr/share/casaos/` are intentionally kept on the legacy `casaos` name. See [`docs/Legacy-Path-Naming.md`](../Legacy-Path-Naming.md) for the deferred-rename rationale.
+>
+> **Update 2026-05-17:** the codebase is now **rename-ready** via the `pkg/platform` abstraction shipped in commits `6af8dda4`/`7a24584b`/`5bac7b1a` — all hardcoded paths in 14 Go files + 7 shell scripts now route through `platform.*()` functions / `SIXDAINAS_*` env vars. Defaults still resolve to legacy paths (zero behavior change), so the deferred-rename rationale stands until the migration script in [`docs/Refactor-Planning.md`](../Refactor-Planning.md) § 7 is built and tested.
 
 ---
 

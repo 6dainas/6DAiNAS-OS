@@ -2,7 +2,7 @@
 
 > **Project:** CasaOS → 6DAiNAS-OS rebuild  
 > **Report cadence:** Weekly (Friday)  
-> **Last updated:** 2026-05-17 (Week 20 — main/v0.5.x branch: Systemd Boot-Order Fix + first end-to-end Production Install via `install.sh -p`; 6-check stability test passed)
+> **Last updated:** 2026-05-17 (Week 20 — Session 22: Platform Path-Abstraction P1+P2+P3 shipped & hot-swapped on prod; codebase is rename-ready while paths stay legacy)
 
 ---
 
@@ -10,7 +10,61 @@
 
 ### Summary
 
-Product launch readiness on the v2.x branch (Sessions 19–20), then stabilization work on the main/v0.5.x branch (Session 21): systemd boot-ordering bug fix and first end-to-end production install via the local-build path (`installer/install.sh -p ./build`). Six systemd-managed services now live on port 80 with `After=` dependencies enforced to microsecond precision.
+Product launch readiness on the v2.x branch (Sessions 19–20), then on the main/v0.5.x branch: Session 21 shipped the systemd boot-order fix + first end-to-end production install via `install.sh -p`; Session 22 shipped the platform path-abstraction refactor (P1+P2+P3) introducing `pkg/platform` as the single source of truth for filesystem paths with defaults still resolving to the legacy `/etc/casaos`-family paths — codebase is now **rename-ready** while taking zero data-loss risk.
+
+### Session 22 — Platform Path-Abstraction Refactor P1+P2+P3 (main / v0.5.4-dev)
+
+**Date:** 2026-05-17  
+**Strategy:** [Refactor-Planning.md](../Refactor-Planning.md) § 11.2 staged rollout — ship the abstraction now with defaults still resolving to legacy paths; flip defaults in a separate release after the migration script is built and tested.
+
+| Task | File | Status |
+|------|------|--------|
+| Write 523-line engineering plan covering all 11 steps | `docs/Refactor-Planning.md` (new) | ✅ |
+| P1: New Go module `github.com/6dainas/6DAiNAS-OS/pkg/platform` | `pkg/platform/{go.mod,paths.go,paths_test.go}` (new) + `go.work` (use ./pkg/platform) | ✅ |
+| P1: 6 unit tests (defaults, env override, sub-roots track DataDir, service helpers, empty-env fallback) | `pkg/platform/paths_test.go` | ✅ 6/6 |
+| P2: Migrate 3 config-constant files (const → var) | `user-service/pkg/config/config.go`, `message-bus/config/config.go`, `storage-service/pkg/config/config.go` | ✅ |
+| P2: Migrate 2 ShellPath defaults | `core-api/pkg/config/init.go`, `storage-service/pkg/config/init.go` | ✅ |
+| P2: Migrate 6 handler files | `user-service/route/v1/user.go`, `core-api/route/v2/health.go`, `core-api/service/system.go`, `app-management/route/v1/docker.go`, `storage-service/route/v2/merge.go`, `apps/cli/cmd/root.go` | ✅ |
+| P3: Create shared bash exports | `scripts/lib/paths.sh` (new) | ✅ |
+| P3: Migrate 7 ops/dev scripts to source it | `scripts/{healthcheck,service-manager,log-viewer,watchdog,backup,docker-test}.sh`, `deploy/entrypoint.sh` | ✅ |
+| Build all 7 binaries (CGO_ENABLED=0 GOOS=linux GOARCH=amd64) | `/tmp/6dainas-build-p3/bin/` (270 MB) | ✅ |
+| `bash -n` syntax check on 8 modified shell scripts | — | ✅ |
+| Env-override verified shell + Go end-to-end | `SIXDAINAS_{CONFIG,DATA,RUNTIME,LOG,SHARE}_DIR` | ✅ |
+| Hot-swap on production install with pre-swap backup | `/tmp/6dainas-rollback-20260517-054646/` (262 MB) | ✅ |
+| Post-swap verification | 6/6 services active, 0 restarts, `/ping` → `pong`, 36 routes registered | ✅ |
+
+### Commits (Session 22)
+
+| Hash | Title | Lines |
+|---|---|---:|
+| `00ac00af` | Document platform path-abstraction refactor plan (Refactor-Planning.md) | +523 |
+| `6af8dda4` | P1: Introduce pkg/platform — central path abstraction | +277 |
+| `7a24584b` | P2: Migrate Go source to platform.*() helpers | +51 / −27 |
+| `5bac7b1a` | P3: Shell scripts source shared scripts/lib/paths.sh | +82 / −17 |
+
+### Architecture decisions (Session 22)
+
+| Decision | Choice | Reasoning |
+|---|---|---|
+| Naming for the future path root | `6dainas-os` (hyphenated) | Consistency with `6dainas-gateway` binary names + "6DAiNAS-OS" product name |
+| Defaults at v0.5.4 | Legacy `/etc/casaos`, `/var/lib/casaos`, etc. | Zero behavior change → zero risk → ships immediately |
+| `paths.go` design | Functions, not vars | Env override resolves at call time; `t.Setenv` works in tests; future multi-node redirects per-node prefixes possible |
+| Env var prefix | `SIXDAINAS_*_DIR` | Distinct from `CASAOS_*` and `6DAINAS_*`; SIXDAINAS = "6DAINAS" written out |
+| Sub-root function naming | `AppDataDir()`, `MonitoringDir()`, `PluginsDir()` etc. | Matches Step 8 of the prompt; reserves directory contract for future plugin/AI/monitoring features |
+| What NOT to touch yet | 60 per-distro setup scripts, 8 systemd units, Dockerfile.dev, installer scripts | These ship in release tarballs and need coordinated EnvironmentFile / volume-rename work at the default-flip release (P4); zero value without the flip |
+| Three-layer reversibility | Running binaries (cp from rollback dir), source (`git revert` per phase), behavior (none) | Matches the "must be reversible" constraint |
+
+### Open items carried forward to Session 23 / next release
+
+| Item | Owner | Notes |
+|---|---|---|
+| Tag + release **v0.5.4** so EC2 can pull via `curl install.6dainas.cloud \| bash` | platform | Same flow as v0.5.3 — bump `SIXDAINAS_VERSION` to v0.5.4 in `installer/install.sh` and `installer/update.sh`, bump `services/core-api/common/constants.go VERSION = "0.5.4"`, tag, push, CI publishes tarballs |
+| Acceptance tests not yet run | platform | Per `Refactor-Planning.md` § 9.2: fresh install on clean EC2, full app install/uninstall lifecycle, backup+restore, 24h dogfooding, reboot persistence |
+| **P4 — default-flip release** (v0.6.0) | gated on decision | Build the migration script per Refactor-Planning.md § 7, test the three mandatory scenarios, ship as v0.6.0. **Not in scope until the conditions in `Legacy-Path-Naming.md` are met.** |
+
+---
+
+
 
 ### Session 21 — Systemd Boot-Order Fix + Production Install (main / v0.5.2-dev)
 
