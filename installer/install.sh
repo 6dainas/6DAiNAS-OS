@@ -556,6 +556,25 @@ DownloadAndInstallCasaOS() {
         ColorReset
     done
 
+    # ── v0.6.0 path-rename migration ─────────────────────────────────────────
+    # If a legacy v0.5.x install exists (/etc/casaos as a real directory, not
+    # a compat symlink), move /etc/casaos /var/lib/casaos /var/run/casaos
+    # /var/log/casaos /usr/share/casaos to their /6dainas-os/ counterparts via
+    # the migration script bundled in the release tarball.
+    # See docs/Refactor-Planning.md § 7 for the design.
+    if [[ -d /etc/casaos && ! -L /etc/casaos ]]; then
+        Show 2 "Detected v0.5.x install — running path-rename migration..."
+        MIGRATE_SCRIPT="${BUILD_DIR}/scripts/6dainas-migrate-paths.sh"
+        if [[ ! -x "${MIGRATE_SCRIPT}" ]]; then
+            Show 3 "Migration script not in build (${MIGRATE_SCRIPT}); skipping — fresh-install path will run normally."
+        else
+            if ! ${sudo_cmd} bash "${MIGRATE_SCRIPT}"; then
+                Show 1 "Path-rename migration failed. Inspect /tmp/6dainas-os-migration-*.log and re-run with --resume after fixing the issue. To roll back: sudo bash ${BUILD_DIR}/scripts/6dainas-migrate-paths-rollback.sh"
+            fi
+            Show 0 "Migration complete."
+        fi
+    fi
+
     MIGRATION_SCRIPT_DIR=$(realpath -e "${BUILD_DIR}"/scripts/migration/script.d || Show 1 "Failed to find migration script directory")
 
     for MIGRATION_SCRIPT in "${MIGRATION_SCRIPT_DIR}"/*.sh; do

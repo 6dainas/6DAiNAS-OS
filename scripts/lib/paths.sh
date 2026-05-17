@@ -1,17 +1,17 @@
 # 6DAiNAS-OS — shared path constants for ops scripts.
 #
-# Companion to pkg/platform/paths.go for the Go side. Defaults intentionally
-# point at the LEGACY casaos paths so this file can be introduced WITHOUT
-# any behavior change. The default flip to /etc/6dainas-os/... ships in a
-# future release alongside the on-disk migration — see
-# docs/Refactor-Planning.md.
+# Companion to pkg/platform/paths.go for the Go side. As of v0.6.0 the
+# defaults point at the renamed /etc/6dainas-os, /var/lib/6dainas-os, etc.
+# In-place upgrades from v0.5.x are handled by installer/6dainas-migrate-
+# paths.sh which moves the legacy dirs to the new locations and leaves
+# compat symlinks behind. See docs/Refactor-Planning.md.
 #
-# Override at runtime via environment:
-#   SIXDAINAS_CONFIG_DIR    → 6DAINAS_CONFIG_DIR
-#   SIXDAINAS_DATA_DIR      → 6DAINAS_DATA_DIR
-#   SIXDAINAS_RUNTIME_DIR   → 6DAINAS_RUNTIME_DIR
-#   SIXDAINAS_LOG_DIR       → 6DAINAS_LOG_DIR
-#   SIXDAINAS_SHARE_DIR     → 6DAINAS_SHARE_DIR
+# Override at runtime via environment (must match Go-side env-var names):
+#   SIXDAINAS_CONFIG_DIR
+#   SIXDAINAS_DATA_DIR
+#   SIXDAINAS_RUNTIME_DIR
+#   SIXDAINAS_LOG_DIR
+#   SIXDAINAS_SHARE_DIR
 #
 # Usage from a script (any directory):
 #   # shellcheck disable=SC1091
@@ -19,11 +19,11 @@
 #   . "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib/paths.sh"   # from deploy/
 # Then reference variables: ${SIXDAINAS_CONFIG_DIR}, etc.
 
-SIXDAINAS_CONFIG_DIR="${SIXDAINAS_CONFIG_DIR:-/etc/casaos}"
-SIXDAINAS_DATA_DIR="${SIXDAINAS_DATA_DIR:-/var/lib/casaos}"
-SIXDAINAS_RUNTIME_DIR="${SIXDAINAS_RUNTIME_DIR:-/var/run/casaos}"
-SIXDAINAS_LOG_DIR="${SIXDAINAS_LOG_DIR:-/var/log/casaos}"
-SIXDAINAS_SHARE_DIR="${SIXDAINAS_SHARE_DIR:-/usr/share/casaos}"
+SIXDAINAS_CONFIG_DIR="${SIXDAINAS_CONFIG_DIR:-/etc/6dainas-os}"
+SIXDAINAS_DATA_DIR="${SIXDAINAS_DATA_DIR:-/var/lib/6dainas-os}"
+SIXDAINAS_RUNTIME_DIR="${SIXDAINAS_RUNTIME_DIR:-/var/run/6dainas-os}"
+SIXDAINAS_LOG_DIR="${SIXDAINAS_LOG_DIR:-/var/log/6dainas-os}"
+SIXDAINAS_SHARE_DIR="${SIXDAINAS_SHARE_DIR:-/usr/share/6dainas-os}"
 
 # Data sub-roots (track DATA_DIR override)
 SIXDAINAS_DB_DIR="${SIXDAINAS_DATA_DIR}/db"

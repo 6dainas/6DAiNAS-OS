@@ -109,33 +109,33 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # ── Binaries ──────────────────────────────────────────────────────────────────
 COPY --from=go-builder /dist/usr/bin/ /usr/bin/
 
-# ── Config samples → /etc/casaos (deployed as live config on first boot) ─────
-# These are the canonical upstream defaults; entrypoint.sh copies them to the
+# ── Config samples → /etc/6dainas-os (deployed as live config on first boot) ─
+# These are the canonical defaults; entrypoint.sh copies them to the
 # live path only if the live file does not already exist (volume-mount safe).
-COPY services/gateway/build/sysroot/etc/casaos/gateway.ini.sample \
-     /etc/casaos/gateway.ini.sample
-COPY services/message-bus/build/sysroot/etc/casaos/message-bus.conf.sample \
-     /etc/casaos/message-bus.conf.sample
-COPY services/user-service/build/sysroot/etc/casaos/user-service.conf.sample \
-     /etc/casaos/user-service.conf.sample
-COPY services/core-api/build/sysroot/etc/casaos/casaos.conf.sample \
-     /etc/casaos/casaos.conf.sample
-COPY services/storage-service/build/sysroot/etc/casaos/local-storage.conf.sample \
-     /etc/casaos/local-storage.conf.sample
-COPY services/app-management/build/sysroot/etc/casaos/app-management.conf.sample \
-     /etc/casaos/app-management.conf.sample
+COPY services/gateway/build/sysroot/etc/6dainas-os/gateway.ini.sample \
+     /etc/6dainas-os/gateway.ini.sample
+COPY services/message-bus/build/sysroot/etc/6dainas-os/message-bus.conf.sample \
+     /etc/6dainas-os/message-bus.conf.sample
+COPY services/user-service/build/sysroot/etc/6dainas-os/user-service.conf.sample \
+     /etc/6dainas-os/user-service.conf.sample
+COPY services/core-api/build/sysroot/etc/6dainas-os/casaos.conf.sample \
+     /etc/6dainas-os/casaos.conf.sample
+COPY services/storage-service/build/sysroot/etc/6dainas-os/local-storage.conf.sample \
+     /etc/6dainas-os/local-storage.conf.sample
+COPY services/app-management/build/sysroot/etc/6dainas-os/app-management.conf.sample \
+     /etc/6dainas-os/app-management.conf.sample
 
 # ── Shell helpers (referenced by core-api and storage-service at runtime) ─────
-COPY services/core-api/build/sysroot/usr/share/casaos/shell/ \
-     /usr/share/casaos/shell/
-COPY services/storage-service/build/sysroot/usr/share/casaos/shell/ \
-     /usr/share/casaos/shell/
+COPY services/core-api/build/sysroot/usr/share/6dainas-os/shell/ \
+     /usr/share/6dainas-os/shell/
+COPY services/storage-service/build/sysroot/usr/share/6dainas-os/shell/ \
+     /usr/share/6dainas-os/shell/
 
 # ── UI static assets ──────────────────────────────────────────────────────────
-# The gateway serves the UI from /var/lib/casaos/www by convention.
+# The gateway serves the UI from /var/lib/6dainas-os/www by convention.
 COPY --from=ui-builder \
-     /src/apps/ui/build/sysroot/var/lib/casaos/www/ \
-     /var/lib/casaos/www/
+     /src/apps/ui/build/sysroot/var/lib/6dainas-os/www/ \
+     /var/lib/6dainas-os/www/
 
 # ── Scripts (healthcheck + entrypoint) ───────────────────────────────────────
 COPY scripts/healthcheck.sh /scripts/healthcheck.sh

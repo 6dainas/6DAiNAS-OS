@@ -27,15 +27,19 @@ import (
 	"path/filepath"
 )
 
-// Default roots. These resolve to LEGACY casaos paths today; the rename
-// to /etc/6dainas-os/ etc. is gated on the migration plan in
-// docs/Refactor-Planning.md and ships in a separate release.
+// Default roots. As of v0.6.0 these resolve to the renamed 6dainas-os
+// paths. In-place upgrades from v0.5.x are handled by the migration
+// script installer/6dainas-migrate-paths.sh which moves the legacy
+// /etc/casaos, /var/lib/casaos, etc. dirs to the new locations + leaves
+// compat symlinks behind. See docs/Refactor-Planning.md § 7 for the
+// migration design and § 4 for the conditions under which this flip
+// is safe to ship.
 const (
-	defaultConfigDir  = "/etc/casaos"
-	defaultDataDir    = "/var/lib/casaos"
-	defaultRuntimeDir = "/var/run/casaos"
-	defaultLogDir     = "/var/log/casaos"
-	defaultShareDir   = "/usr/share/casaos"
+	defaultConfigDir  = "/etc/6dainas-os"
+	defaultDataDir    = "/var/lib/6dainas-os"
+	defaultRuntimeDir = "/var/run/6dainas-os"
+	defaultLogDir     = "/var/log/6dainas-os"
+	defaultShareDir   = "/usr/share/6dainas-os"
 )
 
 // Environment variable names. Set any of these to override the default

@@ -5,11 +5,11 @@ import (
 	"testing"
 )
 
-// TestDefaultsAreLegacyCasaOSPaths — defaults intentionally point at the
-// pre-rebrand path layout so this package can be introduced with zero
-// behavior change. The rename flips defaults in a future release alongside
-// a migration script. See docs/Refactor-Planning.md.
-func TestDefaultsAreLegacyCasaOSPaths(t *testing.T) {
+// TestDefaultsAre6DAiNASOSPaths — defaults resolve to /etc/6dainas-os,
+// /var/lib/6dainas-os, etc. as of v0.6.0. In-place upgrades from v0.5.x
+// migrate the legacy /etc/casaos, /var/lib/casaos, etc. dirs via
+// installer/6dainas-migrate-paths.sh. See docs/Refactor-Planning.md.
+func TestDefaultsAre6DAiNASOSPaths(t *testing.T) {
 	// Clear env to be sure no override leaks in.
 	t.Setenv(EnvConfigDir, "")
 	t.Setenv(EnvDataDir, "")
@@ -22,11 +22,11 @@ func TestDefaultsAreLegacyCasaOSPaths(t *testing.T) {
 		got  string
 		want string
 	}{
-		{"ConfigDir", ConfigDir(), "/etc/casaos"},
-		{"DataDir", DataDir(), "/var/lib/casaos"},
-		{"RuntimeDir", RuntimeDir(), "/var/run/casaos"},
-		{"LogDir", LogDir(), "/var/log/casaos"},
-		{"ShareDir", ShareDir(), "/usr/share/casaos"},
+		{"ConfigDir", ConfigDir(), "/etc/6dainas-os"},
+		{"DataDir", DataDir(), "/var/lib/6dainas-os"},
+		{"RuntimeDir", RuntimeDir(), "/var/run/6dainas-os"},
+		{"LogDir", LogDir(), "/var/log/6dainas-os"},
+		{"ShareDir", ShareDir(), "/usr/share/6dainas-os"},
 	}
 	for _, c := range cases {
 		if c.got != c.want {
@@ -93,16 +93,16 @@ func TestServiceFileHelpers(t *testing.T) {
 	t.Setenv(EnvLogDir, "")
 	t.Setenv(EnvRuntimeDir, "")
 
-	if got := ServiceURLFile("gateway"); got != "/var/run/casaos/gateway.url" {
+	if got := ServiceURLFile("gateway"); got != "/var/run/6dainas-os/gateway.url" {
 		t.Errorf("ServiceURLFile(gateway) = %q", got)
 	}
-	if got := ServicePIDFile("gateway"); got != "/var/run/casaos/gateway.pid" {
+	if got := ServicePIDFile("gateway"); got != "/var/run/6dainas-os/gateway.pid" {
 		t.Errorf("ServicePIDFile(gateway) = %q", got)
 	}
-	if got := ServiceLogFile("core-api"); got != "/var/log/casaos/core-api.log" {
+	if got := ServiceLogFile("core-api"); got != "/var/log/6dainas-os/core-api.log" {
 		t.Errorf("ServiceLogFile(core-api) = %q", got)
 	}
-	if got := ServiceConfFile("message-bus"); got != "/etc/casaos/message-bus.conf" {
+	if got := ServiceConfFile("message-bus"); got != "/etc/6dainas-os/message-bus.conf" {
 		t.Errorf("ServiceConfFile(message-bus) = %q", got)
 	}
 }
@@ -110,7 +110,7 @@ func TestServiceFileHelpers(t *testing.T) {
 func TestEmptyEnvFallsBackToDefault(t *testing.T) {
 	// Explicit empty string should NOT override — must fall back to default.
 	t.Setenv(EnvConfigDir, "")
-	if got := ConfigDir(); got != "/etc/casaos" {
-		t.Errorf("with empty env, ConfigDir() = %q, want /etc/casaos", got)
+	if got := ConfigDir(); got != "/etc/6dainas-os" {
+		t.Errorf("with empty env, ConfigDir() = %q, want /etc/6dainas-os", got)
 	}
 }

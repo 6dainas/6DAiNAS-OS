@@ -31,12 +31,12 @@ services:
 
       # Persistent data volumes — survive container restart/rebuild.
       # Named volumes isolate dev data from the host filesystem.
-      - casaos-lib:/var/lib/casaos          # app data, DB, appstore cache, UI assets
-      - casaos-log:/var/log/casaos          # service logs (inspect with: docker exec ... tail -f)
+      - sixdainas-lib:/var/lib/6dainas-os   # app data, DB, appstore cache, UI assets
+      - sixdainas-log:/var/log/6dainas-os   # service logs (inspect with: docker exec ... tail -f)
 
-      # Optional: mount your local /etc/casaos to override default configs.
+      # Optional: mount your local /etc/6dainas-os to override default configs.
       # Uncomment to use host config files instead of the baked-in samples.
-      # - ./configs/etc-casaos:/etc/casaos
+      # - ./configs/etc-6dainas-os:/etc/6dainas-os
 
     # ── Environment ───────────────────────────────────────────────────────────
     environment:
@@ -84,12 +84,21 @@ services:
         max-file: "3"
 
 # ── Named volumes ──────────────────────────────────────────────────────────────
+# v0.6.0+ uses sixdainas-* volume names matching the /var/lib/6dainas-os
+# and /var/log/6dainas-os paths. Pre-v0.6.0 dev stacks used casaos-lib /
+# casaos-log; if upgrading a local dev install:
+#   docker compose down                                              # leave volumes
+#   docker volume create sixdainas-lib && docker run --rm -v \
+#     casaos-lib:/src -v sixdainas-lib:/dst alpine \
+#     sh -c 'cp -a /src/. /dst/'                                     # copy data
+#   (repeat for casaos-log → sixdainas-log)
+#   docker compose up -d --build
 volumes:
-  casaos-lib:
+  sixdainas-lib:
     driver: local
     labels:
-      com.6dainas.description: "CasaOS persistent data (apps, DB, appstore)"
-  casaos-log:
+      com.6dainas.description: "6DAiNAS-OS persistent data (apps, DB, appstore)"
+  sixdainas-log:
     driver: local
     labels:
-      com.6dainas.description: "CasaOS service log files"
+      com.6dainas.description: "6DAiNAS-OS service log files"

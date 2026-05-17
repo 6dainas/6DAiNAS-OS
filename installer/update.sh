@@ -179,7 +179,8 @@ Get_Download_Url_Domain() {
        REGION=$(${sudo_cmd} curl --connect-timeout 2 -s https://ifconfig.io/country_code || echo "")
     fi
     if [[ "${REGION}" = "China" ]] || [[ "${REGION}" = "CN" ]]; then
-        # China mirror can be added later
+        # China mirror can be added later when one is configured.
+        :  # no-op placeholder so the if-block isn't empty (bash syntax)
     fi
 }
 
@@ -444,6 +445,30 @@ DownloadAndInstallCasaOS() {
     #   systemctl stop "${SERVICE}" || Show 3 "Service ${SERVICE} does not exist."
 
     # done
+
+    # ── v0.6.0 path-rename migration ─────────────────────────────────────────
+    # Same hook as install.sh — if legacy v0.5.x install is on disk, run the
+    # 6dainas-migrate-paths script bundled in the release tarball to move
+    # /etc/casaos /var/lib/casaos /var/run/casaos /var/log/casaos
+    # /usr/share/casaos → /6dainas-os/ counterparts. Services must be stopped
+    # first; in the update flow that's the next step (systemctl stop in the
+    # caller). We stop them defensively here too in case the caller hasn't.
+    if [[ -d /etc/casaos && ! -L /etc/casaos ]]; then
+        Show 2 "Detected v0.5.x install — stopping services + running path-rename migration..."
+        for s in 6dainas.service 6dainas-app-management.service 6dainas-local-storage.service \
+                 6dainas-user-service.service 6dainas-message-bus.service 6dainas-gateway.service; do
+            ${sudo_cmd} systemctl stop "$s" 2>/dev/null || true
+        done
+        MIGRATE_SCRIPT="${BUILD_DIR}/scripts/6dainas-migrate-paths.sh"
+        if [[ ! -x "${MIGRATE_SCRIPT}" ]]; then
+            Show 3 "Migration script not in build (${MIGRATE_SCRIPT}); upgrade may leave configs in legacy paths."
+        else
+            if ! ${sudo_cmd} bash "${MIGRATE_SCRIPT}"; then
+                Show 1 "Path-rename migration failed. Inspect /tmp/6dainas-os-migration-*.log and re-run with --resume after fixing. Rollback: sudo bash ${BUILD_DIR}/scripts/6dainas-migrate-paths-rollback.sh"
+            fi
+            Show 0 "Migration complete."
+        fi
+    fi
 
     MIGRATION_SCRIPT_DIR=$(realpath -e "${BUILD_DIR}"/scripts/migration/script.d || Show 1 "Failed to find migration script directory")
 
