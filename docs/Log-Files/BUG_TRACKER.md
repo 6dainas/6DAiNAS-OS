@@ -174,6 +174,54 @@ Parallel start of all 6 units in one `systemctl start` call (simulates `multi-us
 
 ---
 
+## BUG-010: Core-API Migration Dir Still Named `service.d/casaos/` (Script Expects `service.d/6dainas/`)
+- **Status:** ✅ RESOLVED in v0.6.0-beta.2 (commit `c8b1ae17`, tag `v0.6.0-beta.2`)
+- **Severity:** Medium — blocks any in-place upgrade to a NEW v0.6.0-beta.X version (CURRENT_VERSION and SOURCE_VERSION differ, triggers migration); doesn't block initial fresh install because CURRENT_VERSION=CURRENT_VERSION_NOT_FOUND skips the migration entirely
+- **Found:** 2026-05-18 (Installer-Bug-14 — v0.6.0-beta → v0.6.0-beta.1 upgrade on EC2 after BUG-009 fix shipped)
+- **Component:** `services/core-api/build/scripts/migration/service.d/`
+
+### Description
+```
+[ INFO ] Running .../migration/script.d/03-migrate-casaos.sh...
+✅ CURRENT_VERSION: v0.6.0-beta
+✅ SOURCE_VERSION: v0.6.0-beta.1
+🟩 ARCH: amd64
+.../migration/script.d/../../../scripts/migration/service.d/6dainas/migration.list:
+  No such file or directory
+[FAILED] Failed to run migration script
+```
+
+### Root Cause
+03-migrate-casaos.sh uses `APP_NAME="6dainas"` and looks for
+`${BUILD_PATH}/scripts/migration/service.d/${APP_NAME}/migration.list`
+→ `service.d/6dainas/migration.list`. But the dir in our repo was still
+named `service.d/casaos/`. P4.D.1's sysroot rename swept `/etc/casaos`
+→ `/etc/6dainas-os` etc. but never touched the per-service migration
+subfolders.
+
+The other 5 services were fine because their migration scripts define
+`APP_NAME_SHORT` separately (e.g., gateway uses
+`APP_NAME_SHORT="gateway"` and looks for `service.d/gateway/`) — no
+`casaos` legacy name was ever in the lookup path.
+
+### Fix
+`git mv services/core-api/build/scripts/migration/service.d/casaos services/core-api/build/scripts/migration/service.d/6dainas`. Bumped `SIXDAINAS_VERSION` to v0.6.0-beta.2 in install.sh + update.sh and core-api `VERSION` to `0.6.0-beta.2`. Tagged `v0.6.0-beta.2`; CI publishes new tarballs.
+
+### Pre-existing naming inconsistency (NOT fixed; out of scope)
+
+| Script family | APP_NAME convention | Expected subdir |
+|---|---|---|
+| migration | `APP_NAME="6dainas"` | `service.d/6dainas/` ✓ (after this fix) |
+| setup | `APP_NAME_SHORT=casaos` | `service.d/casaos/` ✓ (works as-is) |
+| cleanup | `APP_NAME_SHORT=casaos` | `service.d/casaos/` ✓ (works as-is) |
+
+Setup + cleanup still use `service.d/casaos/`. Not blocking; harmonising is a follow-up clean-up.
+
+### Cross-references
+[Installer-Bug-14](../Installer_Bug/Installer-Bug-14), [Installer-Bug-14-Fix.md](../Installer_Bug/Installer-Bug-14-Fix.md). Fourth and (hopefully) final blocker in the BUG-007 → BUG-008 → BUG-009 → BUG-010 chain.
+
+---
+
 ## BUG-009: Fresh v0.6.0-beta Install — Binaries Hardcoded to Legacy /etc/casaos via Vendored Constants
 - **Status:** ✅ RESOLVED in v0.6.0-beta.1 (commit `27af81b5`, tag `v0.6.0-beta.1`)
 - **Severity:** High — gateway + all 5 other services panic on first start; cascade failure (other services wait on `/var/run/6dainas-os/management.url` that gateway never writes)
