@@ -2,15 +2,120 @@
 
 > **Project:** CasaOS → 6DAiNAS-OS rebuild  
 > **Report cadence:** Weekly (Friday)  
-> **Last updated:** 2026-05-17 (Week 20 — Session 22: Platform Path-Abstraction P1+P2+P3 shipped & hot-swapped on prod; codebase is rename-ready while paths stay legacy)
+> **Last updated:** 2026-05-18 (Week 20 — Session 24: v0.6.0-beta released; first behavior-changing release with on-disk path rename + automatic migration on v0.5.x upgrades)
 
 ---
 
-## Week 20 — 2026-05-09 → 2026-05-17 *(Current)*
+## Week 20 — 2026-05-09 → 2026-05-18 *(Current)*
 
 ### Summary
 
-Product launch readiness on the v2.x branch (Sessions 19–20), then on the main/v0.5.x branch: Session 21 shipped the systemd boot-order fix + first end-to-end production install via `install.sh -p`; Session 22 shipped the platform path-abstraction refactor (P1+P2+P3) introducing `pkg/platform` as the single source of truth for filesystem paths with defaults still resolving to the legacy `/etc/casaos`-family paths — codebase is now **rename-ready** while taking zero data-loss risk.
+Product launch readiness on the v2.x branch (Sessions 19–20), then on the main/v0.5.x branch: Session 21 shipped the systemd boot-order fix + first end-to-end production install via `install.sh -p`; Session 22 shipped the platform path-abstraction refactor (P1+P2+P3) introducing `pkg/platform` as the single source of truth for filesystem paths with defaults still resolving to the legacy `/etc/casaos`-family paths (rename-ready, zero behavior change). Sessions 23+24 executed the actual rename — P4.A (migration + rollback scripts) → P4.B (Docker test harness with stateful mock systemctl) → P4.C (3 mandatory test scenarios PASS) → P4.D.1/2/3 (sysroot dir renames + 232-file sed sweep + platform-default flip + Dockerfile.dev + docker-compose volume updates + installer hooks) → P4.E (app-store catalog rename-safe, uses `/DATA/AppData` not `/var/lib/casaos/AppData`) → Step 2 validation (fresh install 42/42 + v0.5.x→v0.6.0 upgrade 36/36 PASS on hermetic Docker harness) → **v0.6.0-beta release** tagged as GitHub prerelease. Compat symlinks preserve existing CasaOS-named bind mounts during a deprecation window. Real-host validation (services binding ports + Docker container recreate + UI HTTP + 24h dogfooding) still pending before promotion to stable v0.6.0.
+
+### Session 24 — v0.6.0-beta release + Step-2 validation (main / v0.6.0-beta)
+
+**Date:** 2026-05-18  
+**Goal:** Validate the v0.6.0 build via Docker harness then ship v0.6.0-beta as prerelease.
+
+| Task | File | Status |
+|------|------|--------|
+| Fresh-install validation (42 assertions) | `tests/install-validation/scenarios/04-fresh-install.sh` | ✅ 42/42 PASS |
+| v0.5.x → v0.6.0 upgrade validation (36 assertions) | `tests/install-validation/scenarios/05-upgrade.sh` | ✅ 36/36 PASS |
+| Make mock systemctl stateful for upgrade scenario | `tests/migration/lib/mock-systemctl.sh` | ✅ stop/start/restart flip state in `/tmp/mock-systemctl-state` |
+| Fix backup tarball name collisions | `installer/6dainas-migrate-paths.sh` | ✅ full-path basename (`etc-casaos.tar`, `var-lib-casaos.tar`, …) |
+| Fix REPORT_LOG path invalidation mid-script | `installer/6dainas-migrate-paths.sh` | ✅ moved to `/tmp` |
+| Fix pipefail + pipe-to-tee log loss | `installer/6dainas-migrate-paths.sh` | ✅ replaced with `_log_to_file` direct writes |
+| Fix install.sh Get_IPs failure on all-virtual NICs (Docker case) | `installer/install.sh` | ✅ added `|| true` to `grep -v` |
+| Fix `yes \| bash install.sh` SIGPIPE under pipefail | (test invocation) | ✅ removed `yes \|` (install.sh doesn't prompt this path) |
+| Bump `VERSION = "0.6.0-beta"` | `services/core-api/common/constants.go` | ✅ |
+| Bump `SIXDAINAS_VERSION="v0.6.0-beta"` | `installer/install.sh`, `installer/update.sh` | ✅ |
+| Commit, annotated tag, push | `git tag -a v0.6.0-beta`, push origin main + tag | ✅ commit `b74af150` |
+| GitHub prerelease | `gh release create v0.6.0-beta --prerelease` | ✅ https://github.com/6dainas/6DAiNAS-OS/releases/tag/v0.6.0-beta |
+| Update Log-Files (BUG_TRACKER, PHASE_TRACKER, MASTER_LOG, WEEKLY_REPORT) | `docs/Log-Files/` | ✅ (this commit) |
+
+### Commits (Session 24)
+
+| Hash | Title |
+|---|---|
+| `57769200` | Step 2 validation: fresh install + v0.5.x→v0.6.0 upgrade both PASS |
+| `b74af150` | Release v0.6.0-beta: Platform path rename — first behavior-changing release |
+
+### Not covered by hermetic tests (gates v0.6.0 stable)
+
+| Gap | Why hermetic tests can't cover |
+|---|---|
+| Services actually binding ports | systemd is mocked |
+| Docker container recreate on upgrade | migration runs with `--skip-containers` in tests |
+| HTTP reachability through gateway | no real service process |
+| 24h dogfooding | requires real-host install |
+
+These all gate the promotion from `v0.6.0-beta` (prerelease) → `v0.6.0` (stable, drops prerelease flag).
+
+### Carry-over to Session 25
+
+| Item | Notes |
+|---|---|
+| Real-host upgrade test (user's machine is at v0.5.3) | Trigger `update.sh` to take it through v0.5.x → v0.6.0-beta and observe migration script live; verify all 24+ apps incl. AdGuardHome come back online with bind mounts following compat symlinks |
+| Stable v0.6.0 release | After 24h+ on the beta with no regressions, drop prerelease flag |
+| CI/build tarball requirement | Downstream packaging must `cp installer/6dainas-migrate-paths*.sh ${BUILD_DIR}/scripts/`; otherwise `update.sh` fails with `Migration script not in build` |
+
+---
+
+### Session 23 — P4 Platform Path Rename — sub-phases A→E (main / v0.6.0-dev)
+
+**Date:** 2026-05-17  
+**Strategy:** Execute the rename that Session 22 prepared the abstraction for. Per user priority: complete P4.D safely → validate fresh installs → validate upgrades → ship v0.6.0-beta → defer catalog expansion / CDN packaging / upstream sync tooling.
+
+| Sub-phase | Task | File | Status |
+|---|------|------|--------|
+| P4.A | Write `installer/6dainas-migrate-paths.sh` (8 stages: preflight → backup tarballs → stop containers → atomic moves → compat symlinks → compose rewrites → container recreate → manifest write) | `installer/6dainas-migrate-paths.sh` (new, 719 lines) | ✅ |
+| P4.A | Write `installer/6dainas-migrate-paths-rollback.sh` (manifest-driven reverse) | `installer/6dainas-migrate-paths-rollback.sh` (new, 501 lines) | ✅ |
+| P4.B | Docker test harness: `Dockerfile`, `lib/{assert,mock-systemctl,mock-docker,seed-legacy-state}.sh`, scenario scripts | `tests/migration/` (new) | ✅ |
+| P4.B | Stateful mock systemctl tracks active units in `/tmp/mock-systemctl-state` (critical for upgrade scenario) | `tests/migration/lib/mock-systemctl.sh` | ✅ |
+| P4.C | Scenario 01 happy path (5 path renames + compose rewrites + manifest) | `tests/migration/scenarios/01-happy-path.sh` | ✅ PASS |
+| P4.C | Scenario 02 rollback (restores original state byte-for-byte) | `tests/migration/scenarios/02-rollback.sh` | ✅ PASS |
+| P4.C | Scenario 03 guards (4 sub-cases: active service / target conflict / disk space / lockfile) | `tests/migration/scenarios/03-guards.sh` | ✅ PASS |
+| P4.D.1 | Rename sysroot dirs `build/sysroot/{etc,var/lib,var/run,var/log,usr/share}/casaos` → `…/6dainas-os` (all 6 services) | `services/*/build/sysroot/` | ✅ |
+| P4.D.1 | Update `//go:embed` directives in app-store-api | `services/app-store-api/` | ✅ |
+| P4.D.1 | Update UI build dest path | `apps/ui/package.json` | ✅ `/var/lib/6dainas-os/www/` |
+| P4.D.2 | Sed sweep file contents across 232 files (services/, apps/, scripts/, installer/, deploy/) | (232 files) | ✅ |
+| P4.D.2 | Fix hardcoded `/var/lib/casaos/manifest` missed by grep | `installer/install.sh`, `installer/update.sh` | ✅ |
+| P4.D.2 | Fix empty `if` block in update.sh (pre-existing from `bb2c46c5`) | `installer/update.sh` | ✅ `:` no-op |
+| P4.D.3 | Flip `pkg/platform/paths.go` defaults to `/etc/6dainas-os` family | `pkg/platform/paths.go` | ✅ |
+| P4.D.3 | Update `Dockerfile.dev` directory creates | `Dockerfile.dev` | ✅ |
+| P4.D.3 | Update `docker-compose.dev.yml` volume bindings | `docker-compose.dev.yml` | ✅ |
+| P4.D.3 | Wire migration hook into install.sh + update.sh | `installer/install.sh`, `installer/update.sh` | ✅ |
+| P4.E | App-store catalog audit (user concern: 24+ apps incl. AdGuardHome) | — | ✅ catalogs use `/DATA/AppData/$AppID` (out of migration map); apps survive unchanged |
+
+### Commits (Session 23)
+
+| Hash | Title |
+|---|---|
+| `034509ab` | P4.D.3: Flip defaults + Dockerfile.dev + docker-compose volumes + installer hooks |
+
+### Architecture decisions (Sessions 23+24)
+
+| Decision | Choice | Reasoning |
+|---|---|---|
+| Migration script location at runtime | `${BUILD_DIR}/scripts/6dainas-migrate-paths.sh` | install.sh + update.sh look there; matches the release tarball convention |
+| Backup tarball naming | Full-path basename (`etc-casaos.tar`, `var-lib-casaos.tar`, etc.) | All 5 legacy roots had basename `casaos` — initial naive impl had them overwrite each other |
+| REPORT_LOG location | `/tmp` (not `/var/log/casaos`) | `mv /var/log/casaos /var/log/6dainas-os` happens mid-script; log file at the old path becomes invalid |
+| Mock systemctl design | Stateful, persists in `/tmp/mock-systemctl-state`; stop/start/restart flip state | install.sh stops services BEFORE migration runs; migration's preflight verifies stopped state. Stateless mock would always report active → preflight always refuses → upgrade test impossible |
+| `--skip-containers` default in tests | Yes | Docker container recreate needs real dockerd; tests use mocks. Real-host upgrade does recreate. |
+| Release as `v0.6.0-beta` prerelease (not `v0.6.0`) | Yes | Hermetic Docker tests pass but real-host validation (services binding ports, container recreate, HTTP reachability, 24h dogfooding) still pending. Prerelease flag prevents `update.sh` from latest-tag picking it up unless explicitly opted in. |
+| Compat symlinks | `/etc/casaos` → `/etc/6dainas-os` (etc., all 5 roots) | External integrations bind-mounting legacy paths keep working through a deprecation window; reduces blast radius |
+
+### Open items carried forward to Session 25 / stable v0.6.0
+
+| Item | Owner | Notes |
+|---|---|---|
+| Real-host upgrade test (user has v0.5.3) | platform | Trigger `update.sh` to go v0.5.x → v0.6.0-beta; observe live migration; verify apps + AdGuardHome come back |
+| 24h dogfooding | platform | Watchdog/alerts on services + container restart counts |
+| Drop prerelease flag → stable v0.6.0 | platform | After 24h+ on beta with no regressions |
+| Downstream packaging CI must bundle migration scripts | CI | `cp installer/6dainas-migrate-paths*.sh ${BUILD_DIR}/scripts/`; without it, in-place upgrades fail at the install hook with `Migration script not in build` |
+| Deferred: catalog expansion / own CDN packaging / upstream sync tooling | platform | Out of scope until v0.6.0 stable |
+
+---
 
 ### Session 22 — Platform Path-Abstraction Refactor P1+P2+P3 (main / v0.5.4-dev)
 

@@ -1,8 +1,8 @@
 # 6DAiNAS-OS Bug Tracker
 
-> **Not a bug — by design:** the on-disk paths under `/etc/casaos/`, `/var/run/casaos/`, `/var/lib/casaos/`, `/var/log/casaos/`, and `/usr/share/casaos/` are intentionally kept on the legacy `casaos` name. See [`docs/Legacy-Path-Naming.md`](../Legacy-Path-Naming.md) for the deferred-rename rationale.
+> **Update 2026-05-18 — deferred-rename superseded by [v0.6.0-beta](https://github.com/6dainas/6DAiNAS-OS/releases/tag/v0.6.0-beta):** the on-disk paths have been renamed from `/etc/casaos`, `/var/run/casaos`, `/var/lib/casaos`, `/var/log/casaos`, `/usr/share/casaos` to `/etc/6dainas-os`, `/var/run/6dainas-os`, `/var/lib/6dainas-os`, `/var/log/6dainas-os`, `/usr/share/6dainas-os`. Fresh installs land directly on the new paths; in-place upgrades from v0.5.x auto-invoke `installer/6dainas-migrate-paths.sh` (8-stage migration with backup tarballs, atomic moves, compat symlinks, compose rewrites). Rollback via `installer/6dainas-migrate-paths-rollback.sh`. The deferred-rename rationale in [`docs/Legacy-Path-Naming.md`](../Legacy-Path-Naming.md) is now historical and no longer in force. See Phase 4.0 in [`PHASE_TRACKER.md`](PHASE_TRACKER.md) for details.
 >
-> **Update 2026-05-17:** the codebase is now **rename-ready** via the `pkg/platform` abstraction shipped in commits `6af8dda4`/`7a24584b`/`5bac7b1a` — all hardcoded paths in 14 Go files + 7 shell scripts now route through `platform.*()` functions / `SIXDAINAS_*` env vars. Defaults still resolve to legacy paths (zero behavior change), so the deferred-rename rationale stands until the migration script in [`docs/Refactor-Planning.md`](../Refactor-Planning.md) § 7 is built and tested.
+> **Historical context (2026-05-17):** the codebase was made **rename-ready** via the `pkg/platform` abstraction shipped in commits `6af8dda4`/`7a24584b`/`5bac7b1a` — all hardcoded paths in 14 Go files + 7 shell scripts route through `platform.*()` functions / `SIXDAINAS_*` env vars. The actual default flip and on-disk rename was executed in Sessions 23+24 and released as v0.6.0-beta on 2026-05-18.
 
 ---
 
