@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the upstream CasaOS rebuild & 6DAiNAS-OS evolution.  
-> Last updated: **2026-05-17 (Phase 3.3 — Platform path abstraction shipped)**
+> Last updated: **2026-05-17 (Phase 3.3 — Platform path abstraction shipped + validated on EC2 via v0.5.4 release)**
 
 ---
 
@@ -16,7 +16,7 @@
 | 3 | Controlled Rebranding | ✅ Complete | 2026-05-11 | Full 6DAiNAS-OS branding, 0 CasaOS leaks |
 | 3.1 | Systemd Boot-Order Fix | ✅ Complete | 2026-05-17 | 9 unit files: `After=casaos-*`→`6dainas-*`, `Description=` rebranded; ordering validated to µs precision (gateway→bus→user→core→storage→app-mgmt) |
 | 3.2 | Production Install Validation | ✅ Complete | 2026-05-17 | Local-build path via `installer/install.sh -p ./build` proven end-to-end; 6 services systemd-managed; 6-check stability test passed |
-| 3.3 | Platform Path Abstraction (P1+P2+P3) | ✅ Complete | 2026-05-17 | New `pkg/platform` Go module + `scripts/lib/paths.sh` are the single source of truth for `/etc/casaos`, `/var/run/casaos`, `/var/lib/casaos`, `/var/log/casaos`, `/usr/share/casaos`. 14 Go files + 7 shell scripts migrated. Defaults stay at legacy paths (zero behavior change, rename-ready). Env override via `SIXDAINAS_*_DIR`. Hot-swapped on prod, 0 restarts. P4–P6 (default flip + migration script) plan'd at [Refactor-Planning.md](../Refactor-Planning.md). |
+| 3.3 | Platform Path Abstraction (P1+P2+P3) | ✅ Complete | 2026-05-17 | New `pkg/platform` Go module + `scripts/lib/paths.sh` are the single source of truth for `/etc/casaos`, `/var/run/casaos`, `/var/lib/casaos`, `/var/log/casaos`, `/usr/share/casaos`. 14 Go files + 7 shell scripts migrated. Defaults stay at legacy paths (zero behavior change, rename-ready). Env override via `SIXDAINAS_*_DIR`. Hot-swapped on prod (0 restarts). Released as [v0.5.4](https://github.com/6dainas/6DAiNAS-OS/releases/tag/v0.5.4), CI published all 8 tarballs, **fresh EC2 install verified end-to-end** ([Refactor-Test-01](../Refactor-Test/Refactor-Test-01)) — zero install/runtime regressions. P4–P6 (default flip + migration script) plan'd at [Refactor-Planning.md](../Refactor-Planning.md). |
 | 4A | Security & Auth Hardening | 🔲 Not Started | — | HTTPS/TLS, rate limiting, JWT hardening |
 | 4B | CI/CD & Testing Automation | 🔲 Not Started | — | GitHub Actions, integration tests |
 | 4C | Monitoring & Observability | 🔲 Not Started | — | Prometheus, Grafana, alerting |
@@ -135,15 +135,23 @@ Decision: **staged rollout** per [`Refactor-Planning.md`](../Refactor-Planning.m
 | P3: Create `scripts/lib/paths.sh` + migrate ops scripts | ✅ | Shared bash exports matching `SIXDAINAS_*_DIR` env vars. 7 scripts source it: `healthcheck`, `service-manager`, `log-viewer`, `watchdog`, `backup`, `docker-test`, `deploy/entrypoint`. Per-distro setup/cleanup scripts + systemd units + Dockerfile.dev left for P4 (default-flip release). |
 | Build + unit tests | ✅ | `go test ./pkg/platform/` 6/6 pass; `go build` clean for all 7 binaries (270 MB); `bash -n` syntax OK on 8 modified scripts; env override end-to-end verified |
 | Hot-swap on production install | ✅ | Pre-swap backup at `/tmp/6dainas-rollback-20260517-054646/` (262 MB); all 6 systemd units `active` immediately post-swap, 0 restarts, `/ping` returns `pong`, 36 routes registered (same as pre-swap) |
+| **v0.5.4 release** (tag + GitHub release + CI tarballs) | ✅ | Tag `v0.5.4` on commit `3557b940`; GitHub release [v0.5.4](https://github.com/6dainas/6DAiNAS-OS/releases/tag/v0.5.4); SIXDAINAS_VERSION bumped to `v0.5.4` in install.sh + update.sh; CI published all 8 tarballs to `install.6dainas.cloud/releases/v0.5.4/` within minutes |
+| **Fresh-install validation on EC2** ([Refactor-Test-01](../Refactor-Test/Refactor-Test-01)) | ✅ | Fresh AWS EC2 t-class Ubuntu 26.04, `curl -fsSL https://install.6dainas.cloud/ \| bash` pulled v0.5.4 tarballs, ran the full installer end-to-end, all 6 services reached `is running`, banner displayed `6DAiNAS-OS v0.5.4 is running at:`, UI rendered (screenshot: dashboard + system status + storage widget + 3 apps incl. AdGuard Home). Refactor proven invisible to install/runtime/UI paths. |
+| **Install / runtime regressions from refactor** | ✅ NONE | Every error in the test log was either (a) pre-existing in v0.5.3 — `pushd: ubuntu/resolute` BUG-004, `CURRENT_BIN_FILE_LEGACY_NOT_FOUND` benign sentinels, initial message-bus start failure recovered via `Restart=always` — or (b) pre-existing UI bugs surfaced in the browser console — `/v1/container` 404 BUG-001, `/v2/local_storage/merge` 503 mergerfs-absent |
 
-**Commits:** `00ac00af` (plan) → `6af8dda4` (P1) → `7a24584b` (P2) → `5bac7b1a` (P3).
+**Commits:** `00ac00af` (plan) → `6af8dda4` (P1) → `7a24584b` (P2) → `5bac7b1a` (P3) → `ed408698` (Log: Session 22) → `3557b940` (Release v0.5.4).
 
 **Reversibility (three layers, all live):**
-- Running binaries: `cp -av /tmp/6dainas-rollback-20260517-054646/* /usr/bin/` + systemctl restart
-- Source: `git revert 5bac7b1a 7a24584b 6af8dda4` (each phase independently revertable)
+- Running binaries: `cp -av /tmp/6dainas-rollback-20260517-054646/* /usr/bin/` + systemctl restart (local prod install)
+- Source: `git revert 3557b940 ed408698 5bac7b1a 7a24584b 6af8dda4 00ac00af` (each phase independently revertable)
 - Behavior: there is none to revert; defaults resolve to legacy paths identical to v0.5.3
 
-**Not yet tested:** full installer flow with new binaries, fresh-install on clean host, app install lifecycle, backup/restore through migrated scripts, 24h dogfooding window, reboot persistence.
+**Still not tested:** app install/uninstall lifecycle beyond AdGuard Home; backup/restore through migrated scripts; 24h dogfooding window; reboot persistence on the EC2 install.
+
+**Carry-overs to next session** (separate from this refactor):
+- BUG-001 `/v1/container 404` UI dead route + BUG-002 `x-casaos` extension log spam — visible in the EC2 test screenshot's browser console; closing them needs a v0.5.5 patch
+- `/v2/local_storage/merge` 503 — release tarballs don't bundle `mergerfs` binary; needs `mergerfs` added to installer dep list
+- BUG-004 `pushd: ubuntu/resolute` — add `resolute/` symlink or fix fallback chain to be silent
 
 ### Phase 4: Enterprise Hardening 🔲
 

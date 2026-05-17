@@ -1,0 +1,1880 @@
+
+   __  ____    _    _ _   _    _    ____        ___  ____
+  / /_|  _ \  / \  (_) \ | |  / \  / ___|      / _ \/ ___|
+ | __ | | | |/ _ \ | |  \| | / _ \ \___ \ ___ | | | \___ \
+ | |_ | |_| / ___ \| | |\  |/ ___ \ ___) |___|| |_| |___) |
+  \__|____/_/   \_\_|_| \_/_/   \_\____/       \___/|____/
+
+   --- India's 1st Open-Source NAS OS ---
+
+[  OK  ] Your hardware architecture is : x86_64
+[  OK  ] Your System is : Linux
+[  OK  ] Your Linux Distribution is : debian
+[  OK  ] Memory capacity check passed.
+[  OK  ] Disk capacity check passed.
+Hit:1 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute InRelease
+Hit:2 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates InRelease
+Hit:3 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-backports InRelease
+Hit:4 http://security.ubuntu.com/ubuntu resolute-security InRelease
+Reading package lists... Done
+[ INFO ] Install the necessary dependencies: smartmontools
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+Suggested packages:
+  gsmartcontrol smart-notifier mailx | mailutils
+The following NEW packages will be installed:
+  smartmontools
+0 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.
+Need to get 669 kB of archives.
+After this operation, 2312 kB of additional disk space will be used.
+Get:1 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 smartmontools amd64 7.5-2 [669 kB]
+Fetched 669 kB in 0s (46.8 MB/s)
+Selecting previously unselected package smartmontools.
+(Reading database ... 85301 files and directories currently installed.)
+Preparing to unpack .../smartmontools_7.5-2_amd64v3.deb ...
+Unpacking smartmontools (7.5-2) ...
+Setting up smartmontools (7.5-2) ...
+/var/lib/smartmontools/drivedb/drivedb.h 7.5/5706 newly installed (NOT VERIFIED)
+Created symlink '/etc/systemd/system/smartd.service' → '/usr/lib/systemd/system/smartmontools.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/smartmontools.service' → '/usr/lib/systemd/system/smartmontools.service'.
+Processing triggers for man-db (2.13.1-1build1) ...
+Scanning processes...
+Scanning candidates...
+Scanning linux images...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+User sessions running outdated binaries:
+ ubuntu @ session #1: sshd-session[1232]
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+[ INFO ] Install the necessary dependencies: net-tools
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+The following NEW packages will be installed:
+  net-tools
+0 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.
+Need to get 152 kB of archives.
+After this operation, 680 kB of additional disk space will be used.
+Get:1 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 net-tools amd64 2.10-2ubuntu1 [152 kB]
+Fetched 152 kB in 0s (13.4 MB/s)
+Selecting previously unselected package net-tools.
+(Reading database ... 85346 files and directories currently installed.)
+Preparing to unpack .../net-tools_2.10-2ubuntu1_amd64v3.deb ...
+Unpacking net-tools (2.10-2ubuntu1) ...
+Setting up net-tools (2.10-2ubuntu1) ...
+Processing triggers for man-db (2.13.1-1build1) ...
+Scanning processes...
+Scanning candidates...
+Scanning linux images...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+User sessions running outdated binaries:
+ ubuntu @ session #1: sshd-session[1232]
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+[ INFO ] Install the necessary dependencies: udevil
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+Suggested packages:
+  cifs-utils curlftpfs sshfs
+The following NEW packages will be installed:
+  udevil
+0 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.
+Need to get 98.6 kB of archives.
+After this operation, 428 kB of additional disk space will be used.
+Get:1 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/universe amd64v3 udevil amd64 0.4.4-5 [98.6 kB]
+Fetched 98.6 kB in 0s (426 kB/s)
+Selecting previously unselected package udevil.
+(Reading database ... 85374 files and directories currently installed.)
+Preparing to unpack .../udevil_0.4.4-5_amd64v3.deb ...
+Unpacking udevil (0.4.4-5) ...
+Setting up udevil (0.4.4-5) ...
+Processing triggers for man-db (2.13.1-1build1) ...
+Scanning processes...
+Scanning candidates...
+Scanning linux images...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+User sessions running outdated binaries:
+ ubuntu @ session #1: sshd-session[1232]
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+[ INFO ] Install the necessary dependencies: samba
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+The following additional packages will be installed:
+  libavahi-client3 libavahi-common-data libavahi-common3 libcups2t64 libldb2 libtalloc2 libtdb1 libtevent0t64 liburing2 libwbclient0 python3-ldb python3-samba python3-talloc python3-tdb samba-common
+  samba-common-bin samba-libs tdb-tools
+Suggested packages:
+  cups-common ctdb winbind samba-vfs-ceph samba-vfs-glusterfs attr heimdal-clients
+The following NEW packages will be installed:
+  libavahi-client3 libavahi-common-data libavahi-common3 libcups2t64 libldb2 libtalloc2 libtdb1 libtevent0t64 liburing2 libwbclient0 python3-ldb python3-samba python3-talloc python3-tdb samba samba-common
+  samba-common-bin samba-libs tdb-tools
+0 upgraded, 19 newly installed, 0 to remove and 0 not upgraded.
+Need to get 13.4 MB of archives.
+After this operation, 60.7 MB of additional disk space will be used.
+Get:1 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libavahi-common-data amd64 0.8-18ubuntu1.1 [27.2 kB]
+Get:2 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libavahi-common3 amd64 0.8-18ubuntu1.1 [23.7 kB]
+Get:3 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libavahi-client3 amd64 0.8-18ubuntu1.1 [27.3 kB]
+Get:4 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 libcups2t64 amd64 2.4.16-1ubuntu1 [274 kB]
+Get:5 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 libtalloc2 amd64 2:2.4.3+samba4.23.6+dfsg-1ubuntu2 [50.4 kB]
+Get:6 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 libtdb1 amd64 2:1.4.14+samba4.23.6+dfsg-1ubuntu2 [70.5 kB]
+Get:7 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 libtevent0t64 amd64 2:0.17.1+samba4.23.6+dfsg-1ubuntu2 [42.3 kB]
+Get:8 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 libldb2 amd64 2:2.11.0+samba4.23.6+dfsg-1ubuntu2 [151 kB]
+Get:9 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 liburing2 amd64 2.14-1 [25.4 kB]
+Get:10 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 libwbclient0 amd64 2:4.23.6+dfsg-1ubuntu2 [57.6 kB]
+Get:11 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 python3-ldb amd64 2:2.11.0+samba4.23.6+dfsg-1ubuntu2 [42.1 kB]
+Get:12 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 samba-libs amd64 2:4.23.6+dfsg-1ubuntu2 [6662 kB]
+Get:13 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 python3-tdb amd64 2:1.4.14+samba4.23.6+dfsg-1ubuntu2 [16.8 kB]
+Get:14 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 python3-talloc amd64 2:2.4.3+samba4.23.6+dfsg-1ubuntu2 [14.5 kB]
+Get:15 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 python3-samba amd64 2:4.23.6+dfsg-1ubuntu2 [3236 kB]
+Get:16 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 samba-common all 2:4.23.6+dfsg-1ubuntu2 [47.4 kB]
+Get:17 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 samba-common-bin amd64 2:4.23.6+dfsg-1ubuntu2 [1414 kB]
+Get:18 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 samba amd64 2:4.23.6+dfsg-1ubuntu2 [1238 kB]
+Get:19 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 tdb-tools amd64 2:1.4.14+samba4.23.6+dfsg-1ubuntu2 [28.1 kB]
+Fetched 13.4 MB in 3s (5022 kB/s)
+Selecting previously unselected package libavahi-common-data:amd64.
+(Reading database ... 85395 files and directories currently installed.)
+Preparing to unpack .../00-libavahi-common-data_0.8-18ubuntu1.1_amd64v3.deb ...
+Unpacking libavahi-common-data:amd64 (0.8-18ubuntu1.1) ...
+Selecting previously unselected package libavahi-common3:amd64.
+Preparing to unpack .../01-libavahi-common3_0.8-18ubuntu1.1_amd64v3.deb ...
+Unpacking libavahi-common3:amd64 (0.8-18ubuntu1.1) ...
+Selecting previously unselected package libavahi-client3:amd64.
+Preparing to unpack .../02-libavahi-client3_0.8-18ubuntu1.1_amd64v3.deb ...
+Unpacking libavahi-client3:amd64 (0.8-18ubuntu1.1) ...
+Selecting previously unselected package libcups2t64:amd64.
+Preparing to unpack .../03-libcups2t64_2.4.16-1ubuntu1_amd64v3.deb ...
+Unpacking libcups2t64:amd64 (2.4.16-1ubuntu1) ...
+Selecting previously unselected package libtalloc2:amd64.
+Preparing to unpack .../04-libtalloc2_2%3a2.4.3+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking libtalloc2:amd64 (2:2.4.3+samba4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package libtdb1:amd64.
+Preparing to unpack .../05-libtdb1_2%3a1.4.14+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking libtdb1:amd64 (2:1.4.14+samba4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package libtevent0t64:amd64.
+Preparing to unpack .../06-libtevent0t64_2%3a0.17.1+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking libtevent0t64:amd64 (2:0.17.1+samba4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package libldb2:amd64.
+Preparing to unpack .../07-libldb2_2%3a2.11.0+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking libldb2:amd64 (2:2.11.0+samba4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package liburing2:amd64.
+Preparing to unpack .../08-liburing2_2.14-1_amd64v3.deb ...
+Unpacking liburing2:amd64 (2.14-1) ...
+Selecting previously unselected package libwbclient0:amd64.
+Preparing to unpack .../09-libwbclient0_2%3a4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking libwbclient0:amd64 (2:4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package python3-ldb.
+Preparing to unpack .../10-python3-ldb_2%3a2.11.0+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking python3-ldb (2:2.11.0+samba4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package samba-libs:amd64.
+Preparing to unpack .../11-samba-libs_2%3a4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking samba-libs:amd64 (2:4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package python3-tdb.
+Preparing to unpack .../12-python3-tdb_2%3a1.4.14+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking python3-tdb (2:1.4.14+samba4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package python3-talloc:amd64.
+Preparing to unpack .../13-python3-talloc_2%3a2.4.3+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking python3-talloc:amd64 (2:2.4.3+samba4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package python3-samba.
+Preparing to unpack .../14-python3-samba_2%3a4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking python3-samba (2:4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package samba-common.
+Preparing to unpack .../15-samba-common_2%3a4.23.6+dfsg-1ubuntu2_all.deb ...
+Unpacking samba-common (2:4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package samba-common-bin.
+Preparing to unpack .../16-samba-common-bin_2%3a4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking samba-common-bin (2:4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package samba.
+Preparing to unpack .../17-samba_2%3a4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking samba (2:4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package tdb-tools.
+Preparing to unpack .../18-tdb-tools_2%3a1.4.14+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking tdb-tools (2:1.4.14+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up libtdb1:amd64 (2:1.4.14+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up samba-common (2:4.23.6+dfsg-1ubuntu2) ...
+Creating config file /etc/samba/smb.conf with new version
+Setting up libwbclient0:amd64 (2:4.23.6+dfsg-1ubuntu2) ...
+Setting up libtalloc2:amd64 (2:2.4.3+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up python3-tdb (2:1.4.14+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up libavahi-common-data:amd64 (0.8-18ubuntu1.1) ...
+Setting up tdb-tools (2:1.4.14+samba4.23.6+dfsg-1ubuntu2) ...
+update-alternatives: using /usr/bin/tdbbackup.tdbtools to provide /usr/bin/tdbbackup (tdbbackup) in auto mode
+Setting up liburing2:amd64 (2.14-1) ...
+Setting up libtevent0t64:amd64 (2:0.17.1+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up python3-talloc:amd64 (2:2.4.3+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up libavahi-common3:amd64 (0.8-18ubuntu1.1) ...
+Setting up libldb2:amd64 (2:2.11.0+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up libavahi-client3:amd64 (0.8-18ubuntu1.1) ...
+Setting up samba-libs:amd64 (2:4.23.6+dfsg-1ubuntu2) ...
+Setting up python3-ldb (2:2.11.0+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up libcups2t64:amd64 (2.4.16-1ubuntu1) ...
+Setting up python3-samba (2:4.23.6+dfsg-1ubuntu2) ...
+Setting up samba-common-bin (2:4.23.6+dfsg-1ubuntu2) ...
+Setting up samba (2:4.23.6+dfsg-1ubuntu2) ...
+Created symlink '/etc/systemd/system/smb.service' → '/usr/lib/systemd/system/smbd.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/smbd.service' → '/usr/lib/systemd/system/smbd.service'.
+Created symlink '/etc/systemd/system/nmb.service' → '/usr/lib/systemd/system/nmbd.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/nmbd.service' → '/usr/lib/systemd/system/nmbd.service'.
+Processing triggers for ufw (0.36.2-9build1) ...
+Processing triggers for man-db (2.13.1-1build1) ...
+Processing triggers for libc-bin (2.43-2ubuntu2) ...
+Scanning processes...
+Scanning candidates...
+Scanning linux images...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+User sessions running outdated binaries:
+ ubuntu @ session #1: sshd-session[1232]
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+[ INFO ] Install the necessary dependencies: cifs-utils
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+The following additional packages will be installed:
+  keyutils
+Suggested packages:
+  smbclient winbind
+The following NEW packages will be installed:
+  cifs-utils keyutils
+0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.
+Need to get 162 kB of archives.
+After this operation, 535 kB of additional disk space will be used.
+Get:1 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 cifs-utils amd64 2:7.4-1build1 [105 kB]
+Get:2 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 keyutils amd64 1.6.3-6ubuntu3 [57.0 kB]
+Fetched 162 kB in 0s (364 kB/s)
+Selecting previously unselected package cifs-utils.
+(Reading database ... 86246 files and directories currently installed.)
+Preparing to unpack .../cifs-utils_2%3a7.4-1build1_amd64v3.deb ...
+Unpacking cifs-utils (2:7.4-1build1) ...
+Selecting previously unselected package keyutils.
+Preparing to unpack .../keyutils_1.6.3-6ubuntu3_amd64v3.deb ...
+Unpacking keyutils (1.6.3-6ubuntu3) ...
+Setting up cifs-utils (2:7.4-1build1) ...
+update-alternatives: using /usr/lib/x86_64-linux-gnu/cifs-utils/idmapwb.so to provide /etc/cifs-utils/idmap-plugin (idmap-plugin) in auto mode
+Setting up keyutils (1.6.3-6ubuntu3) ...
+Processing triggers for man-db (2.13.1-1build1) ...
+Scanning processes...
+Scanning candidates...
+Scanning linux images...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+User sessions running outdated binaries:
+ ubuntu @ session #1: sshd-session[1232]
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+[ INFO ] Install the necessary dependencies: Docker
+# Executing docker install script, commit: 2687d91ddeb3bd6aeae37a90947761efdee87030
++ sh -c 'apt-get -qq update >/dev/null'
++ sh -c 'DEBIAN_FRONTEND=noninteractive apt-get -y -qq install ca-certificates curl >/dev/null'
++ sh -c 'install -m 0755 -d /etc/apt/keyrings'
++ sh -c 'curl -fsSL "https://download.docker.com/linux/ubuntu/gpg" -o /etc/apt/keyrings/docker.asc'
++ sh -c 'chmod a+r /etc/apt/keyrings/docker.asc'
++ sh -c 'echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu resolute stable" > /etc/apt/sources.list.d/docker.list'
++ sh -c 'apt-get -qq update >/dev/null'
++ sh -c 'DEBIAN_FRONTEND=noninteractive apt-get -y -qq install docker-ce docker-ce-cli containerd.io docker-compose-plugin docker-ce-rootless-extras docker-buildx-plugin docker-model-plugin >/dev/null'
+Scanning processes...
+Scanning candidates...
+Scanning linux images...
+Using systemd to manage Docker service
++ sh -c 'systemctl enable --now docker.service 2>/dev/null'
+INFO: Docker daemon enabled and started
+
++ sh -c 'docker version'
+Client: Docker Engine - Community
+ Version:           29.5.0
+ API version:       1.54
+ Go version:        go1.26.3
+ Git commit:        98f1464
+ Built:             Thu May 14 14:40:29 2026
+ OS/Arch:           linux/amd64
+ Context:           default
+
+Server: Docker Engine - Community
+ Engine:
+  Version:          29.5.0
+  API version:      1.54 (minimum version 1.40)
+  Go version:       go1.26.3
+  Git commit:       ff8d90a
+  Built:            Thu May 14 14:40:29 2026
+  OS/Arch:          linux/amd64
+  Experimental:     false
+ containerd:
+  Version:          v2.2.3
+  GitCommit:        77c84241c7cbdd9b4eca2591793e3d4f4317c590
+ runc:
+  Version:          1.3.5
+  GitCommit:        v1.3.5-0-g488fc13e
+ docker-init:
+  Version:          0.19.0
+  GitCommit:        de40ad0
+
+================================================================================
+
+To run Docker as a non-privileged user, consider setting up the
+Docker daemon in rootless mode for your user:
+
+    dockerd-rootless-setuptool.sh install
+
+Visit https://docs.docker.com/go/rootless/ to learn about rootless mode.
+
+
+To run the Docker daemon as a fully privileged service, but granting non-root
+users access, refer to https://docs.docker.com/go/daemon-access/
+
+WARNING: Access to the remote API on a privileged Docker daemon is equivalent
+         to root access on the host. Refer to the 'Docker daemon attack surface'
+         documentation for details: https://docs.docker.com/go/attack-surface/
+
+================================================================================
+
+[ INFO ] Waiting for Docker to start...
+[  OK  ] Current Docker verison is 29.5.0.
+[ INFO ] Configuration 6DAiNAS-OS Addons
+useradd warning: devmon's uid 300 outside of the UID_MIN 1000 and UID_MAX 60000 range.
+Created symlink '/etc/systemd/system/multi-user.target.wants/devmon@devmon.service' → '/usr/lib/systemd/system/devmon@.service'.
+Created symlink '/etc/systemd/system/default.target.wants/devmon@devmon.service' → '/usr/lib/systemd/system/devmon@.service'.
+/tmp/casaos-installer/tmp.6fH6Y4AOsm /home/ubuntu
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.4/linux-amd64-6dainas-gateway-v0.5.4.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.4/linux-amd64-6dainas-message-bus-v0.5.4.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.4/linux-amd64-6dainas-user-service-v0.5.4.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.4/linux-amd64-6dainas-local-storage-v0.5.4.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.4/linux-amd64-6dainas-app-management-v0.5.4.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.4/linux-amd64-6dainas-core-api-v0.5.4.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.4/linux-amd64-6dainas-cli-v0.5.4.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.5.4/linux-all-6dainas-v0.5.4.tar.gz...
+[ INFO ] Extracting linux-all-6dainas-v0.5.4.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-app-management-v0.5.4.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-cli-v0.5.4.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-core-api-v0.5.4.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-gateway-v0.5.4.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-local-storage-v0.5.4.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-message-bus-v0.5.4.tar.gz...
+[ INFO ] Extracting linux-amd64-6dainas-user-service-v0.5.4.tar.gz...
+/home/ubuntu
+[ INFO ] Stopping casaos-gateway.service...
+[ INFO ] Stopping casaos-message-bus.service...
+[ INFO ] Stopping casaos-user-service.service...
+[ INFO ] Stopping casaos-local-storage.service...
+[ INFO ] Stopping casaos-app-management.service...
+[ INFO ] Stopping casaos.service...
+[ INFO ] Stopping 6dainas-gateway.service...
+[ INFO ] Stopping 6dainas-message-bus.service...
+[ INFO ] Stopping 6dainas-user-service.service...
+[ INFO ] Stopping 6dainas-local-storage.service...
+[ INFO ] Stopping 6dainas-app-management.service...
+[ INFO ] Stopping 6dainas.service...
+[ INFO ] Running /tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/01-migrate-gateway.sh...
+realpath: /usr/bin/casaos: No such file or directory
+realpath: /usr/local/bin/casaos: No such file or directory
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/01-migrate-gateway.sh: line 99: /usr/bin/6dainas-gateway: No such file or directory
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/01-migrate-gateway.sh: line 99: CURRENT_BIN_FILE_LEGACY_NOT_FOUND: command not found
+stat: cannot stat 'CURRENT_BIN_FILE_LEGACY_NOT_FOUND': No such file or directory (os error 2)
+✅ CURRENT_VERSION: CURRENT_VERSION_NOT_FOUND
+✅ SOURCE_VERSION: v0.4.8
+✅ Migration is not needed.
+[ INFO ] Running /tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/02-migrate-user-service.sh...
+realpath: /usr/bin/casaos: No such file or directory
+realpath: /usr/local/bin/casaos: No such file or directory
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/02-migrate-user-service.sh: line 98: /usr/bin/6dainas-user-service: No such file or directory
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/02-migrate-user-service.sh: line 98: CURRENT_BIN_FILE_LEGACY_NOT_FOUND: command not found
+stat: cannot stat 'CURRENT_BIN_FILE_LEGACY_NOT_FOUND': No such file or directory (os error 2)
+✅ CURRENT_VERSION: CURRENT_VERSION_NOT_FOUND
+✅ SOURCE_VERSION: v0.4.8
+✅ Migration is not needed.
+[ INFO ] Running /tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/03-migrate-casaos.sh...
+realpath: /usr/local/bin/6dainas: No such file or directory
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/03-migrate-casaos.sh: line 90: /usr/bin/6dainas: No such file or directory
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/03-migrate-casaos.sh: line 90: CURRENT_BIN_FILE_LEGACY_NOT_FOUND: command not found
+stat: cannot stat 'CURRENT_BIN_FILE_LEGACY_NOT_FOUND': No such file or directory (os error 2)
+✅ CURRENT_VERSION: CURRENT_VERSION_NOT_FOUND
+✅ SOURCE_VERSION: v0.5.4
+✅ Migration is not needed.
+[ INFO ] Running /tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/04-migrate-local-storage.sh...
+realpath: /usr/bin/casaos: No such file or directory
+realpath: /usr/local/bin/casaos: No such file or directory
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/04-migrate-local-storage.sh: line 99: /usr/bin/6dainas-local-storage: No such file or directory
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/04-migrate-local-storage.sh: line 99: CURRENT_BIN_FILE_LEGACY_NOT_FOUND: command not found
+stat: cannot stat 'CURRENT_BIN_FILE_LEGACY_NOT_FOUND': No such file or directory (os error 2)
+✅ CURRENT_VERSION: CURRENT_VERSION_NOT_FOUND
+✅ SOURCE_VERSION: v0.4.4
+✅ Migration is not needed.
+[ INFO ] Running /tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/05-migrate-message-bus.sh...
+realpath: /usr/bin/casaos: No such file or directory
+realpath: /usr/local/bin/casaos: No such file or directory
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/05-migrate-message-bus.sh: line 83: /usr/bin/6dainas-message-bus: No such file or directory
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/05-migrate-message-bus.sh: line 83: CURRENT_BIN_FILE_LEGACY_NOT_FOUND: command not found
+stat: cannot stat 'CURRENT_BIN_FILE_LEGACY_NOT_FOUND': No such file or directory (os error 2)
+✅ CURRENT_VERSION: CURRENT_VERSION_NOT_FOUND
+✅ SOURCE_VERSION: v0.4.4
+✅ Migration is not needed.
+[ INFO ] Running /tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/06-migrate-app-management.sh...
+realpath: /usr/bin/casaos: No such file or directory
+realpath: /usr/local/bin/casaos: No such file or directory
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/06-migrate-app-management.sh: line 97: /usr/bin/6dainas-app-management: No such file or directory
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/migration/script.d/06-migrate-app-management.sh: line 97: CURRENT_BIN_FILE_LEGACY_NOT_FOUND: command not found
+stat: cannot stat 'CURRENT_BIN_FILE_LEGACY_NOT_FOUND': No such file or directory (os error 2)
+✅ CURRENT_VERSION: CURRENT_VERSION_NOT_FOUND
+✅ SOURCE_VERSION: v0.4.16
+✅ Migration is not needed.
+[ INFO ] Installing 6DAiNAS-OS...
+/usr/local/bin/mergerfs.ctl
+/usr/lib/systemd/system/6dainas-user-service.service
+/usr/lib/systemd/system/6dainas-message-bus.service
+/usr/lib/systemd/system/6dainas-local-storage-first.service
+/usr/lib/systemd/system/6dainas-local-storage.service
+/usr/lib/systemd/system/6dainas-gateway.service
+/usr/lib/systemd/system/6dainas-gateway.service.buildroot
+/usr/lib/systemd/system/6dainas.service
+/usr/lib/systemd/system/rclone.service
+/usr/lib/systemd/system/6dainas-app-management.service.buildroot
+/usr/lib/systemd/system/6dainas-app-management.service
+/usr/share/casaos/shell/local-storage-helper.sh
+/usr/share/casaos/shell/helper.sh
+/usr/share/casaos/shell/assist.sh
+/usr/share/casaos/shell/usb-mount.sh
+/usr/share/casaos/shell/delete-old-service.sh
+/usr/share/casaos/shell/update.sh
+/usr/share/casaos/shell/usb-mount@.service
+/usr/share/casaos/cleanup/script.d/02-cleanup-user-service.sh
+/usr/share/casaos/cleanup/script.d/05-cleanup-message-bus.sh
+/usr/share/casaos/cleanup/script.d/04-cleanup-local-storage.sh
+/usr/share/casaos/cleanup/script.d/01-cleanup-gateway.sh
+/usr/share/casaos/cleanup/script.d/03-cleanup-casaos.sh
+/usr/share/casaos/cleanup/script.d/06-cleanup-app-management.sh
+/usr/share/casaos/cleanup/service.d/user-service/debian/cleanup-user-service.sh
+/usr/share/casaos/cleanup/service.d/user-service/debian/bullseye/cleanup-user-service.sh
+/usr/share/casaos/cleanup/service.d/user-service/arch/cleanup-user-service.sh
+/usr/share/casaos/cleanup/service.d/user-service/ubuntu/cleanup-user-service.sh
+/usr/share/casaos/cleanup/service.d/user-service/ubuntu/jammy/cleanup-user-service.sh
+/usr/share/casaos/cleanup/service.d/message-bus/debian/cleanup-message-bus.sh
+/usr/share/casaos/cleanup/service.d/message-bus/debian/bullseye/cleanup-message-bus.sh
+/usr/share/casaos/cleanup/service.d/message-bus/arch/cleanup-message-bus.sh
+/usr/share/casaos/cleanup/service.d/message-bus/ubuntu/cleanup-message-bus.sh
+/usr/share/casaos/cleanup/service.d/message-bus/ubuntu/jammy/cleanup-message-bus.sh
+/usr/share/casaos/cleanup/service.d/local-storage/debian/cleanup-local-storage.sh
+/usr/share/casaos/cleanup/service.d/local-storage/debian/bullseye/cleanup-local-storage.sh
+/usr/share/casaos/cleanup/service.d/local-storage/arch/cleanup-local-storage.sh
+/usr/share/casaos/cleanup/service.d/local-storage/ubuntu/cleanup-local-storage.sh
+/usr/share/casaos/cleanup/service.d/local-storage/ubuntu/jammy/cleanup-local-storage.sh
+/usr/share/casaos/cleanup/service.d/gateway/debian/cleanup-gateway.sh
+/usr/share/casaos/cleanup/service.d/gateway/debian/bullseye/cleanup-gateway.sh
+/usr/share/casaos/cleanup/service.d/gateway/arch/cleanup-gateway.sh
+/usr/share/casaos/cleanup/service.d/gateway/ubuntu/cleanup-gateway.sh
+/usr/share/casaos/cleanup/service.d/gateway/ubuntu/jammy/cleanup-gateway.sh
+/usr/share/casaos/cleanup/service.d/casaos/debian/cleanup-casaos.sh
+/usr/share/casaos/cleanup/service.d/casaos/debian/bullseye/cleanup-casaos.sh
+/usr/share/casaos/cleanup/service.d/casaos/arch/cleanup-casaos.sh
+/usr/share/casaos/cleanup/service.d/casaos/ubuntu/cleanup-casaos.sh
+/usr/share/casaos/cleanup/service.d/casaos/ubuntu/jammy/cleanup-casaos.sh
+/usr/share/casaos/cleanup/service.d/app-management/debian/cleanup-app-management.sh
+/usr/share/casaos/cleanup/service.d/app-management/debian/bullseye/cleanup-app-management.sh
+/usr/share/casaos/cleanup/service.d/app-management/arch/cleanup-app-management.sh
+/usr/share/casaos/cleanup/service.d/app-management/ubuntu/cleanup-app-management.sh
+/usr/share/casaos/cleanup/service.d/app-management/ubuntu/jammy/cleanup-app-management.sh
+/usr/bin/6dainas-user-service
+/usr/bin/6dainas-message-bus
+/usr/bin/6dainas-local-storage
+/usr/bin/6dainas-gateway
+/usr/bin/6dainas
+/usr/bin/6dainas-cli
+/usr/bin/6dainas-app-management
+/var/lib/casaos/manifest
+/var/lib/casaos/ui-message-bus.json
+/var/lib/casaos/www/vendors-node_modules_pnpm_lottie-web-vue_1_2_1_node_modules_lottie-web-vue_dist_lottie-web-vu-5e7819.9efd3243.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_codemirror_5_65_21_node_modules_codemirror_addon_comment_comment_js-000bfb.42cfdf33.js
+/var/lib/casaos/www/app.c74de61d.js
+/var/lib/casaos/www/src_components_filebrowser_drop_DropBg_vue.c38a9c16.js
+/var/lib/casaos/www/src_components_filebrowser_drop_DropAddButton_vue.c6e158e0.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_vue-apexcharts_1_7_0_apexcharts_5_11_0_vue_2_7_16_node_modules_vue--76503a.14ea30f5.js
+/var/lib/casaos/www/src_views_Welcome_vue.5a03d3c8.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_events_3_3_0_node_modules_events_events_js.dfc86f83.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_vue-office_docx_1_6_3_vue-demi_0_14_6_vue_2_7_16__vue_2_7_16_node_m-d28139.91332ba6.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_VideoPlayer_vue.e5bdae3b.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_simple-uploader_js_0_6_0_node_modules_simple-uploader_js_dist_uploader_js.9c652bc4.js
+/var/lib/casaos/www/src_views_Login_vue.dc97e710.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_CodeEditor_vue-data_image_png_base64_iVBORw0KGgoAAAANSUhEU-4467b8.4e8b3f86.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_MarkdownEditor_vue.1b3fd745.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_icewhale_casaos-appmanagement-openapi_0_4_17-alpha1_node_modules_ic-1f29df.2e1d5422.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_gsap_3_15_0_node_modules_gsap_index_js.abf88a1f.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_tiptap_extension-highlight_2_27_2__tiptap_core_2_27_2__tiptap_pm_2_-d14c52.0bcff821.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_hitbox-js_1_0_2_node_modules_hitbox-js_index_js-node_modules_pnpm_l-25a4fa.72b1f7e1.js
+/var/lib/casaos/www/index.html
+/var/lib/casaos/www/src_components_filebrowser_viewers_ImageViewer_vue-data_image_svg_xml_3Csvg_xmlns_3D_22http_3-2b13a3.0d73b2af.js
+/var/lib/casaos/www/robots.txt
+/var/lib/casaos/www/favicon.svg
+/var/lib/casaos/www/src_components_wallpaper_WallpaperModal_vue.2dc06399.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_DocViewer_vue.79986e7f.js
+/var/lib/casaos/www/default-avatar.svg
+/var/lib/casaos/www/vendors-node_modules_pnpm_vue-office_excel_1_7_14_vue-demi_0_14_6_vue_2_7_16__vue_2_7_16_node-9dc895.c68921fc.js
+/var/lib/casaos/www/src_views_AppLauncherCheck_vue.367ce4c6.js
+/var/lib/casaos/www/js/custom.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_v-viewer_1_7_4_viewerjs_1_11_7_vue_2_7_16_node_modules_v-viewer_dis-c45701.dd5e6e35.js
+/var/lib/casaos/www/src_components_filebrowser_drop_DropContextMenu_vue.1ded1cd0.js
+/var/lib/casaos/www/src_components_filebrowser_drop_DropPage_vue.04440700.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_vue-smooth-reflow_0_1_12_vue_2_7_16_node_modules_vue-smooth-reflow_-a4ac84.412b330e.js
+/var/lib/casaos/www/ui/img/wallpaper01.jpg
+/var/lib/casaos/www/ui/img/wallpaper02.jpg
+/var/lib/casaos/www/src_components_filebrowser_drop_DropCenterIcon_vue.c6f32625.js
+/var/lib/casaos/www/favicon.ico
+/var/lib/casaos/www/browserconfig.xml
+/var/lib/casaos/www/vendors-node_modules_pnpm_uuid-validate_0_0_3_node_modules_uuid-validate_index_js-node_module-154ccf.f7c8e34e.js
+/var/lib/casaos/www/img/application-x-kexiproject-shortcut.dc5425d0.svg
+/var/lib/casaos/www/img/libreoffice-oasis-text.878a4ed6.svg
+/var/lib/casaos/www/img/virtualbox-vdi.1154fe87.svg
+/var/lib/casaos/www/img/driver/Dropbox.svg
+/var/lib/casaos/www/img/driver/OneDrive.svg
+/var/lib/casaos/www/img/driver/GoogleDrive.svg
+/var/lib/casaos/www/img/application-x-cd-image.7ea61c4a.svg
+/var/lib/casaos/www/img/application-x-yaml.707eb083.svg
+/var/lib/casaos/www/img/application-pgp-signature.de9af2c0.svg
+/var/lib/casaos/www/img/text-x-copying.a2e19d34.svg
+/var/lib/casaos/www/img/audio-midi.2e8e0122.svg
+/var/lib/casaos/www/img/sk_icon.74955c44.svg
+/var/lib/casaos/www/img/waiting-white.993f2c97.svg
+/var/lib/casaos/www/img/application-illustrator.54ff444e.svg
+/var/lib/casaos/www/img/text-x-tcl.3f136c29.svg
+/var/lib/casaos/www/img/text-x-generic.a45c715b.svg
+/var/lib/casaos/www/img/application-x-labplot2.9d6c7bab.svg
+/var/lib/casaos/www/img/PC.b6a4b76c.svg
+/var/lib/casaos/www/img/application-vnd.ms-publisher.e2063307.svg
+/var/lib/casaos/www/img/virtualbox-hdd.c5ebec9e.svg
+/var/lib/casaos/www/img/wallpaper01.6ea0f284.jpg
+/var/lib/casaos/www/img/application-x-object.858792e4.svg
+/var/lib/casaos/www/img/folder-video.2f022c4a.svg
+/var/lib/casaos/www/img/application-x-tzo.b8082096.svg
+/var/lib/casaos/www/img/newFile.03756957.svg
+/var/lib/casaos/www/img/text-rust.e3a73a89.svg
+/var/lib/casaos/www/img/text-x-sql.094bca2e.svg
+/var/lib/casaos/www/img/virtualbox-vbox.e62b8eda.svg
+/var/lib/casaos/www/img/application-x-sharedlib.d604fd68.svg
+/var/lib/casaos/www/img/message-news.03e5666d.svg
+/var/lib/casaos/www/img/application-vnd.ms-excel.573712eb.svg
+/var/lib/casaos/www/img/application-x-zip.9e0ff750.svg
+/var/lib/casaos/www/img/text-x-vala.7a6e630d.svg
+/var/lib/casaos/www/img/USB.b89ea53b.png
+/var/lib/casaos/www/img/x-office-presentation.c845dcc5.svg
+/var/lib/casaos/www/img/application-x-apple.a1f53ea4.svg
+/var/lib/casaos/www/img/wallpaper/wallpaper01.jpg
+/var/lib/casaos/www/img/wallpaper/wallpaper02.jpg
+/var/lib/casaos/www/img/libreoffice-oasis-master-document.a8c50c8a.svg
+/var/lib/casaos/www/img/application-x-skgc.b547d2db.svg
+/var/lib/casaos/www/img/text-x-cmake.2382e009.svg
+/var/lib/casaos/www/img/libreoffice-oasis-formula.4e549c3a.svg
+/var/lib/casaos/www/img/text-x-javascript.878f9da9.svg
+/var/lib/casaos/www/img/application-x-flash-video.40b7b62d.svg
+/var/lib/casaos/www/img/virtualbox-ovf.70a47f8d.svg
+/var/lib/casaos/www/img/application-x-lzop.02d4f834.svg
+/var/lib/casaos/www/img/loading.e5fce286.svg
+/var/lib/casaos/www/img/image-vnd.djvu.73a9d8bf.svg
+/var/lib/casaos/www/img/x-office-calendar.d6d63f77.svg
+/var/lib/casaos/www/img/font-x-generic.6694bf82.svg
+/var/lib/casaos/www/img/text-x-c++hdr.6224128f.svg
+/var/lib/casaos/www/img/casa-white.eada3fc5.svg
+/var/lib/casaos/www/img/iPhone_offline.d918b497.svg
+/var/lib/casaos/www/img/upfile.8d99bc0f.svg
+/var/lib/casaos/www/img/application-x-sogouskin.ef020f28.svg
+/var/lib/casaos/www/img/application-x-kdenlivetitle.e7e3a1d0.svg
+/var/lib/casaos/www/img/folder-publicshare.f480915c.svg
+/var/lib/casaos/www/img/application-x-deb.ed456c39.svg
+/var/lib/casaos/www/img/tablet_offline.c2f9f312.svg
+/var/lib/casaos/www/img/application-x-remote-connection.89bc9834.svg
+/var/lib/casaos/www/img/application-x-ar.4610cd60.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.presentation-template.3492dded.svg
+/var/lib/casaos/www/img/virtualbox-ova.ea42e926.svg
+/var/lib/casaos/www/img/text-x-script.51bd5afa.svg
+/var/lib/casaos/www/img/application-x-pem-key.d2ebe2c6.svg
+/var/lib/casaos/www/img/newFolder.8aa620cc.svg
+/var/lib/casaos/www/img/text-x-go.85589314.svg
+/var/lib/casaos/www/img/application-apk.9441ae85.svg
+/var/lib/casaos/www/img/application-vnd.appimage.cd0c87d0.svg
+/var/lib/casaos/www/img/application-sql.ff128ad6.svg
+/var/lib/casaos/www/img/text-x-hex.fc029bb3.svg
+/var/lib/casaos/www/img/application-x-java.347727a3.svg
+/var/lib/casaos/www/img/x-office-document.c6af8b42.svg
+/var/lib/casaos/www/img/application-x-bzdvi.932a25b3.svg
+/var/lib/casaos/www/img/folder-hdd.e3821fb2.svg
+/var/lib/casaos/www/img/video-x-generic.c4623f00.svg
+/var/lib/casaos/www/img/application-x-bzip.a1d8abf9.svg
+/var/lib/casaos/www/img/default-avatar.9dbd7921.svg
+/var/lib/casaos/www/img/audio-x-mp3-playlist.f62a605a.svg
+/var/lib/casaos/www/img/application-x-marble.ad587e65.svg
+/var/lib/casaos/www/img/virtualbox-vhd.3951e718.svg
+/var/lib/casaos/www/img/application-x-wine-extension-skb.66edbb69.svg
+/var/lib/casaos/www/img/application-json.da00da95.svg
+/var/lib/casaos/www/img/text-html.1f5bbd31.svg
+/var/lib/casaos/www/img/text-x-kotlin.f0145b8c.svg
+/var/lib/casaos/www/img/tablet_online.afbc9704.svg
+/var/lib/casaos/www/img/text-x-po.f363269e.svg
+/var/lib/casaos/www/img/application-x-kplato.79ceb59e.svg
+/var/lib/casaos/www/img/application-x-ms-dos-executable.168459ad.svg
+/var/lib/casaos/www/img/application-x-bzip-compressed-tar.d13dd56f.svg
+/var/lib/casaos/www/img/application-x-gzip.d427c521.svg
+/var/lib/casaos/www/img/casa-dark.eada3fc5.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.formula.616b63bc.svg
+/var/lib/casaos/www/img/disk.b2f02c1b.png
+/var/lib/casaos/www/img/smart_icon.1f0362de.svg
+/var/lib/casaos/www/img/CasaConnect.svg
+/var/lib/casaos/www/img/text-x-gettext-translation.36192948.svg
+/var/lib/casaos/www/img/drop_icon.06fa74b2.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.web-template.ee5a2697.svg
+/var/lib/casaos/www/img/application-x-gzpostscript.02115cbe.svg
+/var/lib/casaos/www/img/text-xml.2c254896.svg
+/var/lib/casaos/www/img/text-x-sass.966032fb.svg
+/var/lib/casaos/www/img/application-vnd.ms-infopath.9d3fb99f.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.chart.092fe1eb.svg
+/var/lib/casaos/www/img/application-vnd.flatpak.ref.ee0b5ac8.svg
+/var/lib/casaos/www/img/application-x-lzma-compressed-tar.663cb3cd.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.formula-template.fa9d8775.svg
+/var/lib/casaos/www/img/storage.d9bf5a21.svg
+/var/lib/casaos/www/img/text-x-haskell.aeee242b.svg
+/var/lib/casaos/www/img/text-x-readme.4c118e31.svg
+/var/lib/casaos/www/img/image-vnd.dgn.c816f7e2.svg
+/var/lib/casaos/www/img/text-x-tex.38b710a5.svg
+/var/lib/casaos/www/img/application-dicom.7359dc2c.svg
+/var/lib/casaos/www/img/text-dockerfile.112d56c9.svg
+/var/lib/casaos/www/img/application-pdf.83a51629.svg
+/var/lib/casaos/www/img/text-x-adasrc.3c34cfb8.svg
+/var/lib/casaos/www/img/application-xmind.916324e8.svg
+/var/lib/casaos/www/img/text-x-qml.1f529f1b.svg
+/var/lib/casaos/www/img/application-x-addon.8d8ef39a.svg
+/var/lib/casaos/www/img/image-svg+xml.374d2f22.svg
+/var/lib/casaos/www/img/text-x-ruby.a6664830.svg
+/var/lib/casaos/www/img/application-x-ace.fc34a7ce.svg
+/var/lib/casaos/www/img/application-x-wine-extension-skp.c7042df9.svg
+/var/lib/casaos/www/img/files.ee09a184.svg
+/var/lib/casaos/www/img/application-x-ms-shortcut.7f29c7ca.svg
+/var/lib/casaos/www/img/share-empty.8991b85f.svg
+/var/lib/casaos/www/img/libreoffice-oasis-database.625b5cad.svg
+/var/lib/casaos/www/img/application-x-arj.15ba4ba4.svg
+/var/lib/casaos/www/img/mobile_online.6542fde9.svg
+/var/lib/casaos/www/img/notebook_offline.40e4db7f.svg
+/var/lib/casaos/www/img/application-x-executable.a0ad07e7.svg
+/var/lib/casaos/www/img/application-x-perl.e61c9a85.svg
+/var/lib/casaos/www/img/desktop_offline.cc061165.svg
+/var/lib/casaos/www/img/application-photoshop.db55f8ba.svg
+/var/lib/casaos/www/img/swiper-left.ecd14e16.svg
+/var/lib/casaos/www/img/text-x-python.57a20b77.svg
+/var/lib/casaos/www/img/application-x-firmware.172e0a4b.svg
+/var/lib/casaos/www/img/self.924c06ac.svg
+/var/lib/casaos/www/img/Files.svg
+/var/lib/casaos/www/img/application-vnd.ms-powerpoint.template.macroenabled.12.81b3f5b9.svg
+/var/lib/casaos/www/img/application-epub+zip.3a0b253a.svg
+/var/lib/casaos/www/img/x-media-podcast.81eb0b01.svg
+/var/lib/casaos/www/img/folder-open.8eb53617.svg
+/var/lib/casaos/www/img/text-x-cobol.1c6f572c.svg
+/var/lib/casaos/www/img/message-partial.9e84c9e6.svg
+/var/lib/casaos/www/img/text-x-chdr.6e7a8f37.svg
+/var/lib/casaos/www/img/image-x-generic.a61c3cd7.svg
+/var/lib/casaos/www/img/appstore.674cf1c4.svg
+/var/lib/casaos/www/img/x-office-spreadsheet.d89a6d02.svg
+/var/lib/casaos/www/img/application-ogg.1e5fea6f.svg
+/var/lib/casaos/www/img/stock_addressbook.e6c840ba.svg
+/var/lib/casaos/www/img/text-x-changelog.4227cf59.svg
+/var/lib/casaos/www/img/application-x-rar.ddb1a3b8.svg
+/var/lib/casaos/www/img/audio-x-generic.e2ab28bc.svg
+/var/lib/casaos/www/img/application-postscript.ef57f8d1.svg
+/var/lib/casaos/www/img/folder-application.1f0923b9.svg
+/var/lib/casaos/www/img/inode-symlink.75cd9e5a.svg
+/var/lib/casaos/www/img/office-contact.38d6e298.svg
+/var/lib/casaos/www/img/application-x-osm+xml.ef212ae8.svg
+/var/lib/casaos/www/img/application-x-partial-download.0ca03c68.svg
+/var/lib/casaos/www/img/application-vnd.flatpak.12ec494b.svg
+/var/lib/casaos/www/img/casaos.d7851f67.svg
+/var/lib/casaos/www/img/x-content-software.18b50d5c.svg
+/var/lib/casaos/www/img/storage.f2f41b84.png
+/var/lib/casaos/www/img/libreoffice-oasis-presentation.6631f845.svg
+/var/lib/casaos/www/img/folder-download.81ca9168.svg
+/var/lib/casaos/www/img/icon/favicon-16x16.png
+/var/lib/casaos/www/img/icon/android-chrome-192x192.png
+/var/lib/casaos/www/img/icon/mstile-150x150.png
+/var/lib/casaos/www/img/icon/apple-touch-icon.png
+/var/lib/casaos/www/img/icon/favicon-32x32.png
+/var/lib/casaos/www/img/icon/safari-pinned-tab.svg
+/var/lib/casaos/www/img/icon/android-chrome-512x512.png
+/var/lib/casaos/www/img/text-x-install.e8df6135.svg
+/var/lib/casaos/www/img/text-x-fortran.ad8b2791.svg
+/var/lib/casaos/www/img/text-less.078631d1.svg
+/var/lib/casaos/www/img/application-x-rpm.936d8d09.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.spreadsheet-template.b54c3d6d.svg
+/var/lib/casaos/www/img/application-vnd.ms-access.1954735f.svg
+/var/lib/casaos/www/img/success.acbc760d.svg
+/var/lib/casaos/www/img/x-kde-nsplugin-generated.cffb2563.svg
+/var/lib/casaos/www/img/application-vnd.iccprofile.f4a26d70.svg
+/var/lib/casaos/www/img/image-x-compressed-xcf.29a1b8fb.svg
+/var/lib/casaos/www/img/application-x-root.bf05a951.svg
+/var/lib/casaos/www/img/application-vnd.ms-word.4fa99968.svg
+/var/lib/casaos/www/img/application-x-tar.8b51f2dd.svg
+/var/lib/casaos/www/img/folder-documents.c6a204b7.svg
+/var/lib/casaos/www/img/extension.472a9d17.svg
+/var/lib/casaos/www/img/logo.2c932bd1.png
+/var/lib/casaos/www/img/application-vnd.ms-cab-compressed.4d9eb6cf.svg
+/var/lib/casaos/www/img/folder-default.a33ff285.svg
+/var/lib/casaos/www/img/sad.c4facf17.svg
+/var/lib/casaos/www/img/android-package-archive.a037ec30.svg
+/var/lib/casaos/www/img/logo.bca2a8ce.svg
+/var/lib/casaos/www/img/application-x-plasma.327317bc.svg
+/var/lib/casaos/www/img/application-x-bittorrent.39a4997e.svg
+/var/lib/casaos/www/img/text-x-patch.23586832.svg
+/var/lib/casaos/www/img/default.0a7cfbf2.svg
+/var/lib/casaos/www/img/virtualbox-vbox-extpack.af7bb2a1.svg
+/var/lib/casaos/www/img/text-richtext.d9606265.svg
+/var/lib/casaos/www/img/libreoffice-oasis-spreadsheet.bf21551e.svg
+/var/lib/casaos/www/img/libreoffice-oasis-drawing.d6042bc0.svg
+/var/lib/casaos/www/img/iPhone.cdf4ceeb.svg
+/var/lib/casaos/www/img/application-x-archive.a2917602.svg
+/var/lib/casaos/www/img/USB.c014b55c.svg
+/var/lib/casaos/www/img/text-css.b6d19145.svg
+/var/lib/casaos/www/img/application-x-srt.b58d595e.svg
+/var/lib/casaos/www/img/application-x-tarz.34b5255e.svg
+/var/lib/casaos/www/img/application-vnd.visio.27de3eab.svg
+/var/lib/casaos/www/img/swiper-right.75232bdb.svg
+/var/lib/casaos/www/img/application-octet-stream.f8b4ec62.svg
+/var/lib/casaos/www/img/waiting-white.d8460985.svg
+/var/lib/casaos/www/img/application-x-kvtml.be29d99d.svg
+/var/lib/casaos/www/img/add_button.e3e5b20b.svg
+/var/lib/casaos/www/img/files.742ba35f.svg
+/var/lib/casaos/www/img/virtualbox-vmdk.26d360a3.svg
+/var/lib/casaos/www/img/text-vnd.trolltech.linguist.54640d06.svg
+/var/lib/casaos/www/img/text-x-authors.01647516.svg
+/var/lib/casaos/www/img/preview-widget.8e470153.svg
+/var/lib/casaos/www/img/notebook_online.9c486ba6.svg
+/var/lib/casaos/www/img/warning.95cb7d3f.svg
+/var/lib/casaos/www/img/application-x-kexi-connectiondata.8f7ac6a9.svg
+/var/lib/casaos/www/img/application-vnd.oasis.opendocument.text-template.b038129a.svg
+/var/lib/casaos/www/img/folder-root.d109553c.svg
+/var/lib/casaos/www/img/text-x-rpm-spec.ea6d2585.svg
+/var/lib/casaos/www/img/desktop_online.deb9cc06.svg
+/var/lib/casaos/www/img/text-x-cpp.2138c4c1.svg
+/var/lib/casaos/www/img/wallpaper02.92a6b52e.jpg
+/var/lib/casaos/www/img/iPad.e2dc4173.svg
+/var/lib/casaos/www/img/danger.2ffb50c5.svg
+/var/lib/casaos/www/img/text-x-csharp.4b3f0718.svg
+/var/lib/casaos/www/img/application-x-macbinary.31cc2d54.svg
+/var/lib/casaos/www/img/package-x-generic.204425cf.svg
+/var/lib/casaos/www/img/application-certificate.a84bf60b.svg
+/var/lib/casaos/www/img/application-x-mobipocket-ebook.c2d84402.svg
+/var/lib/casaos/www/img/text-x-lua.53d29d6c.svg
+/var/lib/casaos/www/img/application-x-designer.8a8efb17.svg
+/var/lib/casaos/www/img/application-rss_xml.00ee7374.svg
+/var/lib/casaos/www/img/application-vnd.ms-excel.template.macroenabled.12.fadc9632.svg
+/var/lib/casaos/www/img/application-x-clementine.05c9955f.svg
+/var/lib/casaos/www/img/application-x-wine-extension-cpl.087a8577.svg
+/var/lib/casaos/www/img/text-x-typescript.9473342c.svg
+/var/lib/casaos/www/img/application-x-chm.0e98b746.svg
+/var/lib/casaos/www/img/text-x-preview.7df7a87f.svg
+/var/lib/casaos/www/img/text-x-scala.edb4b693.svg
+/var/lib/casaos/www/img/Laptop.828a2d86.svg
+/var/lib/casaos/www/img/folder-pictures.83b146db.svg
+/var/lib/casaos/www/img/upfolder.b221710b.svg
+/var/lib/casaos/www/img/unknown.5d134532.svg
+/var/lib/casaos/www/img/text-x-php.36b60fd3.svg
+/var/lib/casaos/www/img/application-vnd.snap.76e77609.svg
+/var/lib/casaos/www/img/text-x-pascal.035fb13c.svg
+/var/lib/casaos/www/img/share_img.46feea39.png
+/var/lib/casaos/www/img/sync.a19f1273.svg
+/var/lib/casaos/www/img/application-x-ruby.e829c81a.svg
+/var/lib/casaos/www/img/waiting.fe278587.svg
+/var/lib/casaos/www/img/text-x-java.4ca2ed28.svg
+/var/lib/casaos/www/img/application-x-compressed-tar.00a198ad.svg
+/var/lib/casaos/www/img/text-x-r.bf2b8df2.svg
+/var/lib/casaos/www/img/diskLearnMore-3.86579c7b.svg
+/var/lib/casaos/www/img/application-msonenote.ec4f9705.svg
+/var/lib/casaos/www/img/libreoffice-oasis-web.9d8521ee.svg
+/var/lib/casaos/www/img/gradient.dddee09d.png
+/var/lib/casaos/www/img/application-x-subrip.be32ca37.svg
+/var/lib/casaos/www/img/application-vnd.ms-powerpoint.f119364c.svg
+/var/lib/casaos/www/img/application-x-smb-workgroup.d56abac5.svg
+/var/lib/casaos/www/img/diskLearnMore-2.93f25b8a.svg
+/var/lib/casaos/www/img/application-x-arc.0db4d484.svg
+/var/lib/casaos/www/img/application-vnd.kde.bluedevil-sendfile.76947c02.svg
+/var/lib/casaos/www/img/application-msword-template.7062cff2.svg
+/var/lib/casaos/www/img/waiting.87739978.svg
+/var/lib/casaos/www/img/diskLearnMore-1.c42dadfc.svg
+/var/lib/casaos/www/img/text-markdown.8436c6ae.svg
+/var/lib/casaos/www/img/application-x-blender.2c8e45b5.svg
+/var/lib/casaos/www/img/image-vnd.dwg.87273e47.svg
+/var/lib/casaos/www/img/application-msoutlook.5b2f43f8.svg
+/var/lib/casaos/www/img/text-wiki.a34a0bde.svg
+/var/lib/casaos/www/img/application-x-theme.1e88712d.svg
+/var/lib/casaos/www/img/text-x-kvt.62c60e79.svg
+/var/lib/casaos/www/img/application-pgp.d68276df.svg
+/var/lib/casaos/www/img/text-x-c.25aaf170.svg
+/var/lib/casaos/www/img/application-x-fictionbook+xml.fc4b27e0.svg
+/var/lib/casaos/www/img/text-x-apport.14309b7a.svg
+/var/lib/casaos/www/img/folder-usb.c68bcbde.svg
+/var/lib/casaos/www/img/application-x-model.93dcd8be.svg
+/var/lib/casaos/www/img/add_btn.ceb22aff.svg
+/var/lib/casaos/www/img/application-x-java-archive.f6d0ab9f.svg
+/var/lib/casaos/www/img/application-x-trash.313ca0e9.svg
+/var/lib/casaos/www/img/application-x-shellscript.1dbd081e.svg
+/var/lib/casaos/www/img/application-vnd.ms-htmlhelp.6f71175d.svg
+/var/lib/casaos/www/img/iPhone_online.6542fde9.svg
+/var/lib/casaos/www/img/application-x-skg.6d546218.svg
+/var/lib/casaos/www/img/message-rfc822.13c706f2.svg
+/var/lib/casaos/www/vendors-node_modules_pnpm_vue-office_pdf_1_6_5_vue-demi_0_14_6_vue_2_7_16__vue_2_7_16_node_mo-0a89e6.7cc61c48.js
+/var/lib/casaos/www/src_components_Apps_TipEditorModal_vue-data_application_vnd_ms-fontobject_base64_lBkAAOAYAAAB-75fc7b.2760b0e0.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_kangc_v-md-editor_1_7_12_vue-template-compiler_2_7_16_vue_2_7_16_no-3b24ae.da4939a5.js
+/var/lib/casaos/www/css/custom.css
+/var/lib/casaos/www/css/animate.min.css
+/var/lib/casaos/www/src_views_Home_vue.9642e8cb.js
+/var/lib/casaos/www/src_components_filebrowser_drop_DropItem_vue.51333465.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_gsap_3_15_0_node_modules_gsap_CustomEase_js-node_modules_pnpm_vue-e-4a3e7e.ff5a3b4e.js
+/var/lib/casaos/www/src_components_Apps_AppPanel_vue.731b4752.js
+/var/lib/casaos/www/vendors-node_modules_pnpm_kangc_v-md-editor_1_7_12_vue-template-compiler_2_7_16_vue_2_7_16_no-ec0f20.82ca851a.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_ExcelViewer_vue.3ff1db59.js
+/var/lib/casaos/www/src_components_filebrowser_viewers_PdfViewer_vue.2a73940e.js
+/var/lib/casaos/www/fonts/britti-sans-regular.e2c8dbaa.woff
+/var/lib/casaos/www/fonts/casaos.31d29ad5.woff
+/var/lib/casaos/www/fonts/casaos.56a0ca7f.ttf
+/var/lib/casaos/www/fonts/casaos.d891ebd3.eot
+/var/lib/casaos/www/fonts/materialdesignicons-webfont.52fd8e4e.woff
+/var/lib/casaos/www/fonts/materialdesignicons-webfont.015e7571.ttf
+/var/lib/casaos/www/fonts/materialdesignicons-webfont.85d55efc.eot
+/var/lib/casaos/www/fonts/materialdesignicons-webfont.43f2dfd1.woff2
+/var/lib/casaos/www/vendors-node_modules_pnpm_artplayer_4_6_2_node_modules_artplayer_dist_artplayer_js-node_modul-c8f5d8.0966eba6.js
+/var/lib/casaos/www/site.webmanifest
+/etc/bash_completion.d/casaos-cli-completion
+/etc/casaos/user-service.conf.sample
+/etc/casaos/message-bus.conf.sample
+/etc/casaos/local-storage.conf.sample
+/etc/casaos/gateway.ini.sample
+/etc/casaos/casaos.conf.sample
+/etc/casaos/env
+/etc/casaos/app-management.conf.sample
+/etc/casaos/start.d/register-ui-events.sh
+[ INFO ] Running /tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/setup/script.d/01-setup-gateway.sh...
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/setup/script.d/01-setup-gateway.sh: line 18: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-gateway.sh...
+Initializing config file...
+'/etc/casaos/gateway.ini.sample' -> '/etc/casaos/gateway.ini'
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-gateway.service' → '/usr/lib/systemd/system/6dainas-gateway.service'.
+✅ setup-gateway.sh finished.
+[ INFO ] Running /tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/setup/script.d/02-setup-user-service.sh...
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/setup/script.d/02-setup-user-service.sh: line 18: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-user-service.sh...
+Initializing config file...
+'/etc/casaos/user-service.conf.sample' -> '/etc/casaos/user-service.conf'
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-user-service.service' → '/usr/lib/systemd/system/6dainas-user-service.service'.
+✅ setup-user-service.sh finished.
+[ INFO ] Running /tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/setup/script.d/03-setup-casaos.sh...
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/setup/script.d/03-setup-casaos.sh: line 17: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-casaos.sh...
+Initializing config file...
+'/etc/casaos/casaos.conf.sample' -> '/etc/casaos/casaos.conf'
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas.service' → '/usr/lib/systemd/system/6dainas.service'.
+✅ setup-casaos.sh finished.
+[ INFO ] Running /tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/setup/script.d/04-setup-local-storage.sh...
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/setup/script.d/04-setup-local-storage.sh: line 18: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-local-storage.sh...
+Initializing config file...
+'/etc/casaos/local-storage.conf.sample' -> '/etc/casaos/local-storage.conf'
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-local-storage.service' → '/usr/lib/systemd/system/6dainas-local-storage.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-local-storage-first.service' → '/usr/lib/systemd/system/6dainas-local-storage-first.service'.
+✅ setup-local-storage.sh finished.
+[ INFO ] Running /tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/setup/script.d/05-setup-message-bus.sh...
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/setup/script.d/05-setup-message-bus.sh: line 18: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-message-bus.sh...
+Initializing config file...
+'/etc/casaos/message-bus.conf.sample' -> '/etc/casaos/message-bus.conf'
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-message-bus.service' → '/usr/lib/systemd/system/6dainas-message-bus.service'.
+✅ setup-message-bus.sh finished.
+[ INFO ] Running /tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/setup/script.d/06-setup-app-management.sh...
+/tmp/casaos-installer/tmp.6fH6Y4AOsm/build/scripts/setup/script.d/06-setup-app-management.sh: line 18: pushd: ubuntu/resolute: No such file or directory
+🟩 Running setup-app-management.sh...
+Initializing config file...
+'/etc/casaos/app-management.conf.sample' -> '/etc/casaos/app-management.conf'
+Enabling service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/6dainas-app-management.service' → '/usr/lib/systemd/system/6dainas-app-management.service'.
+✅ setup-app-management.sh finished.
+[ INFO ] Starting 6dainas-gateway.service...
+[ INFO ] Starting 6dainas-message-bus.service...
+Job for 6dainas-message-bus.service failed because the control process exited with error code.
+See "systemctl status 6dainas-message-bus.service" and "journalctl -xeu 6dainas-message-bus.service" for details.
+[NOTICE] Service 6dainas-message-bus.service does not exist.
+[ INFO ] Starting 6dainas-user-service.service...
+[ INFO ] Starting 6dainas-local-storage.service...
+[ INFO ] Starting 6dainas-app-management.service...
+[ INFO ] Starting 6dainas.service...
+[ INFO ] Checking 6dainas-gateway.service...
+[  OK  ] 6dainas-gateway.service is running.
+[ INFO ] Checking 6dainas-message-bus.service...
+[  OK  ] 6dainas-message-bus.service is running.
+[ INFO ] Checking 6dainas-user-service.service...
+[  OK  ] 6dainas-user-service.service is running.
+[ INFO ] Checking 6dainas-local-storage.service...
+[  OK  ] 6dainas-local-storage.service is running.
+[ INFO ] Checking 6dainas-app-management.service...
+[  OK  ] 6dainas-app-management.service is running.
+[ INFO ] Checking 6dainas.service...
+[  OK  ] 6dainas.service is running.
+ ─────────────────────────────────────────────────────
+ 6DAiNAS-OS v0.5.4 is running at:
+ ─────────────────────────────────────────────────────
+ - http://172.31.3.112 (enp39s0)
+ Open your browser and visit the above address.
+ ─────────────────────────────────────────────────────
+
+ 6DAiNAS Project : https://github.com/6DAiNAS/6DAiNAS-OS
+ Website         : https://6dainas.cloud
+ OS Portal       : https://os.6dainas.cloud
+ Blog            : https://os-blog.6dainas.cloud
+
+ Uninstall       : 6dainas-uninstall
+
+ubuntu@ip-172-31-3-112:~$
+
+
+Console Log:
+
+  __  ____    _    _ _   _    _    ____        ___  ____ / /_|  _ \  / \  (_) \ | |  / \  / ___|      / _ \/ ___|| __ | | | |/ _ \ | |  \| | / _ \ \___ \ ___ | | | \___ \| |_ | |_| / ___ \| | |\  |/ ___ \ ___) |___|| |_| |___) | \__|____/_/   \_\_|_| \_/_/   \_\____/       \___/|____/-- India's 1st Open-Source NAS OS --
+vue.esm.js:9394 Download the Vue Devtools extension for a better development experience:
+https://github.com/vuejs/vue-devtools
+App.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:121 socket connected
+index.js:86  GET http://13.232.232.115/v1/users/avatar?token=eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6InBtcGtzYW15IiwiaWQiOjEsImlzcyI6ImNhc2FvcyIsImV4cCI6MTc3ODk4OTIyNCwibmJmIjoxNzc4OTc4NDI0LCJpYXQiOjE3Nzg5Nzg0MjR9.d3dnuMUF9-xxd_eZQne4_qPLDEQ1WKOd6JMx1Dr47BCAoXvsCyFPVPw3lCzCA7pu1XNDxVX1niJqzwJFqh4NQw 404 (Not Found)
+baseSetAttr @ vue.esm.js:7455
+setAttr @ vue.esm.js:7429
+updateAttrs @ vue.esm.js:7380
+invokeCreateHooks @ vue.esm.js:6735
+createElm @ vue.esm.js:6626
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7189
+Vue._update @ vue.esm.js:3040
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher.run @ vue.esm.js:4308
+flushSchedulerQueue @ vue.esm.js:3396
+eval @ vue.esm.js:3929
+flushCallbacks @ vue.esm.js:3851
+Promise.then
+timerFunc @ vue.esm.js:3876
+nextTick @ vue.esm.js:3941
+queueWatcher @ vue.esm.js:3482
+Watcher.update @ vue.esm.js:4299
+Dep.notify @ vue.esm.js:877
+reactiveSetter @ vue.esm.js:1110
+proxySetter @ vue.esm.js:4377
+getConfig @ Home.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:118
+await in getConfig
+created @ Home.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:63
+invokeWithErrorHandling @ vue.esm.js:3803
+callHook$1 @ vue.esm.js:3303
+Vue._init @ vue.esm.js:4781
+VueComponent @ vue.esm.js:5904
+createComponentInstanceForVnode @ vue.esm.js:5112
+init @ vue.esm.js:4974
+merged @ vue.esm.js:5129
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+updateChildren @ vue.esm.js:6896
+patchVnode @ vue.esm.js:6989
+patch @ vue.esm.js:7157
+Vue._update @ vue.esm.js:3040
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher.run @ vue.esm.js:4308
+flushSchedulerQueue @ vue.esm.js:3396
+eval @ vue.esm.js:3929
+flushCallbacks @ vue.esm.js:3851
+Promise.then
+timerFunc @ vue.esm.js:3876
+nextTick @ vue.esm.js:3941
+queueWatcher @ vue.esm.js:3482
+Watcher.update @ vue.esm.js:4299
+Dep.notify @ vue.esm.js:877
+reactiveSetter @ vue.esm.js:1110
+eval @ vue-router.esm.js:3015
+eval @ vue-router.esm.js:3014
+updateRoute @ vue-router.esm.js:2424
+eval @ vue-router.esm.js:2273
+eval @ vue-router.esm.js:2412
+step @ vue-router.esm.js:2094
+step @ vue-router.esm.js:2101
+runQueue @ vue-router.esm.js:2105
+eval @ vue-router.esm.js:2407
+step @ vue-router.esm.js:2094
+eval @ vue-router.esm.js:2098
+eval @ vue-router.esm.js:2394
+eval @ vue-router.esm.js:2137
+eval @ vue-router.esm.js:2213
+Promise.then
+eval @ vue-router.esm.js:2160
+eval @ vue-router.esm.js:2181
+eval @ vue-router.esm.js:2181
+flatMapComponents @ vue-router.esm.js:2180
+eval @ vue-router.esm.js:2116
+iterator @ vue-router.esm.js:2372
+step @ vue-router.esm.js:2097
+step @ vue-router.esm.js:2101
+eval @ vue-router.esm.js:2098
+eval @ vue-router.esm.js:2394
+eval @ index.js:86
+await in eval
+iterator @ vue-router.esm.js:2372
+step @ vue-router.esm.js:2097
+runQueue @ vue-router.esm.js:2105
+confirmTransition @ vue-router.esm.js:2402
+transitionTo @ vue-router.esm.js:2270
+init @ vue-router.esm.js:3006
+beforeCreate @ vue-router.esm.js:1308
+invokeWithErrorHandling @ vue.esm.js:3803
+callHook$1 @ vue.esm.js:3303
+Vue._init @ vue.esm.js:4777
+Vue @ vue.esm.js:5840
+eval @ main.js:81
+./src/main.js @ app.c74de61d.js:58
+__webpack_require__ @ app.c74de61d.js:1117
+(anonymous) @ app.c74de61d.js:1117
+(anonymous) @ app.c74de61d.js:1117
+(anonymous) @ app.c74de61d.js:1117
+(anonymous) @ app.c74de61d.js:1117Understand this error
+service.js:130  GET http://13.232.232.115/v1/container 404 (Not Found)
+dispatchXhrRequest @ xhr.js:224
+xhrAdapter @ xhr.js:17
+dispatchRequest @ dispatchRequest.js:63
+Promise.then
+request @ Axios.js:101
+Axios.<computed> @ Axios.js:143
+wrap @ bind.js:5
+get @ service.js:130
+getMyAppList @ container.js:32
+checkSyncStatus @ SyncBlock.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:37
+created @ SyncBlock.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:21
+invokeWithErrorHandling @ vue.esm.js:3803
+callHook$1 @ vue.esm.js:3303
+Vue._init @ vue.esm.js:4781
+VueComponent @ vue.esm.js:5904
+createComponentInstanceForVnode @ vue.esm.js:5112
+init @ vue.esm.js:4974
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7189
+Vue._update @ vue.esm.js:3040
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher.run @ vue.esm.js:4308
+flushSchedulerQueue @ vue.esm.js:3396
+eval @ vue.esm.js:3929
+flushCallbacks @ vue.esm.js:3851
+Promise.then
+timerFunc @ vue.esm.js:3876
+nextTick @ vue.esm.js:3941
+queueWatcher @ vue.esm.js:3482
+Watcher.update @ vue.esm.js:4299
+Dep.notify @ vue.esm.js:877
+reactiveSetter @ vue.esm.js:1110
+proxySetter @ vue.esm.js:4377
+getConfig @ Home.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:118
+await in getConfig
+created @ Home.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:63
+invokeWithErrorHandling @ vue.esm.js:3803
+callHook$1 @ vue.esm.js:3303
+Vue._init @ vue.esm.js:4781
+VueComponent @ vue.esm.js:5904
+createComponentInstanceForVnode @ vue.esm.js:5112
+init @ vue.esm.js:4974
+merged @ vue.esm.js:5129
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+updateChildren @ vue.esm.js:6896
+patchVnode @ vue.esm.js:6989
+patch @ vue.esm.js:7157
+Vue._update @ vue.esm.js:3040
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher.run @ vue.esm.js:4308
+flushSchedulerQueue @ vue.esm.js:3396
+eval @ vue.esm.js:3929
+flushCallbacks @ vue.esm.js:3851
+Promise.then
+timerFunc @ vue.esm.js:3876
+nextTick @ vue.esm.js:3941
+queueWatcher @ vue.esm.js:3482
+Watcher.update @ vue.esm.js:4299
+Dep.notify @ vue.esm.js:877
+reactiveSetter @ vue.esm.js:1110
+eval @ vue-router.esm.js:3015
+eval @ vue-router.esm.js:3014
+updateRoute @ vue-router.esm.js:2424
+eval @ vue-router.esm.js:2273
+eval @ vue-router.esm.js:2412
+step @ vue-router.esm.js:2094
+step @ vue-router.esm.js:2101
+runQueue @ vue-router.esm.js:2105
+eval @ vue-router.esm.js:2407
+step @ vue-router.esm.js:2094
+eval @ vue-router.esm.js:2098
+eval @ vue-router.esm.js:2394
+eval @ vue-router.esm.js:2137
+eval @ vue-router.esm.js:2213
+Promise.then
+eval @ vue-router.esm.js:2160
+eval @ vue-router.esm.js:2181
+eval @ vue-router.esm.js:2181
+flatMapComponents @ vue-router.esm.js:2180
+eval @ vue-router.esm.js:2116
+iterator @ vue-router.esm.js:2372
+step @ vue-router.esm.js:2097
+step @ vue-router.esm.js:2101
+eval @ vue-router.esm.js:2098
+eval @ vue-router.esm.js:2394
+eval @ index.js:86
+await in eval
+iterator @ vue-router.esm.js:2372
+step @ vue-router.esm.js:2097
+runQueue @ vue-router.esm.js:2105
+confirmTransition @ vue-router.esm.js:2402
+transitionTo @ vue-router.esm.js:2270
+init @ vue-router.esm.js:3006
+beforeCreate @ vue-router.esm.js:1308
+invokeWithErrorHandling @ vue.esm.js:3803
+callHook$1 @ vue.esm.js:3303
+Vue._init @ vue.esm.js:4777
+Vue @ vue.esm.js:5840
+eval @ main.js:81
+./src/main.js @ app.c74de61d.js:58
+__webpack_require__ @ app.c74de61d.js:1117
+(anonymous) @ app.c74de61d.js:1117
+(anonymous) @ app.c74de61d.js:1117
+(anonymous) @ app.c74de61d.js:1117
+(anonymous) @ app.c74de61d.js:1117Understand this error
+settle.js:17 Uncaught (in promise) AxiosError {message: 'Request failed with status code 404', name: 'AxiosError', code: 'ERR_BAD_REQUEST', config: {…}, request: XMLHttpRequest, …}
+settle @ settle.js:17
+onloadend @ xhr.js:70
+XMLHttpRequest.send
+dispatchXhrRequest @ xhr.js:224
+xhrAdapter @ xhr.js:17
+dispatchRequest @ dispatchRequest.js:63
+Promise.then
+request @ Axios.js:101
+Axios.<computed> @ Axios.js:143
+wrap @ bind.js:5
+get @ service.js:130
+getMyAppList @ container.js:32
+checkSyncStatus @ SyncBlock.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:37
+created @ SyncBlock.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:21
+invokeWithErrorHandling @ vue.esm.js:3803
+callHook$1 @ vue.esm.js:3303
+Vue._init @ vue.esm.js:4781
+VueComponent @ vue.esm.js:5904
+createComponentInstanceForVnode @ vue.esm.js:5112
+init @ vue.esm.js:4974
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7189
+Vue._update @ vue.esm.js:3040
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher.run @ vue.esm.js:4308
+flushSchedulerQueue @ vue.esm.js:3396
+eval @ vue.esm.js:3929
+flushCallbacks @ vue.esm.js:3851
+Promise.then
+timerFunc @ vue.esm.js:3876
+nextTick @ vue.esm.js:3941
+queueWatcher @ vue.esm.js:3482
+Watcher.update @ vue.esm.js:4299
+Dep.notify @ vue.esm.js:877
+reactiveSetter @ vue.esm.js:1110
+proxySetter @ vue.esm.js:4377
+getConfig @ Home.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:118
+await in getConfig
+created @ Home.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:63
+invokeWithErrorHandling @ vue.esm.js:3803
+callHook$1 @ vue.esm.js:3303
+Vue._init @ vue.esm.js:4781
+VueComponent @ vue.esm.js:5904
+createComponentInstanceForVnode @ vue.esm.js:5112
+init @ vue.esm.js:4974
+merged @ vue.esm.js:5129
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+updateChildren @ vue.esm.js:6896
+patchVnode @ vue.esm.js:6989
+patch @ vue.esm.js:7157
+Vue._update @ vue.esm.js:3040
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher.run @ vue.esm.js:4308
+flushSchedulerQueue @ vue.esm.js:3396
+eval @ vue.esm.js:3929
+flushCallbacks @ vue.esm.js:3851
+Promise.then
+timerFunc @ vue.esm.js:3876
+nextTick @ vue.esm.js:3941
+queueWatcher @ vue.esm.js:3482
+Watcher.update @ vue.esm.js:4299
+Dep.notify @ vue.esm.js:877
+reactiveSetter @ vue.esm.js:1110
+eval @ vue-router.esm.js:3015
+eval @ vue-router.esm.js:3014
+updateRoute @ vue-router.esm.js:2424
+eval @ vue-router.esm.js:2273
+eval @ vue-router.esm.js:2412
+step @ vue-router.esm.js:2094
+step @ vue-router.esm.js:2101
+runQueue @ vue-router.esm.js:2105
+eval @ vue-router.esm.js:2407
+step @ vue-router.esm.js:2094
+eval @ vue-router.esm.js:2098
+eval @ vue-router.esm.js:2394
+eval @ vue-router.esm.js:2137
+eval @ vue-router.esm.js:2213
+Promise.then
+eval @ vue-router.esm.js:2160
+eval @ vue-router.esm.js:2181
+eval @ vue-router.esm.js:2181
+flatMapComponents @ vue-router.esm.js:2180
+eval @ vue-router.esm.js:2116
+iterator @ vue-router.esm.js:2372
+step @ vue-router.esm.js:2097
+step @ vue-router.esm.js:2101
+eval @ vue-router.esm.js:2098
+eval @ vue-router.esm.js:2394
+eval @ index.js:86
+await in eval
+iterator @ vue-router.esm.js:2372
+step @ vue-router.esm.js:2097
+runQueue @ vue-router.esm.js:2105
+confirmTransition @ vue-router.esm.js:2402
+transitionTo @ vue-router.esm.js:2270
+init @ vue-router.esm.js:3006
+beforeCreate @ vue-router.esm.js:1308
+invokeWithErrorHandling @ vue.esm.js:3803
+callHook$1 @ vue.esm.js:3303
+Vue._init @ vue.esm.js:4777
+Vue @ vue.esm.js:5840
+eval @ main.js:81
+./src/main.js @ app.c74de61d.js:58
+__webpack_require__ @ app.c74de61d.js:1117
+(anonymous) @ app.c74de61d.js:1117
+(anonymous) @ app.c74de61d.js:1117
+(anonymous) @ app.c74de61d.js:1117
+(anonymous) @ app.c74de61d.js:1117Understand this error
+service.js:130  GET http://13.232.232.115/v2/local_storage/merge 503 (Service Unavailable)
+dispatchXhrRequest @ xhr.js:224
+xhrAdapter @ xhr.js:17
+dispatchRequest @ dispatchRequest.js:63
+Promise.then
+request @ Axios.js:101
+Axios.<computed> @ Axios.js:143
+wrap @ bind.js:5
+get @ service.js:130
+getMergerfsInfo @ local_storage.js:42
+created @ FilePanel.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:171
+invokeWithErrorHandling @ vue.esm.js:3803
+callHook$1 @ vue.esm.js:3303
+Vue._init @ vue.esm.js:4781
+VueComponent @ vue.esm.js:5904
+createComponentInstanceForVnode @ vue.esm.js:5112
+init @ vue.esm.js:4974
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7189
+Vue._update @ vue.esm.js:3040
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher.run @ vue.esm.js:4308
+flushSchedulerQueue @ vue.esm.js:3396
+eval @ vue.esm.js:3929
+flushCallbacks @ vue.esm.js:3851
+Promise.then
+timerFunc @ vue.esm.js:3876
+nextTick @ vue.esm.js:3941
+queueWatcher @ vue.esm.js:3482
+Watcher.update @ vue.esm.js:4299
+Dep.notify @ vue.esm.js:877
+reactiveSetter @ vue.esm.js:1110
+proxySetter @ vue.esm.js:4377
+showFiles @ Home.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:134
+openSystemApps @ AppCard.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:173
+openApp @ AppCard.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:152
+click @ AppCard.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet%5B1%5D.rules%5B3%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:279
+invokeWithErrorHandling @ vue.esm.js:3803
+invoker @ vue.esm.js:1615
+original_1._wrapper @ vue.esm.js:8085Understand this error
+FilePanel.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:174 AxiosError {message: 'Request failed with status code 503', name: 'AxiosError', code: 'ERR_BAD_RESPONSE', config: {…}, request: XMLHttpRequest, …}
+created @ FilePanel.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:174
+await in created
+invokeWithErrorHandling @ vue.esm.js:3803
+callHook$1 @ vue.esm.js:3303
+Vue._init @ vue.esm.js:4781
+VueComponent @ vue.esm.js:5904
+createComponentInstanceForVnode @ vue.esm.js:5112
+init @ vue.esm.js:4974
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7189
+Vue._update @ vue.esm.js:3040
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher.run @ vue.esm.js:4308
+flushSchedulerQueue @ vue.esm.js:3396
+eval @ vue.esm.js:3929
+flushCallbacks @ vue.esm.js:3851
+Promise.then
+timerFunc @ vue.esm.js:3876
+nextTick @ vue.esm.js:3941
+queueWatcher @ vue.esm.js:3482
+Watcher.update @ vue.esm.js:4299
+Dep.notify @ vue.esm.js:877
+reactiveSetter @ vue.esm.js:1110
+proxySetter @ vue.esm.js:4377
+showFiles @ Home.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:134
+openSystemApps @ AppCard.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:173
+openApp @ AppCard.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:152
+click @ AppCard.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet%5B1%5D.rules%5B3%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:279
+invokeWithErrorHandling @ vue.esm.js:3803
+invoker @ vue.esm.js:1615
+original_1._wrapper @ vue.esm.js:8085Understand this error
+service.js:130  GET http://13.232.232.115/v2/local_storage/merge 503 (Service Unavailable)
+dispatchXhrRequest @ xhr.js:224
+xhrAdapter @ xhr.js:17
+dispatchRequest @ dispatchRequest.js:63
+Promise.then
+request @ Axios.js:101
+Axios.<computed> @ Axios.js:143
+wrap @ bind.js:5
+get @ service.js:130
+getMergerfsInfo @ local_storage.js:42
+getLocalStorage @ MountList.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:67
+getStorageList @ MountList.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:58
+created @ MountList.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:51
+invokeWithErrorHandling @ vue.esm.js:3803
+callHook$1 @ vue.esm.js:3303
+Vue._init @ vue.esm.js:4781
+VueComponent @ vue.esm.js:5904
+createComponentInstanceForVnode @ vue.esm.js:5112
+init @ vue.esm.js:4974
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7189
+Vue._update @ vue.esm.js:3040
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher.run @ vue.esm.js:4308
+flushSchedulerQueue @ vue.esm.js:3396
+eval @ vue.esm.js:3929
+flushCallbacks @ vue.esm.js:3851
+Promise.then
+timerFunc @ vue.esm.js:3876
+nextTick @ vue.esm.js:3941
+queueWatcher @ vue.esm.js:3482
+Watcher.update @ vue.esm.js:4299
+Dep.notify @ vue.esm.js:877
+reactiveSetter @ vue.esm.js:1110
+proxySetter @ vue.esm.js:4377
+showFiles @ Home.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:134
+openSystemApps @ AppCard.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:173
+openApp @ AppCard.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:152
+click @ AppCard.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet%5B1%5D.rules%5B3%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:279
+invokeWithErrorHandling @ vue.esm.js:3803
+invoker @ vue.esm.js:1615
+original_1._wrapper @ vue.esm.js:8085Understand this error
+MountList.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:70 AxiosError {message: 'Request failed with status code 503', name: 'AxiosError', code: 'ERR_BAD_RESPONSE', config: {…}, request: XMLHttpRequest, …}
+MountList.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:225 Uncaught (in promise) TypeError: Cannot read properties of undefined (reading 'message')
+    at VueComponent.getCloudStorage (MountList.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:225:35)
+getCloudStorage @ MountList.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:225
+await in getCloudStorage
+getStorageList @ MountList.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:61
+created @ MountList.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:51
+invokeWithErrorHandling @ vue.esm.js:3803
+callHook$1 @ vue.esm.js:3303
+Vue._init @ vue.esm.js:4781
+VueComponent @ vue.esm.js:5904
+createComponentInstanceForVnode @ vue.esm.js:5112
+init @ vue.esm.js:4974
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7151
+Vue._update @ vue.esm.js:3036
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher @ vue.esm.js:4222
+mountComponent @ vue.esm.js:3163
+Vue.$mount @ vue.esm.js:9382
+Vue.$mount @ vue.esm.js:11946
+init @ vue.esm.js:4975
+createComponent @ vue.esm.js:6647
+createElm @ vue.esm.js:6601
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+createChildren @ vue.esm.js:6720
+createElm @ vue.esm.js:6624
+patch @ vue.esm.js:7189
+Vue._update @ vue.esm.js:3040
+updateComponent @ vue.esm.js:3146
+Watcher.get @ vue.esm.js:4232
+Watcher.run @ vue.esm.js:4308
+flushSchedulerQueue @ vue.esm.js:3396
+eval @ vue.esm.js:3929
+flushCallbacks @ vue.esm.js:3851
+Promise.then
+timerFunc @ vue.esm.js:3876
+nextTick @ vue.esm.js:3941
+queueWatcher @ vue.esm.js:3482
+Watcher.update @ vue.esm.js:4299
+Dep.notify @ vue.esm.js:877
+reactiveSetter @ vue.esm.js:1110
+proxySetter @ vue.esm.js:4377
+showFiles @ Home.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:134
+openSystemApps @ AppCard.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:173
+openApp @ AppCard.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:152
+click @ AppCard.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet%5B1%5D.rules%5B3%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:279
+invokeWithErrorHandling @ vue.esm.js:3803
+invoker @ vue.esm.js:1615
+original_1._wrapper @ vue.esm.js:8085Understand this error
+AppStoreSourceManagement.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:108 https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@gh-pages/store/main.zip
+AppStoreSourceManagement.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:108 https://github.com/bigbeartechworld/big-bear-casaos/archive/refs/heads/master.zip
+service.js:130  GET http://13.232.232.115/v1/container 404 (Not Found)
+dispatchXhrRequest @ xhr.js:224
+xhrAdapter @ xhr.js:17
+dispatchRequest @ dispatchRequest.js:63
+Promise.then
+request @ Axios.js:101
+Axios.<computed> @ Axios.js:143
+wrap @ bind.js:5
+get @ service.js:130
+getMyAppList @ container.js:32
+checkSyncStatus @ SyncBlock.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:37
+app:install-end @ SyncBlock.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:115
+eval @ vue-socket.io-ext.esm.js:6
+emit @ vue-socket.io-ext.esm.js:6
+eval @ vue-socket.io-ext.esm.js:6
+e.<computed> @ vue-socket.io-ext.esm.js:5
+Socket.onpacket @ socket.js:236
+eval @ index.js:21
+Emitter.emit @ index.js:145
+Manager.ondecoded @ manager.js:349
+eval @ index.js:21
+Emitter.emit @ index.js:145
+Decoder.add @ index.js:258
+Manager.ondata @ manager.js:339
+eval @ index.js:21
+Emitter.emit @ index.js:145
+Socket.onPacket @ socket.js:461
+eval @ socket.js:278
+Emitter.emit @ index.js:145
+Transport.onPacket @ transport.js:149
+Transport.onData @ transport.js:141
+ws.onmessage @ websocket.js:161Understand this error
+settle.js:17 Uncaught (in promise) AxiosError {message: 'Request failed with status code 404', name: 'AxiosError', code: 'ERR_BAD_REQUEST', config: {…}, request: XMLHttpRequest, …}
+settle @ settle.js:17
+onloadend @ xhr.js:70
+XMLHttpRequest.send
+dispatchXhrRequest @ xhr.js:224
+xhrAdapter @ xhr.js:17
+dispatchRequest @ dispatchRequest.js:63
+Promise.then
+request @ Axios.js:101
+Axios.<computed> @ Axios.js:143
+wrap @ bind.js:5
+get @ service.js:130
+getMyAppList @ container.js:32
+checkSyncStatus @ SyncBlock.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:37
+app:install-end @ SyncBlock.vue?../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use%5B0%5D!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_huyuvbkdukcsk6k7e6n6ca2s7e/node_modules/vue-loader/lib/index.js??vue-loader-options:115
+eval @ vue-socket.io-ext.esm.js:6
+emit @ vue-socket.io-ext.esm.js:6
+eval @ vue-socket.io-ext.esm.js:6
+e.<computed> @ vue-socket.io-ext.esm.js:5
+Socket.onpacket @ socket.js:236
+eval @ index.js:21
+Emitter.emit @ index.js:145
+Manager.ondecoded @ manager.js:349
+eval @ index.js:21
+Emitter.emit @ index.js:145
+Decoder.add @ index.js:258
+Manager.ondata @ manager.js:339
+eval @ index.js:21
+Emitter.emit @ index.js:145
+Socket.onPacket @ socket.js:461
+eval @ socket.js:278
+Emitter.emit @ index.js:145
+Transport.onPacket @ transport.js:149
+Transport.onData @ transport.js:141
+ws.onmessage @ websocket.js:161Understand this error
+
