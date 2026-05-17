@@ -4,7 +4,7 @@
  # @Date: 2022-06-30 10:08:33
  # @LastEditors: LinkLeong
  # @LastEditTime: 2022-09-01 22:33:06
- # @FilePath: /CasaOS/build/sysroot/usr/share/casaos/shell/update.sh
+ # @FilePath: /CasaOS/build/sysroot/usr/share/6dainas-os/shell/update.sh
  # @Description:
 ### 
 

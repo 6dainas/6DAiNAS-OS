@@ -8,8 +8,8 @@ readonly CASA_SERVICES=(
 )
 
 readonly CASA_EXEC=6dainas
-readonly CASA_CONF=/etc/casaos/casaos.conf
-readonly CASA_URL=/var/run/casaos/casaos.url
+readonly CASA_CONF=/etc/6dainas-os/casaos.conf
+readonly CASA_URL=/var/run/6dainas-os/casaos.url
 readonly CASA_SERVICE_USR=/usr/lib/systemd/system/6dainas.service
 readonly CASA_SERVICE_LIB=/lib/systemd/system/6dainas.service
 readonly CASA_SERVICE_ETC=/etc/systemd/system/6dainas.service
@@ -118,9 +118,9 @@ Uninstall_Casaos() {
     rm -rvf ${CASA_CONF} || Show 3 "Failed to remove ${CASA_CONF}"
     rm -rvf ${CASA_URL} || Show 3 "Failed to remove ${CASA_URL}"
 
-    rm -rvf /var/lib/casaos/app_category.json
-    rm -rvf /var/lib/casaos/app_list.json
-    rm -rvf /var/lib/casaos/docker_root
+    rm -rvf /var/lib/6dainas-os/app_category.json
+    rm -rvf /var/lib/6dainas-os/app_list.json
+    rm -rvf /var/lib/6dainas-os/docker_root
 }
 
 Detecting_CasaOS

@@ -1,12 +1,12 @@
 [common]
-RuntimePath = /var/run/casaos
+RuntimePath = /var/run/6dainas-os
 
 [app]
-LogPath = /var/log/casaos/
+LogPath = /var/log/6dainas-os/
 LogSaveName = app-management
 LogFileExt = log
-AppStorePath = /var/lib/casaos/appstore
-AppsPath = /var/lib/casaos/apps
+AppStorePath = /var/lib/6dainas-os/appstore
+AppsPath = /var/lib/6dainas-os/apps
 
 [server]
 appstore = https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@gh-pages/store/main.zip

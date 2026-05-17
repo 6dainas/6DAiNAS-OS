@@ -7,8 +7,8 @@ readonly CASA_SERVICES=(
 )
 
 readonly CASA_EXEC=6dainas-message-bus
-readonly CASA_CONF=/etc/casaos/message-bus.conf
-readonly CASA_DB=/var/lib/casaos/db/message-bus.db
+readonly CASA_CONF=/etc/6dainas-os/message-bus.conf
+readonly CASA_DB=/var/lib/6dainas-os/db/message-bus.db
 
 readonly aCOLOUR=(
     '\e[38;5;154m' # green  	| Lines, bullets and separators

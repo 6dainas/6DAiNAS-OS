@@ -1,7 +1,7 @@
 [common]
-RuntimePath=/var/run/casaos
+RuntimePath=/var/run/6dainas-os
 
 [app]
-LogPath=/var/log/casaos
+LogPath=/var/log/6dainas-os
 LogSaveName=message-bus
 LogFileExt=log

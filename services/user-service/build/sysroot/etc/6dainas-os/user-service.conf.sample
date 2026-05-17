@@ -1,9 +1,9 @@
 [common]
-RuntimePath=/var/run/casaos
+RuntimePath=/var/run/6dainas-os
 
 [app]
-LogPath = /var/log/casaos
+LogPath = /var/log/6dainas-os
 LogSaveName = user-service
 LogFileExt = log
-DBPath     = /var/lib/casaos/db
-UserDataPath = /var/lib/casaos
+DBPath     = /var/lib/6dainas-os/db
+UserDataPath = /var/lib/6dainas-os

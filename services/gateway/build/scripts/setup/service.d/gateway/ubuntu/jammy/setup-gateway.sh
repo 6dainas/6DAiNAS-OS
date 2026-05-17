@@ -7,7 +7,7 @@ readonly APP_NAME="6dainas-gateway"
 readonly APP_NAME_SHORT="gateway"
 
 # copy config files
-readonly CONF_PATH=/etc/casaos
+readonly CONF_PATH=/etc/6dainas-os
 readonly CONF_FILE=${CONF_PATH}/${APP_NAME_SHORT}.ini
 readonly CONF_FILE_SAMPLE=${CONF_PATH}/${APP_NAME_SHORT}.ini.sample
 

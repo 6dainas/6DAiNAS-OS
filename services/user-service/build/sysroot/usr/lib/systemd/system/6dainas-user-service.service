@@ -4,8 +4,8 @@ Description=6DAiNAS User Service
 
 [Service]
 ExecStartPre=/usr/bin/6dainas-user-service -v
-ExecStart=/usr/bin/6dainas-user-service -c /etc/casaos/user-service.conf
-PIDFile=/var/run/casaos/user-service.pid
+ExecStart=/usr/bin/6dainas-user-service -c /etc/6dainas-os/user-service.conf
+PIDFile=/var/run/6dainas-os/user-service.pid
 Restart=always
 Type=notify
 

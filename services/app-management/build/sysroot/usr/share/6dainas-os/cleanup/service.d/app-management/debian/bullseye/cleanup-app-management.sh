@@ -7,8 +7,8 @@ readonly CASA_SERVICES=(
 )
 
 readonly CASA_EXEC=6dainas-app-management
-readonly CASA_CONF=/etc/casaos/app-management.conf
-readonly CASA_DB=/var/lib/casaos/db/app-management.db
+readonly CASA_CONF=/etc/6dainas-os/app-management.conf
+readonly CASA_DB=/var/lib/6dainas-os/db/app-management.db
 
 readonly aCOLOUR=(
     '\e[38;5;154m' # green  	| Lines, bullets and separators

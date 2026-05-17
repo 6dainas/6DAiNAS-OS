@@ -4,8 +4,8 @@ After=rclone.service
 Description=6DAiNAS Main Service
 
 [Service]
-ExecStart=/usr/bin/6dainas -c /etc/casaos/casaos.conf
-PIDFile=/var/run/casaos/casaos.pid
+ExecStart=/usr/bin/6dainas -c /etc/6dainas-os/casaos.conf
+PIDFile=/var/run/6dainas-os/casaos.pid
 Restart=always
 Type=notify
 

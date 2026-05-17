@@ -16,7 +16,7 @@ set -e
 APP_NAME="6dainas"
 
 # copy config files
-CONF_PATH=/etc/casaos
+CONF_PATH=/etc/6dainas-os
 OLD_CONF_PATH=/etc/casaos.conf
 CONF_FILE=${CONF_PATH}/casaos.conf
 CONF_FILE_SAMPLE=${CONF_PATH}/casaos.conf.sample

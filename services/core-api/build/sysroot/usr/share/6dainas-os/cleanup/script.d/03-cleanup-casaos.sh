@@ -4,7 +4,7 @@
  # @Date: 2022-11-15 15:51:44
  # @LastEditors: LinkLeong
  # @LastEditTime: 2022-11-15 15:53:37
- # @FilePath: /CasaOS/build/sysroot/usr/share/casaos/cleanup/script.d/03-cleanup-casaos.sh
+ # @FilePath: /CasaOS/build/sysroot/usr/share/6dainas-os/cleanup/script.d/03-cleanup-casaos.sh
  # @Description: 
  # @Website: https://www.casaos.io
  # Copyright (c) 2022 by icewhale, All Rights Reserved. 

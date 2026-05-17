@@ -5,8 +5,8 @@ Description=6DAiNAS App Management Service
 
 [Service]
 ExecStartPre=/usr/bin/6dainas-app-management -v
-ExecStart=/usr/bin/6dainas-app-management -c /etc/casaos/app-management.conf
-PIDFile=/var/run/casaos/app-management.pid
+ExecStart=/usr/bin/6dainas-app-management -c /etc/6dainas-os/app-management.conf
+PIDFile=/var/run/6dainas-os/app-management.pid
 Restart=always
 Type=notify
 

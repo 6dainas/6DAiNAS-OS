@@ -5,8 +5,8 @@ Description=6DAiNAS Local Storage Service
 
 [Service]
 ExecStartPre=/usr/bin/6dainas-local-storage -v
-ExecStart=/usr/bin/6dainas-local-storage -c /etc/casaos/local-storage.conf
-PIDFile=/var/run/casaos/local-storage.pid
+ExecStart=/usr/bin/6dainas-local-storage -c /etc/6dainas-os/local-storage.conf
+PIDFile=/var/run/6dainas-os/local-storage.pid
 Restart=always
 Type=notify
 

@@ -4,8 +4,8 @@ Description=6DAiNAS Gateway
 
 [Service]
 ExecStartPre=/usr/bin/casaos-gateway -v
-ExecStart=/usr/bin/casaos-gateway -w /usr/share/casaos/www
-PIDFile=/var/run/casaos/gateway.pid
+ExecStart=/usr/bin/casaos-gateway -w /usr/share/6dainas-os/www
+PIDFile=/var/run/6dainas-os/gateway.pid
 Restart=always
 Type=notify
 

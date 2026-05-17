@@ -7,8 +7,8 @@ readonly CASA_SERVICES=(
 )
 
 readonly CASA_EXEC=6dainas-local-storage
-readonly CASA_CONF=/etc/casaos/local-storage.conf
-readonly CASA_DB=/var/lib/casaos/db/local-storage.db
+readonly CASA_CONF=/etc/6dainas-os/local-storage.conf
+readonly CASA_DB=/var/lib/6dainas-os/db/local-storage.db
 
 readonly aCOLOUR=(
     '\e[38;5;154m' # green  	| Lines, bullets and separators
