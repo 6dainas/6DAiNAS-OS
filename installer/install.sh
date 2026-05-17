@@ -71,7 +71,7 @@ readonly UNAME_M
 UNAME_U="$(uname -s)"
 readonly UNAME_U
 
-readonly CASA_CONF_PATH=/etc/casaos/gateway.ini
+readonly CASA_CONF_PATH=/etc/6dainas-os/gateway.ini
 readonly CASA_UNINSTALL_URL="https://install.6dainas.cloud/uninstall.sh"
 readonly CASA_UNINSTALL_PATH=/usr/bin/6dainas-uninstall
 
@@ -588,7 +588,7 @@ DownloadAndInstallCasaOS() {
     SYSROOT_DIR=$(realpath -e "${BUILD_DIR}"/sysroot || Show 1 "Failed to find sysroot directory")
 
     # Generate manifest for uninstallation
-    MANIFEST_FILE=${BUILD_DIR}/sysroot/var/lib/casaos/manifest
+    MANIFEST_FILE=${BUILD_DIR}/sysroot/var/lib/6dainas-os/manifest
     ${sudo_cmd} touch "${MANIFEST_FILE}" || Show 1 "Failed to create manifest file"
 
     GreyStart
@@ -646,7 +646,11 @@ Check_Service_status() {
 # Get the physical NIC IP
 Get_IPs() {
     PORT=$(${sudo_cmd} cat ${CASA_CONF_PATH} | grep port | sed 's/port=//')
-    ALL_NIC=$($sudo_cmd ls /sys/class/net/ | grep -v "$(ls /sys/devices/virtual/net/)")
+    # `grep -v` returns 1 when nothing remains (e.g., all interfaces are virtual
+    # inside a Docker container) which under `set -e` aborts install.sh just as
+    # the welcome banner is being printed. `|| true` makes it non-fatal — the
+    # for loop below then just doesn't iterate, which is the right behavior.
+    ALL_NIC=$($sudo_cmd ls /sys/class/net/ | grep -v "$(ls /sys/devices/virtual/net/)" || true)
     for NIC in ${ALL_NIC}; do
         IP=$($sudo_cmd ifconfig "${NIC}" | grep inet | grep -v 127.0.0.1 | grep -v inet6 | awk '{print $2}' | sed -e 's/addr://g')
         if [[ -n $IP ]]; then

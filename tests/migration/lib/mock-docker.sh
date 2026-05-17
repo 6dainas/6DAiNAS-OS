@@ -41,6 +41,16 @@ case "${action}" in
     --version)
         echo "Docker version 99.0.0-mock, build mockbuild"; exit 0
         ;;
+    version)
+        # `docker version --format '{{.Server.Version}}'` returns server version
+        # install.sh's Get_Docker_Version uses this
+        for arg in "$@"; do
+            case "$arg" in
+                *Server*) echo "99.0.0-mock"; exit 0 ;;
+            esac
+        done
+        echo "Docker version 99.0.0-mock"; exit 0
+        ;;
     *)
         exit 0
         ;;

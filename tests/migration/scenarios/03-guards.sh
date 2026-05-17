@@ -21,7 +21,8 @@ reset_state() {
            /var/lib/6dainas-os /usr/share/6dainas-os \
            /var/lib/.6dainas-migration-in-progress \
            /var/lib/6dainas-os.migration-backup-* \
-           /tmp/6dainas-os.migration-backup-*
+           /tmp/6dainas-os.migration-backup-* \
+           /tmp/mock-systemctl-state /tmp/mock-systemctl-all-units
     bash /test/seed-legacy-state.sh 3 10 >/dev/null
 }
 
@@ -53,7 +54,8 @@ rm -rf /etc/6dainas-os /var/run/6dainas-os /var/log/6dainas-os \
        /var/lib/6dainas-os /usr/share/6dainas-os \
        /var/lib/.6dainas-migration-in-progress \
        /var/lib/6dainas-os.migration-backup-* \
-       /tmp/6dainas-os.migration-backup-*
+       /tmp/6dainas-os.migration-backup-* \
+       /tmp/mock-systemctl-state /tmp/mock-systemctl-all-units
 bash /test/seed-legacy-state.sh 50 200 >/dev/null
 mkdir -p /tmp/tinyfs
 if mount -t tmpfs -o size=1M tmpfs /tmp/tinyfs 2>/dev/null; then

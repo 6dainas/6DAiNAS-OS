@@ -98,20 +98,13 @@ onCtrlC() {
 }
 
 
-upgradePath="/var/log/casaos"
-upgradeFile="/var/log/casaos/upgrade.log"
-
-if [ -f "$upgradePath" ]; then
-    ${sudo_cmd} rm "$upgradePath"
-fi
-
-if [ ! -d "$upgradePath" ]; then
-    ${sudo_cmd} mkdir -p "$upgradePath"
-fi
-
-if [ ! -f "$upgradeFile" ]; then
-    ${sudo_cmd} touch "$upgradeFile"
-fi
+# Upgrade log lives in /tmp because /var/log/6dainas-os may not exist yet
+# on a fresh box, and /var/log/casaos may be about to get moved by the
+# v0.6.0 path-rename migration. After migration completes we copy it to
+# /var/log/6dainas-os for the permanent record.
+upgradePath="/tmp"
+upgradeFile="/tmp/6dainas-os-upgrade-$(date -u +%Y%m%dT%H%M%SZ).log"
+${sudo_cmd} touch "$upgradeFile" 2>/dev/null || true
 
 ###############################################################################
 # Helpers                                                                     #
@@ -131,17 +124,17 @@ fi
 Show() {
     # OK
     if (($1 == 0)); then
-    	echo -e "- OK $2" | ${sudo_cmd} tee -a /var/log/casaos/upgrade.log
+    	echo -e "- OK $2" | ${sudo_cmd} tee -a "$upgradeFile"
     # FAILED
     elif (($1 == 1)); then
-     	echo -e "- FAILED $2" | ${sudo_cmd} tee -a /var/log/casaos/upgrade.log
+     	echo -e "- FAILED $2" | ${sudo_cmd} tee -a "$upgradeFile"
 	exit 1
     # INFO
     elif (($1 == 2)); then
-    	echo -e "- INFO $2" | ${sudo_cmd} tee -a /var/log/casaos/upgrade.log
+    	echo -e "- INFO $2" | ${sudo_cmd} tee -a "$upgradeFile"
     # NOTICE
     elif (($1 == 3)); then
-    	echo -e "- NOTICE $2" | ${sudo_cmd} tee -a /var/log/casaos/upgrade.log
+    	echo -e "- NOTICE $2" | ${sudo_cmd} tee -a "$upgradeFile"
     fi
 }
 
@@ -483,7 +476,7 @@ DownloadAndInstallCasaOS() {
     SYSROOT_DIR=$(realpath -e "${BUILD_DIR}"/sysroot || Show 1 "Failed to find sysroot directory")
 
     # Generate manifest for uninstallation
-    MANIFEST_FILE=${BUILD_DIR}/sysroot/var/lib/casaos/manifest
+    MANIFEST_FILE=${BUILD_DIR}/sysroot/var/lib/6dainas-os/manifest
     ${sudo_cmd} touch "${MANIFEST_FILE}" || Show 1 "Failed to create manifest file"
 
     
@@ -499,16 +492,16 @@ DownloadAndInstallCasaOS() {
     done
     
     # Reset Permissions
-    UI_EVENTS_REG_SCRIPT=/etc/casaos/start.d/register-ui-events.sh
+    UI_EVENTS_REG_SCRIPT=/etc/6dainas-os/start.d/register-ui-events.sh
     if [[ -f ${UI_EVENTS_REG_SCRIPT} ]]; then
         ${sudo_cmd} chmod +x $UI_EVENTS_REG_SCRIPT
     fi
     
     # Modify app store configuration
-    sed -i "/ServerAPI/d" "$PREFIX/etc/casaos/app-management.conf"
-    sed -i "/ServerApi/d" "$PREFIX/etc/casaos/app-management.conf"
-    sed -i '/appstore/d' "$PREFIX/etc/casaos/app-management.conf"
-    sed -i "/server/aappstore = https://github.com/IceWhaleTech/_appstore/archive/refs/heads/main.zip" "$PREFIX/etc/casaos/app-management.conf"
+    sed -i "/ServerAPI/d" "$PREFIX/etc/6dainas-os/app-management.conf"
+    sed -i "/ServerApi/d" "$PREFIX/etc/6dainas-os/app-management.conf"
+    sed -i '/appstore/d' "$PREFIX/etc/6dainas-os/app-management.conf"
+    sed -i "/server/aappstore = https://github.com/IceWhaleTech/_appstore/archive/refs/heads/main.zip" "$PREFIX/etc/6dainas-os/app-management.conf"
     
     #Download Uninstall Script
     if [[ -f ${PREFIX}/tmp/casaos-uninstall ]]; then
