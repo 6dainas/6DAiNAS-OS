@@ -174,6 +174,56 @@ Parallel start of all 6 units in one `systemctl start` call (simulates `multi-us
 
 ---
 
+## BUG-009: Fresh v0.6.0-beta Install — Binaries Hardcoded to Legacy /etc/casaos via Vendored Constants
+- **Status:** ✅ RESOLVED in v0.6.0-beta.1 (commit `27af81b5`, tag `v0.6.0-beta.1`)
+- **Severity:** High — gateway + all 5 other services panic on first start; cascade failure (other services wait on `/var/run/6dainas-os/management.url` that gateway never writes)
+- **Found:** 2026-05-18 (Installer-Bug-13 journalctl after BUG-007 + BUG-008 were both already fixed)
+- **Component:** All 6 service binaries (gateway, message-bus, user-service, core-api, storage-service, app-management) — 12 Go source files
+
+### Description
+Journalctl shows the actual panic that install.sh's "Service X does not exist" was hiding:
+```
+6dainas-gateway[10095]: v0.4.8
+6dainas-gateway[10095]: git commit: b74af15
+6dainas-gateway[10095]: build date: 2026-05-17T21:10:27Z
+6dainas-gateway[10095]: config file not exist, create it
+6dainas-gateway[10095]: panic: open /etc/casaos/gateway.ini: no such file or directory
+6dainas-gateway[10095]: goroutine 1 [running]:
+6dainas-gateway[10095]: main.init.0()
+6dainas-gateway[10095]:   /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/gateway/main.go:71
+systemd[1]: 6dainas-gateway.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+```
+
+User-service then loops `gateway management address file '/var/run/6dainas-os/management.url' not found, retrying in 1 second...` 10× and panics in turn — every other service does the same because gateway never starts.
+
+### Root Cause
+Each service's Go `init()` reads its config via `constants.DefaultConfigPath` (and 5 siblings) from the vendored module `github.com/IceWhaleTech/CasaOS-Common/utils/constants/paths.go`. That module HARDCODES the LEGACY values:
+```go
+DefaultConfigPath  = "/etc/casaos"
+DefaultDataPath    = "/var/lib/casaos"
+DefaultRuntimePath = "/var/run/casaos"
+DefaultLogPath     = "/var/log/casaos"
+DefaultConstantPath = "/usr/share/casaos"
+DefaultFilePath    = "/var/lib/casaos/files"
+```
+Session 22's P2 ("Migrate Go source to platform.*()") replaced these in handler files and 5 config-constant files, but deliberately left main.go inits + per-service `pkg/config/init.go` `var` initialisers alone — under the assumption that P4.D.3's default flip in `pkg/platform/paths.go` would propagate. It didn't: those code paths never imported `pkg/platform`, so the platform-default flip was a no-op for the binaries. They kept reading from the vendored legacy constants.
+
+### Fix
+Replaced `constants.Default*Path` → `platform.*Dir()` across 12 Go files (gateway main + common/config, core-api main + 2 config files, app-management 2 config files, message-bus init, user-service init, storage-service init + merge.go + disk.go). Added `platform.FilesDir()` helper to `pkg/platform/paths.go` for the `DefaultFilePath` case. Bumped `SIXDAINAS_VERSION` to v0.6.0-beta.1 in install.sh + update.sh and core-api `VERSION` to `0.6.0-beta.1`. All 7 binaries rebuilt clean (CGO_ENABLED=0). Env-var overrides (`SIXDAINAS_*_DIR`) verified still routing correctly through `pkg/platform`.
+
+Tagged `v0.6.0-beta.1`; CI publishes 27 tarballs to GitHub release.
+
+### Why Session 22's "main.go untouched" rule missed this
+The "don't touch main.go" was meant to preserve `//go:embed` directives (compile-time constants that can't be functions). It accidentally also skipped `init()` calls that read paths. Plus, the per-service `pkg/config/init.go` files have `var` initialisers (not embed directives) — there was no reason to skip those; they were just missed.
+
+### Files
+12 Go files (see [Installer-Bug-13-Fix.md](../Installer_Bug/Installer-Bug-13-Fix.md) for the full table).
+
+### Cross-references
+[Installer-Bug-13](../Installer_Bug/Installer-Bug-13) (raw EC2 journalctl), [Installer-Bug-13-Fix.md](../Installer_Bug/Installer-Bug-13-Fix.md), BUG-007 + BUG-008 (the two predecessor blockers that had to be fixed first for this one to surface).
+
+---
+
 ## BUG-008: Fresh v0.6.0-beta Install — Services Panic on First Start (Missing Runtime/Log Dirs)
 - **Status:** ✅ RESOLVED for first-install (installer/install.sh patched); ⚠️ partial — `/var/run/6dainas-os/` still wiped on every reboot until long-term fix ships
 - **Severity:** High — fresh install on a host with no prior CasaOS leaves all 6 services failing to start
