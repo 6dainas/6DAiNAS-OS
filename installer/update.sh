@@ -77,7 +77,7 @@ readonly aCOLOUR=(
 TARGET_ARCH=""
 TMP_ROOT=/tmp/casaos-installer
 SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
-SIXDAINAS_VERSION="v0.6.0-beta.1"
+SIXDAINAS_VERSION="v0.6.0-beta.2"
 
 
 # PACKAGE LIST OF CASAOS
