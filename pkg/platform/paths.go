@@ -99,6 +99,10 @@ func AppStoreDir() string { return filepath.Join(DataDir(), "appstore") }
 // WWWDir returns the directory the gateway serves the UI from.
 func WWWDir() string { return filepath.Join(DataDir(), "www") }
 
+// FilesDir returns the local-storage default merge-source directory
+// (corresponds to upstream constants.DefaultFilePath).
+func FilesDir() string { return filepath.Join(DataDir(), "files") }
+
 // ── Share sub-roots ──────────────────────────────────────────────────────────
 
 // ShellDir returns the directory holding shell helpers that services

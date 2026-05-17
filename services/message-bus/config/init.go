@@ -5,7 +5,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/IceWhaleTech/CasaOS-Common/utils/constants"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-MessageBus/common"
 	"github.com/IceWhaleTech/CasaOS-MessageBus/model"
 	"gopkg.in/ini.v1"
@@ -13,13 +13,13 @@ import (
 
 var (
 	CommonInfo = &model.CommonModel{
-		RuntimePath: constants.DefaultRuntimePath,
+		RuntimePath: platform.RuntimeDir(),
 	}
 
 	AppInfo = &model.APPModel{
-		LogPath:     constants.DefaultLogPath,
+		LogPath:     platform.LogDir(),
 		LogSaveName: common.MessageBusServiceName,
-		DBPath:      constants.DefaultDataPath,
+		DBPath:      platform.DataDir(),
 		LogFileExt:  "log",
 	}
 

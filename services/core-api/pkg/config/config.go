@@ -13,7 +13,7 @@ package config
 import (
 	"path/filepath"
 
-	"github.com/IceWhaleTech/CasaOS-Common/utils/constants"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 )
 
-var CasaOSConfigFilePath = filepath.Join(constants.DefaultConfigPath, "casaos.conf")
+var CasaOSConfigFilePath = filepath.Join(platform.ConfigDir(), "casaos.conf")

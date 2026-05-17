@@ -5,24 +5,23 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"path/filepath"
 	"strings"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/common"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/model"
-	"github.com/IceWhaleTech/CasaOS-Common/utils/constants"
 	"gopkg.in/ini.v1"
 )
 
 var (
 	CommonInfo = &model.CommonModel{
-		RuntimePath: constants.DefaultRuntimePath,
+		RuntimePath: platform.RuntimeDir(),
 	}
 
 	AppInfo = &model.APPModel{
-		AppStorePath: filepath.Join(constants.DefaultDataPath, "appstore"),
-		AppsPath:     filepath.Join(constants.DefaultDataPath, "apps"),
-		LogPath:      constants.DefaultLogPath,
+		AppStorePath: platform.AppStoreDir(),
+		AppsPath:     platform.AppsDir(),
+		LogPath:      platform.LogDir(),
 		LogSaveName:  common.AppManagementServiceName,
 		LogFileExt:   "log",
 	}

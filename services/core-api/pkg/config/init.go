@@ -17,7 +17,6 @@ import (
 	"path/filepath"
 
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
-	"github.com/IceWhaleTech/CasaOS-Common/utils/constants"
 	"github.com/IceWhaleTech/CasaOS/common"
 	"github.com/IceWhaleTech/CasaOS/model"
 	"github.com/go-ini/ini"
@@ -26,15 +25,15 @@ import (
 var (
 	SysInfo = &model.SysInfoModel{}
 	AppInfo = &model.APPModel{
-		DBPath:       constants.DefaultDataPath,
-		LogPath:      constants.DefaultLogPath,
+		DBPath:       platform.DataDir(),
+		LogPath:      platform.LogDir(),
 		LogSaveName:  common.SERVICENAME,
 		LogFileExt:   "log",
 		ShellPath:    platform.ShellDir(),
-		UserDataPath: filepath.Join(constants.DefaultDataPath, "conf"),
+		UserDataPath: filepath.Join(platform.DataDir(), "conf"),
 	}
 	CommonInfo = &model.CommonModel{
-		RuntimePath: constants.DefaultRuntimePath,
+		RuntimePath: platform.RuntimeDir(),
 	}
 	ServerInfo       = &model.ServerModel{}
 	SystemConfigInfo = &model.SystemConfig{}

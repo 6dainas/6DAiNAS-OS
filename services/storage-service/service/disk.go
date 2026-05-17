@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	command2 "github.com/IceWhaleTech/CasaOS-Common/utils/command"
-	"github.com/IceWhaleTech/CasaOS-Common/utils/constants"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/exec"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/file"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
@@ -78,7 +78,7 @@ var (
 
 func (d *diskService) EnsureDefaultMergePoint() bool {
 	mountPoint := common.DefaultMountPoint
-	sourceBasePath := constants.DefaultFilePath
+	sourceBasePath := platform.FilesDir()
 
 	existingMerges, err := MyService.LocalStorage().GetMergeAllFromDB(&mountPoint)
 	if err != nil {

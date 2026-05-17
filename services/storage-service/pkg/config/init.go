@@ -6,19 +6,18 @@ import (
 	"os"
 
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
-	"github.com/IceWhaleTech/CasaOS-Common/utils/constants"
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/model"
 	"gopkg.in/ini.v1"
 )
 
 var (
 	CommonInfo = &model.CommonModel{
-		RuntimePath: constants.DefaultRuntimePath,
+		RuntimePath: platform.RuntimeDir(),
 	}
 
 	AppInfo = &model.APPModel{
-		DBPath:      constants.DefaultDataPath,
-		LogPath:     constants.DefaultLogPath,
+		DBPath:      platform.DataDir(),
+		LogPath:     platform.LogDir(),
 		LogSaveName: "local-storage",
 		LogFileExt:  "log",
 		ShellPath:   platform.ShellDir(),

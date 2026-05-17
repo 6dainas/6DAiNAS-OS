@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/IceWhaleTech/CasaOS-Common/utils/constants"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/file"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/codegen"
@@ -180,18 +180,18 @@ func (s *LocalStorage) InitMerge(ctx echo.Context) error {
 	if strings.ToLower(config.ServerInfo.EnableMergerFS) != "true" {
 		if !file.CheckNotExist(m.MountPoint) {
 
-			dir, _ := os.ReadDir(constants.DefaultFilePath)
+			dir, _ := os.ReadDir(platform.FilesDir())
 			if len(dir) > 0 {
-				message := fmt.Sprintf("Please make sure the %s directory is empty", constants.DefaultFilePath)
+				message := fmt.Sprintf("Please make sure the %s directory is empty", platform.FilesDir())
 				return ctx.JSON(http.StatusBadRequest, codegen.ResponseBadRequest{Message: &message})
 			}
 
-			file.RMDir(constants.DefaultFilePath)
+			file.RMDir(platform.FilesDir())
 
-			err := os.Rename(m.MountPoint, constants.DefaultFilePath)
+			err := os.Rename(m.MountPoint, platform.FilesDir())
 			if err != nil {
 				fmt.Println(err)
-				message := fmt.Sprintf("move %s to %s failed", m.MountPoint, constants.DefaultFilePath)
+				message := fmt.Sprintf("move %s to %s failed", m.MountPoint, platform.FilesDir())
 				return ctx.JSON(http.StatusBadRequest, codegen.ResponseBadRequest{Message: &message})
 			}
 		}

@@ -3,11 +3,11 @@ package config
 import (
 	"path/filepath"
 
-	"github.com/IceWhaleTech/CasaOS-Common/utils/constants"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 )
 
 var (
-	AppManagementConfigFilePath    = filepath.Join(constants.DefaultConfigPath, "app-management.conf")
-	AppManagementGlobalEnvFilePath = filepath.Join(constants.DefaultConfigPath, "env")
+	AppManagementConfigFilePath    = filepath.Join(platform.ConfigDir(), "app-management.conf")
+	AppManagementGlobalEnvFilePath = filepath.Join(platform.ConfigDir(), "env")
 	RemoveRuntimeIfNoNvidiaGPUFlag = false
 )

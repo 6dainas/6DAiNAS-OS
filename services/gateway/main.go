@@ -14,9 +14,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/external"
 	"github.com/IceWhaleTech/CasaOS-Common/model"
-	"github.com/IceWhaleTech/CasaOS-Common/utils/constants"
 	http2 "github.com/IceWhaleTech/CasaOS-Common/utils/http"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/coreos/go-systemd/daemon"
@@ -48,7 +48,7 @@ var (
 
 func init() {
 	versionFlag := flag.Bool("v", false, "version")
-	wwwPathFlag := flag.String("w", filepath.Join(constants.DefaultDataPath, "www"), "www path")
+	wwwPathFlag := flag.String("w", platform.WWWDir(), "www path")
 	flag.Parse()
 
 	if *versionFlag {
@@ -62,7 +62,7 @@ func init() {
 	_state = service.NewState()
 
 	// create default config file if not exist
-	ConfigFilePath := filepath.Join(constants.DefaultConfigPath, common.GatewayName+"."+common.GatewayConfigType)
+	ConfigFilePath := filepath.Join(platform.ConfigDir(), common.GatewayName+"."+common.GatewayConfigType)
 	if _, err := os.Stat(ConfigFilePath); os.IsNotExist(err) {
 		fmt.Println("config file not exist, create it")
 		// create config file

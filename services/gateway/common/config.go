@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/viper"
 
-	"github.com/IceWhaleTech/CasaOS-Common/utils/constants"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 )
 
 const (
@@ -24,11 +24,11 @@ const (
 func LoadConfig() (*viper.Viper, error) {
 	config := viper.New()
 
-	config.SetDefault(ConfigKeyLogPath, constants.DefaultLogPath)
+	config.SetDefault(ConfigKeyLogPath, platform.LogDir())
 	config.SetDefault(ConfigKeyLogSaveName, GatewayName)
 	config.SetDefault(ConfigKeyLogFileExt, "log")
 
-	config.SetDefault(ConfigKeyRuntimePath, constants.DefaultRuntimePath) // See https://refspecs.linuxfoundation.org/FHS_3.0/fhs/ch05s13.html
+	config.SetDefault(ConfigKeyRuntimePath, platform.RuntimeDir()) // See https://refspecs.linuxfoundation.org/FHS_3.0/fhs/ch05s13.html
 
 	config.SetConfigName(GatewayName)
 	config.SetConfigType(GatewayConfigType)
@@ -44,7 +44,7 @@ func LoadConfig() (*viper.Viper, error) {
 		config.AddConfigPath(configPath)
 	}
 
-	config.AddConfigPath(constants.DefaultConfigPath)
+	config.AddConfigPath(platform.ConfigDir())
 
 	if err := config.ReadInConfig(); err != nil {
 		return nil, err
