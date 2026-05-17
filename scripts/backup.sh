@@ -6,14 +6,17 @@
 
 set -euo pipefail
 
+# shellcheck disable=SC1091
+. "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
+
 BASEDIR="/home/sixdainas/6DAiNAS-OS"
 BACKUP_DIR="$BASEDIR/backups"
 KEEP_COUNT=5
 
-CONFDIR="/etc/casaos"
-DBDIR="/var/lib/casaos/db"
-RUNDIR="/var/run/casaos"
-LOGDIR="/var/log/casaos"
+CONFDIR="${SIXDAINAS_CONFIG_DIR}"
+DBDIR="${SIXDAINAS_DB_DIR}"
+RUNDIR="${SIXDAINAS_RUNTIME_DIR}"
+LOGDIR="${SIXDAINAS_LOG_DIR}"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'

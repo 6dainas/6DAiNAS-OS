@@ -14,10 +14,17 @@
 set -euo pipefail
 
 # ── Directories ───────────────────────────────────────────────────────────────
-RUNDIR="/var/run/casaos"
-LOGDIR="/var/log/casaos"
-LIBDIR="/var/lib/casaos"
-CFGDIR="/etc/casaos"
+# Sourced from shared lib so env-var overrides (SIXDAINAS_*_DIR) work in dev
+# and future deploys without changing this file. Defaults to legacy /…/casaos
+# paths — see docs/Refactor-Planning.md.
+# shellcheck disable=SC1091
+if [[ -f /scripts/lib/paths.sh ]]; then
+    . /scripts/lib/paths.sh
+fi
+RUNDIR="${SIXDAINAS_RUNTIME_DIR:-/var/run/casaos}"
+LOGDIR="${SIXDAINAS_LOG_DIR:-/var/log/casaos}"
+LIBDIR="${SIXDAINAS_DATA_DIR:-/var/lib/casaos}"
+CFGDIR="${SIXDAINAS_CONFIG_DIR:-/etc/casaos}"
 
 mkdir -p \
     "${RUNDIR}" \

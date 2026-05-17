@@ -4,7 +4,9 @@
 
 set -euo pipefail
 
-RUNDIR="/var/run/casaos"
+# shellcheck disable=SC1091
+. "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
+RUNDIR="${SIXDAINAS_RUNTIME_DIR}"
 
 GREEN='\033[0;32m'
 RED='\033[0;31m'

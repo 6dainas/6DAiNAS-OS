@@ -7,7 +7,9 @@
 
 set -euo pipefail
 
-LOGDIR="/var/log/casaos"
+# shellcheck disable=SC1091
+. "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
+LOGDIR="${SIXDAINAS_LOG_DIR}"
 
 # --- per-service color assignments (256-color foreground codes) ---
 declare -A SERVICE_COLORS=(

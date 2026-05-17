@@ -7,10 +7,13 @@
 
 set -euo pipefail
 
+# shellcheck disable=SC1091
+. "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
+
 BASEDIR="/home/sixdainas/6DAiNAS-OS"
 SERVICES_DIR="$BASEDIR/services"
-RUNDIR="/var/run/casaos"
-LOGDIR="/var/log/casaos"
+RUNDIR="${SIXDAINAS_RUNTIME_DIR}"
+LOGDIR="${SIXDAINAS_LOG_DIR}"
 WATCHDOG_LOG="$LOGDIR/watchdog.log"
 
 INTERVAL=30
