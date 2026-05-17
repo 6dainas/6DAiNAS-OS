@@ -74,7 +74,9 @@ if [[ -z "${MANIFEST_PATH}" ]]; then
     fi
 fi
 
-readonly REPORT_LOG="/var/log/casaos/migration-rollback-${TIMESTAMP}.log"
+# Log lives in /tmp because /var/log/casaos symlink gets removed in
+# remove_symlinks before move-back can recreate the directory.
+readonly REPORT_LOG="/tmp/6dainas-os-migration-rollback-${TIMESTAMP}.log"
 
 ###############################################################################
 # Logging
@@ -84,11 +86,15 @@ C_RED='\033[0;31m'; C_GREEN='\033[0;32m'; C_YELLOW='\033[1;33m'
 C_CYAN='\033[0;36m'; C_BOLD='\033[1m'; C_RESET='\033[0m'
 if [[ ! -t 1 ]]; then C_RED=''; C_GREEN=''; C_YELLOW=''; C_CYAN=''; C_BOLD=''; C_RESET=''; fi
 
-log_info()  { printf "${C_CYAN}[INFO]${C_RESET}    %s\n" "$*" | tee -a "${REPORT_LOG}" 2>/dev/null || true; }
-log_ok()    { printf "${C_GREEN}[OK]${C_RESET}      %s\n" "$*" | tee -a "${REPORT_LOG}" 2>/dev/null || true; }
-log_warn()  { printf "${C_YELLOW}[WARN]${C_RESET}    %s\n" "$*" | tee -a "${REPORT_LOG}" 2>/dev/null || true; }
-log_error() { printf "${C_RED}[ERROR]${C_RESET}   %s\n" "$*" | tee -a "${REPORT_LOG}" 2>/dev/null >&2 || true; }
-header()    { printf "\n${C_BOLD}═══ %s ═══${C_RESET}\n" "$*"  | tee -a "${REPORT_LOG}" 2>/dev/null || true; }
+# Direct writes — same fix as migrate script (pipefail/tee truncation).
+_log_to_file() {
+    printf "%s\n" "$*" >> "${REPORT_LOG}" 2>/dev/null || true
+}
+log_info()  { printf "${C_CYAN}[INFO]${C_RESET}    %s\n" "$*";       _log_to_file "[INFO]    $*"; }
+log_ok()    { printf "${C_GREEN}[OK]${C_RESET}      %s\n" "$*";      _log_to_file "[OK]      $*"; }
+log_warn()  { printf "${C_YELLOW}[WARN]${C_RESET}    %s\n" "$*";     _log_to_file "[WARN]    $*"; }
+log_error() { printf "${C_RED}[ERROR]${C_RESET}   %s\n" "$*" >&2;    _log_to_file "[ERROR]   $*"; }
+header()    { printf "\n${C_BOLD}═══ %s ═══${C_RESET}\n" "$*";       _log_to_file ""; _log_to_file "═══ $* ═══"; }
 
 ###############################################################################
 # Manifest parse (no jq dependency)
@@ -420,12 +426,15 @@ cleanup_manifest() {
     if [[ "${DRY_RUN}" == "true" ]]; then
         return 0
     fi
-    if [[ -f "${MANIFEST_PATH}" ]]; then
-        # Move it aside so it's preserved as a record but doesn't confuse future runs
-        local archive="${MANIFEST_PATH}.rolled-back-${TIMESTAMP}"
-        mv "${MANIFEST_PATH}" "${archive}" 2>/dev/null && \
-            log_info "manifest archived to ${archive}" || true
-    fi
+    # After mv-back, MANIFEST_PATH at /var/lib/6dainas-os/... is now at
+    # /var/lib/casaos/... — translate the path and delete from both
+    # possible locations.
+    local m
+    for m in "${MANIFEST_PATH}" "${MANIFEST_PATH/6dainas-os/casaos}"; do
+        if [[ -f "${m}" ]]; then
+            rm -f "${m}" 2>/dev/null && log_info "manifest removed: ${m}" || true
+        fi
+    done
 }
 
 ###############################################################################

@@ -19,9 +19,25 @@ bash /test/seed-legacy-state.sh 10 50 >/dev/null
 # Hash every regular file under the 5 legacy roots. We ignore the backup dir
 # (it shouldn't exist yet) and accept that the rollback may leave the backup
 # tarballs behind — those are outside the legacy tree.
+# Snapshot helper — excludes ephemera created by migrate / rollback that
+# wouldn't exist pre-migration: log files (legacy + new naming), per-app
+# .pre-migration.bak backups, the migration manifest itself.
+snapshot_legacy_state() {
+    find /etc/casaos /var/run/casaos /var/log/casaos /var/lib/casaos /usr/share/casaos \
+        -type f \
+        ! -name 'migration-*.log' \
+        ! -name 'migration-rollback-*.log' \
+        ! -name '6dainas-os-migration-*.log' \
+        ! -name '6dainas-os-migration-rollback-*.log' \
+        ! -name '*.pre-migration.bak' \
+        ! -name 'MIGRATION_MANIFEST.json' \
+        ! -name 'MIGRATION_MANIFEST.json.rolled-back-*' \
+        -print0 2>/dev/null \
+      | sort -z | xargs -0 sha256sum
+}
+
 SNAPSHOT_BEFORE=$(mktemp)
-find /etc/casaos /var/run/casaos /var/log/casaos /var/lib/casaos /usr/share/casaos \
-    -type f -print0 2>/dev/null | sort -z | xargs -0 sha256sum > "${SNAPSHOT_BEFORE}"
+snapshot_legacy_state > "${SNAPSHOT_BEFORE}"
 
 PRE_FILE_COUNT=$(wc -l < "${SNAPSHOT_BEFORE}")
 echo "  before: ${PRE_FILE_COUNT} files hashed"
@@ -38,10 +54,7 @@ assert_exit_code "${ROLLBACK_EC}" 0 "rollback succeeded"
 
 # ── Snapshot AFTER rollback ──
 SNAPSHOT_AFTER=$(mktemp)
-find /etc/casaos /var/run/casaos /var/log/casaos /var/lib/casaos /usr/share/casaos \
-    -type f -print0 2>/dev/null \
-    | sort -z \
-    | xargs -0 sha256sum > "${SNAPSHOT_AFTER}"
+snapshot_legacy_state > "${SNAPSHOT_AFTER}"
 
 POST_FILE_COUNT=$(wc -l < "${SNAPSHOT_AFTER}")
 echo "  after:  ${POST_FILE_COUNT} files hashed"

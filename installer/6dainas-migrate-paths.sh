@@ -109,7 +109,10 @@ while [[ $# -gt 0 ]]; do
 done
 
 readonly BACKUP_DIR="${BACKUP_ROOT}/6dainas-os.migration-backup-${TIMESTAMP}"
-readonly REPORT_LOG="${LOG_DIR_LEGACY}/migration-${TIMESTAMP}.log"
+# Log lives in /tmp because /var/log/casaos itself gets mv'd during stage 4.
+# After successful migration we copy it into ${LOG_DIR_NEW}/migration-*.log
+# (in finalize_log_location).
+readonly REPORT_LOG="/tmp/6dainas-os-migration-${TIMESTAMP}.log"
 
 ###############################################################################
 # Logging helpers
@@ -123,11 +126,16 @@ if [[ ! -t 1 ]]; then
     C_RED=''; C_GREEN=''; C_YELLOW=''; C_CYAN=''; C_BOLD=''; C_RESET=''
 fi
 
-log_info()  { printf "${C_CYAN}[INFO]${C_RESET}    %s\n" "$*" | tee -a "${REPORT_LOG}" 2>/dev/null || true; }
-log_ok()    { printf "${C_GREEN}[OK]${C_RESET}      %s\n" "$*" | tee -a "${REPORT_LOG}" 2>/dev/null || true; }
-log_warn()  { printf "${C_YELLOW}[WARN]${C_RESET}    %s\n" "$*" | tee -a "${REPORT_LOG}" 2>/dev/null || true; }
-log_error() { printf "${C_RED}[ERROR]${C_RESET}   %s\n" "$*" | tee -a "${REPORT_LOG}" 2>/dev/null >&2 || true; }
-header()    { printf "\n${C_BOLD}═══ %s ═══${C_RESET}\n" "$*"  | tee -a "${REPORT_LOG}" 2>/dev/null || true; }
+# Direct writes, no pipe-to-tee — pipelines were getting truncated when the
+# script exited (set -e + pipefail) before tee could flush.
+_log_to_file() {
+    printf "%s\n" "$*" >> "${REPORT_LOG}" 2>/dev/null || true
+}
+log_info()  { printf "${C_CYAN}[INFO]${C_RESET}    %s\n" "$*";       _log_to_file "[INFO]    $*"; }
+log_ok()    { printf "${C_GREEN}[OK]${C_RESET}      %s\n" "$*";      _log_to_file "[OK]      $*"; }
+log_warn()  { printf "${C_YELLOW}[WARN]${C_RESET}    %s\n" "$*";     _log_to_file "[WARN]    $*"; }
+log_error() { printf "${C_RED}[ERROR]${C_RESET}   %s\n" "$*" >&2;    _log_to_file "[ERROR]   $*"; }
+header()    { printf "\n${C_BOLD}═══ %s ═══${C_RESET}\n" "$*";       _log_to_file ""; _log_to_file "═══ $* ═══"; }
 
 ###############################################################################
 # Lockfile
@@ -318,8 +326,11 @@ take_backup() {
 
     for pair in "${PATH_PAIRS[@]}"; do
         local src="${pair%%:*}"
+        # All 5 sources have basename "casaos"; use the full path with /'s
+        # converted to dashes so the tarballs don't collide.
+        # e.g. /var/lib/casaos → var-lib-casaos.tar
         local name
-        name=$(basename "${src}")
+        name=$(echo "${src#/}" | tr / -)
         local tarball="${BACKUP_DIR}/${name}.tar"
 
         log_info "tar -cf ${tarball} ${src}"
@@ -441,6 +452,20 @@ move_paths() {
     done
 
     log_ok "all 5 paths moved successfully"
+}
+
+# After moves succeed, copy the in-flight /tmp log into the new log dir so
+# users finding it via the symlink (/var/log/casaos/migration-*.log) get a
+# permanent record. /tmp may be tmpfs and disappear on reboot.
+finalize_log_location() {
+    if [[ "${DRY_RUN}" == "true" ]]; then
+        return 0
+    fi
+    if [[ -d "${LOG_DIR_NEW}" && -f "${REPORT_LOG}" ]]; then
+        local dest="${LOG_DIR_NEW}/$(basename "${REPORT_LOG}")"
+        cp "${REPORT_LOG}" "${dest}" 2>/dev/null || true
+        log_info "log archived to ${dest}"
+    fi
 }
 
 ###############################################################################
@@ -701,6 +726,7 @@ main() {
     take_backup
     stop_app_containers
     move_paths
+    finalize_log_location
     create_compat_symlinks
     rewrite_compose_files
 

@@ -50,8 +50,11 @@ assert_file_exists "/var/lib/6dainas-os/db/user.db"   "user.db at new location"
 # ── Backup ──
 BACKUP_DIR=$(ls -d /var/lib/6dainas-os.migration-backup-* 2>/dev/null | head -1)
 assert_dir_exists "${BACKUP_DIR}" "backup dir present"
-assert_file_exists "${BACKUP_DIR}/casaos.tar"    "etc backup tarball"
-assert_file_exists "${BACKUP_DIR}/casaos.tar"    "casaos (lib) backup tarball"
+assert_file_exists "${BACKUP_DIR}/etc-casaos.tar"      "etc-casaos backup tarball"
+assert_file_exists "${BACKUP_DIR}/var-lib-casaos.tar"  "var-lib-casaos backup tarball"
+assert_file_exists "${BACKUP_DIR}/var-run-casaos.tar"  "var-run-casaos backup tarball"
+assert_file_exists "${BACKUP_DIR}/var-log-casaos.tar"  "var-log-casaos backup tarball"
+assert_file_exists "${BACKUP_DIR}/usr-share-casaos.tar" "usr-share-casaos backup tarball"
 assert_file_exists "${BACKUP_DIR}/backup-manifest.txt" "backup manifest"
 BACKUP_MANIFEST_LINES=$(wc -l < "${BACKUP_DIR}/backup-manifest.txt")
 assert_eq "${BACKUP_MANIFEST_LINES}" "5" "backup manifest has 5 entries"

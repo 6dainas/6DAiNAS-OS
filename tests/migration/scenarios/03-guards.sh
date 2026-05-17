@@ -46,12 +46,16 @@ assert_file_contains "/tmp/g3b.log" "Target paths already exist" "log mentions t
 
 # ─── 3c — disk space insufficient → exit 1 ───────────────────────────────────
 printf "\n  \033[1mguard 3c: refuse when backup destination is too small\033[0m\n"
-reset_state
-# Use a tmpfs-backed tiny dir as the backup root; needs to be smaller than
-# the source size × 1.2 ratio
+# Bigger seed to push source size past the 1 MB tmpfs (50 apps × 200KB each
+# ≈ 10MB just in AppData blobs)
+rm -rf /etc/casaos /var/run/casaos /var/log/casaos /var/lib/casaos /usr/share/casaos
+rm -rf /etc/6dainas-os /var/run/6dainas-os /var/log/6dainas-os \
+       /var/lib/6dainas-os /usr/share/6dainas-os \
+       /var/lib/.6dainas-migration-in-progress \
+       /var/lib/6dainas-os.migration-backup-* \
+       /tmp/6dainas-os.migration-backup-*
+bash /test/seed-legacy-state.sh 50 200 >/dev/null
 mkdir -p /tmp/tinyfs
-# Mount a 1MB tmpfs (need privileges; if mount fails we fall back to a
-# directory on a tiny loop file)
 if mount -t tmpfs -o size=1M tmpfs /tmp/tinyfs 2>/dev/null; then
     6dainas-migrate-paths --skip-containers --backup-root /tmp/tinyfs > /tmp/g3c.log 2>&1
     EC=$?
