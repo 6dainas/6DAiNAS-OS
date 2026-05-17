@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/constants"
 	"github.com/IceWhaleTech/CasaOS/common"
 	"github.com/IceWhaleTech/CasaOS/model"
@@ -29,7 +30,7 @@ var (
 		LogPath:      constants.DefaultLogPath,
 		LogSaveName:  common.SERVICENAME,
 		LogFileExt:   "log",
-		ShellPath:    "/usr/share/casaos/shell",
+		ShellPath:    platform.ShellDir(),
 		UserDataPath: filepath.Join(constants.DefaultDataPath, "conf"),
 	}
 	CommonInfo = &model.CommonModel{

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/common"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/model"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/pkg/config"
@@ -31,10 +32,9 @@ import (
 	"go.uber.org/zap"
 )
 
-const (
-	dockerRootDirFilePath             = "/var/lib/casaos/docker_root"
-	dockerDaemonConfigurationFilePath = "/etc/docker/daemon.json"
-)
+var dockerRootDirFilePath = filepath.Join(platform.DataDir(), "docker_root")
+
+const dockerDaemonConfigurationFilePath = "/etc/docker/daemon.json"
 
 var json = jsoniter.ConfigCompatibleWithStandardLibrary
 

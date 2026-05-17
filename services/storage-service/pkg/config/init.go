@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/constants"
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/model"
 	"gopkg.in/ini.v1"
@@ -20,7 +21,7 @@ var (
 		LogPath:     constants.DefaultLogPath,
 		LogSaveName: "local-storage",
 		LogFileExt:  "log",
-		ShellPath:   "/usr/share/casaos/shell",
+		ShellPath:   platform.ShellDir(),
 	}
 
 	ServerInfo = &model.ServerModel{

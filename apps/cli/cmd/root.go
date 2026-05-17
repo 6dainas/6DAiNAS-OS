@@ -19,8 +19,10 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"time"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/go-ini/ini"
 	jsoniter "github.com/json-iterator/go"
 	"github.com/spf13/cobra"
@@ -35,11 +37,13 @@ const (
 	FlagForce   = "force"
 	FlagRootURL = "root-url"
 
-	GatewayPath = "/etc/casaos/gateway.ini"
-
 	DefaultTimeout = 10 * time.Second
 	RootGroupID    = "casaos-cli"
 )
+
+// GatewayPath resolves to <ConfigDir>/gateway.ini (defaults to
+// /etc/casaos/gateway.ini today; redirectable via SIXDAINAS_CONFIG_DIR).
+var GatewayPath = filepath.Join(platform.ConfigDir(), "gateway.ini")
 
 var (
 	Version string
