@@ -2,7 +2,7 @@
 
 > **Project:** CasaOS → 6DAiNAS-OS rebuild  
 > **Report cadence:** Weekly (Friday)  
-> **Last updated:** 2026-05-18 (Week 20 — Session 26: 5-blocker hotfix chain cleared on the v0.6.0-beta line; v0.6.0-beta.3 is the first build that runs end-to-end on a real host with cloud telemetry reaching admin.6dainas.cloud)
+> **Last updated:** 2026-05-18 (Week 20 — Session 27: comprehensive UI/UX & frontend dashboard analysis report shipped at `docs/UIUX/UIUX-Report.md` — 12 new widget proposals + 6-month roadmap + 10 quick wins)
 
 ---
 
@@ -11,6 +11,53 @@
 ### Summary
 
 Product launch readiness on the v2.x branch (Sessions 19–20), then on the main/v0.5.x branch: Session 21 shipped the systemd boot-order fix + first end-to-end production install via `install.sh -p`; Session 22 shipped the platform path-abstraction refactor (P1+P2+P3) introducing `pkg/platform` as the single source of truth for filesystem paths with defaults still resolving to the legacy `/etc/casaos`-family paths (rename-ready, zero behavior change). Sessions 23+24 executed the actual rename — P4.A (migration + rollback scripts) → P4.B (Docker test harness with stateful mock systemctl) → P4.C (3 mandatory test scenarios PASS) → P4.D.1/2/3 (sysroot dir renames + 232-file sed sweep + platform-default flip + Dockerfile.dev + docker-compose volume updates + installer hooks) → P4.E (app-store catalog rename-safe, uses `/DATA/AppData` not `/var/lib/casaos/AppData`) → Step 2 validation (fresh install 42/42 + v0.5.x→v0.6.0 upgrade 36/36 PASS on hermetic Docker harness) → **v0.6.0-beta release** tagged as GitHub prerelease. Compat symlinks preserve existing CasaOS-named bind mounts during a deprecation window. **Sessions 25+26** then unmasked 5 real-host blockers the hermetic harness couldn't see (systemctl + docker + curl all mocked) — fixed in sequence: BUG-007 (Cloudflare Worker filtered prereleases) → BUG-008 (install.sh missing `mkdir -p` for runtime/log dirs) → BUG-009 / v0.6.0-beta.1 (12 Go files still used vendored `constants.Default*Path` hardcoded to `/etc/casaos`) → BUG-010 / v0.6.0-beta.2 (`service.d/casaos` migration subdir missed by sysroot rename) → BUG-011 / **v0.6.0-beta.3** (5 UI hardcoded legacy paths kept Vuex `device_id` at the `'xxx'` default, silencing cloud telemetry to admin.6dainas.cloud). v0.6.0-beta.3 is the first build that actually runs end-to-end on a real host with cloud telemetry flowing. Still pending for v0.6.0 stable: 24h+ dogfooding, reboot-persistence for `/var/run/6dainas-os/` (tmpfs), `update.sh` upgrade-log path alignment.
+
+### Session 27 — UI/UX & Frontend Dashboard Analysis Report
+
+**Date:** 2026-05-18  
+**Goal:** Produce a complete UI/UX analysis of the current frontend with feature improvements + widget proposals + costed recommendations. Save to `docs/UIUX/UIUX-Report.md`.
+
+| Task | Output | Status |
+|------|--------|--------|
+| Inventory Vue 2.7 codebase via Explore subagent (in parallel with direct reads) | Pages/views, widgets, settings, app components, file-browser surface, i18n state, Vuex, telemetry pipeline | ✅ |
+| Write structured report — 20 sections + 2 appendices | `docs/UIUX/UIUX-Report.md` (738 lines) | ✅ |
+| Severity-rank 21 UX issues (H-1..H-6 / M-1..M-10 / L-1..L-5) | Embedded in §9 with fix sketches + owner-friendly tables | ✅ |
+| Catalog 12 new dashboard widgets with ASCII mockups + data sources + effort | Embedded in §14 (#1 Docker, #2 Quick Actions, #3 Backups, #4 Updates Available, #5 Thermals, #6 LAN Devices, #7 Activity Log, #8 RAID Health, #9 Containers Top, #10 Logs Tail, #11 AI Assistant, #12 Calendar) | ✅ |
+| Build a 6-month roadmap (P0..P3 + P4 Vue 3 track) | §16 with timed phases + 10 quick wins (≤2 days each) in §15 | ✅ |
+| Risk register | §17 with 7 risks + mitigations (Vue 2 EOL dominant) | ✅ |
+| Surface 7 open product questions for stakeholder review | §20 (light theme, Vue 3 migration approach, telemetry default, mobile strategy, AI strategy, app-store curation, Vue 2 drop-dead date) | ✅ |
+| Recommend Vue 3 folder reorganisation (target architecture) | §19 (pages/widgets/components/stores/composables layout) | ✅ |
+| Commit + push | `bc2dd9d5` → `origin/main` | ✅ |
+
+### Top-3 highest-leverage UX improvements identified
+
+1. **Replace the floating settings dropdown with a dedicated `/settings` page** — unlocks ~80% of the missing-feature surface (timezone, hostname, network, SSH, firewall, SMTP, HTTPS, backups, user management, API tokens, 2FA) which currently has nowhere to live.
+2. **Container status dot on every AppCard** (bound to `/v2/app_management/container/{id}/status`) — today users only learn an app is unhealthy when they try to open it.
+3. **Quick Actions widget** (6-tile grid for Restart / Shutdown / Backup Now / Check Update / Open Terminal / Add Storage) — cuts time-to-action from 4 clicks to 1.
+
+### Key inventory snapshot (numbers worth remembering)
+
+| Surface | Count |
+|---|---|
+| Pages / views | 4 |
+| Current dashboard widgets | 4 (Clock, CPU, Network, Disks) + Settings meta-widget |
+| Settings toggles + modals | ~11 |
+| App-management components | 15 (~7000 LoC; AppPanel.vue alone = 2200) |
+| File-browser components | 50+ (7 in-browser viewers: code, PDF, markdown, Excel, image, doc, video) |
+| i18n locales | 33 (~150 KB eager-loaded) |
+| ARIA attribute hits | 73 (Buefy baseline; no skip-links, focus traps, or `role="dialog"`) |
+| Missing pages flagged | 7 (`/settings`, `/storage`, `/network`, `/updates`, `/logs`, `/activity`, `/users`) |
+| Missing settings flagged | 13 (timezone, hostname, static IP, SSH, firewall, telemetry opt-out, SMTP, HTTPS, backups, user mgmt, API tokens, 2FA, app auto-update policy) |
+| Proposed new widgets | 12 |
+| Severity-ranked issues | 21 (6 H + 10 M + 5 L) |
+
+### Commits (Session 27)
+
+| Hash | Title |
+|---|---|
+| `bc2dd9d5` | docs(UIUX): add UI/UX & frontend dashboard analysis report |
+
+---
 
 ### Session 26 — UI legacy-path cleanup + v0.6.0-beta.3 (BUG-011)
 
