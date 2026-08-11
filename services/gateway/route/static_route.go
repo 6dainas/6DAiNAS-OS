@@ -130,6 +130,23 @@ func (c *CustomFileInfo) ModTime() time.Time {
 
 var indexRE = regexp.MustCompile(`/($|modules/[^\/]*/($|(index\.(html?|aspx?|cgi|do|jsp))|((default|index|home)\.php)))`)
 
+var faviconRE = regexp.MustCompile(`^/(favicon\.(?:ico|svg)|site\.webmanifest|browserconfig\.xml|img/icon/(?:favicon-(?:16x16|32x32)|apple-touch-icon|android-chrome-(?:192x192|512x512)|mstile-150x150)\.png)$`)
+
+func setBrandAssetHeaders(c echo.Context) {
+	path := c.Request().URL.Path
+	header := c.Response().Header()
+
+	if path == "/site.webmanifest" {
+		header.Set(echo.HeaderContentType, "application/manifest+json; charset=utf-8")
+	}
+
+	// Browser favicon caches are unusually persistent. Always revalidate the
+	// stable compatibility URLs; HTML also carries content-versioned URLs.
+	if faviconRE.MatchString(path) {
+		header.Set(echo.HeaderCacheControl, "no-cache, must-revalidate")
+	}
+}
+
 func (s *StaticRoute) GetRoute() http.Handler {
 	e := echo.New()
 	wwwPath := s.state.GetWWWPath()
@@ -152,6 +169,7 @@ func (s *StaticRoute) GetRoute() http.Handler {
 	e.Use(echo_middleware.Gzip())
 	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
+			setBrandAssetHeaders(c)
 			c.Response().Header().Set("X-Frame-Options", "DENY")
 			c.Response().Header().Set("X-Content-Type-Options", "nosniff")
 			c.Response().Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -164,7 +182,7 @@ func (s *StaticRoute) GetRoute() http.Handler {
 	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(ctx echo.Context) error {
 			if indexRE.MatchString(ctx.Request().URL.Path) {
-				ctx.Response().Writer.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate,proxy-revalidate, max-age=0")
+				ctx.Response().Writer.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate, proxy-revalidate, max-age=0")
 			}
 			return next(ctx)
 		}

@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "vue-cli-service serve --mode dev",
-    "build": "vue-cli-service build --dest ./dist --mode production",
+    "build": "pnpm validate:favicons && vue-cli-service build --dest ./dist --mode production",
     "lint": "vue-cli-service lint",
     "build:messagebus": "node message_bus.build.js",
-    "test": "vitest"
+    "test": "vitest",
+    "validate:favicons": "node scripts/validate-favicons.mjs"
   },
   "installConfig": {
     "hoistingLimits": "workspaces"
