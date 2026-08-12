@@ -98,14 +98,33 @@ func (c *CustomFileInfo) ModTime() time.Time {
 
 var indexRE = regexp.MustCompile(`/($|modules/[^\/]*/($|(index\.(html?|aspx?|cgi|do|jsp))|((default|index|home)\.php)))`)
 
+var faviconRE = regexp.MustCompile(`^/(favicon\.(?:ico|svg)|site\.webmanifest|browserconfig\.xml|img/icon/(?:favicon-(?:16x16|32x32)|apple-touch-icon|android-chrome-(?:192x192|512x512)|mstile-150x150)\.png)$`)
+
+func setStaticResponseHeaders(ctx echo.Context) {
+	path := ctx.Request().URL.Path
+	header := ctx.Response().Header()
+	header.Set("X-Content-Type-Options", "nosniff")
+
+	if path == "/site.webmanifest" {
+		header.Set(echo.HeaderContentType, "application/manifest+json; charset=utf-8")
+	}
+
+	// Browser favicon caches are unusually persistent. Always revalidate the
+	// stable compatibility URLs; HTML also carries content-versioned URLs.
+	if faviconRE.MatchString(path) {
+		header.Set(echo.HeaderCacheControl, "no-cache, must-revalidate")
+	}
+}
+
 func (s *StaticRoute) GetRoute() http.Handler {
 	e := echo.New()
 
 	e.Use(echo_middleware.Gzip())
 	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(ctx echo.Context) error {
+			setStaticResponseHeaders(ctx)
 			if indexRE.MatchString(ctx.Request().URL.Path) {
-				ctx.Response().Writer.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate,proxy-revalidate, max-age=0")
+				ctx.Response().Writer.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate, proxy-revalidate, max-age=0")
 			}
 			return next(ctx)
 		}

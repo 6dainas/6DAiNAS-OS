@@ -58,7 +58,7 @@ func PostUserRegister(ctx echo.Context) error {
 		return ctx.JSON(common_err.CLIENT_ERROR,
 			model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 	}
-	if len(pwd) < 6 {
+	if len(pwd) < encryption.MinPasswordLength {
 		return ctx.JSON(common_err.CLIENT_ERROR,
 			model.Result{Success: common_err.PWD_IS_TOO_SIMPLE, Message: common_err.GetMsg(common_err.PWD_IS_TOO_SIMPLE)})
 	}
@@ -70,7 +70,12 @@ func PostUserRegister(ctx echo.Context) error {
 
 	user := model2.UserDBModel{}
 	user.Username = username
-	user.Password = encryption.GetMD5ByStr(pwd)
+	passwordHash, err := encryption.HashPassword(pwd)
+	if err != nil {
+		logger.Error("failed to hash password", zap.Error(err))
+		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
+	}
+	user.Password = passwordHash
 	user.Role = "admin"
 
 	user = service.MyService.User().CreateUser(user)
@@ -120,9 +125,19 @@ func PostUserLogin(ctx echo.Context) error {
 		return ctx.JSON(common_err.CLIENT_ERROR,
 			model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
 	}
-	if user.Password != encryption.GetMD5ByStr(password) {
+	valid, needsUpgrade := encryption.VerifyPassword(user.Password, password)
+	if !valid {
 		return ctx.JSON(common_err.CLIENT_ERROR,
 			model.Result{Success: common_err.USER_NOT_EXIST_OR_PWD_INVALID, Message: common_err.GetMsg(common_err.USER_NOT_EXIST_OR_PWD_INVALID)})
+	}
+	if needsUpgrade {
+		passwordHash, err := encryption.HashPassword(password)
+		if err != nil {
+			logger.Error("failed to upgrade password hash", zap.Error(err))
+			return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
+		}
+		user.Password = passwordHash
+		service.MyService.User().UpdateUserPassword(user)
 	}
 
 	privateKey, _ := service.MyService.User().GetKeyPair()
@@ -305,15 +320,24 @@ func PutUserPassword(ctx echo.Context) error {
 	if len(oldPwd) == 0 || len(pwd) == 0 {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 	}
+	if len(pwd) < encryption.MinPasswordLength {
+		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.PWD_IS_TOO_SIMPLE, Message: common_err.GetMsg(common_err.PWD_IS_TOO_SIMPLE)})
+	}
 	user := service.MyService.User().GetUserAllInfoById(id)
 	if user.Id == 0 {
 		return ctx.JSON(common_err.SERVICE_ERROR,
 			model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
 	}
-	if user.Password != encryption.GetMD5ByStr(oldPwd) {
+	valid, _ := encryption.VerifyPassword(user.Password, oldPwd)
+	if !valid {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.PWD_INVALID_OLD, Message: common_err.GetMsg(common_err.PWD_INVALID_OLD)})
 	}
-	user.Password = encryption.GetMD5ByStr(pwd)
+	passwordHash, err := encryption.HashPassword(pwd)
+	if err != nil {
+		logger.Error("failed to hash password", zap.Error(err))
+		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
+	}
+	user.Password = passwordHash
 	service.MyService.User().UpdateUserPassword(user)
 	user.Password = ""
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: user})

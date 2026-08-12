@@ -3,8 +3,10 @@ package docker_test
 import (
 	"context"
 	"io"
+	"os"
 	"runtime"
 	"testing"
+	"time"
 
 	"github.com/IceWhaleTech/CasaOS-AppManagement/pkg/docker"
 	"github.com/docker/distribution/manifest/manifestlist"
@@ -20,6 +22,7 @@ import (
 )
 
 func TestCompareDigest(t *testing.T) {
+	requireIntegration(t)
 	defer goleak.VerifyNone(t)
 
 	defer func() {
@@ -42,7 +45,7 @@ func TestCompareDigest(t *testing.T) {
 	assert.NilError(t, err)
 	defer cli.Close()
 
-	ctx := context.Background()
+	ctx := integrationContext(t)
 
 	imageName := "alpine:latest"
 
@@ -65,6 +68,7 @@ func TestCompareDigest(t *testing.T) {
 }
 
 func TestGetManifest1(t *testing.T) {
+	requireIntegration(t)
 	defer goleak.VerifyNone(t)
 
 	defer func() {
@@ -73,7 +77,7 @@ func TestGetManifest1(t *testing.T) {
 		runtime.GC()
 	}()
 
-	manifest, contentType, err := docker.GetManifest(context.Background(), "hello-world:nanoserver-1803")
+	manifest, contentType, err := docker.GetManifest(integrationContext(t), "hello-world:nanoserver-1803")
 	assert.NilError(t, err)
 	assert.Equal(t, contentType, manifestlist.MediaTypeManifestList)
 
@@ -96,6 +100,7 @@ func TestGetManifest1(t *testing.T) {
 }
 
 func TestGetManifest2(t *testing.T) {
+	requireIntegration(t)
 	defer goleak.VerifyNone(t)
 
 	defer func() {
@@ -104,7 +109,7 @@ func TestGetManifest2(t *testing.T) {
 		runtime.GC()
 	}()
 
-	manifest, contentType, err := docker.GetManifest(context.Background(), "correctroad/logseq:latest")
+	manifest, contentType, err := docker.GetManifest(integrationContext(t), "correctroad/logseq:latest")
 	assert.NilError(t, err)
 	assert.Equal(t, contentType, "application/vnd.docker.distribution.manifest.v2+json")
 
@@ -118,6 +123,7 @@ func TestGetManifest2(t *testing.T) {
 }
 
 func TestGetManifest3(t *testing.T) {
+	requireIntegration(t)
 	defer goleak.VerifyNone(t)
 
 	defer func() {
@@ -126,7 +132,7 @@ func TestGetManifest3(t *testing.T) {
 		runtime.GC()
 	}()
 
-	manifest, contentType, err := docker.GetManifest(context.Background(), "2fauth/2fauth:latest")
+	manifest, contentType, err := docker.GetManifest(integrationContext(t), "2fauth/2fauth:latest")
 	assert.NilError(t, err)
 	assert.Equal(t, contentType, v1.MediaTypeImageIndex)
 
@@ -148,4 +154,18 @@ func TestGetManifest3(t *testing.T) {
 	})
 
 	assert.Assert(t, len(architectures) > 0)
+}
+
+func requireIntegration(t *testing.T) {
+	t.Helper()
+	if os.Getenv("SIXDAINAS_INTEGRATION_TESTS") != "1" {
+		t.Skip("set SIXDAINAS_INTEGRATION_TESTS=1 to run Docker/registry integration tests")
+	}
+}
+
+func integrationContext(t *testing.T) context.Context {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	t.Cleanup(cancel)
+	return ctx
 }

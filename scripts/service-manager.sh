@@ -31,22 +31,22 @@ log_error() { printf "${RED}[ERROR]${RESET} %s\n" "$*" >&2; }
 # --- service definitions (startup order matters) ---
 # Format: "name|binary|pid-file|url-file|log-file|conf-sample"
 declare -a SERVICE_DEFS=(
-  "gateway|casaos-gateway|gateway.pid|management.url|gateway.log|$SERVICES_DIR/gateway/build/sysroot/etc/casaos/gateway.ini.sample"
-  "message-bus|casaos-message-bus|message-bus.pid|message-bus.url|message-bus.log|$SERVICES_DIR/message-bus/build/sysroot/etc/casaos/message-bus.conf.sample"
-  "user-service|casaos-user-service|user-service.pid|user-service.url|user-service.log|$SERVICES_DIR/user-service/build/sysroot/etc/casaos/user-service.conf.sample"
-  "core-api|casaos|core-api.pid|casaos.url|core-api.log|$SERVICES_DIR/core-api/build/sysroot/etc/casaos/casaos.conf.sample"
-  "storage-service|casaos-local-storage|storage-service.pid|local-storage.url|storage-service.log|$SERVICES_DIR/storage-service/build/sysroot/etc/casaos/local-storage.conf.sample"
-  "app-management|casaos-app-management|app-management.pid|app-management.url|app-management.log|$SERVICES_DIR/app-management/build/sysroot/etc/casaos/app-management.conf.sample"
+  "gateway|6dainas-gateway|gateway.pid|management.url|gateway.log|$SERVICES_DIR/gateway/build/sysroot/etc/6dainas-os/gateway.ini.sample"
+  "message-bus|6dainas-message-bus|message-bus.pid|message-bus.url|message-bus.log|$SERVICES_DIR/message-bus/build/sysroot/etc/6dainas-os/message-bus.conf.sample"
+  "user-service|6dainas-user-service|user-service.pid|user-service.url|user-service.log|$SERVICES_DIR/user-service/build/sysroot/etc/6dainas-os/user-service.conf.sample"
+  "core-api|6dainas|casaos.pid|casaos.url|core-api.log|$SERVICES_DIR/core-api/build/sysroot/etc/6dainas-os/casaos.conf.sample"
+  "storage-service|6dainas-local-storage|local-storage.pid|local-storage.url|storage-service.log|$SERVICES_DIR/storage-service/build/sysroot/etc/6dainas-os/local-storage.conf.sample"
+  "app-management|6dainas-app-management|app-management.pid|app-management.url|app-management.log|$SERVICES_DIR/app-management/build/sysroot/etc/6dainas-os/app-management.conf.sample"
 )
 
 # Reverse order for shutdown
 declare -a SERVICE_DEFS_REVERSED=(
-  "app-management|casaos-app-management|app-management.pid|app-management.url|app-management.log|"
-  "storage-service|casaos-local-storage|storage-service.pid|local-storage.url|storage-service.log|"
-  "core-api|casaos|core-api.pid|casaos.url|core-api.log|"
-  "user-service|casaos-user-service|user-service.pid|user-service.url|user-service.log|"
-  "message-bus|casaos-message-bus|message-bus.pid|message-bus.url|message-bus.log|"
-  "gateway|casaos-gateway|gateway.pid|management.url|gateway.log|"
+  "app-management|6dainas-app-management|app-management.pid|app-management.url|app-management.log|"
+  "storage-service|6dainas-local-storage|local-storage.pid|local-storage.url|storage-service.log|"
+  "core-api|6dainas|casaos.pid|casaos.url|core-api.log|"
+  "user-service|6dainas-user-service|user-service.pid|user-service.url|user-service.log|"
+  "message-bus|6dainas-message-bus|message-bus.pid|message-bus.url|message-bus.log|"
+  "gateway|6dainas-gateway|gateway.pid|management.url|gateway.log|"
 )
 
 # --- helpers ---

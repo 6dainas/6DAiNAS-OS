@@ -11,7 +11,53 @@ env:
   PNPM_VERSION: "9"
 
 jobs:
+  validate:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Install UI dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate formatting, scripts, and catalog
+        run: |
+          test -z "$(git ls-files -z -- '*.go' | xargs -0 -r gofmt -l)"
+          find installer scripts tests deploy services -type f -name '*.sh' -print0 | xargs -0 -r -n 1 bash -n
+          node scripts/validate-catalog.mjs
+
+      - name: Run Go tests
+        run: |
+          go work sync
+          for module in pkg/platform apps/cli services/gateway services/message-bus services/user-service services/core-api services/storage-service services/app-management; do
+            (cd "$module" && go test -timeout 60s ./...)
+          done
+
+      - name: Run UI checks
+        run: |
+          cd apps/ui
+          pnpm run lint
+          pnpm test --run
+
   build:
+    needs: validate
     runs-on: ubuntu-22.04
     strategy:
       matrix:
@@ -63,7 +109,15 @@ jobs:
         run: |
           mkdir -p /tmp/build /tmp/packages
 
-          LDFLAGS="-s -w -X main.commit=$(git rev-parse --short HEAD) -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          RELEASE_VERSION="${VERSION#v}"
+          LDFLAGS="-s -w -X main.commit=$(git rev-parse --short HEAD) -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
+            -X github.com/IceWhaleTech/CasaOS-Gateway/common.Version=${RELEASE_VERSION} \
+            -X github.com/IceWhaleTech/CasaOS-MessageBus/common.MessageBusVersion=${RELEASE_VERSION} \
+            -X github.com/IceWhaleTech/CasaOS-UserService/common.Version=${RELEASE_VERSION} \
+            -X github.com/IceWhaleTech/CasaOS/common.VERSION=${RELEASE_VERSION} \
+            -X github.com/IceWhaleTech/CasaOS-LocalStorage/common.Version=${RELEASE_VERSION} \
+            -X github.com/IceWhaleTech/CasaOS-AppManagement/common.AppManagementVersion=${RELEASE_VERSION} \
+            -X main.version=${RELEASE_VERSION}"
           export GOOS=linux
           export GOARCH=${{ matrix.goarch }}
           export GOARM=${{ matrix.goarm }}
@@ -110,6 +164,11 @@ jobs:
               mkdir -p "${STAGE_DIR}/build/scripts/setup/script.d"
             fi
 
+            install -Dm755 installer/6dainas-migrate-paths.sh \
+              "${STAGE_DIR}/build/scripts/6dainas-migrate-paths.sh"
+            install -Dm755 installer/6dainas-migrate-paths-rollback.sh \
+              "${STAGE_DIR}/build/scripts/6dainas-migrate-paths-rollback.sh"
+
             tar -czf "/tmp/packages/linux-${{ matrix.arch }}-6dainas-${svc}-${VERSION}.tar.gz" \
               -C "${STAGE_DIR}" .
 
@@ -121,6 +180,7 @@ jobs:
         with:
           name: packages-${{ matrix.arch }}
           path: /tmp/packages/
+          retention-days: 1
 
   build-ui:
     runs-on: ubuntu-22.04
@@ -156,6 +216,10 @@ jobs:
           cp -r apps/ui/build/sysroot/* /tmp/stage-ui/build/sysroot/
           mkdir -p /tmp/stage-ui/build/scripts/migration/script.d
           mkdir -p /tmp/stage-ui/build/scripts/setup/script.d
+          install -Dm755 installer/6dainas-migrate-paths.sh \
+            /tmp/stage-ui/build/scripts/6dainas-migrate-paths.sh
+          install -Dm755 installer/6dainas-migrate-paths-rollback.sh \
+            /tmp/stage-ui/build/scripts/6dainas-migrate-paths-rollback.sh
           tar -czf "/tmp/packages/linux-all-6dainas-${VERSION}.tar.gz" \
             -C /tmp/stage-ui .
 
@@ -164,6 +228,7 @@ jobs:
         with:
           name: packages-ui
           path: /tmp/packages/
+          retention-days: 1
 
   release:
     needs: [build, build-ui]
@@ -202,8 +267,6 @@ jobs:
             cd /tmp/consolidate-${arch}
             tar -czf "/tmp/release/6dainas-os-${arch}-${VERSION}.tar.gz" *.tar.gz
 
-            # Generate checksums
-            sha256sum "/tmp/release/6dainas-os-${arch}-${VERSION}.tar.gz" >> /tmp/release/checksums.txt
           done
 
           # Also copy individual tarballs for installer compatibility
@@ -211,6 +274,11 @@ jobs:
           cp /tmp/artifacts/packages-arm64/*.tar.gz /tmp/release/ 2>/dev/null || true
           cp /tmp/artifacts/packages-arm-7/*.tar.gz /tmp/release/ 2>/dev/null || true
           cp /tmp/artifacts/packages-ui/*.tar.gz /tmp/release/ 2>/dev/null || true
+
+          (
+            cd /tmp/release
+            sha256sum ./*.tar.gz > checksums.txt
+          )
 
           echo "=== Release files ==="
           ls -lh /tmp/release/

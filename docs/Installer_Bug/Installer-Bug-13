@@ -1,0 +1,1312 @@
+[ INFO ] Starting 6dainas-gateway.service...
+Job for 6dainas-gateway.service failed because the control process exited with error code.
+See "systemctl status 6dainas-gateway.service" and "journalctl -xeu 6dainas-gateway.service" for details.
+[NOTICE] Service 6dainas-gateway.service does not exist.
+[ INFO ] Starting 6dainas-message-bus.service...
+Job for 6dainas-message-bus.service failed because the control process exited with error code.
+See "systemctl status 6dainas-message-bus.service" and "journalctl -xeu 6dainas-message-bus.service" for details.
+[NOTICE] Service 6dainas-message-bus.service does not exist.
+[ INFO ] Starting 6dainas-user-service.service...
+Job for 6dainas-user-service.service failed because the control process exited with error code.
+See "systemctl status 6dainas-user-service.service" and "journalctl -xeu 6dainas-user-service.service" for details.
+[NOTICE] Service 6dainas-user-service.service does not exist.
+[ INFO ] Starting 6dainas-local-storage.service...
+Job for 6dainas-local-storage.service failed because the control process exited with error code.
+See "systemctl status 6dainas-local-storage.service" and "journalctl -xeu 6dainas-local-storage.service" for details.
+[NOTICE] Service 6dainas-local-storage.service does not exist.
+[ INFO ] Starting 6dainas-app-management.service...
+Job for 6dainas-app-management.service failed because the control process exited with error code.
+See "systemctl status 6dainas-app-management.service" and "journalctl -xeu 6dainas-app-management.service" for details.
+[NOTICE] Service 6dainas-app-management.service does not exist.
+[ INFO ] Starting 6dainas.service...
+Job for 6dainas.service failed because the control process exited with error code.
+See "systemctl status 6dainas.service" and "journalctl -xeu 6dainas.service" for details.
+[NOTICE] Service 6dainas.service does not exist.
+[ INFO ] Checking 6dainas-gateway.service...
+[FAILED] 6dainas-gateway.service is not running, Please reinstall.
+ubuntu@ip-172-31-13-151:~$ ^C
+ubuntu@ip-172-31-13-151:~$ ^C
+ubuntu@ip-172-31-13-151:~$ journalctl -xeu 6dainas-user-service.service
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-user-service.service has finished with a failure.
+░░
+░░ The job identifier is 69086 and the job result is failed.
+May 17 21:50:56 ip-172-31-13-151 systemd[1]: 6dainas-user-service.service: Scheduled restart job, restart counter is at 29.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-user-service.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:50:56 ip-172-31-13-151 systemd[1]: Starting 6dainas-user-service.service - 6DAiNAS User Service...
+░░ Subject: A start job for unit 6dainas-user-service.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-user-service.service has begun execution.
+░░
+░░ The job identifier is 69678.
+May 17 21:50:56 ip-172-31-13-151 6dainas-user-service[11435]: v0.4.8
+May 17 21:50:56 ip-172-31-13-151 6dainas-user-service[11440]: git commit: b74af15
+May 17 21:50:56 ip-172-31-13-151 6dainas-user-service[11440]: build date: 2026-05-17T21:10:27Z
+May 17 21:50:56 ip-172-31-13-151 6dainas-user-service[11440]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(10)
+May 17 21:50:57 ip-172-31-13-151 6dainas-user-service[11440]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(9)
+May 17 21:50:58 ip-172-31-13-151 6dainas-user-service[11440]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(8)
+May 17 21:50:59 ip-172-31-13-151 6dainas-user-service[11440]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(7)
+May 17 21:51:00 ip-172-31-13-151 6dainas-user-service[11440]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(6)
+May 17 21:51:01 ip-172-31-13-151 6dainas-user-service[11440]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(5)
+May 17 21:51:02 ip-172-31-13-151 6dainas-user-service[11440]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(4)
+May 17 21:51:03 ip-172-31-13-151 6dainas-user-service[11440]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(3)
+May 17 21:51:04 ip-172-31-13-151 6dainas-user-service[11440]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(2)
+May 17 21:51:05 ip-172-31-13-151 6dainas-user-service[11440]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(1)
+May 17 21:51:06 ip-172-31-13-151 6dainas-user-service[11440]: panic: open /var/run/6dainas-os/management.url: no such file or directory
+May 17 21:51:06 ip-172-31-13-151 6dainas-user-service[11440]: goroutine 1 [running]:
+May 17 21:51:06 ip-172-31-13-151 6dainas-user-service[11440]: github.com/IceWhaleTech/CasaOS-UserService/service.NewService(0xc000332030, {0xc00003d4e8?, 0xc00031bb81?})
+May 17 21:51:06 ip-172-31-13-151 6dainas-user-service[11440]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/user-service/service/service.go:23 +0x10e
+May 17 21:51:06 ip-172-31-13-151 6dainas-user-service[11440]: main.init.0()
+May 17 21:51:06 ip-172-31-13-151 6dainas-user-service[11440]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/user-service/main.go:76 +0x2e5
+May 17 21:51:06 ip-172-31-13-151 systemd[1]: 6dainas-user-service.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-user-service.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:51:06 ip-172-31-13-151 systemd[1]: 6dainas-user-service.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-user-service.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:51:06 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-user-service.service - 6DAiNAS User Service.
+░░ Subject: A start job for unit 6dainas-user-service.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-user-service.service has finished with a failure.
+░░
+░░ The job identifier is 69678 and the job result is failed.
+May 17 21:51:06 ip-172-31-13-151 systemd[1]: 6dainas-user-service.service: Scheduled restart job, restart counter is at 30.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-user-service.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:51:06 ip-172-31-13-151 systemd[1]: Starting 6dainas-user-service.service - 6DAiNAS User Service...
+░░ Subject: A start job for unit 6dainas-user-service.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-user-service.service has begun execution.
+░░
+░░ The job identifier is 70270.
+May 17 21:51:06 ip-172-31-13-151 6dainas-user-service[11485]: v0.4.8
+May 17 21:51:06 ip-172-31-13-151 6dainas-user-service[11490]: git commit: b74af15
+May 17 21:51:06 ip-172-31-13-151 6dainas-user-service[11490]: build date: 2026-05-17T21:10:27Z
+May 17 21:51:06 ip-172-31-13-151 6dainas-user-service[11490]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(10)
+May 17 21:51:07 ip-172-31-13-151 6dainas-user-service[11490]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(9)
+
+ubuntu@ip-172-31-13-151:~$ journalctl -xeu 6dainas-gateway.service
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-gateway.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-gateway.service - 6DAiNAS Gateway.
+░░ Subject: A start job for unit 6dainas-gateway.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has finished with a failure.
+░░
+░░ The job identifier is 52066 and the job result is failed.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Scheduled restart job, restart counter is at 4.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-gateway.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: Starting 6dainas-gateway.service - 6DAiNAS Gateway...
+░░ Subject: A start job for unit 6dainas-gateway.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has begun execution.
+░░
+░░ The job identifier is 52362.
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10090]: v0.4.8
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: git commit: b74af15
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: build date: 2026-05-17T21:10:27Z
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: config file not exist, create it
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: panic: open /etc/casaos/gateway.ini: no such file or directory
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: goroutine 1 [running]:
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: main.init.0()
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/gateway/main.go:71 +0xa5b
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-gateway.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-gateway.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-gateway.service - 6DAiNAS Gateway.
+░░ Subject: A start job for unit 6dainas-gateway.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has finished with a failure.
+░░
+░░ The job identifier is 52362 and the job result is failed.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Scheduled restart job, restart counter is at 5.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-gateway.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Start request repeated too quickly.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-gateway.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-gateway.service - 6DAiNAS Gateway.
+░░ Subject: A start job for unit 6dainas-gateway.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has finished with a failure.
+░░
+░░ The job identifier is 52658 and the job result is failed.
+ ESCOD
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-gateway.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-gateway.service - 6DAiNAS Gateway.
+░░ Subject: A start job for unit 6dainas-gateway.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has finished with a failure.
+░░
+░░ The job identifier is 52066 and the job result is failed.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Scheduled restart job, restart counter is at 4.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-gateway.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: Starting 6dainas-gateway.service - 6DAiNAS Gateway...
+░░ Subject: A start job for unit 6dainas-gateway.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has begun execution.
+░░
+░░ The job identifier is 52362.
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10090]: v0.4.8
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: git commit: b74af15
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: build date: 2026-05-17T21:10:27Z
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: config file not exist, create it
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: panic: open /etc/casaos/gateway.ini: no such file or directory
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: goroutine 1 [running]:
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: main.init.0()
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/gateway/main.go:71 +0xa5b
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-gateway.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-gateway.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-gateway.service - 6DAiNAS Gateway.
+░░ Subject: A start job for unit 6dainas-gateway.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has finished with a failure.
+░░
+░░ The job identifier is 52362 and the job result is failed.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Scheduled restart job, restart counter is at 5.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-gateway.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Start request repeated too quickly.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-gateway.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-gateway.service - 6DAiNAS Gateway.
+░░ Subject: A start job for unit 6dainas-gateway.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has finished with a failure.
+░░
+░░ The job identifier is 52658 and the job result is failed.
+
+[1]+  Stopped                    journalctl -xeu 6dainas-gateway.service
+ubuntu@ip-172-31-13-151:~$ ^C
+ubuntu@ip-172-31-13-151:~$ journalctl -xeu 6dainas-message-bus.service
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-message-bus.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-message-bus.service - 6DAiNAS Message Bus Service.
+░░ Subject: A start job for unit 6dainas-message-bus.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-message-bus.service has finished with a failure.
+░░
+░░ The job identifier is 52214 and the job result is failed.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Scheduled restart job, restart counter is at 4.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-message-bus.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: Starting 6dainas-message-bus.service - 6DAiNAS Message Bus Service...
+░░ Subject: A start job for unit 6dainas-message-bus.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-message-bus.service has begun execution.
+░░
+░░ The job identifier is 52510.
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10100]: v0.4.4
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]: git commit: b74af15
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]: build date: 2026-05-17T21:10:27Z
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]:
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]: 2026/05/17 21:46:00 /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/message-bus/repository/repository_db.go:172
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]: [error] failed to initialize database, got error unable to open database file: out of memory (14)
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]: panic: unable to open database file: out of memory (14)
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]: goroutine 1 [running]:
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]: main.main()
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/message-bus/main.go:80 +0x1574
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-message-bus.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-message-bus.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-message-bus.service - 6DAiNAS Message Bus Service.
+░░ Subject: A start job for unit 6dainas-message-bus.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-message-bus.service has finished with a failure.
+░░
+░░ The job identifier is 52510 and the job result is failed.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Scheduled restart job, restart counter is at 5.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-message-bus.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Start request repeated too quickly.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-message-bus.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-message-bus.service - 6DAiNAS Message Bus Service.
+░░ Subject: A start job for unit 6dainas-message-bus.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-message-bus.service has finished with a failure.
+░░
+░░ The job identifier is 52806 and the job result is failed.
+
+[2]+  Stopped                    journalctl -xeu 6dainas-message-bus.service
+ubuntu@ip-172-31-13-151:~$ ^C
+ubuntu@ip-172-31-13-151:~$ journalctl -xeu 6dainas-local-storage.service
+░░ A start job for unit 6dainas-local-storage.service has finished with a failure.
+░░
+░░ The job identifier is 72490 and the job result is failed.
+May 17 21:51:57 ip-172-31-13-151 systemd[1]: 6dainas-local-storage.service: Scheduled restart job, restart counter is at 34.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-local-storage.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:51:57 ip-172-31-13-151 systemd[1]: Starting 6dainas-local-storage.service - 6DAiNAS Local Storage Service...
+░░ Subject: A start job for unit 6dainas-local-storage.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-local-storage.service has begun execution.
+░░
+░░ The job identifier is 73082.
+May 17 21:51:57 ip-172-31-13-151 6dainas-local-storage[11729]: v0.4.4
+May 17 21:51:57 ip-172-31-13-151 6dainas-local-storage[11737]: git commit: b74af15
+May 17 21:51:57 ip-172-31-13-151 6dainas-local-storage[11737]: build date: 2026-05-17T21:10:27Z
+May 17 21:51:57 ip-172-31-13-151 6dainas-local-storage[11737]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(10)
+May 17 21:51:58 ip-172-31-13-151 6dainas-local-storage[11737]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(9)
+May 17 21:51:59 ip-172-31-13-151 6dainas-local-storage[11737]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(8)
+May 17 21:52:00 ip-172-31-13-151 6dainas-local-storage[11737]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(7)
+May 17 21:52:01 ip-172-31-13-151 6dainas-local-storage[11737]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(6)
+May 17 21:52:02 ip-172-31-13-151 6dainas-local-storage[11737]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(5)
+May 17 21:52:03 ip-172-31-13-151 6dainas-local-storage[11737]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(4)
+May 17 21:52:04 ip-172-31-13-151 6dainas-local-storage[11737]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(3)
+May 17 21:52:05 ip-172-31-13-151 6dainas-local-storage[11737]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(2)
+May 17 21:52:06 ip-172-31-13-151 6dainas-local-storage[11737]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(1)
+May 17 21:52:07 ip-172-31-13-151 6dainas-local-storage[11737]: panic: open /var/run/6dainas-os/management.url: no such file or directory
+May 17 21:52:07 ip-172-31-13-151 6dainas-local-storage[11737]: goroutine 1 [running]:
+May 17 21:52:07 ip-172-31-13-151 6dainas-local-storage[11737]: github.com/IceWhaleTech/CasaOS-LocalStorage/service.NewService(0xc00054ecf0)
+May 17 21:52:07 ip-172-31-13-151 6dainas-local-storage[11737]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/storage-service/service/service.go:32 +0x325
+May 17 21:52:07 ip-172-31-13-151 6dainas-local-storage[11737]: main.init.0()
+May 17 21:52:07 ip-172-31-13-151 6dainas-local-storage[11737]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/storage-service/main.go:80 +0x28a
+May 17 21:52:07 ip-172-31-13-151 systemd[1]: 6dainas-local-storage.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-local-storage.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:52:07 ip-172-31-13-151 systemd[1]: 6dainas-local-storage.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-local-storage.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:52:07 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-local-storage.service - 6DAiNAS Local Storage Service.
+░░ Subject: A start job for unit 6dainas-local-storage.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-local-storage.service has finished with a failure.
+░░
+░░ The job identifier is 73082 and the job result is failed.
+May 17 21:52:07 ip-172-31-13-151 systemd[1]: 6dainas-local-storage.service: Scheduled restart job, restart counter is at 35.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-local-storage.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:52:07 ip-172-31-13-151 systemd[1]: Starting 6dainas-local-storage.service - 6DAiNAS Local Storage Service...
+░░ Subject: A start job for unit 6dainas-local-storage.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-local-storage.service has begun execution.
+░░
+░░ The job identifier is 73674.
+May 17 21:52:07 ip-172-31-13-151 6dainas-local-storage[11780]: v0.4.4
+May 17 21:52:07 ip-172-31-13-151 6dainas-local-storage[11789]: git commit: b74af15
+May 17 21:52:07 ip-172-31-13-151 6dainas-local-storage[11789]: build date: 2026-05-17T21:10:27Z
+May 17 21:52:07 ip-172-31-13-151 6dainas-local-storage[11789]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(10)
+May 17 21:52:08 ip-172-31-13-151 6dainas-local-storage[11789]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(9)
+May 17 21:52:09 ip-172-31-13-151 6dainas-local-storage[11789]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(8)
+May 17 21:52:10 ip-172-31-13-151 6dainas-local-storage[11789]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(7)
+May 17 21:52:11 ip-172-31-13-151 6dainas-local-storage[11789]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(6)
+
+[3]+  Stopped                    journalctl -xeu 6dainas-local-storage.service
+ubuntu@ip-172-31-13-151:~$ ^C
+ubuntu@ip-172-31-13-151:~$ journalctl -xeu 6dainas-app-management.service
+May 17 21:52:07 ip-172-31-13-151 systemd[1]: 6dainas-app-management.service: Scheduled restart job, restart counter is at 34.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-app-management.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:52:07 ip-172-31-13-151 systemd[1]: Starting 6dainas-app-management.service - 6DAiNAS App Management Service...
+░░ Subject: A start job for unit 6dainas-app-management.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-app-management.service has begun execution.
+░░
+░░ The job identifier is 73526.
+May 17 21:52:07 ip-172-31-13-151 6dainas-app-management[11766]: v0.4.16
+May 17 21:52:07 ip-172-31-13-151 6dainas-app-management[11773]: git commit: b74af15
+May 17 21:52:07 ip-172-31-13-151 6dainas-app-management[11773]: build date: 2026-05-17T21:10:27Z
+May 17 21:52:07 ip-172-31-13-151 6dainas-app-management[11773]: 2026/05/17 21:52:07 open global env file error: open /etc/casaos/env: no such file or directory
+May 17 21:52:07 ip-172-31-13-151 6dainas-app-management[11773]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(10)
+May 17 21:52:08 ip-172-31-13-151 6dainas-app-management[11773]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(9)
+May 17 21:52:09 ip-172-31-13-151 6dainas-app-management[11773]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(8)
+May 17 21:52:10 ip-172-31-13-151 6dainas-app-management[11773]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(7)
+May 17 21:52:11 ip-172-31-13-151 6dainas-app-management[11773]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(6)
+May 17 21:52:12 ip-172-31-13-151 6dainas-app-management[11773]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(5)
+May 17 21:52:13 ip-172-31-13-151 6dainas-app-management[11773]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(4)
+May 17 21:52:14 ip-172-31-13-151 6dainas-app-management[11773]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(3)
+May 17 21:52:15 ip-172-31-13-151 6dainas-app-management[11773]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(2)
+May 17 21:52:16 ip-172-31-13-151 6dainas-app-management[11773]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(1)
+May 17 21:52:17 ip-172-31-13-151 6dainas-app-management[11773]: panic: open /var/run/6dainas-os/management.url: no such file or directory
+May 17 21:52:17 ip-172-31-13-151 6dainas-app-management[11773]: goroutine 1 [running]:
+May 17 21:52:17 ip-172-31-13-151 6dainas-app-management[11773]: github.com/IceWhaleTech/CasaOS-AppManagement/service.NewService({0xc0006af4b9, 0x13})
+May 17 21:52:17 ip-172-31-13-151 6dainas-app-management[11773]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/app-management/service/service.go:46 +0x1ab
+May 17 21:52:17 ip-172-31-13-151 6dainas-app-management[11773]: main.main()
+May 17 21:52:17 ip-172-31-13-151 6dainas-app-management[11773]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/app-management/main.go:76 +0x293
+May 17 21:52:17 ip-172-31-13-151 systemd[1]: 6dainas-app-management.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-app-management.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:52:17 ip-172-31-13-151 systemd[1]: 6dainas-app-management.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-app-management.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:52:17 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-app-management.service - 6DAiNAS App Management Service.
+░░ Subject: A start job for unit 6dainas-app-management.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-app-management.service has finished with a failure.
+░░
+░░ The job identifier is 73526 and the job result is failed.
+May 17 21:52:17 ip-172-31-13-151 systemd[1]: 6dainas-app-management.service: Scheduled restart job, restart counter is at 35.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-app-management.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:52:17 ip-172-31-13-151 systemd[1]: Starting 6dainas-app-management.service - 6DAiNAS App Management Service...
+░░ Subject: A start job for unit 6dainas-app-management.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-app-management.service has begun execution.
+░░
+░░ The job identifier is 74118.
+May 17 21:52:17 ip-172-31-13-151 6dainas-app-management[11829]: v0.4.16
+May 17 21:52:17 ip-172-31-13-151 6dainas-app-management[11836]: git commit: b74af15
+May 17 21:52:17 ip-172-31-13-151 6dainas-app-management[11836]: build date: 2026-05-17T21:10:27Z
+May 17 21:52:17 ip-172-31-13-151 6dainas-app-management[11836]: 2026/05/17 21:52:17 open global env file error: open /etc/casaos/env: no such file or directory
+May 17 21:52:17 ip-172-31-13-151 6dainas-app-management[11836]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(10)
+May 17 21:52:18 ip-172-31-13-151 6dainas-app-management[11836]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(9)
+May 17 21:52:19 ip-172-31-13-151 6dainas-app-management[11836]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(8)
+May 17 21:52:20 ip-172-31-13-151 6dainas-app-management[11836]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(7)
+May 17 21:52:21 ip-172-31-13-151 6dainas-app-management[11836]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(6)
+May 17 21:52:22 ip-172-31-13-151 6dainas-app-management[11836]: gateway management address file `/var/run/6dainas-os/management.url` not found, retrying in 1 second...(5)
+
+[4]+  Stopped                    journalctl -xeu 6dainas-app-management.service
+ubuntu@ip-172-31-13-151:~$ ^C
+ubuntu@ip-172-31-13-151:~$ journalctl -xeu 6dainas.service
+░░ The job identifier is 73378 and the job result is failed.
+May 17 21:52:17 ip-172-31-13-151 systemd[1]: 6dainas.service: Scheduled restart job, restart counter is at 34.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:52:17 ip-172-31-13-151 systemd[1]: Starting 6dainas.service - 6DAiNAS Main Service...
+░░ Subject: A start job for unit 6dainas.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas.service has begun execution.
+░░
+░░ The job identifier is 73970.
+May 17 21:52:17 ip-172-31-13-151 6dainas[11824]: git commit: b74af15
+May 17 21:52:17 ip-172-31-13-151 6dainas[11824]: build date: 2026-05-17T21:10:27Z
+May 17 21:52:17 ip-172-31-13-151 6dainas[11824]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(10)
+May 17 21:52:18 ip-172-31-13-151 6dainas[11824]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(9)
+May 17 21:52:19 ip-172-31-13-151 6dainas[11824]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(8)
+May 17 21:52:20 ip-172-31-13-151 6dainas[11824]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(7)
+May 17 21:52:21 ip-172-31-13-151 6dainas[11824]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(6)
+May 17 21:52:22 ip-172-31-13-151 6dainas[11824]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(5)
+May 17 21:52:23 ip-172-31-13-151 6dainas[11824]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(4)
+May 17 21:52:24 ip-172-31-13-151 6dainas[11824]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(3)
+May 17 21:52:25 ip-172-31-13-151 6dainas[11824]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(2)
+May 17 21:52:26 ip-172-31-13-151 6dainas[11824]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(1)
+May 17 21:52:27 ip-172-31-13-151 6dainas[11824]: panic: open /var/run/casaos/management.url: no such file or directory
+May 17 21:52:27 ip-172-31-13-151 6dainas[11824]: goroutine 1 [running]:
+May 17 21:52:27 ip-172-31-13-151 6dainas[11824]: github.com/IceWhaleTech/CasaOS/service.NewService(0xc0003df7a0, {0x10957f7?, 0xf})
+May 17 21:52:27 ip-172-31-13-151 6dainas[11824]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/core-api/service/service.go:51 +0x2cb
+May 17 21:52:27 ip-172-31-13-151 6dainas[11824]: main.init.0()
+May 17 21:52:27 ip-172-31-13-151 6dainas[11824]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/core-api/main.go:78 +0x1cd
+May 17 21:52:27 ip-172-31-13-151 systemd[1]: 6dainas.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:52:27 ip-172-31-13-151 systemd[1]: 6dainas.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:52:27 ip-172-31-13-151 systemd[1]: Failed to start 6dainas.service - 6DAiNAS Main Service.
+░░ Subject: A start job for unit 6dainas.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas.service has finished with a failure.
+░░
+░░ The job identifier is 73970 and the job result is failed.
+May 17 21:52:27 ip-172-31-13-151 systemd[1]: 6dainas.service: Scheduled restart job, restart counter is at 35.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:52:27 ip-172-31-13-151 systemd[1]: Starting 6dainas.service - 6DAiNAS Main Service...
+░░ Subject: A start job for unit 6dainas.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas.service has begun execution.
+░░
+░░ The job identifier is 74562.
+May 17 21:52:27 ip-172-31-13-151 6dainas[11888]: git commit: b74af15
+May 17 21:52:27 ip-172-31-13-151 6dainas[11888]: build date: 2026-05-17T21:10:27Z
+May 17 21:52:27 ip-172-31-13-151 6dainas[11888]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(10)
+May 17 21:52:28 ip-172-31-13-151 6dainas[11888]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(9)
+May 17 21:52:29 ip-172-31-13-151 6dainas[11888]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(8)
+May 17 21:52:30 ip-172-31-13-151 6dainas[11888]: 消息来了，message：{"type":"ping"}
+May 17 21:52:30 ip-172-31-13-151 6dainas[11888]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(7)
+May 17 21:52:31 ip-172-31-13-151 6dainas[11888]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(6)
+May 17 21:52:32 ip-172-31-13-151 6dainas[11888]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(5)
+May 17 21:52:33 ip-172-31-13-151 6dainas[11888]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(4)
+May 17 21:52:34 ip-172-31-13-151 6dainas[11888]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(3)
+
+[5]+  Stopped                    journalctl -xeu 6dainas.service
+ubuntu@ip-172-31-13-151:~$
+
+
+
+ubuntu@ip-172-31-13-151:~$ sudo journalctl -xeu 6dainas-gateway.service -n 80 --no-pager
+May 17 21:45:56 ip-172-31-13-151 systemd[1]: /usr/lib/systemd/system/6dainas-gateway.service:8: PIDFile= references a path below legacy directory /var/run/, updating /var/run/6dainas-os/gateway.pid → /run/6dainas-os/gateway.pid; please update the unit file accordingly.
+May 17 21:45:56 ip-172-31-13-151 systemd[1]: /usr/lib/systemd/system/6dainas-gateway.service:8: PIDFile= references a path below legacy directory /var/run/, updating /var/run/6dainas-os/gateway.pid → /run/6dainas-os/gateway.pid; please update the unit file accordingly.
+May 17 21:45:56 ip-172-31-13-151 systemd[1]: /usr/lib/systemd/system/6dainas-gateway.service:8: PIDFile= references a path below legacy directory /var/run/, updating /var/run/6dainas-os/gateway.pid → /run/6dainas-os/gateway.pid; please update the unit file accordingly.
+May 17 21:45:56 ip-172-31-13-151 systemd[1]: /usr/lib/systemd/system/6dainas-gateway.service:8: PIDFile= references a path below legacy directory /var/run/, updating /var/run/6dainas-os/gateway.pid → /run/6dainas-os/gateway.pid; please update the unit file accordingly.
+May 17 21:45:57 ip-172-31-13-151 systemd[1]: /usr/lib/systemd/system/6dainas-gateway.service:8: PIDFile= references a path below legacy directory /var/run/, updating /var/run/6dainas-os/gateway.pid → /run/6dainas-os/gateway.pid; please update the unit file accordingly.
+May 17 21:45:57 ip-172-31-13-151 systemd[1]: /usr/lib/systemd/system/6dainas-gateway.service:8: PIDFile= references a path below legacy directory /var/run/, updating /var/run/6dainas-os/gateway.pid → /run/6dainas-os/gateway.pid; please update the unit file accordingly.
+May 17 21:45:57 ip-172-31-13-151 systemd[1]: /usr/lib/systemd/system/6dainas-gateway.service:8: PIDFile= references a path below legacy directory /var/run/, updating /var/run/6dainas-os/gateway.pid → /run/6dainas-os/gateway.pid; please update the unit file accordingly.
+May 17 21:45:57 ip-172-31-13-151 systemd[1]: /usr/lib/systemd/system/6dainas-gateway.service:8: PIDFile= references a path below legacy directory /var/run/, updating /var/run/6dainas-os/gateway.pid → /run/6dainas-os/gateway.pid; please update the unit file accordingly.
+May 17 21:45:58 ip-172-31-13-151 systemd[1]: /usr/lib/systemd/system/6dainas-gateway.service:8: PIDFile= references a path below legacy directory /var/run/, updating /var/run/6dainas-os/gateway.pid → /run/6dainas-os/gateway.pid; please update the unit file accordingly.
+May 17 21:45:58 ip-172-31-13-151 systemd[1]: /usr/lib/systemd/system/6dainas-gateway.service:8: PIDFile= references a path below legacy directory /var/run/, updating /var/run/6dainas-os/gateway.pid → /run/6dainas-os/gateway.pid; please update the unit file accordingly.
+May 17 21:45:58 ip-172-31-13-151 systemd[1]: /usr/lib/systemd/system/6dainas-gateway.service:8: PIDFile= references a path below legacy directory /var/run/, updating /var/run/6dainas-os/gateway.pid → /run/6dainas-os/gateway.pid; please update the unit file accordingly.
+May 17 21:45:58 ip-172-31-13-151 systemd[1]: /usr/lib/systemd/system/6dainas-gateway.service:8: PIDFile= references a path below legacy directory /var/run/, updating /var/run/6dainas-os/gateway.pid → /run/6dainas-os/gateway.pid; please update the unit file accordingly.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Starting 6dainas-gateway.service - 6DAiNAS Gateway...
+░░ Subject: A start job for unit 6dainas-gateway.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has begun execution.
+░░
+░░ The job identifier is 51030.
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[9997]: v0.4.8
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10002]: git commit: b74af15
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10002]: build date: 2026-05-17T21:10:27Z
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10002]: config file not exist, create it
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10002]: panic: open /etc/casaos/gateway.ini: no such file or directory
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10002]: goroutine 1 [running]:
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10002]: main.init.0()
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10002]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/gateway/main.go:71 +0xa5b
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-gateway.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-gateway.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-gateway.service - 6DAiNAS Gateway.
+░░ Subject: A start job for unit 6dainas-gateway.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has finished with a failure.
+░░
+░░ The job identifier is 51030 and the job result is failed.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Scheduled restart job, restart counter is at 1.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-gateway.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Starting 6dainas-gateway.service - 6DAiNAS Gateway...
+░░ Subject: A start job for unit 6dainas-gateway.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has begun execution.
+░░
+░░ The job identifier is 51474.
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10030]: v0.4.8
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10035]: git commit: b74af15
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10035]: build date: 2026-05-17T21:10:27Z
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10035]: config file not exist, create it
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10035]: panic: open /etc/casaos/gateway.ini: no such file or directory
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10035]: goroutine 1 [running]:
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10035]: main.init.0()
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10035]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/gateway/main.go:71 +0xa5b
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-gateway.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-gateway.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-gateway.service - 6DAiNAS Gateway.
+░░ Subject: A start job for unit 6dainas-gateway.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has finished with a failure.
+░░
+░░ The job identifier is 51474 and the job result is failed.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Scheduled restart job, restart counter is at 2.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-gateway.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Starting 6dainas-gateway.service - 6DAiNAS Gateway...
+░░ Subject: A start job for unit 6dainas-gateway.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has begun execution.
+░░
+░░ The job identifier is 51770.
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10050]: v0.4.8
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10055]: git commit: b74af15
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10055]: build date: 2026-05-17T21:10:27Z
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10055]: config file not exist, create it
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10055]: panic: open /etc/casaos/gateway.ini: no such file or directory
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10055]: goroutine 1 [running]:
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10055]: main.init.0()
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10055]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/gateway/main.go:71 +0xa5b
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-gateway.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-gateway.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-gateway.service - 6DAiNAS Gateway.
+░░ Subject: A start job for unit 6dainas-gateway.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has finished with a failure.
+░░
+░░ The job identifier is 51770 and the job result is failed.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Scheduled restart job, restart counter is at 3.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-gateway.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Starting 6dainas-gateway.service - 6DAiNAS Gateway...
+░░ Subject: A start job for unit 6dainas-gateway.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has begun execution.
+░░
+░░ The job identifier is 52066.
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10070]: v0.4.8
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10075]: git commit: b74af15
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10075]: build date: 2026-05-17T21:10:27Z
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10075]: config file not exist, create it
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10075]: panic: open /etc/casaos/gateway.ini: no such file or directory
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10075]: goroutine 1 [running]:
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10075]: main.init.0()
+May 17 21:45:59 ip-172-31-13-151 6dainas-gateway[10075]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/gateway/main.go:71 +0xa5b
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-gateway.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-gateway.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-gateway.service - 6DAiNAS Gateway.
+░░ Subject: A start job for unit 6dainas-gateway.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has finished with a failure.
+░░
+░░ The job identifier is 52066 and the job result is failed.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Scheduled restart job, restart counter is at 4.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-gateway.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: Starting 6dainas-gateway.service - 6DAiNAS Gateway...
+░░ Subject: A start job for unit 6dainas-gateway.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has begun execution.
+░░
+░░ The job identifier is 52362.
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10090]: v0.4.8
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: git commit: b74af15
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: build date: 2026-05-17T21:10:27Z
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: config file not exist, create it
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: panic: open /etc/casaos/gateway.ini: no such file or directory
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: goroutine 1 [running]:
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]: main.init.0()
+May 17 21:46:00 ip-172-31-13-151 6dainas-gateway[10095]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/gateway/main.go:71 +0xa5b
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-gateway.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-gateway.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-gateway.service - 6DAiNAS Gateway.
+░░ Subject: A start job for unit 6dainas-gateway.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has finished with a failure.
+░░
+░░ The job identifier is 52362 and the job result is failed.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Scheduled restart job, restart counter is at 5.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-gateway.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Start request repeated too quickly.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-gateway.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-gateway.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-gateway.service - 6DAiNAS Gateway.
+░░ Subject: A start job for unit 6dainas-gateway.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-gateway.service has finished with a failure.
+░░
+░░ The job identifier is 52658 and the job result is failed.
+ubuntu@ip-172-31-13-151:~$ sudo journalctl -xeu 6dainas.service           -n 80 --no-pager   # core-api
+  sudo journalctl -xeu 6dainas-message-bus.service -n 80 --no-pager
+May 17 21:54:00 ip-172-31-13-151 6dainas[12315]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(10)
+May 17 21:54:01 ip-172-31-13-151 6dainas[12315]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(9)
+May 17 21:54:02 ip-172-31-13-151 6dainas[12315]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(8)
+May 17 21:54:03 ip-172-31-13-151 6dainas[12315]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(7)
+May 17 21:54:04 ip-172-31-13-151 6dainas[12315]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(6)
+May 17 21:54:05 ip-172-31-13-151 6dainas[12315]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(5)
+May 17 21:54:06 ip-172-31-13-151 6dainas[12315]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(4)
+May 17 21:54:07 ip-172-31-13-151 6dainas[12315]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(3)
+May 17 21:54:08 ip-172-31-13-151 6dainas[12315]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(2)
+May 17 21:54:09 ip-172-31-13-151 6dainas[12315]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(1)
+May 17 21:54:10 ip-172-31-13-151 6dainas[12315]: panic: open /var/run/casaos/management.url: no such file or directory
+May 17 21:54:10 ip-172-31-13-151 6dainas[12315]: goroutine 1 [running]:
+May 17 21:54:10 ip-172-31-13-151 6dainas[12315]: github.com/IceWhaleTech/CasaOS/service.NewService(0xc0003df7a0, {0x10957f7?, 0xf})
+May 17 21:54:10 ip-172-31-13-151 6dainas[12315]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/core-api/service/service.go:51 +0x2cb
+May 17 21:54:10 ip-172-31-13-151 6dainas[12315]: main.init.0()
+May 17 21:54:10 ip-172-31-13-151 6dainas[12315]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/core-api/main.go:78 +0x1cd
+May 17 21:54:10 ip-172-31-13-151 systemd[1]: 6dainas.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:54:10 ip-172-31-13-151 systemd[1]: 6dainas.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:54:10 ip-172-31-13-151 systemd[1]: Failed to start 6dainas.service - 6DAiNAS Main Service.
+░░ Subject: A start job for unit 6dainas.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas.service has finished with a failure.
+░░
+░░ The job identifier is 79890 and the job result is failed.
+May 17 21:54:10 ip-172-31-13-151 systemd[1]: 6dainas.service: Scheduled restart job, restart counter is at 45.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:54:10 ip-172-31-13-151 systemd[1]: Starting 6dainas.service - 6DAiNAS Main Service...
+░░ Subject: A start job for unit 6dainas.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas.service has begun execution.
+░░
+░░ The job identifier is 80482.
+May 17 21:54:10 ip-172-31-13-151 6dainas[12360]: git commit: b74af15
+May 17 21:54:10 ip-172-31-13-151 6dainas[12360]: build date: 2026-05-17T21:10:27Z
+May 17 21:54:10 ip-172-31-13-151 6dainas[12360]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(10)
+May 17 21:54:11 ip-172-31-13-151 6dainas[12360]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(9)
+May 17 21:54:12 ip-172-31-13-151 6dainas[12360]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(8)
+May 17 21:54:13 ip-172-31-13-151 6dainas[12360]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(7)
+May 17 21:54:14 ip-172-31-13-151 6dainas[12360]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(6)
+May 17 21:54:15 ip-172-31-13-151 6dainas[12360]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(5)
+May 17 21:54:16 ip-172-31-13-151 6dainas[12360]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(4)
+May 17 21:54:17 ip-172-31-13-151 6dainas[12360]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(3)
+May 17 21:54:18 ip-172-31-13-151 6dainas[12360]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(2)
+May 17 21:54:19 ip-172-31-13-151 6dainas[12360]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(1)
+May 17 21:54:20 ip-172-31-13-151 6dainas[12360]: panic: open /var/run/casaos/management.url: no such file or directory
+May 17 21:54:20 ip-172-31-13-151 6dainas[12360]: goroutine 1 [running]:
+May 17 21:54:20 ip-172-31-13-151 6dainas[12360]: github.com/IceWhaleTech/CasaOS/service.NewService(0xc0003f3770, {0x10957f7?, 0xf})
+May 17 21:54:20 ip-172-31-13-151 6dainas[12360]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/core-api/service/service.go:51 +0x2cb
+May 17 21:54:20 ip-172-31-13-151 6dainas[12360]: main.init.0()
+May 17 21:54:20 ip-172-31-13-151 6dainas[12360]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/core-api/main.go:78 +0x1cd
+May 17 21:54:20 ip-172-31-13-151 systemd[1]: 6dainas.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:54:20 ip-172-31-13-151 systemd[1]: 6dainas.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:54:20 ip-172-31-13-151 systemd[1]: Failed to start 6dainas.service - 6DAiNAS Main Service.
+░░ Subject: A start job for unit 6dainas.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas.service has finished with a failure.
+░░
+░░ The job identifier is 80482 and the job result is failed.
+May 17 21:54:20 ip-172-31-13-151 systemd[1]: 6dainas.service: Scheduled restart job, restart counter is at 46.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:54:20 ip-172-31-13-151 systemd[1]: Starting 6dainas.service - 6DAiNAS Main Service...
+░░ Subject: A start job for unit 6dainas.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas.service has begun execution.
+░░
+░░ The job identifier is 81074.
+May 17 21:54:20 ip-172-31-13-151 6dainas[12418]: git commit: b74af15
+May 17 21:54:20 ip-172-31-13-151 6dainas[12418]: build date: 2026-05-17T21:10:27Z
+May 17 21:54:20 ip-172-31-13-151 6dainas[12418]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(10)
+May 17 21:54:21 ip-172-31-13-151 6dainas[12418]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(9)
+May 17 21:54:22 ip-172-31-13-151 6dainas[12418]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(8)
+May 17 21:54:23 ip-172-31-13-151 6dainas[12418]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(7)
+May 17 21:54:24 ip-172-31-13-151 6dainas[12418]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(6)
+May 17 21:54:25 ip-172-31-13-151 6dainas[12418]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(5)
+May 17 21:54:26 ip-172-31-13-151 6dainas[12418]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(4)
+May 17 21:54:27 ip-172-31-13-151 6dainas[12418]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(3)
+May 17 21:54:28 ip-172-31-13-151 6dainas[12418]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(2)
+May 17 21:54:29 ip-172-31-13-151 6dainas[12418]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(1)
+May 17 21:54:30 ip-172-31-13-151 6dainas[12418]: 消息来了，message：{"type":"ping"}
+May 17 21:54:30 ip-172-31-13-151 6dainas[12418]: panic: open /var/run/casaos/management.url: no such file or directory
+May 17 21:54:30 ip-172-31-13-151 6dainas[12418]: goroutine 1 [running]:
+May 17 21:54:30 ip-172-31-13-151 6dainas[12418]: github.com/IceWhaleTech/CasaOS/service.NewService(0xc0003df7a0, {0x10957f7?, 0xf})
+May 17 21:54:30 ip-172-31-13-151 6dainas[12418]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/core-api/service/service.go:51 +0x2cb
+May 17 21:54:30 ip-172-31-13-151 6dainas[12418]: main.init.0()
+May 17 21:54:30 ip-172-31-13-151 6dainas[12418]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/core-api/main.go:78 +0x1cd
+May 17 21:54:30 ip-172-31-13-151 systemd[1]: 6dainas.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:54:30 ip-172-31-13-151 systemd[1]: 6dainas.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:54:30 ip-172-31-13-151 systemd[1]: Failed to start 6dainas.service - 6DAiNAS Main Service.
+░░ Subject: A start job for unit 6dainas.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas.service has finished with a failure.
+░░
+░░ The job identifier is 81074 and the job result is failed.
+May 17 21:54:30 ip-172-31-13-151 systemd[1]: 6dainas.service: Scheduled restart job, restart counter is at 47.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:54:30 ip-172-31-13-151 systemd[1]: Starting 6dainas.service - 6DAiNAS Main Service...
+░░ Subject: A start job for unit 6dainas.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas.service has begun execution.
+░░
+░░ The job identifier is 81666.
+May 17 21:54:30 ip-172-31-13-151 6dainas[12487]: git commit: b74af15
+May 17 21:54:30 ip-172-31-13-151 6dainas[12487]: build date: 2026-05-17T21:10:27Z
+May 17 21:54:30 ip-172-31-13-151 6dainas[12487]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(10)
+May 17 21:54:31 ip-172-31-13-151 6dainas[12487]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(9)
+May 17 21:54:32 ip-172-31-13-151 6dainas[12487]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(8)
+May 17 21:54:33 ip-172-31-13-151 6dainas[12487]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(7)
+May 17 21:54:34 ip-172-31-13-151 6dainas[12487]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(6)
+May 17 21:54:35 ip-172-31-13-151 6dainas[12487]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(5)
+May 17 21:54:36 ip-172-31-13-151 6dainas[12487]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(4)
+May 17 21:54:37 ip-172-31-13-151 6dainas[12487]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(3)
+May 17 21:54:38 ip-172-31-13-151 6dainas[12487]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(2)
+May 17 21:54:39 ip-172-31-13-151 6dainas[12487]: gateway management address file `/var/run/casaos/management.url` not found, retrying in 1 second...(1)
+May 17 21:45:58 ip-172-31-13-151 systemd[1]: /usr/lib/systemd/system/6dainas-message-bus.service:8: PIDFile= references a path below legacy directory /var/run/, updating /var/run/6dainas-os/message-bus.pid → /run/6dainas-os/message-bus.pid; please update the unit file accordingly.
+May 17 21:45:58 ip-172-31-13-151 systemd[1]: /usr/lib/systemd/system/6dainas-message-bus.service:8: PIDFile= references a path below legacy directory /var/run/, updating /var/run/6dainas-os/message-bus.pid → /run/6dainas-os/message-bus.pid; please update the unit file accordingly.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Starting 6dainas-message-bus.service - 6DAiNAS Message Bus Service...
+░░ Subject: A start job for unit 6dainas-message-bus.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-message-bus.service has begun execution.
+░░
+░░ The job identifier is 51178.
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10009]: v0.4.4
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10014]: git commit: b74af15
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10014]: build date: 2026-05-17T21:10:27Z
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10014]:
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10014]: 2026/05/17 21:45:59 /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/message-bus/repository/repository_db.go:172
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10014]: [error] failed to initialize database, got error unable to open database file: out of memory (14)
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10014]: panic: unable to open database file: out of memory (14)
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10014]: goroutine 1 [running]:
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10014]: main.main()
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10014]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/message-bus/main.go:80 +0x1574
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-message-bus.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-message-bus.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-message-bus.service - 6DAiNAS Message Bus Service.
+░░ Subject: A start job for unit 6dainas-message-bus.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-message-bus.service has finished with a failure.
+░░
+░░ The job identifier is 51178 and the job result is failed.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Scheduled restart job, restart counter is at 1.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-message-bus.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Starting 6dainas-message-bus.service - 6DAiNAS Message Bus Service...
+░░ Subject: A start job for unit 6dainas-message-bus.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-message-bus.service has begun execution.
+░░
+░░ The job identifier is 51622.
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10040]: v0.4.4
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10045]: git commit: b74af15
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10045]: build date: 2026-05-17T21:10:27Z
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10045]:
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10045]: 2026/05/17 21:45:59 /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/message-bus/repository/repository_db.go:172
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10045]: [error] failed to initialize database, got error unable to open database file: out of memory (14)
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10045]: panic: unable to open database file: out of memory (14)
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10045]: goroutine 1 [running]:
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10045]: main.main()
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10045]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/message-bus/main.go:80 +0x1574
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-message-bus.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-message-bus.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-message-bus.service - 6DAiNAS Message Bus Service.
+░░ Subject: A start job for unit 6dainas-message-bus.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-message-bus.service has finished with a failure.
+░░
+░░ The job identifier is 51622 and the job result is failed.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Scheduled restart job, restart counter is at 2.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-message-bus.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Starting 6dainas-message-bus.service - 6DAiNAS Message Bus Service...
+░░ Subject: A start job for unit 6dainas-message-bus.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-message-bus.service has begun execution.
+░░
+░░ The job identifier is 51918.
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10060]: v0.4.4
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10065]: git commit: b74af15
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10065]: build date: 2026-05-17T21:10:27Z
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10065]:
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10065]: 2026/05/17 21:45:59 /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/message-bus/repository/repository_db.go:172
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10065]: [error] failed to initialize database, got error unable to open database file: out of memory (14)
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10065]: panic: unable to open database file: out of memory (14)
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10065]: goroutine 1 [running]:
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10065]: main.main()
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10065]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/message-bus/main.go:80 +0x1574
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-message-bus.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-message-bus.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-message-bus.service - 6DAiNAS Message Bus Service.
+░░ Subject: A start job for unit 6dainas-message-bus.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-message-bus.service has finished with a failure.
+░░
+░░ The job identifier is 51918 and the job result is failed.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Scheduled restart job, restart counter is at 3.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-message-bus.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Starting 6dainas-message-bus.service - 6DAiNAS Message Bus Service...
+░░ Subject: A start job for unit 6dainas-message-bus.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-message-bus.service has begun execution.
+░░
+░░ The job identifier is 52214.
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10080]: v0.4.4
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10085]: git commit: b74af15
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10085]: build date: 2026-05-17T21:10:27Z
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10085]:
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10085]: 2026/05/17 21:45:59 /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/message-bus/repository/repository_db.go:172
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10085]: [error] failed to initialize database, got error unable to open database file: out of memory (14)
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10085]: panic: unable to open database file: out of memory (14)
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10085]: goroutine 1 [running]:
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10085]: main.main()
+May 17 21:45:59 ip-172-31-13-151 6dainas-message-bus[10085]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/message-bus/main.go:80 +0x1574
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-message-bus.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-message-bus.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:45:59 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-message-bus.service - 6DAiNAS Message Bus Service.
+░░ Subject: A start job for unit 6dainas-message-bus.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-message-bus.service has finished with a failure.
+░░
+░░ The job identifier is 52214 and the job result is failed.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Scheduled restart job, restart counter is at 4.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-message-bus.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: Starting 6dainas-message-bus.service - 6DAiNAS Message Bus Service...
+░░ Subject: A start job for unit 6dainas-message-bus.service has begun execution
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-message-bus.service has begun execution.
+░░
+░░ The job identifier is 52510.
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10100]: v0.4.4
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]: git commit: b74af15
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]: build date: 2026-05-17T21:10:27Z
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]:
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]: 2026/05/17 21:46:00 /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/message-bus/repository/repository_db.go:172
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]: [error] failed to initialize database, got error unable to open database file: out of memory (14)
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]: panic: unable to open database file: out of memory (14)
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]: goroutine 1 [running]:
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]: main.main()
+May 17 21:46:00 ip-172-31-13-151 6dainas-message-bus[10105]:         /home/runner/work/6DAiNAS-OS/6DAiNAS-OS/services/message-bus/main.go:80 +0x1574
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+░░ Subject: Unit process exited
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ An ExecStart= process belonging to unit 6dainas-message-bus.service has exited.
+░░
+░░ The process' exit code is 'exited' and its exit status is 2.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-message-bus.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-message-bus.service - 6DAiNAS Message Bus Service.
+░░ Subject: A start job for unit 6dainas-message-bus.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-message-bus.service has finished with a failure.
+░░
+░░ The job identifier is 52510 and the job result is failed.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Scheduled restart job, restart counter is at 5.
+░░ Subject: Automatic restarting of a unit has been scheduled
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ Automatic restarting of the unit 6dainas-message-bus.service has been scheduled, as the result for
+░░ the configured Restart= setting for the unit.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Start request repeated too quickly.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: 6dainas-message-bus.service: Failed with result 'exit-code'.
+░░ Subject: Unit failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ The unit 6dainas-message-bus.service has entered the 'failed' state with result 'exit-code'.
+May 17 21:46:00 ip-172-31-13-151 systemd[1]: Failed to start 6dainas-message-bus.service - 6DAiNAS Message Bus Service.
+░░ Subject: A start job for unit 6dainas-message-bus.service has failed
+░░ Defined-By: systemd
+░░ Support: http://www.ubuntu.com/support
+░░
+░░ A start job for unit 6dainas-message-bus.service has finished with a failure.
+░░
+░░ The job identifier is 52806 and the job result is failed.
+ubuntu@ip-172-31-13-151:~$

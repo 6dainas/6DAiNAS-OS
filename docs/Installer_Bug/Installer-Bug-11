@@ -1,0 +1,426 @@
+
+   __  ____    _    _ _   _    _    ____        ___  ____
+  / /_|  _ \  / \  (_) \ | |  / \  / ___|      / _ \/ ___|
+ | __ | | | |/ _ \ | |  \| | / _ \ \___ \ ___ | | | \___ \
+ | |_ | |_| / ___ \| | |\  |/ ___ \ ___) |___|| |_| |___) |
+  \__|____/_/   \_\_|_| \_/_/   \_\____/       \___/|____/
+
+   --- India's 1st Open-Source NAS OS ---
+
+[  OK  ] Your hardware architecture is : x86_64
+[  OK  ] Your System is : Linux
+[  OK  ] Your Linux Distribution is : debian
+[  OK  ] Memory capacity check passed.
+[  OK  ] Disk capacity check passed.
+Get:1 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute InRelease [136 kB]
+Get:2 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates InRelease [136 kB]
+Get:3 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-backports InRelease [136 kB]
+Get:4 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 Packages [1483 kB]
+Get:5 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main Translation-en [524 kB]
+Get:6 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64 Components [395 kB]
+Get:7 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64 c-n-f Metadata [32.4 kB]
+Get:8 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/universe amd64v3 Packages [16.3 MB]
+Get:9 http://security.ubuntu.com/ubuntu resolute-security InRelease [136 kB]
+Get:10 http://security.ubuntu.com/ubuntu resolute-security/main amd64v3 Packages [42.3 kB]
+Get:11 http://security.ubuntu.com/ubuntu resolute-security/main Translation-en [19.1 kB]
+Get:12 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Components [2844 B]
+Get:13 http://security.ubuntu.com/ubuntu resolute-security/main amd64 c-n-f Metadata [968 B]
+Get:14 http://security.ubuntu.com/ubuntu resolute-security/universe amd64v3 Packages [40.7 kB]
+Get:15 http://security.ubuntu.com/ubuntu resolute-security/universe Translation-en [13.3 kB]
+Get:16 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Components [20.6 kB]
+Get:17 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 c-n-f Metadata [628 B]
+Get:18 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64v3 Packages [23.7 kB]
+Get:19 http://security.ubuntu.com/ubuntu resolute-security/restricted Translation-en [5228 B]
+Get:20 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Components [212 B]
+Get:21 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 c-n-f Metadata [120 B]
+Get:22 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/universe Translation-en [6329 kB]
+Get:23 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/universe amd64 Components [4556 kB]
+Get:24 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/universe amd64 c-n-f Metadata [313 kB]
+Get:25 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/restricted amd64v3 Packages [152 kB]
+Get:26 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/restricted amd64 Components [556 B]
+Get:27 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/multiverse amd64v3 Packages [291 kB]
+Get:28 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/multiverse Translation-en [127 kB]
+Get:29 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/multiverse amd64 Components [50.0 kB]
+Get:30 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/multiverse amd64 c-n-f Metadata [8276 B]
+Get:31 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 Packages [78.1 kB]
+Get:32 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main Translation-en [24.2 kB]
+Get:33 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64 Components [2844 B]
+Get:34 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64 c-n-f Metadata [1132 B]
+Get:35 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/universe amd64v3 Packages [40.7 kB]
+Get:36 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/universe Translation-en [13.3 kB]
+Get:37 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Components [20.6 kB]
+Get:38 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/universe amd64 c-n-f Metadata [624 B]
+Get:39 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/restricted amd64v3 Packages [52.3 kB]
+Get:40 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/restricted Translation-en [11.1 kB]
+Get:41 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 Components [216 B]
+Get:42 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 c-n-f Metadata [116 B]
+Get:43 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-backports/main amd64 Components [212 B]
+Get:44 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-backports/main amd64 c-n-f Metadata [112 B]
+Get:45 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-backports/universe amd64 Components [216 B]
+Get:46 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-backports/universe amd64 c-n-f Metadata [116 B]
+Get:47 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-backports/restricted amd64 Components [216 B]
+Get:48 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-backports/restricted amd64 c-n-f Metadata [120 B]
+Get:49 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-backports/multiverse amd64 Components [216 B]
+Get:50 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-backports/multiverse amd64 c-n-f Metadata [120 B]
+Fetched 31.5 MB in 3s (11.8 MB/s)
+Reading package lists... Done
+[ INFO ] Install the necessary dependencies: smartmontools
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+Suggested packages:
+  gsmartcontrol smart-notifier mailx | mailutils
+The following NEW packages will be installed:
+  smartmontools
+0 upgraded, 1 newly installed, 0 to remove and 28 not upgraded.
+Need to get 669 kB of archives.
+After this operation, 2312 kB of additional disk space will be used.
+Get:1 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 smartmontools amd64 7.5-2 [669 kB]
+Fetched 669 kB in 0s (40.3 MB/s)
+Selecting previously unselected package smartmontools.
+(Reading database ... 85301 files and directories currently installed.)
+Preparing to unpack .../smartmontools_7.5-2_amd64v3.deb ...
+Unpacking smartmontools (7.5-2) ...
+Setting up smartmontools (7.5-2) ...
+/var/lib/smartmontools/drivedb/drivedb.h 7.5/5706 newly installed (NOT VERIFIED)
+Created symlink '/etc/systemd/system/smartd.service' → '/usr/lib/systemd/system/smartmontools.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/smartmontools.service' → '/usr/lib/systemd/system/smartmontools.service'.
+Processing triggers for man-db (2.13.1-1build1) ...
+Scanning processes...
+Scanning linux images...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+[ INFO ] Install the necessary dependencies: net-tools
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+The following NEW packages will be installed:
+  net-tools
+0 upgraded, 1 newly installed, 0 to remove and 28 not upgraded.
+Need to get 152 kB of archives.
+After this operation, 680 kB of additional disk space will be used.
+Get:1 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 net-tools amd64 2.10-2ubuntu1 [152 kB]
+Fetched 152 kB in 0s (14.1 MB/s)
+Selecting previously unselected package net-tools.
+(Reading database ... 85346 files and directories currently installed.)
+Preparing to unpack .../net-tools_2.10-2ubuntu1_amd64v3.deb ...
+Unpacking net-tools (2.10-2ubuntu1) ...
+Setting up net-tools (2.10-2ubuntu1) ...
+Processing triggers for man-db (2.13.1-1build1) ...
+Scanning processes...
+Scanning linux images...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+[ INFO ] Install the necessary dependencies: udevil
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+Suggested packages:
+  cifs-utils curlftpfs sshfs
+The following NEW packages will be installed:
+  udevil
+0 upgraded, 1 newly installed, 0 to remove and 28 not upgraded.
+Need to get 98.6 kB of archives.
+After this operation, 428 kB of additional disk space will be used.
+Get:1 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/universe amd64v3 udevil amd64 0.4.4-5 [98.6 kB]
+Fetched 98.6 kB in 0s (437 kB/s)
+Selecting previously unselected package udevil.
+(Reading database ... 85374 files and directories currently installed.)
+Preparing to unpack .../udevil_0.4.4-5_amd64v3.deb ...
+Unpacking udevil (0.4.4-5) ...
+Setting up udevil (0.4.4-5) ...
+Processing triggers for man-db (2.13.1-1build1) ...
+Scanning processes...
+Scanning linux images...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+[ INFO ] Install the necessary dependencies: samba
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+The following additional packages will be installed:
+  libavahi-client3 libavahi-common-data libavahi-common3 libcups2t64 libldb2 libtalloc2 libtdb1 libtevent0t64 liburing2 libwbclient0 python3-ldb python3-samba python3-talloc python3-tdb samba-common
+  samba-common-bin samba-libs tdb-tools
+Suggested packages:
+  cups-common ctdb winbind samba-vfs-ceph samba-vfs-glusterfs attr heimdal-clients
+The following NEW packages will be installed:
+  libavahi-client3 libavahi-common-data libavahi-common3 libcups2t64 libldb2 libtalloc2 libtdb1 libtevent0t64 liburing2 libwbclient0 python3-ldb python3-samba python3-talloc python3-tdb samba samba-common
+  samba-common-bin samba-libs tdb-tools
+0 upgraded, 19 newly installed, 0 to remove and 28 not upgraded.
+Need to get 13.4 MB of archives.
+After this operation, 60.7 MB of additional disk space will be used.
+Get:1 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libavahi-common-data amd64 0.8-18ubuntu1.1 [27.2 kB]
+Get:2 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libavahi-common3 amd64 0.8-18ubuntu1.1 [23.7 kB]
+Get:3 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libavahi-client3 amd64 0.8-18ubuntu1.1 [27.3 kB]
+Get:4 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 libcups2t64 amd64 2.4.16-1ubuntu1 [274 kB]
+Get:5 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 libtalloc2 amd64 2:2.4.3+samba4.23.6+dfsg-1ubuntu2 [50.4 kB]
+Get:6 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 libtdb1 amd64 2:1.4.14+samba4.23.6+dfsg-1ubuntu2 [70.5 kB]
+Get:7 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 libtevent0t64 amd64 2:0.17.1+samba4.23.6+dfsg-1ubuntu2 [42.3 kB]
+Get:8 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 libldb2 amd64 2:2.11.0+samba4.23.6+dfsg-1ubuntu2 [151 kB]
+Get:9 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 liburing2 amd64 2.14-1 [25.4 kB]
+Get:10 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 libwbclient0 amd64 2:4.23.6+dfsg-1ubuntu2 [57.6 kB]
+Get:11 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 python3-ldb amd64 2:2.11.0+samba4.23.6+dfsg-1ubuntu2 [42.1 kB]
+Get:12 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 samba-libs amd64 2:4.23.6+dfsg-1ubuntu2 [6662 kB]
+Get:13 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 python3-tdb amd64 2:1.4.14+samba4.23.6+dfsg-1ubuntu2 [16.8 kB]
+Get:14 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 python3-talloc amd64 2:2.4.3+samba4.23.6+dfsg-1ubuntu2 [14.5 kB]
+Get:15 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 python3-samba amd64 2:4.23.6+dfsg-1ubuntu2 [3236 kB]
+Get:16 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 samba-common all 2:4.23.6+dfsg-1ubuntu2 [47.4 kB]
+Get:17 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 samba-common-bin amd64 2:4.23.6+dfsg-1ubuntu2 [1414 kB]
+Get:18 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 samba amd64 2:4.23.6+dfsg-1ubuntu2 [1238 kB]
+Get:19 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 tdb-tools amd64 2:1.4.14+samba4.23.6+dfsg-1ubuntu2 [28.1 kB]
+Fetched 13.4 MB in 4s (3167 kB/s)
+Selecting previously unselected package libavahi-common-data:amd64.
+(Reading database ... 85395 files and directories currently installed.)
+Preparing to unpack .../00-libavahi-common-data_0.8-18ubuntu1.1_amd64v3.deb ...
+Unpacking libavahi-common-data:amd64 (0.8-18ubuntu1.1) ...
+Selecting previously unselected package libavahi-common3:amd64.
+Preparing to unpack .../01-libavahi-common3_0.8-18ubuntu1.1_amd64v3.deb ...
+Unpacking libavahi-common3:amd64 (0.8-18ubuntu1.1) ...
+Selecting previously unselected package libavahi-client3:amd64.
+Preparing to unpack .../02-libavahi-client3_0.8-18ubuntu1.1_amd64v3.deb ...
+Unpacking libavahi-client3:amd64 (0.8-18ubuntu1.1) ...
+Selecting previously unselected package libcups2t64:amd64.
+Preparing to unpack .../03-libcups2t64_2.4.16-1ubuntu1_amd64v3.deb ...
+Unpacking libcups2t64:amd64 (2.4.16-1ubuntu1) ...
+Selecting previously unselected package libtalloc2:amd64.
+Preparing to unpack .../04-libtalloc2_2%3a2.4.3+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking libtalloc2:amd64 (2:2.4.3+samba4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package libtdb1:amd64.
+Preparing to unpack .../05-libtdb1_2%3a1.4.14+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking libtdb1:amd64 (2:1.4.14+samba4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package libtevent0t64:amd64.
+Preparing to unpack .../06-libtevent0t64_2%3a0.17.1+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking libtevent0t64:amd64 (2:0.17.1+samba4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package libldb2:amd64.
+Preparing to unpack .../07-libldb2_2%3a2.11.0+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking libldb2:amd64 (2:2.11.0+samba4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package liburing2:amd64.
+Preparing to unpack .../08-liburing2_2.14-1_amd64v3.deb ...
+Unpacking liburing2:amd64 (2.14-1) ...
+Selecting previously unselected package libwbclient0:amd64.
+Preparing to unpack .../09-libwbclient0_2%3a4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking libwbclient0:amd64 (2:4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package python3-ldb.
+Preparing to unpack .../10-python3-ldb_2%3a2.11.0+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking python3-ldb (2:2.11.0+samba4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package samba-libs:amd64.
+Preparing to unpack .../11-samba-libs_2%3a4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking samba-libs:amd64 (2:4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package python3-tdb.
+Preparing to unpack .../12-python3-tdb_2%3a1.4.14+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking python3-tdb (2:1.4.14+samba4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package python3-talloc:amd64.
+Preparing to unpack .../13-python3-talloc_2%3a2.4.3+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking python3-talloc:amd64 (2:2.4.3+samba4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package python3-samba.
+Preparing to unpack .../14-python3-samba_2%3a4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking python3-samba (2:4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package samba-common.
+Preparing to unpack .../15-samba-common_2%3a4.23.6+dfsg-1ubuntu2_all.deb ...
+Unpacking samba-common (2:4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package samba-common-bin.
+Preparing to unpack .../16-samba-common-bin_2%3a4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking samba-common-bin (2:4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package samba.
+Preparing to unpack .../17-samba_2%3a4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking samba (2:4.23.6+dfsg-1ubuntu2) ...
+Selecting previously unselected package tdb-tools.
+Preparing to unpack .../18-tdb-tools_2%3a1.4.14+samba4.23.6+dfsg-1ubuntu2_amd64v3.deb ...
+Unpacking tdb-tools (2:1.4.14+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up libtdb1:amd64 (2:1.4.14+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up samba-common (2:4.23.6+dfsg-1ubuntu2) ...
+Creating config file /etc/samba/smb.conf with new version
+Setting up libwbclient0:amd64 (2:4.23.6+dfsg-1ubuntu2) ...
+Setting up libtalloc2:amd64 (2:2.4.3+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up python3-tdb (2:1.4.14+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up libavahi-common-data:amd64 (0.8-18ubuntu1.1) ...
+Setting up tdb-tools (2:1.4.14+samba4.23.6+dfsg-1ubuntu2) ...
+update-alternatives: using /usr/bin/tdbbackup.tdbtools to provide /usr/bin/tdbbackup (tdbbackup) in auto mode
+Setting up liburing2:amd64 (2.14-1) ...
+Setting up libtevent0t64:amd64 (2:0.17.1+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up python3-talloc:amd64 (2:2.4.3+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up libavahi-common3:amd64 (0.8-18ubuntu1.1) ...
+Setting up libldb2:amd64 (2:2.11.0+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up libavahi-client3:amd64 (0.8-18ubuntu1.1) ...
+Setting up samba-libs:amd64 (2:4.23.6+dfsg-1ubuntu2) ...
+Setting up python3-ldb (2:2.11.0+samba4.23.6+dfsg-1ubuntu2) ...
+Setting up libcups2t64:amd64 (2.4.16-1ubuntu1) ...
+Setting up python3-samba (2:4.23.6+dfsg-1ubuntu2) ...
+Setting up samba-common-bin (2:4.23.6+dfsg-1ubuntu2) ...
+Setting up samba (2:4.23.6+dfsg-1ubuntu2) ...
+Created symlink '/etc/systemd/system/smb.service' → '/usr/lib/systemd/system/smbd.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/smbd.service' → '/usr/lib/systemd/system/smbd.service'.
+Created symlink '/etc/systemd/system/nmb.service' → '/usr/lib/systemd/system/nmbd.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/nmbd.service' → '/usr/lib/systemd/system/nmbd.service'.
+Processing triggers for ufw (0.36.2-9build1) ...
+Processing triggers for man-db (2.13.1-1build1) ...
+Processing triggers for libc-bin (2.43-2ubuntu2) ...
+Scanning processes...
+Scanning linux images...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+[ INFO ] Install the necessary dependencies: cifs-utils
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+The following additional packages will be installed:
+  keyutils
+Suggested packages:
+  smbclient winbind
+The following NEW packages will be installed:
+  cifs-utils keyutils
+0 upgraded, 2 newly installed, 0 to remove and 28 not upgraded.
+Need to get 162 kB of archives.
+After this operation, 535 kB of additional disk space will be used.
+Get:1 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 cifs-utils amd64 2:7.4-1build1 [105 kB]
+Get:2 http://ap-south-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 keyutils amd64 1.6.3-6ubuntu3 [57.0 kB]
+Fetched 162 kB in 0s (376 kB/s)
+Selecting previously unselected package cifs-utils.
+(Reading database ... 86246 files and directories currently installed.)
+Preparing to unpack .../cifs-utils_2%3a7.4-1build1_amd64v3.deb ...
+Unpacking cifs-utils (2:7.4-1build1) ...
+Selecting previously unselected package keyutils.
+Preparing to unpack .../keyutils_1.6.3-6ubuntu3_amd64v3.deb ...
+Unpacking keyutils (1.6.3-6ubuntu3) ...
+Setting up cifs-utils (2:7.4-1build1) ...
+update-alternatives: using /usr/lib/x86_64-linux-gnu/cifs-utils/idmapwb.so to provide /etc/cifs-utils/idmap-plugin (idmap-plugin) in auto mode
+Setting up keyutils (1.6.3-6ubuntu3) ...
+Processing triggers for man-db (2.13.1-1build1) ...
+Scanning processes...
+Scanning linux images...
+
+Running kernel seems to be up-to-date.
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+[ INFO ] Install the necessary dependencies: Docker
+# Executing docker install script, commit: 2687d91ddeb3bd6aeae37a90947761efdee87030
++ sh -c 'apt-get -qq update >/dev/null'
++ sh -c 'DEBIAN_FRONTEND=noninteractive apt-get -y -qq install ca-certificates curl >/dev/null'
+Scanning processes...
+Scanning candidates...
+Scanning linux images...
++ sh -c 'install -m 0755 -d /etc/apt/keyrings'
++ sh -c 'curl -fsSL "https://download.docker.com/linux/ubuntu/gpg" -o /etc/apt/keyrings/docker.asc'
++ sh -c 'chmod a+r /etc/apt/keyrings/docker.asc'
++ sh -c 'echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu resolute stable" > /etc/apt/sources.list.d/docker.list'
++ sh -c 'apt-get -qq update >/dev/null'
++ sh -c 'DEBIAN_FRONTEND=noninteractive apt-get -y -qq install docker-ce docker-ce-cli containerd.io docker-compose-plugin docker-ce-rootless-extras docker-buildx-plugin docker-model-plugin >/dev/null'
+Scanning processes...
+Scanning linux images...
+Using systemd to manage Docker service
++ sh -c 'systemctl enable --now docker.service 2>/dev/null'
+INFO: Docker daemon enabled and started
+
++ sh -c 'docker version'
+Client: Docker Engine - Community
+ Version:           29.5.0
+ API version:       1.54
+ Go version:        go1.26.3
+ Git commit:        98f1464
+ Built:             Thu May 14 14:40:29 2026
+ OS/Arch:           linux/amd64
+ Context:           default
+
+Server: Docker Engine - Community
+ Engine:
+  Version:          29.5.0
+  API version:      1.54 (minimum version 1.40)
+  Go version:       go1.26.3
+  Git commit:       ff8d90a
+  Built:            Thu May 14 14:40:29 2026
+  OS/Arch:          linux/amd64
+  Experimental:     false
+ containerd:
+  Version:          v2.2.3
+  GitCommit:        77c84241c7cbdd9b4eca2591793e3d4f4317c590
+ runc:
+  Version:          1.3.5
+  GitCommit:        v1.3.5-0-g488fc13e
+ docker-init:
+  Version:          0.19.0
+  GitCommit:        de40ad0
+
+================================================================================
+
+To run Docker as a non-privileged user, consider setting up the
+Docker daemon in rootless mode for your user:
+
+    dockerd-rootless-setuptool.sh install
+
+Visit https://docs.docker.com/go/rootless/ to learn about rootless mode.
+
+
+To run the Docker daemon as a fully privileged service, but granting non-root
+users access, refer to https://docs.docker.com/go/daemon-access/
+
+WARNING: Access to the remote API on a privileged Docker daemon is equivalent
+         to root access on the host. Refer to the 'Docker daemon attack surface'
+         documentation for details: https://docs.docker.com/go/attack-surface/
+
+================================================================================
+
+[ INFO ] Waiting for Docker to start...
+[  OK  ] Current Docker verison is 29.5.0.
+[ INFO ] Configuration 6DAiNAS-OS Addons
+useradd warning: devmon's uid 300 outside of the UID_MIN 1000 and UID_MAX 60000 range.
+Created symlink '/etc/systemd/system/multi-user.target.wants/devmon@devmon.service' → '/usr/lib/systemd/system/devmon@.service'.
+Created symlink '/etc/systemd/system/default.target.wants/devmon@devmon.service' → '/usr/lib/systemd/system/devmon@.service'.
+/tmp/casaos-installer/tmp.DYz7NylLbu /home/ubuntu
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.6.0-beta/linux-amd64-6dainas-gateway-v0.6.0-beta.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.6.0-beta/linux-amd64-6dainas-message-bus-v0.6.0-beta.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.6.0-beta/linux-amd64-6dainas-user-service-v0.6.0-beta.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.6.0-beta/linux-amd64-6dainas-local-storage-v0.6.0-beta.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.6.0-beta/linux-amd64-6dainas-app-management-v0.6.0-beta.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.6.0-beta/linux-amd64-6dainas-core-api-v0.6.0-beta.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.6.0-beta/linux-amd64-6dainas-cli-v0.6.0-beta.tar.gz...
+[ INFO ] Downloading https://install.6dainas.cloud/releases/v0.6.0-beta/linux-all-6dainas-v0.6.0-beta.tar.gz...
+[ INFO ] Extracting linux-all-6dainas-v0.6.0-beta.tar.gz...
+
+gzip: stdin: not in gzip format
+tar: Child returned status 1
+tar: Error is not recoverable: exiting now
+[FAILED] Failed to extract package
+ubuntu@ip-172-31-13-151:~$

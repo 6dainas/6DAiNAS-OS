@@ -28,6 +28,7 @@ services:
     privileged: false
     container_name: resilio-sync
 x-casaos:
+  main: resilio-sync
   architectures:
     - amd64
     - arm64

@@ -1,260 +1,102 @@
-#!/bin/bash
-#
-#           6DAiNAS-OS Uninstaller Script
-#
-#   GitHub: https://github.com/6DAiNAS/6DAiNAS-OS
-#   Issues: https://github.com/6DAiNAS/6DAiNAS-OS/issues
-#   Requires: bash, mv, rm, tr, type, grep, sed, curl/wget, tar
-#
-#   This script uninstalls CasaOS to your path.
-#   Usage:
-#
-#   	$ curl -fsSL https://install.6dainas.cloud/uninstall.sh | bash
-#   	  or
-#   	$ wget -qO- https://install.6dainas.cloud/uninstall.sh | bash
-#
-#   In automated environments, you may want to run as root.
-#   If using curl, we recommend using the -fsSL flags.
-#
-#   This should work on Mac, Linux, and BSD systems. Please
-#   open an issue if you notice any bugs.
-#
+#!/usr/bin/env bash
+# 6DAiNAS-OS uninstaller. It intentionally preserves user data and Docker by
+# default; potentially destructive cleanup requires an explicit flag.
+set -euo pipefail
 
-clear
+readonly SERVICE_UNITS=(
+  6dainas-gateway.service
+  6dainas-message-bus.service
+  6dainas-user-service.service
+  6dainas.service
+  6dainas-local-storage.service
+  6dainas-local-storage-first.service
+  6dainas-app-management.service
+)
+readonly BINARIES=(
+  6dainas
+  6dainas-gateway
+  6dainas-message-bus
+  6dainas-user-service
+  6dainas-local-storage
+  6dainas-app-management
+  casaos
+  casaos-gateway
+  casaos-message-bus
+  casaos-user-service
+  casaos-local-storage
+  casaos-app-management
+)
 
-###############################################################################
-# Golbals                                                                     #
-###############################################################################
+purge_data=false
+purge_app_data=false
+assume_yes=false
 
-UNSTALL_DOCKER=false
-REMOVE_CASAOS_FILES=false
-REMOVE_CASAOS_CONTAINERS=false
+usage() {
+  cat <<'EOF'
+Usage: 6dainas-uninstall [--purge-data] [--purge-app-data] [--yes]
 
-readonly TITLE="6DAiNAS-OS Uninstaller"
+Removes 6DAiNAS-OS programs and service units while preserving configuration,
+databases, logs, apps, and Docker by default.
 
-readonly CASA_PATH=/casaOS/server
+  --purge-data      Also remove 6DAiNAS-OS configuration, state, runtime, and logs.
+  --purge-app-data  Also remove /DATA/AppData (requires --purge-data).
+  --yes             Do not ask for the final confirmation.
+EOF
+}
 
-readonly casa_bin="casaos"
-install_path="/usr/local/bin"
-service_path=/usr/lib/systemd/system/6dainas.service
-if [ ! -d "/usr/lib/systemd/system" ]; then
-    service_path=/lib/systemd/system/6dainas.service
-    if [ ! -d "/lib/systemd/system" ]; then
-        service_path=/etc/systemd/system/6dainas.service
-    fi
+die() {
+  printf 'ERROR: %s\n' "$*" >&2
+  exit 1
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --purge-data) purge_data=true ;;
+    --purge-app-data) purge_app_data=true ;;
+    --yes) assume_yes=true ;;
+    --help|-h) usage; exit 0 ;;
+    *) die "unknown option: $1" ;;
+  esac
+  shift
+done
+
+[[ ${EUID} -eq 0 ]] || die 'run this command as root (for example: sudo 6dainas-uninstall)'
+if ${purge_app_data} && ! ${purge_data}; then
+  die '--purge-app-data requires --purge-data'
 fi
 
-###############################################################################
-# Helpers                                                                     #
-###############################################################################
-
-#######################################
-# Check and install whiptail function
-# Globals:
-#   None
-# Arguments:
-#   None
-# Returns:
-#   None
-#######################################
-
-install_whiptail() {
-
-    if [ -x "$(command -v whiptail)" ]; then
-        echo ""
-    else
-        if [[ -r /etc/os-release ]]; then
-            lsb_dist="$(. /etc/os-release && echo "$ID")"
-        fi
-        if [[ $lsb_dist == "openwrt" ]]; then
-            opkg update
-            opkg install whiptail
-            #exit 1
-        elif [[ $lsb_dist == "debian" ]] || [[ $lsb_dist == "ubuntu" ]] || [[ $lsb_dist == "raspbian" ]]; then
-            ((EUID)) && sudo_cmd="sudo"
-            $sudo_cmd apt -y update
-            $sudo_cmd apt -y install whiptail
-        elif [[ $lsb_dist == "centos" ]]; then
-            yum update
-            yum install newt
-        fi
-    fi
-}
-
-#######################################
-# Uninstall Docker
-# Globals:
-#   None
-# Arguments:
-#   None
-# Returns:
-#   None
-#######################################
-
-uninstall_docker() {
-    if [[ $UNSTALL_DOCKER = true ]]; then
-        ((EUID)) && sudo_cmd="sudo"
-        $sudo_cmd apt-get purge -y docker-engine docker docker.io docker-ce docker-ce-cli docker-ce-rootless-extras docker-scan-plugin
-        $sudo_cmd apt-get autoremove -y --purge docker-engine docker docker.io docker-ce docker-ce-cli docker-ce-rootless-extras docker-scan-plugin
-
-        $sudo_cmd rm -rf /var/lib/docker /etc/docker
-        $sudo_cmd rm /etc/apparmor.d/docker
-        $sudo_cmd groupdel docker
-        $sudo_cmd rm -rf /var/run/docker.sock
-    fi
-}
-
-#######################################
-# Uninstall CasaOS
-# Globals:
-#   None
-# Arguments:
-#   None
-# Returns:
-#   None
-#######################################
-
-uninstall_casaos() {
-    ((EUID)) && sudo_cmd="sudo"
-
-    #stop and remove casaos service
-    remove_serveice $service_path $install_path/casaos
-
-    #remove casa containers
-    if [[ $REMOVE_CASAOS_CONTAINERS = true ]]; then
-        #stop all casaos‘s containers
-        official_containers=$($sudo_cmd docker ps -a -q -f "label=origin=official")
-        $sudo_cmd docker stop $official_containers
-        $sudo_cmd docker rm $official_containers
-
-        custom_containers=$($sudo_cmd docker ps -a -q -f "label=origin=custom")
-        $sudo_cmd docker stop $custom_containers
-        $sudo_cmd docker rm $custom_containers
-
-        system_containers=$($sudo_cmd docker ps -a -q -f "label=origin=system")
-        $sudo_cmd docker stop $system_containers
-        $sudo_cmd docker rm $system_containers
-
-        #remove all unuse images
-        $sudo_cmd docker image prune -f
-
-    fi
-
-    #remove casa files
-    if [[ $REMOVE_CASAOS_FILES = true ]]; then
-        $sudo_cmd rm -fr /casaOS
-    fi
-
-}
-
-#######################################
-# Custom printing function
-# Globals:
-#   None
-# Arguments:
-#   $1 0:OK   1:FAILED
-#   message
-# Returns:
-#   None
-#######################################
-
-show() {
-    local color=("$@") output grey green red reset
-    if [[ -t 0 || -t 1 ]]; then
-        output='\e[0m\r\e[J' grey='\e[90m' green='\e[32m' red='\e[31m' reset='\e[0m'
-    fi
-    local left="${grey}[$reset" right="$grey]$reset"
-    local ok="$left$green  OK  $right " failed="$left${red}FAILED$right " info="$left$green INFO $right "
-    # Print color array from index $1
-    Print() {
-        [[ $1 == 1 ]]
-        for ((i = $1; i < ${#color[@]}; i++)); do
-            output+=${color[$i]}
-        done
-        echo -ne "$output$reset"
-    }
-
-    if (($1 == 0)); then
-        output+=$ok
-        color+=('\n')
-        Print 1
-
-    elif (($1 == 1)); then
-        output+=$failed
-        color+=('\n')
-        Print 1
-
-    elif (($1 == 2)); then
-        output+=$info
-        color+=('\n')
-        Print 1
-    fi
-}
-
-#######################################
-# Custom remove casaos function
-# Globals:
-#   None
-# Arguments:
-#   None
-# Returns:
-#   None
-#######################################
-remove_directory() {
-    ((EUID)) && sudo_cmd="sudo"
-    $sudo_cmd rm -fr /casaOS
-}
-
-#######################################
-# Custom remove data directory function
-# Globals:
-#   None
-# Arguments:
-#   None
-# Returns:
-#   None
-#######################################
-remove_DATA_directory() {
-    ((EUID)) && sudo_cmd="sudo"
-    $sudo_cmd rm -fr /DATA
-}
-
-#######################################
-# Custom remove casaos function
-# Globals:
-#   None
-# Arguments:
-#   $1 0:service path   1:casaos path
-# Returns:
-#   None
-#######################################
-remove_serveice() {
-    ((EUID)) && sudo_cmd="sudo"
-    $sudo_cmd systemctl disable casaos
-    if [ -f $service_path ]; then
-        show 2 "Try stop 6DAiNAS-OS system service."
-        $sudo_cmd systemctl stop 6dainas.service # Stop before generation
-    fi
-    $sudo_cmd rm $1
-    $sudo_cmd rm $2
-}
-
-install_whiptail
-
-if (whiptail --title "${TITLE}" --yesno --defaultno "Do you want uninstall docker?" 10 60); then
-    UNSTALL_DOCKER=true
-else
-    if (whiptail --title "${TITLE}" --yesno --defaultno "Do you want remove all containers of 6DAiNAS-OS?" 10 60); then
-        REMOVE_CASAOS_CONTAINERS=true
-    fi
+if ! ${assume_yes}; then
+  printf 'This will remove 6DAiNAS-OS programs and services'
+  ${purge_data} && printf ', plus its configuration and state'
+  ${purge_app_data} && printf ', plus /DATA/AppData'
+  printf '. Continue? [y/N] '
+  read -r confirmation
+  [[ ${confirmation} =~ ^[Yy]$ ]] || { printf 'Cancelled.\n'; exit 0; }
 fi
 
-if (whiptail --title "${TITLE}" --yesno --defaultno "Do you want remove all files of 6DAiNAS-OS?" 10 60); then
-    REMOVE_CASAOS_FILES=true
+for unit in "${SERVICE_UNITS[@]}"; do
+  systemctl disable --now "${unit}" 2>/dev/null || true
+  rm -f "/etc/systemd/system/${unit}" \
+        "/usr/lib/systemd/system/${unit}" \
+        "/lib/systemd/system/${unit}"
+done
+systemctl daemon-reload
+
+for binary in "${BINARIES[@]}"; do
+  rm -f "/usr/bin/${binary}" "/usr/local/bin/${binary}"
+done
+rm -f /usr/bin/6dainas-uninstall /usr/local/bin/6dainas-uninstall
+rm -f /usr/lib/tmpfiles.d/6dainas-os.conf /etc/tmpfiles.d/6dainas-os.conf
+
+if ${purge_data}; then
+  rm -rf /etc/6dainas-os /var/lib/6dainas-os /var/log/6dainas-os \
+         /var/run/6dainas-os /run/6dainas-os /usr/share/6dainas-os \
+         /etc/casaos /var/lib/casaos /var/log/casaos /var/run/casaos \
+         /usr/share/casaos
+fi
+if ${purge_app_data}; then
+  rm -rf /DATA/AppData
 fi
 
-uninstall_docker
-
-uninstall_casaos
-
-whiptail --title "${TITLE}" --msgbox " Uninstall succeed! \n The '/DATA' directory and docker need to be uninstalled manually." 10 60
+printf '6DAiNAS-OS has been removed. Docker and user data were %s.\n' \
+  "$(${purge_data} && printf 'removed only when explicitly requested' || printf 'preserved')"

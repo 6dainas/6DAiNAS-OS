@@ -224,6 +224,30 @@ Check_Arch() {
     )
 }
 
+download_and_verify_packages() {
+    local checksum_file="checksums.txt"
+    local checksum_url="${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/${checksum_file}"
+    local package package_name checksum_line
+
+    Show 2 "Downloading release checksum manifest..."
+    ${sudo_cmd} curl --fail --silent --show-error --location --retry 3 \
+        --proto '=https' --tlsv1.2 -o "${checksum_file}" "${checksum_url}" \
+        || Show 1 "Failed to download release checksum manifest"
+
+    for package in "${SIXDAINAS_PACKAGES[@]}"; do
+        package_name="${package##*/}"
+        Show 2 "Downloading ${package_name}..."
+        ${sudo_cmd} curl --fail --silent --show-error --location --retry 3 \
+            --proto '=https' --tlsv1.2 -o "${package_name}" "${package}" \
+            || Show 1 "Failed to download ${package_name}"
+
+        checksum_line=$(grep -F -- "  ${package_name}" "${checksum_file}" || true)
+        [[ -n "${checksum_line}" ]] || Show 1 "No checksum published for ${package_name}"
+        printf '%s\n' "${checksum_line}" | sha256sum --check --status \
+            || Show 1 "Checksum verification failed for ${package_name}"
+    done
+}
+
 # Services to stop before install (includes old casaos names for upgrade path)
 CASA_SERVICES=(
     "casaos-gateway.service"
@@ -529,12 +553,7 @@ DownloadAndInstallCasaOS() {
 
         pushd "${TMP_DIR}"
 
-        for PACKAGE in "${SIXDAINAS_PACKAGES[@]}"; do
-            Show 2 "Downloading ${PACKAGE}..."
-            GreyStart
-            ${sudo_cmd} curl -sLO "${PACKAGE}" || Show 1 "Failed to download package"
-            ColorReset
-        done
+        download_and_verify_packages
 
         for PACKAGE_FILE in linux-*-6dainas-*.tar.gz; do
             Show 2 "Extracting ${PACKAGE_FILE}..."
@@ -566,7 +585,7 @@ DownloadAndInstallCasaOS() {
         Show 2 "Detected v0.5.x install — running path-rename migration..."
         MIGRATE_SCRIPT="${BUILD_DIR}/scripts/6dainas-migrate-paths.sh"
         if [[ ! -x "${MIGRATE_SCRIPT}" ]]; then
-            Show 3 "Migration script not in build (${MIGRATE_SCRIPT}); skipping — fresh-install path will run normally."
+            Show 1 "Migration script not in build (${MIGRATE_SCRIPT}); refusing an unsafe upgrade."
         else
             if ! ${sudo_cmd} bash "${MIGRATE_SCRIPT}"; then
                 Show 1 "Path-rename migration failed. Inspect /tmp/6dainas-os-migration-*.log and re-run with --resume after fixing the issue. To roll back: sudo bash ${BUILD_DIR}/scripts/6dainas-migrate-paths-rollback.sh"
@@ -610,7 +629,8 @@ DownloadAndInstallCasaOS() {
     if [[ -f $PREFIX/tmp/6dainas-uninstall ]]; then
         ${sudo_cmd} rm -rf "$PREFIX/tmp/6dainas-uninstall"
     fi
-    ${sudo_cmd} curl -fsSLk "$CASA_UNINSTALL_URL" >"$PREFIX/tmp/6dainas-uninstall"
+    ${sudo_cmd} curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+        "$CASA_UNINSTALL_URL" >"$PREFIX/tmp/6dainas-uninstall"
     ${sudo_cmd} cp -rf "$PREFIX/tmp/6dainas-uninstall" $CASA_UNINSTALL_PATH || {
         Show 1 "Download uninstall script failed, Please check if your internet connection is working and retry."
         exit 1

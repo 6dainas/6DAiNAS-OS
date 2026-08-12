@@ -53,6 +53,7 @@ services:
     network_mode: bridge
     privileged: false
 x-casaos:
+  main: app
   architectures:
     - amd64
     - arm64

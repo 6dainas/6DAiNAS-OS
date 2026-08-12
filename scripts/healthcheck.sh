@@ -44,17 +44,17 @@ build_service_table() {
   local storage_port
   storage_port=$(url_port "local-storage.url")
   if [[ -z "$storage_port" ]]; then
-    storage_port=$(ss -tlnp 2>/dev/null | grep casaos-local-st | grep -oP '127\.0\.0\.1:\K[0-9]+' | head -1)
+    storage_port=$(ss -tlnp 2>/dev/null | grep 6dainas-local-st | grep -oP '127\.0\.0\.1:\K[0-9]+' | head -1)
   fi
   [[ -z "$storage_port" ]] && storage_port=36101
 
-  echo "gateway|casaos-gateway|management.url|http://127.0.0.1:${gw_mgmt_port:-40201}/v1/gateway/port|200"
-  echo "message-bus|casaos-message-bus|message-bus.url|http://127.0.0.1:${mb_port:-43529}/v2/message_bus/event_type|200"
-  echo "user-service|casaos-user-ser|user-service.url|http://127.0.0.1:${us_port:-45873}/v1/users/status|200"
+  echo "gateway|6dainas-gateway|management.url|http://127.0.0.1:${gw_mgmt_port:-40201}/v1/gateway/port|200"
+  echo "message-bus|6dainas-message-bus|message-bus.url|http://127.0.0.1:${mb_port:-43529}/v2/message_bus/event_type|200"
+  echo "user-service|6dainas-user-ser|user-service.url|http://127.0.0.1:${us_port:-45873}/v1/users/status|200"
   # core-api: /v2/casaos/* routes panic (index OOB at v2.go:122); use root as liveness probe
-  echo "core-api|casaos|casaos.url|http://127.0.0.1:${ca_port:-36863}/|200"
-  echo "storage-service|casaos-local-st|local-storage.url|http://127.0.0.1:${storage_port}/v2/local_storage/disks|200:400"
-  echo "app-management|casaos-app-mana|app-management.url|http://127.0.0.1:${am_port:-33933}/v2/app_management/web/appgrid|200"
+  echo "core-api|6dainas|casaos.url|http://127.0.0.1:${ca_port:-36863}/|200"
+  echo "storage-service|6dainas-local-st|local-storage.url|http://127.0.0.1:${storage_port}/v2/local_storage/disks|200:400"
+  echo "app-management|6dainas-app-mana|app-management.url|http://127.0.0.1:${am_port:-33933}/v2/app_management/web/appgrid|200"
 }
 
 # Check if a process matching the name pattern is running

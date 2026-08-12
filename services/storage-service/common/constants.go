@@ -1,7 +1,8 @@
 package common
 
+var Version = "0.6.0-beta.3"
+
 const (
-	Version           = "0.4.4"
 	ServiceName       = "local-storage"
 	DefaultMountPoint = "/DATA"
 )

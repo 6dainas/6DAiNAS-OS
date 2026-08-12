@@ -88,8 +88,12 @@ func init() {
 			return
 		}
 
-		password := random.RandomString(6, false)
-		userData.Password = encryption.GetMD5ByStr(password)
+		password := random.RandomString(16, false)
+		passwordHash, err := encryption.HashPassword(password)
+		if err != nil {
+			panic(fmt.Errorf("hash reset password: %w", err))
+		}
+		userData.Password = passwordHash
 		service.MyService.User().UpdateUserPassword(userData)
 		fmt.Println("User reset successful")
 		fmt.Println("UserName:" + userData.Username)

@@ -1,5 +1,10 @@
 [
   {
+    "name": "AI",
+    "font": "robot-outline",
+    "description": "Artificial intelligence and machine learning Apps"
+  },
+  {
     "name": "Analytics",
     "font": "chart-areaspline",
     "description": "Analysis Apps"

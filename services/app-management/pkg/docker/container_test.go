@@ -46,6 +46,7 @@ func setupTestContainer(ctx context.Context, t *testing.T) *container.CreateResp
 }
 
 func TestCloneContainer(t *testing.T) {
+	requireIntegration(t)
 	defer goleak.VerifyNone(t)
 
 	defer func() {
@@ -62,7 +63,7 @@ func TestCloneContainer(t *testing.T) {
 	assert.NilError(t, err)
 	defer cli.Close()
 
-	ctx := context.Background()
+	ctx := integrationContext(t)
 
 	// setup
 	response := setupTestContainer(ctx, t)
@@ -102,7 +103,8 @@ func TestCloneContainer(t *testing.T) {
 }
 
 func TestNonExistingContainer(t *testing.T) {
-	containerInfo, err := docker.Container(context.Background(), "non-existing-container")
+	requireIntegration(t)
+	containerInfo, err := docker.Container(integrationContext(t), "non-existing-container")
 	assert.ErrorContains(t, err, "non-existing-container")
 	assert.Assert(t, containerInfo == nil)
 }

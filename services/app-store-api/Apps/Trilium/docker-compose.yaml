@@ -22,6 +22,7 @@ services:
     network_mode: bridge
     privileged: false
 x-casaos:
+  main: trilium
   architectures:
     - amd64
     - arm64

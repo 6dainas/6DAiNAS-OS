@@ -1,13 +1,14 @@
 {
   "name": "casaos-main",
-  "version": "v0.4.5",
+  "version": "0.6.0-beta.3",
   "private": true,
   "scripts": {
     "dev": "vue-cli-service serve --mode dev",
-    "build": "node message_bus.build.js && vue-cli-service build --dest ./build/sysroot/var/lib/6dainas-os/www/ --mode production",
+    "build": "pnpm validate:favicons && node message_bus.build.js && vue-cli-service build --dest ./build/sysroot/var/lib/6dainas-os/www/ --mode production",
     "lint": "vue-cli-service lint",
     "build:messagebus": "node message_bus.build.js",
-    "test": "vitest"
+    "test": "vitest",
+    "validate:favicons": "node scripts/validate-favicons.mjs"
   },
   "installConfig": {
     "hoistingLimits": "workspaces"
@@ -146,6 +147,7 @@
     "typescript": "^5.7.2",
     "vue-template-compiler": "^2.7.14",
     "webpack-cli": "^5.1.4",
+    "vitest": "^2.1.9",
     "webpack-dev-server": "^5.1.0",
     "yaml": "^1.10.2"
   },

@@ -28,12 +28,12 @@ func (m *ManagementRoute) GetRoute() http.Handler {
 	e := echo.New()
 
 	e.Use((echo_middleware.CORSWithConfig(echo_middleware.CORSConfig{
-		AllowOrigins:     []string{"*"},
+		AllowOrigins:     []string{}, // APIs are served through the same-origin gateway.
 		AllowMethods:     []string{echo.POST, echo.GET, echo.OPTIONS, echo.PUT, echo.DELETE},
 		AllowHeaders:     []string{echo.HeaderAuthorization, echo.HeaderContentLength, echo.HeaderXCSRFToken, echo.HeaderContentType, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders, echo.HeaderAccessControlAllowMethods, echo.HeaderConnection, echo.HeaderOrigin, echo.HeaderXRequestedWith},
 		ExposeHeaders:    []string{echo.HeaderContentLength, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders},
 		MaxAge:           172800,
-		AllowCredentials: true,
+		AllowCredentials: false,
 	})))
 
 	e.Use(echo_middleware.Gzip())
@@ -103,10 +103,7 @@ func (m *ManagementRoute) buildV1RouteGroup(v1Group *echo.Group) {
 				},
 				TokenLookupFuncs: []echo_middleware.ValuesExtractor{
 					func(c echo.Context) ([]string, error) {
-						if len(c.Request().Header.Get(echo.HeaderAuthorization)) > 0 {
-							return []string{c.Request().Header.Get(echo.HeaderAuthorization)}, nil
-						}
-						return []string{c.QueryParam("token")}, nil
+						return []string{c.Request().Header.Get(echo.HeaderAuthorization)}, nil
 					},
 				},
 			}))
@@ -158,10 +155,7 @@ func (m *ManagementRoute) buildV1RouteGroup(v1Group *echo.Group) {
 				},
 				TokenLookupFuncs: []echo_middleware.ValuesExtractor{
 					func(c echo.Context) ([]string, error) {
-						if len(c.Request().Header.Get(echo.HeaderAuthorization)) > 0 {
-							return []string{c.Request().Header.Get(echo.HeaderAuthorization)}, nil
-						}
-						return []string{c.QueryParam("token")}, nil
+						return []string{c.Request().Header.Get(echo.HeaderAuthorization)}, nil
 					},
 				},
 			}))

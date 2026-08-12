@@ -44,12 +44,12 @@ wlog_quiet() {
 # --- service table: name|binary|pid_file|url_file|log_file ---
 # Order defines restart priority (dependencies first)
 declare -a SERVICES=(
-  "gateway|casaos-gateway|gateway.pid|management.url|gateway.log"
-  "message-bus|casaos-message-bus|message-bus.pid|message-bus.url|message-bus.log"
-  "user-service|casaos-user-service|user-service.pid|user-service.url|user-service.log"
-  "core-api|casaos|core-api.pid|casaos.url|core-api.log"
-  "storage-service|casaos-local-storage|storage-service.pid|local-storage.url|storage-service.log"
-  "app-management|casaos-app-management|app-management.pid|app-management.url|app-management.log"
+  "gateway|6dainas-gateway|gateway.pid|management.url|gateway.log"
+  "message-bus|6dainas-message-bus|message-bus.pid|message-bus.url|message-bus.log"
+  "user-service|6dainas-user-service|user-service.pid|user-service.url|user-service.log"
+  "core-api|6dainas|casaos.pid|casaos.url|core-api.log"
+  "storage-service|6dainas-local-storage|local-storage.pid|local-storage.url|storage-service.log"
+  "app-management|6dainas-app-management|app-management.pid|app-management.url|app-management.log"
 )
 
 # Services that are infrastructure dependencies — restart triggers downstream re-checks

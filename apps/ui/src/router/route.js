@@ -38,6 +38,16 @@ export default [
 			showBackground: true
 		}
 	},
+	{
+		path: '/settings',
+		name: 'Settings',
+		hidden: true,
+		component: () => import('@/views/Settings.vue'),
+		meta: {
+			requireAuth: true,
+			showBackground: true
+		}
+	},
 	// {
 	// 	path: '/files',
 	// 	name: 'Files',

@@ -182,6 +182,14 @@ export default {
     },
 
     /**
+     * Open the dedicated system settings page from the top-bar gear button.
+     */
+    showSettingsPanel() {
+      this.$messageBus('dashboardsetting')
+      this.$router.push('/settings')
+    },
+
+    /**
      * @description: Show SideBar
      * @param {*}
      * @return {*}
@@ -804,6 +812,29 @@ export default {
         </b-tooltip>
       </div>
       <!-- Terminal  End -->
+
+      <!-- Dedicated Settings Button Start -->
+      <div
+        id="settings-btn"
+        :aria-label="$t('Settings')"
+        class="is-flex is-align-items-center ml-4 _fixed-height"
+        role="button"
+        tabindex="0"
+        @click="showSettingsPanel"
+        @keydown.enter.prevent="showSettingsPanel"
+        @keydown.space.prevent="showSettingsPanel"
+      >
+        <b-tooltip
+          :active="!$store.state.isMobile"
+          :label="$t('Settings')"
+          position="is-right"
+          style="height: 1.25rem"
+          type="is-dark"
+        >
+          <b-icon class="picon" icon="cog-outline" size="is-20" />
+        </b-tooltip>
+      </div>
+      <!-- Dedicated Settings Button End -->
     </div>
 
     <div class="navbar-menu">

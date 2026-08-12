@@ -9,8 +9,7 @@ set -euo pipefail
 # shellcheck disable=SC1091
 . "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
 
-BASEDIR="/home/sixdainas/6DAiNAS-OS"
-BACKUP_DIR="$BASEDIR/backups"
+BACKUP_DIR="${SIXDAINAS_BACKUP_DIR:-/var/lib/6dainas-os/backups}"
 KEEP_COUNT=5
 
 CONFDIR="${SIXDAINAS_CONFIG_DIR}"
@@ -33,8 +32,8 @@ cmd_backup() {
   mkdir -p "$BACKUP_DIR"
 
   local ts; ts=$(date '+%Y%m%d_%H%M%S')
-  local staging; staging=$(mktemp -d /tmp/casaos-backup-XXXXXX)
-  local archive="$BACKUP_DIR/casaos-backup-${ts}.tar.gz"
+  local staging; staging=$(mktemp -d /tmp/6dainas-os-backup-XXXXXX)
+  local archive="$BACKUP_DIR/6dainas-os-backup-${ts}.tar.gz"
 
   # shellcheck disable=SC2064
   trap "rm -rf '${staging}'" RETURN
@@ -43,8 +42,8 @@ cmd_backup() {
 
   # --- configs ---
   if [[ -d "$CONFDIR" ]]; then
-    mkdir -p "$staging/etc/casaos"
-    cp -a "$CONFDIR"/. "$staging/etc/casaos/" 2>/dev/null || warn "No configs found in $CONFDIR"
+    mkdir -p "$staging/etc/6dainas-os"
+    cp -a "$CONFDIR"/. "$staging/etc/6dainas-os/" 2>/dev/null || warn "No configs found in $CONFDIR"
     info "Configs: $(ls "$CONFDIR"/*.conf "$CONFDIR"/*.ini 2>/dev/null | wc -l) files"
   else
     warn "Config dir $CONFDIR not found — skipping"
@@ -52,10 +51,10 @@ cmd_backup() {
 
   # --- SQLite databases ---
   if [[ -d "$DBDIR" ]]; then
-    mkdir -p "$staging/var/lib/casaos/db"
+    mkdir -p "$staging/var/lib/6dainas-os/db"
     for db in "$DBDIR"/*.db; do
       [[ -f "$db" ]] || continue
-      cp -a "$db" "$staging/var/lib/casaos/db/"
+      cp -a "$db" "$staging/var/lib/6dainas-os/db/"
     done
     local db_count; db_count=$(find "$DBDIR" -name '*.db' 2>/dev/null | wc -l)
     info "Databases: $db_count .db files"
@@ -65,8 +64,8 @@ cmd_backup() {
 
   # --- gateway routes (runtime reference) ---
   if [[ -f "$RUNDIR/routes.json" ]]; then
-    mkdir -p "$staging/var/run/casaos"
-    cp "$RUNDIR/routes.json" "$staging/var/run/casaos/"
+    mkdir -p "$staging/var/run/6dainas-os"
+    cp "$RUNDIR/routes.json" "$staging/var/run/6dainas-os/"
     info "Gateway routes: routes.json included"
   else
     warn "routes.json not found in $RUNDIR — skipping"
@@ -74,10 +73,10 @@ cmd_backup() {
 
   # --- logs ---
   if [[ -d "$LOGDIR" ]]; then
-    mkdir -p "$staging/var/log/casaos"
+    mkdir -p "$staging/var/log/6dainas-os"
     for log in "$LOGDIR"/*.log; do
       [[ -f "$log" ]] || continue
-      cp -a "$log" "$staging/var/log/casaos/"
+      cp -a "$log" "$staging/var/log/6dainas-os/"
     done
     local log_count; log_count=$(find "$LOGDIR" -name '*.log' 2>/dev/null | wc -l)
     info "Logs: $log_count .log files"
@@ -93,10 +92,10 @@ cmd_backup() {
 
   # --- rotate: keep last KEEP_COUNT backups ---
   local count
-  count=$(find "$BACKUP_DIR" -name 'casaos-backup-*.tar.gz' | wc -l)
+  count=$(find "$BACKUP_DIR" -name '6dainas-os-backup-*.tar.gz' | wc -l)
   if (( count > KEEP_COUNT )); then
     info "Rotating old backups (keeping last $KEEP_COUNT)..."
-    find "$BACKUP_DIR" -name 'casaos-backup-*.tar.gz' \
+    find "$BACKUP_DIR" -name '6dainas-os-backup-*.tar.gz' \
       | sort \
       | head -n "$(( count - KEEP_COUNT ))" \
       | while read -r old; do
@@ -129,7 +128,7 @@ cmd_restore() {
     exit 0
   fi
 
-  local staging; staging=$(mktemp -d /tmp/casaos-restore-XXXXXX)
+  local staging; staging=$(mktemp -d /tmp/6dainas-os-restore-XXXXXX)
   # shellcheck disable=SC2064
   trap "rm -rf '${staging}'" RETURN
 
@@ -137,23 +136,29 @@ cmd_restore() {
   tar -xzf "$archive" -C "$staging"
 
   # Restore configs
-  if [[ -d "$staging/etc/casaos" ]]; then
+  local config_backup="$staging/etc/6dainas-os"
+  [[ -d "$config_backup" ]] || config_backup="$staging/etc/casaos"
+  if [[ -d "$config_backup" ]]; then
     mkdir -p "$CONFDIR"
-    cp -a "$staging/etc/casaos"/. "$CONFDIR/"
+    cp -a "$config_backup"/. "$CONFDIR/"
     ok "Configs restored to $CONFDIR"
   fi
 
   # Restore databases
-  if [[ -d "$staging/var/lib/casaos/db" ]]; then
+  local db_backup="$staging/var/lib/6dainas-os/db"
+  [[ -d "$db_backup" ]] || db_backup="$staging/var/lib/casaos/db"
+  if [[ -d "$db_backup" ]]; then
     mkdir -p "$DBDIR"
-    cp -a "$staging/var/lib/casaos/db"/. "$DBDIR/"
+    cp -a "$db_backup"/. "$DBDIR/"
     ok "Databases restored to $DBDIR"
   fi
 
   # Restore logs (non-destructive append — skip if target exists to avoid overwrite)
-  if [[ -d "$staging/var/log/casaos" ]]; then
+  local log_backup="$staging/var/log/6dainas-os"
+  [[ -d "$log_backup" ]] || log_backup="$staging/var/log/casaos"
+  if [[ -d "$log_backup" ]]; then
     mkdir -p "$LOGDIR"
-    for f in "$staging/var/log/casaos"/*; do
+    for f in "$log_backup"/*; do
       local dest="$LOGDIR/$(basename "$f").restored"
       cp -a "$f" "$dest"
     done
