@@ -121,6 +121,7 @@ jobs:
         with:
           name: packages-${{ matrix.arch }}
           path: /tmp/packages/
+          retention-days: 1
 
   build-ui:
     runs-on: ubuntu-22.04
@@ -164,6 +165,7 @@ jobs:
         with:
           name: packages-ui
           path: /tmp/packages/
+          retention-days: 1
 
   release:
     needs: [build, build-ui]
