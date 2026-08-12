@@ -1,0 +1,19 @@
+:root {
+  --color-canvas: #030c19;
+  --color-panel: linear-gradient(145deg, rgba(11, 36, 64, 0.87), rgba(8, 28, 51, 0.77));
+  --color-border: rgba(110, 166, 220, 0.22);
+  --color-border-strong: rgba(119, 180, 235, 0.28);
+  --color-text: #f2f7ff;
+  --color-text-soft: #c5d5ea;
+  --color-text-muted: #8fa7c3;
+  --color-success: #27dd8b;
+  --color-warning: #f2a52a;
+  --color-accent: #2c9dff;
+  --radius-sm: 9px;
+  --radius-md: 12px;
+  --radius-lg: 15px;
+  --shadow-panel: 0 14px 34px rgba(0, 5, 16, 0.24);
+  --focus-ring: 0 0 0 3px rgba(37, 151, 255, 0.34);
+  --transition-fast: 140ms ease;
+  --transition-normal: 220ms ease;
+}

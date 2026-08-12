@@ -37,12 +37,12 @@ AppShell
     └── Uptime / LAN / quick actions / settings
 ```
 
-## 3. Milestone 0 — confirm the contract
+## 3. Milestone 0 — foundation selected
 
-Before generating application code:
+Implemented foundation decisions:
 
-1. Approve Vue 3 + TypeScript + Vite as the UI 2.0 foundation.
-2. Confirm the initial route strategy: `/ui-v2/` behind an explicit feature flag is recommended.
+1. Vue 3 + TypeScript + Vite is the UI 2.0 foundation.
+2. The independent route and build base is `/ui-v2/`.
 3. Inventory existing gateway APIs for authentication, metrics, storage, applications, alerts, and
    settings.
 4. Define browser support and target display sizes.
@@ -50,12 +50,13 @@ Before generating application code:
 6. Define the security boundary: provider credentials remain server-side and never enter browser
    persistence, logs, or build-time environment files.
 
-Deliverable: a short architecture decision record with the approved stack, deployment path, API
-boundary, and browser matrix.
+The remaining contract work—live API inventory, browser support policy, and AI hosting/security
+decisions—must be completed before backend integration.
 
-## 4. Milestone 1 — static application shell
+## 4. Milestone 1 — static application shell implemented
 
-After Milestone 0 approval, scaffold `apps/ui-v2.0` and build the mockup as static components.
+The first dashboard implementation now exists in `apps/ui-v2.0` as static, responsive components
+fed by a typed `DashboardService` mock implementation.
 
 ### Foundation
 

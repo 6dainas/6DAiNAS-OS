@@ -8,10 +8,18 @@ The first visual reference is the
 
 ## Current status
 
-Planning only. No runtime or build dependencies have been introduced yet.
+Dashboard milestone implemented with typed mock data:
 
-The first milestone is a static, responsive, accessible application shell that establishes the
-design system and dashboard composition before any live API integration.
+- Responsive application shell, header, navigation, AI Copilot, and system status bar
+- CPU, RAM, storage, network, and container metric cards
+- System health and storage overview panels
+- Favorite applications and AI insight panels
+- Desktop, tablet, and mobile layouts
+- Component interaction tests, type checking, and an independent production build
+
+The dashboard service currently returns fixtures. It is deliberately isolated behind
+`DashboardService` so live 6DAiNAS APIs can replace the mock implementation without changing the
+visual components.
 
 ## Proposed foundation
 
@@ -23,7 +31,24 @@ design system and dashboard composition before any live API integration.
 - A typed API adapter around the existing 6DAiNAS-OS gateway
 - CSS design tokens with component-scoped styles; no hard-coded credentials or server addresses
 
-These choices must be confirmed during Milestone 0 before scaffolding the application.
+The dashboard milestone uses this foundation. Pinia will be introduced only when shared mutable
+state is required by live API integration.
+
+## Development
+
+UI 2.0 has its own lockfile and dependency workspace so Vue 3 dependencies cannot alter the
+production Vue 2 dependency graph. Run its commands from this directory:
+
+```bash
+cd apps/ui-v2.0
+pnpm install
+pnpm dev
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+The development and production base path is `/ui-v2/`.
 
 ## Compatibility rule
 
