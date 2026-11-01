@@ -21,7 +21,7 @@ import (
 
 type testRepo struct{ user service.UserService }
 
-func (r testRepo) Gateway() external.ManagementService         { return nil }
+func (r testRepo) Gateway() external.ManagementService          { return nil }
 func (r testRepo) User() service.UserService                    { return r.user }
 func (r testRepo) MessageBus() *message_bus.ClientWithResponses { return nil }
 func (r testRepo) Event() service.EventService                  { return nil }
