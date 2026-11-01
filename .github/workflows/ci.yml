@@ -160,7 +160,7 @@ jobs:
         run: |
           cd apps/ui
           pnpm run lint --no-fix
-          pnpm test --run
+          pnpm exec vitest run
 
       - name: Build the UI
         run: |
