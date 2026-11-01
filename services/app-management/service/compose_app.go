@@ -906,6 +906,19 @@ func LoadComposeAppFromConfigFile(appID string, configFile string) (*ComposeApp,
 		env = append(env, fmt.Sprintf("%s=%s", k, v))
 	}
 
+	// ${AppSecret_*} left in the file (compose files saved without
+	// interpolation) get their per-installation value here. An unresolved
+	// one would become an empty password, so this fails instead.
+	composeYAML, err := os.ReadFile(configFile)
+	if err != nil {
+		return nil, err
+	}
+	secrets, err := appSecretEnvironment(appID, composeYAML)
+	if err != nil {
+		return nil, fmt.Errorf("resolving app secrets for %s: %w", appID, err)
+	}
+	env = append(env, secrets...)
+
 	// load project
 	project, err := options.ToProject(
 		nil,
@@ -981,6 +994,21 @@ func NewComposeAppFromYAML(yaml []byte, skipInterpolation, skipValidation bool) 
 				case "WEBUI_PORT":
 					fmt.Printf("WEBUI_PORT is not specified, using %d\n", port)
 					return strconv.Itoa(port), true
+				}
+
+				// Credentials generated for this NAS (#15): resolved when the
+				// app is installed, so its settings show the real value.
+				// Without an app name it stays a variable and is resolved by
+				// LoadComposeAppFromConfigFile under the final name.
+				if IsAppSecretVariable(key) {
+					if appName := getNameFrom(yaml); appName != "" {
+						value, err := AppSecretValue(appName, key)
+						if err == nil {
+							return value, true
+						}
+						logger.Error("failed to derive app secret", zap.Error(err), zap.String("app", appName), zap.String("variable", key))
+					}
+					return fmt.Sprintf("${%s}", key), true
 				}
 
 				for k := range baseInterpolationMap() {

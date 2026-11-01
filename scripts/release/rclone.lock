@@ -1,0 +1,13 @@
+# shellcheck shell=bash
+# The rclone shipped with every release as linux-<arch>-6dainas-rclone-<tag>.tar.gz.
+# installer/install.sh and update.sh install it as /usr/bin/rclone, which
+# rclone.service runs (`rclone rcd`), unless a newer rclone is already there.
+#
+# The hashes come from https://downloads.rclone.org/<version>/SHA256SUMS. When
+# updating the pin, check that file's PGP signature first; it must be made by
+# Nick Craig-Wood's key FBF7 37EC E9F8 AB18 604B  D2AC 9393 5E02 FF3B 54FA
+# (published at https://rclone.org/KEYS). Pick a release at least two weeks old.
+RCLONE_VERSION="v1.75.2"
+RCLONE_SHA256_amd64="349ac8fba6ff65d6247043f1750cdcb518ec5d500ef91463a10d37c0ccdf3702"
+RCLONE_SHA256_arm64="7e1e8d69654941b7b7df84ee74c5f7fb09cce7d5496947fb7bf16b55ff427d10"
+RCLONE_SHA256_arm_v7="757a5b233ad0e8cdc60749a2d451231d81be45c01304a4c04b4514e733275b73"

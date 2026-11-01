@@ -39,11 +39,17 @@ type appStore struct {
 	lastAPPStoreSize int64
 }
 
+// headClient checks whether a store archive changed. Unlike the old code it
+// does not change http.DefaultClient for the whole process, and like
+// downloadHelper it only follows https redirects.
+var headClient = &http.Client{Timeout: 5 * time.Second, CheckRedirect: downloadHelper.CheckRedirect}
+
 var (
 	appStoreMap = make(map[string]*appStore)
 
 	ErrNotAppStore             = fmt.Errorf("not an appstore")
 	ErrDefaultAppStoreNotFound = fmt.Errorf("default appstore not found")
+	ErrInvalidAppStoreURL      = downloadHelper.ErrInvalidURL
 )
 
 func (s *appStore) CategoryMap() (map[string]codegen.CategoryInfo, error) {
@@ -71,19 +77,18 @@ func (s *appStore) CategoryMap() (map[string]codegen.CategoryInfo, error) {
 func (s *appStore) UpdateCatalog() error {
 	isSuccessful := false
 
-	if _, err := url.Parse(s.url); err != nil {
+	if _, err := downloadHelper.ValidateURL(s.url); err != nil {
 		return err
 	}
 
 	// check wether the zip package size change
 	// if not, skip the update
 	{
-		// timeout 5s
-		http.DefaultClient.Timeout = 5 * time.Second
-		res, err := http.Head(s.url)
+		res, err := headClient.Head(s.url)
 		if err != nil {
 			return err
 		}
+		res.Body.Close()
 		if res.StatusCode != http.StatusOK {
 			return fmt.Errorf("failed to get appstore size, status code: %d", res.StatusCode)
 		}
@@ -247,10 +252,11 @@ func (s *appStore) WorkDir() (string, error) {
 	return filepath.Join(config.AppInfo.AppStorePath, parsedURL.Host, hash), nil
 }
 
+// AppStoreByURL returns the store for an https URL of a .zip archive and
+// ErrInvalidAppStoreURL for anything else.
 func AppStoreByURL(appstoreURL string) (AppStore, error) {
-	_, err := url.Parse(appstoreURL)
-	if err != nil {
-		return nil, err
+	if _, err := downloadHelper.ValidateURL(appstoreURL); err != nil {
+		return nil, ErrInvalidAppStoreURL
 	}
 
 	// a appstoreKey is a normalized appstore url where everything is in lowercase

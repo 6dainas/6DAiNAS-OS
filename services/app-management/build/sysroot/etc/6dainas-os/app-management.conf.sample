@@ -9,5 +9,9 @@ AppStorePath = /var/lib/6dainas-os/appstore
 AppsPath = /var/lib/6dainas-os/apps
 
 [server]
-appstore = https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@gh-pages/store/main.zip
-appstore = https://github.com/bigbeartechworld/big-bear-casaos/archive/refs/heads/master.zip
+; Apps come from the catalog shipped with each release, installed at
+; AppStorePath/default. Extra stores (https:// URLs of .zip archives only)
+; can be added in the app store settings; their apps run with the same
+; privileges as the project's own, so add only stores you trust.
+; appstore = https://example.com/store.zip
+legacy_appstores_removed = true

@@ -1,5 +1,11 @@
 go 1.22.5
 
+// Every build of the workspace (CI, releases, deploy/Dockerfile.dev, local
+// builds) uses this toolchain: Go releases older than the two newest stop
+// receiving security fixes. Keep it in step with GO_VERSION in
+// .github/workflows/*.yml and the golang image in deploy/Dockerfile.dev.
+toolchain go1.26.10
+
 use (
 	./apps/cli
 	./pkg/platform

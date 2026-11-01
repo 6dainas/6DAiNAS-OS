@@ -66,10 +66,10 @@ services:
       - ALLOW_UNVERIFIED_EMAIL_LOGIN=true
       - SESSION_EXPIRY=1000 * 60 * 15
       - REFRESH_TOKEN_EXPIRY=(1000 * 60 * 60 * 24) * 7
-      - JWT_SECRET=16f8c0ef4a5d391b26034086c628469d3f9f497f08163ab9b40137092f2909ef
-      - JWT_REFRESH_SECRET=eaa5191f2914e30b9387fd84e254e4ba6fc51b4654968a9b0803b456a54b8418
-      - CREDS_KEY=f34be427ebb29de8d88c107a71546019685ed8b241d8f2ed00c3df97ad2566f0
-      - CREDS_IV=e2341419ec3dd3d19b13a1a87fafcbfb
+      - JWT_SECRET=${AppSecretHex64_jwt_secret}
+      - JWT_REFRESH_SECRET=${AppSecretHex64_jwt_refresh_secret}
+      - CREDS_KEY=${AppSecretHex64_creds_key}
+      - CREDS_IV=${AppSecretHex32_creds_iv}
       - DEBUG_PLUGINS=true
       - DEBUG_OPENAI=false
     volumes:
@@ -406,7 +406,7 @@ services:
     environment:
       - MEILI_HOST=http://librechat-meilisearch:7700
       - MEILI_NO_ANALYTICS=true
-      - MEILI_MASTER_KEY=DrhYf7zENyR6AlUCKmnz0eYASOQdl6zxH7s7MKFSfFCt
+      - MEILI_MASTER_KEY=${AppSecret_meili_master_key}
     volumes:
       - type: bind
         source: /DATA/AppData/$AppID/meili_data_v1.12
@@ -490,7 +490,7 @@ services:
     environment:
       POSTGRES_DB: mydatabase
       POSTGRES_USER: myuser
-      POSTGRES_PASSWORD: mypassword
+      POSTGRES_PASSWORD: ${AppSecret_postgres_password}
     restart: unless-stopped
     volumes:
       - /DATA/AppData/$AppID/postgresql/data:/var/lib/postgresql/data

@@ -25,7 +25,7 @@ services:
       SERVER_PORT: 8443
       USER_NAME: mc
       USER_UID: 1000
-      USER_PASSWORD: root
+      USER_PASSWORD: ${AppSecret_user_password}
 
     ports:
       # HTTPS port for web interface. If you change the SERVER_PORT
@@ -63,8 +63,8 @@ services:
 
         - container: USER_PASSWORD
           description:
-            en_us: If the "mc" account is being created, it will use the default password "root" (without quotes). It is recommended to change this to something more secure.
-            es_es: Si se está creando la cuenta "mc", utilizará la contraseña "root" (sin comillas) por defecto. Es recomendable cambiar esto por algo más seguro.
+            en_us: If the "mc" account is being created, it will use the default password "${AppSecret_user_password}" (without quotes). It is recommended to change this to something more secure.
+            es_es: Si se está creando la cuenta "mc", utilizará la contraseña "${AppSecret_user_password}" (sin comillas) por defecto. Es recomendable cambiar esto por algo más seguro.
 
       ports:
         - container: "8443"
@@ -179,79 +179,79 @@ x-casaos:
 
         | Username | Password |
         |----------|----------|
-        | `mc`    | `root` |
+        | `mc`    | `${AppSecret_user_password}` |
       zh_cn: |
         默认账号
 
         | 用户名 | 密码 |
         |----------|----------|
-        | `mc`    | `root` |
+        | `mc`    | `${AppSecret_user_password}` |
       ar_sa: |
         الحساب الافتراضي
 
         | اسم المستخدم | كلمة المرور |
         |----------|----------|
-        | `mc`    | `root` |
+        | `mc`    | `${AppSecret_user_password}` |
       de_de: |
         Standardkonto
 
         | Benutzername | Passwort |
         |----------|----------|
-        | `mc`    | `root` |
+        | `mc`    | `${AppSecret_user_password}` |
       es_es: |
         Cuenta predeterminada
 
         | Nombre de usuario | Contraseña |
         |----------|----------|
-        | `mc`    | `root` |
+        | `mc`    | `${AppSecret_user_password}` |
       fr_fr: |
         Compte par défaut
 
         | Nom d'utilisateur | Mot de passe |
         |----------|----------|
-        | `mc`    | `root` |
+        | `mc`    | `${AppSecret_user_password}` |
       hu_hu: |
         Alapértelmezett fiók
 
         | Felhasználónév | Jelszó |
         |----------|----------|
-        | `mc`    | `root` |
+        | `mc`    | `${AppSecret_user_password}` |
       it_it: |
         Account predefinito
 
         | Nome utente | Password |
         |----------|----------|
-        | `mc`    | `root` |
+        | `mc`    | `${AppSecret_user_password}` |
       ru_ru: |
         Учетная запись по умолчанию
 
         | Имя пользователя | Пароль |
         |----------|----------|
-        | `mc`    | `root` |
+        | `mc`    | `${AppSecret_user_password}` |
       pl_pl: |
         Konto domyślne
 
         | Nazwa użytkownika | Hasło |
         |----------|----------|
-        | `mc`    | `root` |
+        | `mc`    | `${AppSecret_user_password}` |
       pt_br: |
         Conta padrão
 
         | Nome de usuário | Senha |
         |----------|----------|
-        | `mc`    | `root` |
+        | `mc`    | `${AppSecret_user_password}` |
       sv_se: |
         Standardkonto
 
         | Användarnamn | Lösenord |
         |----------|----------|
-        | `mc`    | `root` |
+        | `mc`    | `${AppSecret_user_password}` |
       uk_ua: |
         Обліковий запис за замовчуванням
 
         | Ім'я користувача | Пароль |
         |----------|----------|
-        | `mc`    | `root` |
+        | `mc`    | `${AppSecret_user_password}` |
   title:
     en_us: MineOS
   index: /admin/index.html

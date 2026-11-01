@@ -3,9 +3,9 @@
   "private": true,
   "description": "pnpm workspace root; the UI lives in apps/ui.",
   "//": [
-    "pnpm 9 (used in CI) reads pnpm.overrides and pnpm.auditConfig only from this file, not from pnpm-workspace.yaml.",
+    "pnpm.overrides and pnpm.auditConfig live in this file: pnpm 9 reads them only from here, and pnpm 10 (10.28.0 in CI) reads them from here too.",
     "overrides: patched releases of transitive dependencies, each inside the major version its dependents ask for.",
-    "auditConfig.ignoreGhsas: known advisories the release workflow's `pnpm audit --prod --audit-level high` accepts for now. Any other high or critical advisory fails the release.",
+    "auditConfig.ignoreGhsas: known advisories CI's `pnpm audit --prod --audit-level high` (.github/workflows/ci.yml, which also gates releases) accepts for now. Any other high or critical advisory fails CI and the release.",
     "GHSA-p3hc-fv2j-rp68 swiper 5.4.5 (critical): fixed only in Swiper 6, which vue-awesome-swiper 4 does not support. Not reachable: the app only passes static option literals to Swiper.",
     "GHSA-m4gq-x24j-jpmf mermaid 8, GHSA-36jr-mh4h-2g58 d3-color 1: from v-md-editor's optional mermaid plugin, which the app never imports. Not in the bundle.",
     "GHSA-82x6-q7mm-w9cf, GHSA-v5mp-jgw5-2x6j, GHSA-4qx8-w7c3-pj3p, GHSA-9j65-hcg3-gc64, GHSA-9qmh-m7c6-f92p toml 3; GHSA-grv7-fg5c-xmjg braces 2; GHSA-qr28-fpjm-wq7f decode-uri-component 0.2: from @vuepress/* (v-md-editor's vuepress theme, never imported). Not in the bundle.",

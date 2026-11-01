@@ -1,0 +1,229 @@
+name: CI
+
+# Runs on every branch push and every pull request, and is called by the
+# release workflow as its validation gate, so a release can only be built
+# from a commit that passes exactly these checks.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Keep GO_VERSION equal to the toolchain line in go.work (checked below).
+  GO_VERSION: "1.26.10"
+  NODE_VERSION: "22"
+  # pnpm 10 runs dependency install scripts only for the packages listed under
+  # allowBuilds in pnpm-workspace.yaml.
+  PNPM_VERSION: "10.28.0"
+  GOVULNCHECK_VERSION: "v1.9.0"
+  GOTOOLCHAIN: local
+  GO_MODULES: >-
+    pkg/platform apps/cli services/gateway services/message-bus
+    services/user-service services/core-api services/storage-service
+    services/app-management
+
+jobs:
+  go:
+    name: Go (build, vet, test, govulncheck)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          # This workflow also gates releases; never restore a cache there.
+          cache: false
+
+      - name: Check the Go toolchain matches go.work
+        run: |
+          want="$(sed -n 's/^toolchain //p' go.work)"
+          have="$(go env GOVERSION)"
+          echo "go.work toolchain: ${want}; installed: ${have}"
+          test "${want}" = "${have}"
+
+      - name: Check formatting
+        run: test -z "$(git ls-files -z -- '*.go' | xargs -0 -r gofmt -l)"
+
+      - name: Run go vet
+        run: |
+          for module in ${GO_MODULES}; do
+            (cd "$module" && go vet ./...)
+          done
+
+      - name: Build release binaries (arm64, arm-7)
+        run: |
+          bash scripts/release/build-binaries.sh v0.0.0-ci arm64 "" /tmp/bin-arm64
+          bash scripts/release/build-binaries.sh v0.0.0-ci arm 7 /tmp/bin-arm-7
+
+      - name: Run Go tests
+        env:
+          # Not part of the gate:
+          # - tests that download third-party app stores or call external
+          #   services (should move behind an integration flag, #56)
+          # - TestLongAndShortNoticeInsert, a YSK timing test that relies on
+          #   fixed sleeps (#30; TestUpdateProgress runs again since the
+          #   message-bus fix from #69 and passes 20/20 with -race)
+          SKIP_TESTS: '^(TestAppStoreList|TestGetApp|TestGetComposeApp|TestDownload|TestSearch|TestGetExternalIPV4|TestLongAndShortNoticeInsert)$'
+        run: |
+          go work sync
+          for module in ${GO_MODULES}; do
+            (cd "$module" && go test -timeout 120s -skip "$SKIP_TESTS" ./...)
+          done
+
+      - name: Check Go dependencies for known vulnerabilities
+        run: |
+          python3 scripts/ci/test_govulncheck_gate.py
+          go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
+          # shellcheck disable=SC2086 # GO_MODULES is a word list
+          python3 scripts/ci/govulncheck-gate.py --baseline .github/govulncheck-baseline.txt ${GO_MODULES}
+
+  scripts:
+    name: Shell scripts and installer tests
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        # setup-node v4 caches only when `cache:` is set; it has no implicit cache.
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # zizmor: ignore[cache-poisoning] v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Syntax-check and lint shell scripts
+        run: |
+          find installer scripts tests deploy services -type f -name '*.sh' -print0 | xargs -0 -r -n 1 bash -n
+          shellcheck --version
+          find installer scripts tests deploy services -type f -name '*.sh' -print0 | xargs -0 -r shellcheck --severity=error
+
+      - name: Run installer tests
+        run: |
+          shopt -s nullglob
+          for test in tests/installer/*_test.sh; do
+            echo "=== ${test}"
+            bash "${test}"
+          done
+          tests=(tests/installer/*.test.mjs)
+          if (( ${#tests[@]} )); then node --test "${tests[@]}"; fi
+
+  ui:
+    name: UI (lint, test, build) and app catalog
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        # setup-node v4 caches only when `cache:` is set; it has no implicit cache.
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # zizmor: ignore[cache-poisoning] v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Audit production dependencies
+        # Fails on any new high or critical advisory. Known ones are listed,
+        # with the reason for each, under pnpm.auditConfig in package.json.
+        run: pnpm audit --prod --audit-level high
+
+      - name: Validate the app catalog
+        run: node scripts/validate-catalog.mjs
+
+      - name: Lint and test the UI
+        run: |
+          cd apps/ui
+          pnpm run lint --no-fix
+          pnpm exec vitest run
+
+      - name: Build the UI
+        run: |
+          cd apps/ui
+          pnpm run build
+
+      - name: Upload the UI build for the install test
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ui-sysroot
+          path: apps/ui/build/sysroot/
+          retention-days: 1
+
+
+  migration:
+    name: Path-migration harness
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Run the migration scenarios (unprivileged containers)
+        env:
+          MIGRATION_TEST_PRIVILEGED: "0"
+        run: bash tests/migration/run-all.sh
+
+  install:
+    name: Install test (download path, fresh install, upgrade, update)
+    needs: ui
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+
+      - name: Download the UI build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ui-sysroot
+          path: apps/ui/build/sysroot
+
+      - name: Package a release the way the release workflow does
+        run: |
+          # File names must carry the version install.sh downloads.
+          version="$(sed -n 's/^SIXDAINAS_VERSION="\(.*\)"$/\1/p' installer/install.sh)"
+          bash scripts/release/build-binaries.sh "${version}" amd64 "" /tmp/bin
+          bash scripts/release/package.sh services "${version}" amd64 /tmp/bin /tmp/release
+          bash scripts/release/package.sh rclone "${version}" amd64 /tmp/release
+          bash scripts/release/package.sh ui "${version}" /tmp/release
+          bash scripts/release/package.sh scripts /tmp/release
+          (cd /tmp/release && sha256sum -- *.tar.gz *.sh > checksums.txt)
+          ls -l /tmp/release
+
+      - name: Run the install-validation scenarios
+        run: bash tests/install-validation/run-all.sh /tmp/release

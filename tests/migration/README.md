@@ -29,7 +29,7 @@ bash tests/migration/run-all.sh
 bash tests/migration/run-all.sh 2
 ```
 
-Requires Docker. Scenario 3 (specifically the disk-space guard) needs `--privileged` because it mounts a 1 MB tmpfs; the test skips with a warning if mount fails.
+Requires Docker. Scenario 3 (specifically the disk-space guard) needs `--privileged` because it mounts a 1 MB tmpfs; the test skips with a warning if mount fails. `MIGRATION_TEST_PRIVILEGED=0` runs every container unprivileged; CI (`.github/workflows/ci.yml`) runs the harness that way on every push and pull request.
 
 ## Layout
 

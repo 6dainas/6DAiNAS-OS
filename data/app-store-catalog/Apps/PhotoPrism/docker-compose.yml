@@ -2,7 +2,7 @@ name: photoprism
 services:
   photoprism:
     environment:
-      PHOTOPRISM_ADMIN_PASSWORD: casaos
+      PHOTOPRISM_ADMIN_PASSWORD: ${AppSecret_photoprism_admin_password}
       PHOTOPRISM_UPLOAD_NSFW: "true"
       TZ: $TZ
     image: photoprism/photoprism:250228
@@ -118,7 +118,7 @@ x-casaos:
 
         | Username | Password |
         | -------- | -------- |
-        | `admin`    | `casaos`   |
+        | `admin`    | `${AppSecret_photoprism_admin_password}`   |
       zh_cn: |
         ## PhotoPrism
 
@@ -126,7 +126,7 @@ x-casaos:
 
         | 用户名 | 密码 |
         | -------- | -------- |
-        | `admin`    | `casaos`   |
+        | `admin`    | `${AppSecret_photoprism_admin_password}`   |
   title:
     en_us: PhotoPrism
   index: /

@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # 6DAiNAS-OS — shared path constants for ops scripts.
 #
 # Companion to pkg/platform/paths.go for the Go side. As of v0.6.0 the

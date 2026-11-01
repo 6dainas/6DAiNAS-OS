@@ -28,8 +28,7 @@ echo '
  | |_ | |_| / ___ \| | |\  |/ ___ \ ___) |___|| |_| |___) |
   \__|____/_/   \_\_|_| \_/_/   \_\____/       \___/|____/
 
-   --- India'''s 1st Open-Source NAS OS ---
-'s 1st Open-Source NAS OS ---
+   --- India'\''s 1st Open-Source NAS OS ---
 '
 export PATH=/usr/sbin:$PATH
 set -e
@@ -44,8 +43,8 @@ set -e
 source /etc/os-release
 
 # SYSTEM REQUIREMENTS
-readonly CASA_DEPANDS_PACKAGE=('wget' 'curl' 'smartmontools' 'parted' 'ntfs-3g' 'net-tools' 'udevil' 'samba' 'cifs-utils' 'mergerfs' 'unzip' 'apparmor')
-readonly CASA_DEPANDS_COMMAND=('wget' 'curl' 'smartctl' 'parted' 'ntfs-3g' 'netstat' 'udevil' 'samba' 'mount.cifs' 'mount.mergerfs' 'unzip' 'apparmor_status')
+readonly CASA_DEPANDS_PACKAGE=('wget' 'curl' 'openssl' 'smartmontools' 'parted' 'ntfs-3g' 'net-tools' 'udevil' 'samba' 'cifs-utils' 'mergerfs' 'unzip' 'apparmor')
+readonly CASA_DEPANDS_COMMAND=('wget' 'curl' 'openssl' 'smartctl' 'parted' 'ntfs-3g' 'netstat' 'udevil' 'samba' 'mount.cifs' 'mount.mergerfs' 'unzip' 'apparmor_status')
 
 LSB_DIST=$( ( [ -n "${ID_LIKE}" ] && echo "${ID_LIKE}" ) || ( [ -n "${ID}" ] && echo "${ID}" ) )
 readonly LSB_DIST
@@ -78,6 +77,12 @@ TARGET_ARCH=""
 TMP_ROOT=/tmp/casaos-installer
 SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
 SIXDAINAS_VERSION="v0.6.0-beta.5"
+# Ed25519 key (base64 DER) that signs each release's checksums.txt; see
+# installer/release-signing.pub and scripts/release/set-signing-key.sh.
+# Empty until the project's release key is configured.
+RELEASE_SIGNING_PUBKEY=""
+# rclone.service runs this binary; the release ships a pinned rclone for it.
+RCLONE_BIN="/usr/bin/rclone"
 
 
 # PACKAGE LIST OF CASAOS
@@ -206,6 +211,7 @@ Check_Arch() {
         "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-app-management-${SIXDAINAS_VERSION}.tar.gz"
         "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-core-api-${SIXDAINAS_VERSION}.tar.gz"
         "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-cli-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-rclone-${SIXDAINAS_VERSION}.tar.gz"
         "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-all-6dainas-${SIXDAINAS_VERSION}.tar.gz"
     )
 }
@@ -226,6 +232,41 @@ checksum_line_for() {
     return 1
 }
 
+# Verifies <signature file> (base64 Ed25519 signature, as published next to
+# checksums.txt) over <file> with RELEASE_SIGNING_PUBKEY. Needs OpenSSL 3
+# (pkeyutl -rawin).
+verify_release_signature() { # <file> <signature file>
+    local dir rc=1
+    dir="$(mktemp -d)"
+    printf -- '-----BEGIN PUBLIC KEY-----\n%s\n-----END PUBLIC KEY-----\n' "${RELEASE_SIGNING_PUBKEY}" > "${dir}/key.pem"
+    if base64 -d < "$2" > "${dir}/sig.bin" 2>/dev/null; then
+        openssl pkeyutl -verify -pubin -inkey "${dir}/key.pem" -rawin \
+            -in "$1" -sigfile "${dir}/sig.bin" >/dev/null 2>&1 && rc=0
+    fi
+    rm -rf "${dir}"
+    return "${rc}"
+}
+
+# With a release signing key built in, checksums.txt must carry a valid
+# signature (checksums.txt.sig) or nothing is installed. Without one (until
+# the project's key is configured) only the checksums are checked.
+verify_release_checksums() { # <checksums file> <signature url>
+    if [[ -z "${RELEASE_SIGNING_PUBKEY}" ]]; then
+        Show 3 "This installer has no release signing key yet; package checksums are verified, the release signature is not."
+        return 0
+    fi
+    command -v openssl >/dev/null 2>&1 \
+        || Show 1 "openssl is needed to verify the release signature; nothing has been changed."
+    openssl pkeyutl -help 2>&1 | grep -q -- '-rawin' \
+        || Show 1 "OpenSSL 3 or newer is needed to verify the release signature; nothing has been changed."
+    ${sudo_cmd} curl --fail --silent --show-error --location --retry 3 \
+        --proto '=https' --tlsv1.2 -o "$1.sig" "$2" \
+        || Show 1 "This release has no signature ($2); refusing to install it."
+    verify_release_signature "$1" "$1.sig" \
+        || Show 1 "The release signature does not match checksums.txt; refusing to install it."
+    Show 0 "Release signature verified."
+}
+
 download_and_verify_packages() {
     local checksum_file="checksums.txt"
     local checksum_url="${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/${checksum_file}"
@@ -235,6 +276,8 @@ download_and_verify_packages() {
     ${sudo_cmd} curl --fail --silent --show-error --location --retry 3 \
         --proto '=https' --tlsv1.2 -o "${checksum_file}" "${checksum_url}" \
         || Show 1 "Failed to download release checksum manifest"
+    verify_release_checksums "${checksum_file}" "${checksum_url}.sig"
+    CHECKSUM_FILE="$(realpath "${checksum_file}")"
 
     for package in "${SIXDAINAS_PACKAGES[@]}"; do
         package_name="${package##*/}"
@@ -364,47 +407,71 @@ Check_Dependency_Installation() {
     done
 }
 
-#Install Rclone
-Install_rclone_from_source() {
-  ${sudo_cmd} wget -qO ./install.sh https://rclone.org/install.sh
-  if [[ "${REGION}" = "China" ]] || [[ "${REGION}" = "CN" ]]; then
-    sed -i 's/downloads.rclone.org/casaos.oss-cn-shanghai.aliyuncs.com/g' ./install.sh
-  else
-    sed -i 's/downloads.rclone.org/install.6dainas.cloud/g' ./install.sh
-  fi
-  ${sudo_cmd} chmod +x ./install.sh
-  ${sudo_cmd} ./install.sh || {
-    Show 1 "Installation failed, please try again."
-    ${sudo_cmd} rm -rf install.sh
-    exit 1
-  }
-  ${sudo_cmd} rm -rf install.sh
-  Show 0 "Rclone v1.61.1 installed successfully."
+# True when rclone version $1 is at least $2 ("v1.75.2"; a "-beta..." suffix
+# on $1 is ignored). False when $1 is not a version at all.
+rclone_version_at_least() {
+    local have="${1#v}" want="${2#v}"
+    have="${have%%-*}"
+    [[ "${have}" =~ ^[0-9]+(\.[0-9]+)*$ && "${want}" =~ ^[0-9]+(\.[0-9]+)*$ ]] || return 1
+    [[ "$(printf '%s\n%s\n' "${want}" "${have}" | sort -V | head -n 1)" == "${want}" ]]
 }
 
+# Installs the rclone bundled with the release (build/rclone) as ${RCLONE_BIN}.
+# It runs before anything else on the system changes, so a bad package stops
+# the install with nothing modified. An rclone at ${RCLONE_BIN} that is at
+# least as new is kept, and rclone binaries elsewhere are never touched. The
+# new binary is staged next to the old one and renamed over it, so there is
+# never a moment without a working rclone.
 Install_Rclone() {
-  Show 2 "Install the necessary dependencies: Rclone"
-  if [[ -x "$(command -v rclone)" ]]; then
-    version=$(rclone --version 2>>errors | head -n 1)
-    target_version="rclone v1.61.1"
-    rclone1="${PREFIX}/usr/share/man/man1/rclone.1.gz"
-    if [ "$version" != "$target_version" ]; then
-      Show 3 "Will change rclone from $version to $target_version."
-      rclone_path=$(command -v rclone)
-      ${sudo_cmd} rm -rf "${rclone_path}"
-      if [[ -f "$rclone1" ]]; then
-        ${sudo_cmd} rm -rf "$rclone1"
-      fi
-      Install_rclone_from_source
-    else
-      Show 2 "Target version already installed."
+    local bundled="${BUILD_DIR}/rclone/rclone" bundled_version="" current_version="" staged
+    if [[ ! -e "${BUILD_DIR}/rclone" ]]; then
+        Show 3 "This build has no bundled rclone; leaving ${RCLONE_BIN} as it is."
+        return 0
     fi
-  else
-    Install_rclone_from_source
-  fi
-  ${sudo_cmd} systemctl enable rclone || Show 3 "Service rclone does not exist."
+    bundled_version="$(head -n 1 "${BUILD_DIR}/rclone/VERSION" 2>/dev/null || true)"
+    if [[ ! -f "${bundled}" || ! "${bundled_version}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        Show 1 "The bundled rclone package is incomplete; nothing has been changed."
+    fi
+    if [[ -x "${RCLONE_BIN}" ]]; then
+        current_version="$(timeout 20 "${RCLONE_BIN}" version 2>/dev/null | awk 'NR == 1 {print $2}' || true)"
+        if rclone_version_at_least "${current_version}" "${bundled_version}"; then
+            Show 0 "rclone ${current_version} is already installed (bundled: ${bundled_version}); keeping it."
+            return 0
+        fi
+    fi
+    Show 2 "Installing rclone ${bundled_version} as ${RCLONE_BIN}${current_version:+ (replacing ${current_version})}..."
+    staged="$(dirname "${RCLONE_BIN}")/.rclone.new.$$"
+    ${sudo_cmd} install -m 0755 "${bundled}" "${staged}" \
+        || Show 1 "Failed to stage rclone; nothing has been changed."
+    if ! ${sudo_cmd} mv -f "${staged}" "${RCLONE_BIN}"; then
+        ${sudo_cmd} rm -f "${staged}"
+        Show 1 "Failed to install rclone; ${RCLONE_BIN} is unchanged."
+    fi
+    Show 0 "rclone ${bundled_version} installed."
 }
 
+
+# Downloads the uninstall script to a temporary file (installed after the
+# upgrade). Runs before the system is changed, so a network failure aborts
+# with nothing modified.
+Fetch_Uninstall_Script() {
+    local url="${CASA_UNINSTALL_URL}" line
+    UNINSTALL_SCRIPT_TMP="$(mktemp)"
+    # Downloads: the copy published with the release, checked against its
+    # (signed) checksums.txt. Local builds (-p) have no checksums to check.
+    if [[ -n "${CHECKSUM_FILE:-}" ]]; then
+        url="${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/6dainas-uninstall.sh"
+    fi
+    ${sudo_cmd} curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+        -o "${UNINSTALL_SCRIPT_TMP}" "${url}" \
+        || Show 1 "Failed to download the uninstall script; nothing has been changed. Check the internet connection and retry."
+    if [[ -n "${CHECKSUM_FILE:-}" ]]; then
+        line=$(checksum_line_for "${CHECKSUM_FILE}" 6dainas-uninstall.sh || true)
+        [[ -n "${line}" ]] || Show 1 "No checksum published for 6dainas-uninstall.sh; nothing has been changed."
+        [[ "$(sha256sum < "${UNINSTALL_SCRIPT_TMP}" | cut -d' ' -f1)" == "${line%% *}" ]] \
+            || Show 1 "Checksum verification failed for 6dainas-uninstall.sh; nothing has been changed."
+    fi
+}
 
 #Configuration Addons
 Configuration_Addons() {
@@ -467,12 +534,11 @@ DownloadAndInstallCasaOS() {
         popd
     fi
 
-    # for SERVICE in "${CASA_SERVICES[@]}"; do
-    #     Show 2 "Stopping ${SERVICE}..."
-
-    #   systemctl stop "${SERVICE}" || Show 3 "Service ${SERVICE} does not exist."
-
-    # done
+    # Everything that can fail for reasons outside this machine happens before
+    # any service is stopped or any installed file changes: replacing rclone
+    # (staged and renamed into place) and fetching the uninstall script.
+    Install_Rclone
+    Fetch_Uninstall_Script
 
     # ── v0.6.0 path-rename migration ─────────────────────────────────────────
     # Same hook as install.sh — if legacy v0.5.x install is on disk, run the
@@ -532,27 +598,17 @@ DownloadAndInstallCasaOS() {
         ${sudo_cmd} chmod +x $UI_EVENTS_REG_SCRIPT
     fi
     
-    # Modify app store configuration
-    sed -i "/ServerAPI/d" "$PREFIX/etc/6dainas-os/app-management.conf"
-    sed -i "/ServerApi/d" "$PREFIX/etc/6dainas-os/app-management.conf"
-    sed -i '/appstore/d' "$PREFIX/etc/6dainas-os/app-management.conf"
-    sed -i "/server/aappstore = https://github.com/IceWhaleTech/_appstore/archive/refs/heads/main.zip" "$PREFIX/etc/6dainas-os/app-management.conf"
-    
-    #Download Uninstall Script
-    if [[ -f ${PREFIX}/tmp/casaos-uninstall ]]; then
-        ${sudo_cmd} rm -rf "${PREFIX}/tmp/casaos-uninstall"
-    fi
-    ${sudo_cmd} curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-        "$CASA_UNINSTALL_URL" >"${PREFIX}/tmp/casaos-uninstall"
-    ${sudo_cmd} cp -rvf "${PREFIX}/tmp/casaos-uninstall" $CASA_UNINSTALL_PATH || {
-        Show 1 "Download uninstall script failed, Please check if your internet connection is working and retry."
-        exit 1
-    }
+    # The app store list in app-management.conf belongs to the user and is
+    # left alone. (This used to replace it with an upstream third-party
+    # store on every update.) The release's own catalog is installed as the
+    # default store by 99-setup-appstore.sh above.
 
-    ${sudo_cmd} chmod +x $CASA_UNINSTALL_PATH
-    Install_Rclone
-    
-    ## Special markings
+    # From here on nothing may abort: the new files are in place and the
+    # services must come back up.
+    ${sudo_cmd} install -m 0755 "${UNINSTALL_SCRIPT_TMP}" "${CASA_UNINSTALL_PATH}" \
+        || Show 3 "Could not install ${CASA_UNINSTALL_PATH}."
+    ${sudo_cmd} rm -f "${UNINSTALL_SCRIPT_TMP}"
+    ${sudo_cmd} systemctl enable rclone.service || Show 3 "Service rclone does not exist."
 
     Show 0 "CasaOS upgrade successfully"
     for SERVICE in "${CASA_SERVICES[@]}"; do

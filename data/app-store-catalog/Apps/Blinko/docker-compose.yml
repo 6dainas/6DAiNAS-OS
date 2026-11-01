@@ -17,8 +17,8 @@ services:
       NODE_ENV: production
       NEXTAUTH_URL: http://localhost:1111
       NEXT_PUBLIC_BASE_URL: http://localhost:1111
-      NEXTAUTH_SECRET: 22PhaGVvvBTEC5E5G+U+5O1xqdmuzZKzjLeDMvdvB7I=
-      DATABASE_URL: postgresql://postgres:JWD9bxUR7Um9PaGg7FQZ@blinko-postgres:5432/postgres
+      NEXTAUTH_SECRET: ${AppSecret_nextauth_secret}
+      DATABASE_URL: postgresql://postgres:${AppSecret_postgres_password}@blinko-postgres:5432/postgres
     volumes:
       - type: bind
         source: /DATA/AppData/$AppID/blinko_data
@@ -161,7 +161,7 @@ services:
     environment:
       POSTGRES_DB: postgres
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: JWD9bxUR7Um9PaGg7FQZ
+      POSTGRES_PASSWORD: ${AppSecret_postgres_password}
       TZ: $TZ
     networks:
       - blinko-net
