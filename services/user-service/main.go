@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/IceWhaleTech/CasaOS-Common/external"
-	"github.com/IceWhaleTech/CasaOS-Common/model"
 	util_http "github.com/IceWhaleTech/CasaOS-Common/utils/http"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/jwt"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
@@ -146,16 +145,14 @@ func main() {
 		route.V2DocPath,
 		"/" + jwt.JWKSPath,
 	}
-	for _, v := range apiPaths {
-		err = service.MyService.Gateway().CreateRoute(&model.Route{
-			Path:   v,
-			Target: "http://" + listener.Addr().String(),
+	// Registered in the background, retrying with backoff for as long as the
+	// service runs and again whenever the gateway or the message bus restarts
+	// on a new address (#34).
+	platform.RegistrationLogger = logRegistration
+	go platform.KeepRegistered(ctx, "gateway routes", filepath.Join(config.CommonInfo.RuntimePath, external.ManagementURLFilename),
+		func(ctx context.Context, gatewayAddress string) error {
+			return platform.RegisterGatewayRoutes(ctx, gatewayAddress, "http://"+listener.Addr().String(), apiPaths...)
 		})
-
-		if err != nil {
-			panic(err)
-		}
-	}
 
 	// write address file
 	addressFilePath, err := writeAddressFile(config.CommonInfo.RuntimePath, external.UserServiceAddressFilename, "http://"+listener.Addr().String())
@@ -170,26 +167,23 @@ func main() {
 	} else {
 		logger.Info("This process is not running as a systemd service.")
 	}
-	go route.EventListen()
+	go route.EventListen(ctx)
 	logger.Info("User service is listening...", zap.Any("address", listener.Addr().String()), zap.String("filepath", addressFilePath))
 
 	var events []message_bus.EventType
 	events = append(events, message_bus.EventType{Name: "zimaos:user:save_config", SourceID: common.SERVICENAME, PropertyTypeList: []message_bus.PropertyType{}})
 	// register at message bus
-	for i := 0; i < 10; i++ {
-		response, err := service.MyService.MessageBus().RegisterEventTypesWithResponse(context.Background(), events)
-		if err != nil {
-			logger.Error("error when trying to register one or more event types - some event type will not be discoverable", zap.Error(err))
-			time.Sleep(time.Second)
-			continue
-		}
-		if response.StatusCode() != http.StatusOK {
-			logger.Error("error when trying to register one or more event types - some event type will not be discoverable", zap.String("status", response.Status()), zap.String("body", string(response.Body)))
-			time.Sleep(time.Second)
-			continue
-		}
-		break
-	}
+	go platform.KeepRegistered(ctx, "message bus event types", filepath.Join(config.CommonInfo.RuntimePath, external.MessageBusAddressFilename),
+		func(ctx context.Context, _ string) error {
+			response, err := service.MyService.MessageBus().RegisterEventTypesWithResponse(ctx, events)
+			if err != nil {
+				return err
+			}
+			if response.StatusCode() != http.StatusOK {
+				return fmt.Errorf("message bus answered %s: %s", response.Status(), response.Body)
+			}
+			return nil
+		})
 
 	s := &http.Server{
 		Handler:           mux,
@@ -212,4 +206,13 @@ func writeAddressFile(runtimePath string, filename string, address string) (stri
 
 	filepath := filepath.Join(runtimePath, filename)
 	return filepath, os.WriteFile(filepath, []byte(address), 0o600)
+}
+
+// logRegistration routes platform.KeepRegistered's progress to the service log.
+func logRegistration(msg string, err error) {
+	if err != nil {
+		logger.Error(msg, zap.Error(err))
+		return
+	}
+	logger.Info(msg)
 }

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	_ "embed"
 	"flag"
 	"fmt"
@@ -16,7 +17,6 @@ import (
 	"time"
 
 	"github.com/IceWhaleTech/CasaOS-Common/external"
-	"github.com/IceWhaleTech/CasaOS-Common/model"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/file"
 	util_http "github.com/IceWhaleTech/CasaOS-Common/utils/http"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
@@ -146,21 +146,14 @@ func main() {
 	apiPath := strings.TrimRight(u.Path, "/")
 	apiPaths := []string{apiPath, "/doc" + apiPath}
 
-	gatewayManagement, err := external.NewManagementService(config.CommonInfo.RuntimePath)
-	if err != nil {
-		panic(err)
-	}
-
-	for _, apiPath := range apiPaths {
-		err = gatewayManagement.CreateRoute(&model.Route{
-			Path:   apiPath,
-			Target: "http://" + listener.Addr().String(),
+	// Registered in the background, retrying with backoff for as long as the
+	// service runs and again whenever the gateway or the message bus restarts
+	// on a new address (#34).
+	platform.RegistrationLogger = logRegistration
+	go platform.KeepRegistered(ctx, "gateway routes", filepath.Join(config.CommonInfo.RuntimePath, external.ManagementURLFilename),
+		func(ctx context.Context, gatewayAddress string) error {
+			return platform.RegisterGatewayRoutes(ctx, gatewayAddress, "http://"+listener.Addr().String(), apiPaths...)
 		})
-
-		if err != nil {
-			panic(err)
-		}
-	}
 
 	// write address file
 	addressFilePath, err := writeAddressFile(config.CommonInfo.RuntimePath, external.MessageBusAddressFilename, "http://"+listener.Addr().String())
@@ -214,4 +207,13 @@ func writeAddressFile(runtimePath string, filename string, address string) (stri
 
 	filepath := filepath.Join(runtimePath, filename)
 	return filepath, os.WriteFile(filepath, []byte(address), 0o600)
+}
+
+// logRegistration routes platform.KeepRegistered's progress to the service log.
+func logRegistration(msg string, err error) {
+	if err != nil {
+		logger.Error(msg, zap.Error(err))
+		return
+	}
+	logger.Info(msg)
 }
