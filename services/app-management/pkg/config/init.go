@@ -85,12 +85,24 @@ func InitSetup(config string, sample string) {
 	mapTo("common", CommonInfo)
 	mapTo("app", AppInfo)
 	mapTo("server", ServerInfo)
+
+	if removed, err := RemoveLegacyDefaultAppStores(); err != nil {
+		fmt.Println("failed to remove the app stores earlier releases configured by default:", err)
+	} else if len(removed) > 0 {
+		fmt.Println("removed app stores that earlier releases configured by default:", strings.Join(removed, ", "))
+	}
 }
 
 func SaveSetup() error {
 	reflectFrom("common", CommonInfo)
 	reflectFrom("app", AppInfo)
+	// ReflectFrom adds values but never deletes a key, so a store removed from
+	// the list would come back from the file on the next load. Rebuild it.
+	Cfg.Section("server").DeleteKey("appstore")
 	reflectFrom("server", ServerInfo)
+	if len(ServerInfo.AppStoreList) == 0 {
+		Cfg.Section("server").DeleteKey("appstore")
+	}
 
 	return Cfg.SaveTo(ConfigFilePath)
 }

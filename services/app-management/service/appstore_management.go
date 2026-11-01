@@ -58,6 +58,12 @@ func (a *AppStoreManagement) AppStoreList() []codegen.AppStoreMetadata {
 	})
 }
 
+// HasDefaultAppStore reports whether the catalog shipped with the release
+// (AppStorePath/default) is available as the fallback store.
+func (a *AppStoreManagement) HasDefaultAppStore() bool {
+	return a.defaultAppStore != nil
+}
+
 func (a *AppStoreManagement) OnAppStoreRegister(fn func(string) error) {
 	a.onAppStoreRegister = append(a.onAppStoreRegister, fn)
 }
@@ -301,6 +307,11 @@ func (a *AppStoreManagement) CategoryMap() (map[string]codegen.CategoryInfo, err
 	}
 
 	if allFailed {
+		if a.defaultAppStore == nil {
+			logger.Info("WARNING - no default appstore")
+			return map[string]codegen.CategoryInfo{}, nil
+		}
+
 		logger.Info("all appstores failed to load category map, using default")
 
 		categoryMap, err = a.defaultAppStore.CategoryMap()

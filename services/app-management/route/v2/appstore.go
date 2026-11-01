@@ -49,7 +49,7 @@ func (a *AppManagement) RegisterAppStore(ctx echo.Context, params codegen.Regist
 			switch err {
 			case service.ErrAppStoreSourceExists:
 				return ctx.JSON(http.StatusConflict, codegen.ResponseConflict{Message: &message})
-			case service.ErrNotAppStore:
+			case service.ErrNotAppStore, service.ErrInvalidAppStoreURL:
 				return ctx.JSON(http.StatusBadRequest, codegen.ResponseBadRequest{Message: &message})
 			default:
 				return ctx.JSON(http.StatusInternalServerError, codegen.ResponseInternalServerError{Message: &message})
@@ -79,7 +79,7 @@ func (a *AppManagement) RegisterAppStoreSync(ctx echo.Context, params codegen.Re
 		switch err {
 		case service.ErrAppStoreSourceExists:
 			return ctx.JSON(http.StatusConflict, codegen.ResponseConflict{Message: &message})
-		case service.ErrNotAppStore:
+		case service.ErrNotAppStore, service.ErrInvalidAppStoreURL:
 			return ctx.JSON(http.StatusBadRequest, codegen.ResponseBadRequest{Message: &message})
 		default:
 			return ctx.JSON(http.StatusInternalServerError, codegen.ResponseInternalServerError{Message: &message})
@@ -99,7 +99,9 @@ func (a *AppManagement) UnregisterAppStore(ctx echo.Context, id codegen.AppStore
 		return ctx.JSON(http.StatusNotFound, codegen.ResponseNotFound{Message: &message})
 	}
 
-	if len(appStoreList) == 1 {
+	// The catalog shipped with the release stays available without any
+	// registered store, so the last one may only go when that catalog exists.
+	if len(appStoreList) == 1 && !service.MyService.AppStoreManagement().HasDefaultAppStore() {
 		message := "cannot unregister the last app store - need at least one app store"
 		return ctx.JSON(http.StatusBadRequest, codegen.ResponseBadRequest{Message: &message})
 	}

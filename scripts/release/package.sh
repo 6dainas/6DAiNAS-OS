@@ -22,6 +22,19 @@ add_migration_scripts() { # <stage dir>
         "$1/build/scripts/6dainas-migrate-paths-rollback.sh"
 }
 
+# The project's reviewed app catalog (data/app-store-catalog) is the default
+# app store. It ships as appstore/default.new; 99-setup-appstore.sh swaps it
+# into place as appstore/default during install and update, and app-management
+# falls back to it whenever no other store is registered (#14).
+add_default_appstore() { # <stage dir>
+    local store="$1/build/sysroot/var/lib/6dainas-os/appstore/default.new"
+    mkdir -p "${store}"
+    cp -r data/app-store-catalog/Apps "${store}/"
+    cp data/app-store-catalog/category-list.json data/app-store-catalog/recommend-list.json "${store}/"
+    install -Dm755 services/app-store-api/build/scripts/setup/script.d/99-setup-appstore.sh \
+        "$1/build/scripts/setup/script.d/99-setup-appstore.sh"
+}
+
 package_services() {
     local version="$1" arch="$2" bindir="$3" outdir="$4"
     local work svc dir binary stage
@@ -42,6 +55,9 @@ package_services() {
                      "${stage}/build/scripts/setup/script.d"
         fi
         add_migration_scripts "${stage}"
+        if [[ "${svc}" == app-management ]]; then
+            add_default_appstore "${stage}"
+        fi
         tar -czf "${outdir}/linux-${arch}-6dainas-${svc}-${version}.tar.gz" -C "${stage}" .
         echo "Packaged: linux-${arch}-6dainas-${svc}-${version}.tar.gz"
     done <<'EOF'

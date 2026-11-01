@@ -545,12 +545,11 @@ DownloadAndInstallCasaOS() {
         ${sudo_cmd} chmod +x $UI_EVENTS_REG_SCRIPT
     fi
     
-    # Modify app store configuration
-    sed -i "/ServerAPI/d" "$PREFIX/etc/6dainas-os/app-management.conf"
-    sed -i "/ServerApi/d" "$PREFIX/etc/6dainas-os/app-management.conf"
-    sed -i '/appstore/d' "$PREFIX/etc/6dainas-os/app-management.conf"
-    sed -i "/server/aappstore = https://github.com/IceWhaleTech/_appstore/archive/refs/heads/main.zip" "$PREFIX/etc/6dainas-os/app-management.conf"
-    
+    # The app store list in app-management.conf belongs to the user and is
+    # left alone. (This used to replace it with an upstream third-party
+    # store on every update.) The release's own catalog is installed as the
+    # default store by 99-setup-appstore.sh above.
+
     # From here on nothing may abort: the new files are in place and the
     # services must come back up.
     ${sudo_cmd} install -m 0755 "${UNINSTALL_SCRIPT_TMP}" "${CASA_UNINSTALL_PATH}" \

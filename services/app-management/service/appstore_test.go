@@ -90,6 +90,10 @@ func TestGetApp(t *testing.T) {
 func TestSkipUpdateCatalog(t *testing.T) {
 	logger.LogInitConsoleOnly()
 
+	// Download into a scratch directory, not the host's real app store path.
+	defer func(p string) { config.AppInfo.AppStorePath = p }(config.AppInfo.AppStorePath)
+	config.AppInfo.AppStorePath = t.TempDir()
+
 	appStoreURL := []string{
 		"https://casaos.app/store/main.zip",
 		"https://casaos.oss-cn-shanghai.aliyuncs.com/store/main.zip",
@@ -137,22 +141,20 @@ func TestWorkDir(t *testing.T) {
 		runtime.GC()
 	}()
 
-	// test for http
+	// plain http and URLs that are not .zip archives are refused (#14)
 	hostport := "localhost:8080"
-	appStore, err := service.AppStoreByURL("http://" + hostport)
+	_, err := service.AppStoreByURL("http://" + hostport + "/store.zip")
+	assert.ErrorIs(t, err, service.ErrInvalidAppStoreURL)
+	_, err = service.AppStoreByURL("https://" + hostport)
+	assert.ErrorIs(t, err, service.ErrInvalidAppStoreURL)
+
+	// test for https
+	appStore, err := service.AppStoreByURL("https://" + hostport + "/store.zip")
 	assert.NilError(t, err)
 
 	workdir, err := appStore.WorkDir()
 	assert.NilError(t, err)
-	assert.Equal(t, workdir, filepath.Join(config.AppInfo.AppStorePath, hostport, "d41d8cd98f00b204e9800998ecf8427e"))
-
-	// test for https
-	appStore, err = service.AppStoreByURL("https://" + hostport)
-	assert.NilError(t, err)
-
-	workdir, err = appStore.WorkDir()
-	assert.NilError(t, err)
-	assert.Equal(t, workdir, filepath.Join(config.AppInfo.AppStorePath, hostport, "d41d8cd98f00b204e9800998ecf8427e"))
+	assert.Equal(t, filepath.Dir(workdir), filepath.Join(config.AppInfo.AppStorePath, hostport))
 
 	// test for github
 	hostname := "github.com"
