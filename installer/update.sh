@@ -28,8 +28,7 @@ echo '
  | |_ | |_| / ___ \| | |\  |/ ___ \ ___) |___|| |_| |___) |
   \__|____/_/   \_\_|_| \_/_/   \_\____/       \___/|____/
 
-   --- India'''s 1st Open-Source NAS OS ---
-'s 1st Open-Source NAS OS ---
+   --- India'\''s 1st Open-Source NAS OS ---
 '
 export PATH=/usr/sbin:$PATH
 set -e

@@ -5,43 +5,75 @@ on:
     tags:
       - "v*.*.*"
 
+# Least privilege: every job gets a read-only token unless it asks for more.
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
-  GO_VERSION: "1.23"
+  # Keep GO_VERSION equal to the toolchain line in go.work (checked below).
+  GO_VERSION: "1.26.10"
   NODE_VERSION: "22"
-  PNPM_VERSION: "9"
+  # pnpm 10 runs dependency install scripts only for the packages listed under
+  # allowBuilds in pnpm-workspace.yaml; pnpm 9 ran every package's scripts.
+  PNPM_VERSION: "10.28.0"
+  GOVULNCHECK_VERSION: "v1.9.0"
+  # Use the toolchain installed by setup-go; never download another one.
+  GOTOOLCHAIN: local
 
 jobs:
   validate:
     runs-on: ubuntu-22.04
-    permissions:
-      contents: read
+    timeout-minutes: 45
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ env.GO_VERSION }}
+          cache: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        # setup-node v4 caches only when `cache:` is set; it has no implicit cache.
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # zizmor: ignore[cache-poisoning] v4.4.0
         with:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
         with:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Install UI dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check the Go toolchain matches go.work
+        run: |
+          want="$(sed -n 's/^toolchain //p' go.work)"
+          have="$(go env GOVERSION)"
+          echo "go.work toolchain: ${want}; installed: ${have}"
+          test "${want}" = "${have}"
+
       - name: Validate formatting, scripts, and catalog
         run: |
           test -z "$(git ls-files -z -- '*.go' | xargs -0 -r gofmt -l)"
           find installer scripts tests deploy services -type f -name '*.sh' -print0 | xargs -0 -r -n 1 bash -n
+          shellcheck --version
+          find installer scripts tests deploy services -type f -name '*.sh' -print0 | xargs -0 -r shellcheck --severity=error
           node scripts/validate-catalog.mjs
+
+      - name: Run go vet
+        run: |
+          for module in pkg/platform apps/cli services/gateway services/message-bus services/user-service services/core-api services/storage-service services/app-management; do
+            (cd "$module" && go vet ./...)
+          done
 
       - name: Run Go tests
         env:
@@ -57,15 +89,36 @@ jobs:
             (cd "$module" && go test -timeout 120s -skip "$SKIP_TESTS" ./...)
           done
 
+      - name: Check Go dependencies for known vulnerabilities
+        run: |
+          python3 scripts/ci/test_govulncheck_gate.py
+          go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
+          python3 scripts/ci/govulncheck-gate.py --baseline .github/govulncheck-baseline.txt \
+            pkg/platform apps/cli services/gateway services/message-bus services/user-service \
+            services/core-api services/storage-service services/app-management
+
       - name: Run UI checks
         run: |
           cd apps/ui
-          pnpm run lint
+          pnpm run lint --no-fix
           pnpm test --run
+
+      - name: Report UI dependency advisories
+        # Report only: the Vue 2 UI has a known advisory backlog. The counts
+        # are published in the job summary so they are visible on every run.
+        continue-on-error: true
+        run: |
+          {
+            echo "### pnpm audit (production dependencies)"
+            echo '```'
+            pnpm audit --prod 2>&1 | tail -n 3 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   build:
     needs: validate
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     strategy:
       matrix:
         arch: [amd64, arm64, arm-7]
@@ -82,16 +135,26 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ env.GO_VERSION }}
+          # No build cache in the release pipeline: a poisoned cache entry
+          # would end up inside the shipped binaries.
+          cache: false
 
       - name: Get version tag
         id: tag
-        run: echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+        run: |
+          if ! printf '%s' "${GITHUB_REF_NAME}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "unexpected tag name: ${GITHUB_REF_NAME}" >&2
+            exit 1
+          fi
+          echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Verify go.work and download dependencies
         env:
@@ -113,6 +176,9 @@ jobs:
         env:
           VERSION: ${{ steps.tag.outputs.version }}
           GOWORK: ${{ github.workspace }}/go.work
+          ARCH: ${{ matrix.arch }}
+          MATRIX_GOARCH: ${{ matrix.goarch }}
+          MATRIX_GOARM: ${{ matrix.goarm }}
         run: |
           mkdir -p /tmp/build /tmp/packages
 
@@ -126,18 +192,18 @@ jobs:
             -X github.com/IceWhaleTech/CasaOS-AppManagement/common.AppManagementVersion=${RELEASE_VERSION} \
             -X main.version=${RELEASE_VERSION}"
           export GOOS=linux
-          export GOARCH=${{ matrix.goarch }}
-          export GOARM=${{ matrix.goarm }}
+          export GOARCH="${MATRIX_GOARCH}"
+          export GOARM="${MATRIX_GOARM}"
           export CGO_ENABLED=0
 
           echo "=== Building all services (GOOS=${GOOS} GOARCH=${GOARCH} GOARM=${GOARM}) ==="
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-gateway         ./services/gateway
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-message-bus     ./services/message-bus
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-user-service    ./services/user-service
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas                 ./services/core-api
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-local-storage   ./services/storage-service
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-app-management  ./services/app-management
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-cli             ./apps/cli
+          go build -trimpath -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-gateway         ./services/gateway
+          go build -trimpath -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-message-bus     ./services/message-bus
+          go build -trimpath -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-user-service    ./services/user-service
+          go build -trimpath -ldflags "${LDFLAGS}" -o /tmp/build/6dainas                 ./services/core-api
+          go build -trimpath -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-local-storage   ./services/storage-service
+          go build -trimpath -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-app-management  ./services/app-management
+          go build -trimpath -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-cli             ./apps/cli
 
           echo "=== Packaging ==="
           declare -A SERVICES=(
@@ -156,15 +222,15 @@ jobs:
             # Installer expects: build/sysroot/usr/bin/... and build/scripts/...
             STAGE_DIR="/tmp/stage-${svc}"
             mkdir -p "${STAGE_DIR}/build/sysroot/usr/bin"
-            cp /tmp/build/${binary} "${STAGE_DIR}/build/sysroot/usr/bin/"
+            cp "/tmp/build/${binary}" "${STAGE_DIR}/build/sysroot/usr/bin/"
 
             if [ -d "${dir}/build/sysroot" ]; then
-              cp -r ${dir}/build/sysroot/* "${STAGE_DIR}/build/sysroot/"
+              cp -r "${dir}"/build/sysroot/* "${STAGE_DIR}/build/sysroot/"
             fi
 
             # Copy migration/setup scripts if they exist
             if [ -d "${dir}/build/scripts" ]; then
-              cp -r ${dir}/build/scripts "${STAGE_DIR}/build/"
+              cp -r "${dir}/build/scripts" "${STAGE_DIR}/build/"
             else
               # Create empty script dirs so installer doesn't fail
               mkdir -p "${STAGE_DIR}/build/scripts/migration/script.d"
@@ -176,38 +242,43 @@ jobs:
             install -Dm755 installer/6dainas-migrate-paths-rollback.sh \
               "${STAGE_DIR}/build/scripts/6dainas-migrate-paths-rollback.sh"
 
-            tar -czf "/tmp/packages/linux-${{ matrix.arch }}-6dainas-${svc}-${VERSION}.tar.gz" \
+            tar -czf "/tmp/packages/linux-${ARCH}-6dainas-${svc}-${VERSION}.tar.gz" \
               -C "${STAGE_DIR}" .
 
-            echo "Packaged: linux-${{ matrix.arch }}-6dainas-${svc}-${VERSION}.tar.gz"
+            echo "Packaged: linux-${ARCH}-6dainas-${svc}-${VERSION}.tar.gz"
           done
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: packages-${{ matrix.arch }}
           path: /tmp/packages/
           retention-days: 1
 
   build-ui:
+    needs: validate
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        # setup-node v4 caches only when `cache:` is set; it has no implicit cache.
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # zizmor: ignore[cache-poisoning] v4.4.0
         with:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
         with:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Get version tag
         id: tag
-        run: echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+        run: echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Build UI
         run: |
@@ -231,7 +302,7 @@ jobs:
             -C /tmp/stage-ui .
 
       - name: Upload UI artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: packages-ui
           path: /tmp/packages/
@@ -240,16 +311,17 @@ jobs:
   release:
     needs: [build, build-ui]
     runs-on: ubuntu-22.04
+    timeout-minutes: 20
     permissions:
       contents: write
 
     steps:
       - name: Get version tag
         id: tag
-        run: echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+        run: echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: /tmp/artifacts
 
@@ -262,17 +334,17 @@ jobs:
           # Collect all tarballs per architecture
           for arch in amd64 arm64 arm-7; do
             echo "=== Consolidating ${arch} ==="
-            mkdir -p /tmp/consolidate-${arch}
+            mkdir -p "/tmp/consolidate-${arch}"
 
             # Copy arch-specific packages
-            cp /tmp/artifacts/packages-${arch}/*.tar.gz /tmp/consolidate-${arch}/ 2>/dev/null || true
+            cp /tmp/artifacts/packages-${arch}/*.tar.gz "/tmp/consolidate-${arch}/" 2>/dev/null || true
 
             # Copy UI (architecture-independent)
-            cp /tmp/artifacts/packages-ui/*.tar.gz /tmp/consolidate-${arch}/ 2>/dev/null || true
+            cp /tmp/artifacts/packages-ui/*.tar.gz "/tmp/consolidate-${arch}/" 2>/dev/null || true
 
             # Create single archive per architecture
-            cd /tmp/consolidate-${arch}
-            tar -czf "/tmp/release/6dainas-os-${arch}-${VERSION}.tar.gz" *.tar.gz
+            cd "/tmp/consolidate-${arch}"
+            tar -czf "/tmp/release/6dainas-os-${arch}-${VERSION}.tar.gz" -- *.tar.gz
 
           done
 
@@ -298,24 +370,34 @@ jobs:
           ls -lh /tmp/release/
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          name: "6DAiNAS-OS ${{ steps.tag.outputs.version }}"
-          body: |
-            ## 6DAiNAS-OS ${{ steps.tag.outputs.version }}
+        # gh ships with the runner, so publishing needs no third-party action
+        # in the one job that holds a write token.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          if gh release view "${VERSION}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "Release ${VERSION} already exists. Published assets are never replaced;" >&2
+            echo "delete the release first if it really has to be rebuilt." >&2
+            exit 1
+          fi
+          cat > /tmp/release-notes.md <<EOF
+          ## 6DAiNAS-OS ${VERSION}
 
-            ### Install
-            ```bash
-            curl -fsSL https://install.6dainas.cloud | sudo bash
-            ```
+          ### Install
+          \`\`\`bash
+          curl -fsSL https://install.6dainas.cloud | sudo bash
+          \`\`\`
 
-            ### Downloads
-            | Architecture | File |
-            |---|---|
-            | x86_64 (AMD/Intel) | `6dainas-os-amd64-${{ steps.tag.outputs.version }}.tar.gz` |
-            | ARM64 (RPi 4/5) | `6dainas-os-arm64-${{ steps.tag.outputs.version }}.tar.gz` |
-            | ARMv7 (RPi 3) | `6dainas-os-arm-7-${{ steps.tag.outputs.version }}.tar.gz` |
-          files: /tmp/release/*
-          draft: false
-          prerelease: false
-          fail_on_unmatched_files: false
+          ### Downloads
+          | Architecture | File |
+          |---|---|
+          | x86_64 (AMD/Intel) | \`6dainas-os-amd64-${VERSION}.tar.gz\` |
+          | ARM64 (RPi 4/5) | \`6dainas-os-arm64-${VERSION}.tar.gz\` |
+          | ARMv7 (RPi 3) | \`6dainas-os-arm-7-${VERSION}.tar.gz\` |
+          EOF
+          gh release create "${VERSION}" /tmp/release/* \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "6DAiNAS-OS ${VERSION}" \
+            --notes-file /tmp/release-notes.md \
+            --verify-tag
