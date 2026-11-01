@@ -20,100 +20,15 @@ env:
   # pnpm 10 runs dependency install scripts only for the packages listed under
   # allowBuilds in pnpm-workspace.yaml; pnpm 9 ran every package's scripts.
   PNPM_VERSION: "10.28.0"
-  GOVULNCHECK_VERSION: "v1.9.0"
   # Use the toolchain installed by setup-go; never download another one.
   GOTOOLCHAIN: local
 
 jobs:
+  # The full CI suite (.github/workflows/ci.yml) gates every release.
   validate:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 45
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: Set up Go
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: false
-
-      - name: Set up Node.js
-        # setup-node v4 caches only when `cache:` is set; it has no implicit cache.
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # zizmor: ignore[cache-poisoning] v4.4.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-
-      - name: Install UI dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Check the Go toolchain matches go.work
-        run: |
-          want="$(sed -n 's/^toolchain //p' go.work)"
-          have="$(go env GOVERSION)"
-          echo "go.work toolchain: ${want}; installed: ${have}"
-          test "${want}" = "${have}"
-
-      - name: Validate formatting, scripts, and catalog
-        run: |
-          test -z "$(git ls-files -z -- '*.go' | xargs -0 -r gofmt -l)"
-          find installer scripts tests deploy services -type f -name '*.sh' -print0 | xargs -0 -r -n 1 bash -n
-          shellcheck --version
-          find installer scripts tests deploy services -type f -name '*.sh' -print0 | xargs -0 -r shellcheck --severity=error
-          node scripts/validate-catalog.mjs
-
-      - name: Run go vet
-        run: |
-          for module in pkg/platform apps/cli services/gateway services/message-bus services/user-service services/core-api services/storage-service services/app-management; do
-            (cd "$module" && go vet ./...)
-          done
-
-      - name: Run Go tests
-        env:
-          # Not part of the release gate:
-          # - tests that download third-party app stores or call external
-          #   services (should move behind an integration flag, #56)
-          # - YSK timing tests that rely on fixed sleeps over an event bus
-          #   that can drop messages (#30)
-          SKIP_TESTS: '^(TestAppStoreList|TestGetApp|TestGetComposeApp|TestDownload|TestSearch|TestGetExternalIPV4|TestUpdateProgress|TestLongAndShortNoticeInsert)$'
-        run: |
-          go work sync
-          for module in pkg/platform apps/cli services/gateway services/message-bus services/user-service services/core-api services/storage-service services/app-management; do
-            (cd "$module" && go test -timeout 120s -skip "$SKIP_TESTS" ./...)
-          done
-
-      - name: Check Go dependencies for known vulnerabilities
-        run: |
-          python3 scripts/ci/test_govulncheck_gate.py
-          go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
-          python3 scripts/ci/govulncheck-gate.py --baseline .github/govulncheck-baseline.txt \
-            pkg/platform apps/cli services/gateway services/message-bus services/user-service \
-            services/core-api services/storage-service services/app-management
-
-      - name: Run UI checks
-        run: |
-          cd apps/ui
-          pnpm run lint --no-fix
-          pnpm test --run
-
-      - name: Report UI dependency advisories
-        # Report only: the Vue 2 UI has a known advisory backlog. The counts
-        # are published in the job summary so they are visible on every run.
-        continue-on-error: true
-        run: |
-          {
-            echo "### pnpm audit (production dependencies)"
-            echo '```'
-            pnpm audit --prod 2>&1 | tail -n 3 || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
 
   build:
     needs: validate
@@ -147,6 +62,9 @@ jobs:
           # would end up inside the shipped binaries.
           cache: false
 
+      - name: Check the Go toolchain matches go.work
+        run: test "$(sed -n 's/^toolchain //p' go.work)" = "$(go env GOVERSION)"
+
       - name: Get version tag
         id: tag
         run: |
@@ -172,7 +90,7 @@ jobs:
           echo "=== Downloading all module dependencies ==="
           go mod download -x 2>&1 | tail -20
 
-      - name: Build Go services
+      - name: Build and package Go services
         env:
           VERSION: ${{ steps.tag.outputs.version }}
           GOWORK: ${{ github.workspace }}/go.work
@@ -180,73 +98,8 @@ jobs:
           MATRIX_GOARCH: ${{ matrix.goarch }}
           MATRIX_GOARM: ${{ matrix.goarm }}
         run: |
-          mkdir -p /tmp/build /tmp/packages
-
-          RELEASE_VERSION="${VERSION#v}"
-          LDFLAGS="-s -w -X main.commit=$(git rev-parse --short HEAD) -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
-            -X github.com/IceWhaleTech/CasaOS-Gateway/common.Version=${RELEASE_VERSION} \
-            -X github.com/IceWhaleTech/CasaOS-MessageBus/common.MessageBusVersion=${RELEASE_VERSION} \
-            -X github.com/IceWhaleTech/CasaOS-UserService/common.Version=${RELEASE_VERSION} \
-            -X github.com/IceWhaleTech/CasaOS/common.VERSION=${RELEASE_VERSION} \
-            -X github.com/IceWhaleTech/CasaOS-LocalStorage/common.Version=${RELEASE_VERSION} \
-            -X github.com/IceWhaleTech/CasaOS-AppManagement/common.AppManagementVersion=${RELEASE_VERSION} \
-            -X main.version=${RELEASE_VERSION}"
-          export GOOS=linux
-          export GOARCH="${MATRIX_GOARCH}"
-          export GOARM="${MATRIX_GOARM}"
-          export CGO_ENABLED=0
-
-          echo "=== Building all services (GOOS=${GOOS} GOARCH=${GOARCH} GOARM=${GOARM}) ==="
-          go build -trimpath -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-gateway         ./services/gateway
-          go build -trimpath -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-message-bus     ./services/message-bus
-          go build -trimpath -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-user-service    ./services/user-service
-          go build -trimpath -ldflags "${LDFLAGS}" -o /tmp/build/6dainas                 ./services/core-api
-          go build -trimpath -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-local-storage   ./services/storage-service
-          go build -trimpath -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-app-management  ./services/app-management
-          go build -trimpath -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-cli             ./apps/cli
-
-          echo "=== Packaging ==="
-          declare -A SERVICES=(
-            ["gateway"]="services/gateway:6dainas-gateway"
-            ["message-bus"]="services/message-bus:6dainas-message-bus"
-            ["user-service"]="services/user-service:6dainas-user-service"
-            ["core-api"]="services/core-api:6dainas"
-            ["local-storage"]="services/storage-service:6dainas-local-storage"
-            ["app-management"]="services/app-management:6dainas-app-management"
-            ["cli"]="apps/cli:6dainas-cli"
-          )
-
-          for svc in "${!SERVICES[@]}"; do
-            IFS=':' read -r dir binary <<< "${SERVICES[$svc]}"
-
-            # Installer expects: build/sysroot/usr/bin/... and build/scripts/...
-            STAGE_DIR="/tmp/stage-${svc}"
-            mkdir -p "${STAGE_DIR}/build/sysroot/usr/bin"
-            cp "/tmp/build/${binary}" "${STAGE_DIR}/build/sysroot/usr/bin/"
-
-            if [ -d "${dir}/build/sysroot" ]; then
-              cp -r "${dir}"/build/sysroot/* "${STAGE_DIR}/build/sysroot/"
-            fi
-
-            # Copy migration/setup scripts if they exist
-            if [ -d "${dir}/build/scripts" ]; then
-              cp -r "${dir}/build/scripts" "${STAGE_DIR}/build/"
-            else
-              # Create empty script dirs so installer doesn't fail
-              mkdir -p "${STAGE_DIR}/build/scripts/migration/script.d"
-              mkdir -p "${STAGE_DIR}/build/scripts/setup/script.d"
-            fi
-
-            install -Dm755 installer/6dainas-migrate-paths.sh \
-              "${STAGE_DIR}/build/scripts/6dainas-migrate-paths.sh"
-            install -Dm755 installer/6dainas-migrate-paths-rollback.sh \
-              "${STAGE_DIR}/build/scripts/6dainas-migrate-paths-rollback.sh"
-
-            tar -czf "/tmp/packages/linux-${ARCH}-6dainas-${svc}-${VERSION}.tar.gz" \
-              -C "${STAGE_DIR}" .
-
-            echo "Packaged: linux-${ARCH}-6dainas-${svc}-${VERSION}.tar.gz"
-          done
+          bash scripts/release/build-binaries.sh "${VERSION}" "${MATRIX_GOARCH}" "${MATRIX_GOARM}" /tmp/build
+          bash scripts/release/package.sh services "${VERSION}" "${ARCH}" /tmp/build /tmp/packages
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -289,17 +142,7 @@ jobs:
       - name: Package UI
         env:
           VERSION: ${{ steps.tag.outputs.version }}
-        run: |
-          mkdir -p /tmp/packages /tmp/stage-ui/build/sysroot
-          cp -r apps/ui/build/sysroot/* /tmp/stage-ui/build/sysroot/
-          mkdir -p /tmp/stage-ui/build/scripts/migration/script.d
-          mkdir -p /tmp/stage-ui/build/scripts/setup/script.d
-          install -Dm755 installer/6dainas-migrate-paths.sh \
-            /tmp/stage-ui/build/scripts/6dainas-migrate-paths.sh
-          install -Dm755 installer/6dainas-migrate-paths-rollback.sh \
-            /tmp/stage-ui/build/scripts/6dainas-migrate-paths-rollback.sh
-          tar -czf "/tmp/packages/linux-all-6dainas-${VERSION}.tar.gz" \
-            -C /tmp/stage-ui .
+        run: bash scripts/release/package.sh ui "${VERSION}" /tmp/packages
 
       - name: Upload UI artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
