@@ -20,13 +20,18 @@ for ((i = 0; i < ${#args[@]}; i++)); do
     esac
 done
 
+# MOCK_CURL_FAIL=<substring>: requests whose URL contains it fail like a 404.
+if [[ -n "${MOCK_CURL_FAIL:-}" && "${url}" == *"${MOCK_CURL_FAIL}"* ]]; then
+    echo "curl: (22) The requested URL returned error: 404" >&2
+    exit 22
+fi
+
 case "${url}" in
     *install.6dainas.cloud/uninstall.sh*)
-        cat <<'EOF'
-#!/bin/bash
+        stub='#!/bin/bash
 # Stub uninstall script (created by test mock for sealed container test).
-echo "6DAiNAS-OS uninstall (mock — not for production)"
-EOF
+echo "6DAiNAS-OS uninstall (mock — not for production)"'
+        if [[ -n "${out}" ]]; then printf '%s\n' "${stub}" > "${out}"; else printf '%s\n' "${stub}"; fi
         exit 0
         ;;
     https://install.6dainas.cloud/releases/*)

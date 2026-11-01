@@ -99,6 +99,8 @@ TMP_ROOT=/tmp/casaos-installer
 REGION="UNKNOWN"
 SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
 SIXDAINAS_VERSION="v0.6.0-beta.5"
+# rclone.service runs this binary; the release ships a pinned rclone for it.
+RCLONE_BIN="/usr/bin/rclone"
 
 trap 'onCtrlC' INT
 onCtrlC() {
@@ -220,6 +222,7 @@ Check_Arch() {
         "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-app-management-${SIXDAINAS_VERSION}.tar.gz"
         "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-core-api-${SIXDAINAS_VERSION}.tar.gz"
         "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-cli-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-rclone-${SIXDAINAS_VERSION}.tar.gz"
         "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-all-6dainas-${SIXDAINAS_VERSION}.tar.gz"
     )
 }
@@ -262,6 +265,59 @@ download_and_verify_packages() {
         printf '%s\n' "${checksum_line}" | sha256sum --check --status \
             || Show 1 "Checksum verification failed for ${package_name}"
     done
+}
+
+# True when rclone version $1 is at least $2 ("v1.75.2"; a "-beta..." suffix
+# on $1 is ignored). False when $1 is not a version at all.
+rclone_version_at_least() {
+    local have="${1#v}" want="${2#v}"
+    have="${have%%-*}"
+    [[ "${have}" =~ ^[0-9]+(\.[0-9]+)*$ && "${want}" =~ ^[0-9]+(\.[0-9]+)*$ ]] || return 1
+    [[ "$(printf '%s\n%s\n' "${want}" "${have}" | sort -V | head -n 1)" == "${want}" ]]
+}
+
+# Installs the rclone bundled with the release (build/rclone) as ${RCLONE_BIN}.
+# It runs before anything else on the system changes, so a bad package stops
+# the install with nothing modified. An rclone at ${RCLONE_BIN} that is at
+# least as new is kept, and rclone binaries elsewhere are never touched. The
+# new binary is staged next to the old one and renamed over it, so there is
+# never a moment without a working rclone.
+Install_Rclone() {
+    local bundled="${BUILD_DIR}/rclone/rclone" bundled_version="" current_version="" staged
+    if [[ ! -e "${BUILD_DIR}/rclone" ]]; then
+        Show 3 "This build has no bundled rclone; leaving ${RCLONE_BIN} as it is."
+        return 0
+    fi
+    bundled_version="$(head -n 1 "${BUILD_DIR}/rclone/VERSION" 2>/dev/null || true)"
+    if [[ ! -f "${bundled}" || ! "${bundled_version}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        Show 1 "The bundled rclone package is incomplete; nothing has been changed."
+    fi
+    if [[ -x "${RCLONE_BIN}" ]]; then
+        current_version="$(timeout 20 "${RCLONE_BIN}" version 2>/dev/null | awk 'NR == 1 {print $2}' || true)"
+        if rclone_version_at_least "${current_version}" "${bundled_version}"; then
+            Show 0 "rclone ${current_version} is already installed (bundled: ${bundled_version}); keeping it."
+            return 0
+        fi
+    fi
+    Show 2 "Installing rclone ${bundled_version} as ${RCLONE_BIN}${current_version:+ (replacing ${current_version})}..."
+    staged="$(dirname "${RCLONE_BIN}")/.rclone.new.$$"
+    ${sudo_cmd} install -m 0755 "${bundled}" "${staged}" \
+        || Show 1 "Failed to stage rclone; nothing has been changed."
+    if ! ${sudo_cmd} mv -f "${staged}" "${RCLONE_BIN}"; then
+        ${sudo_cmd} rm -f "${staged}"
+        Show 1 "Failed to install rclone; ${RCLONE_BIN} is unchanged."
+    fi
+    Show 0 "rclone ${bundled_version} installed."
+}
+
+# Downloads the uninstall script to a temporary file (installed at the end).
+# Runs before the system is changed, so a network failure aborts with nothing
+# modified.
+Fetch_Uninstall_Script() {
+    UNINSTALL_SCRIPT_TMP="$(mktemp)"
+    ${sudo_cmd} curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+        -o "${UNINSTALL_SCRIPT_TMP}" "${CASA_UNINSTALL_URL}" \
+        || Show 1 "Failed to download the uninstall script; nothing has been changed. Check the internet connection and retry."
 }
 
 # Services to stop before install (includes old casaos names for upgrade path)
@@ -583,6 +639,12 @@ DownloadAndInstallCasaOS() {
         popd
     fi
 
+    # Everything that can fail for reasons outside this machine happens before
+    # any service is stopped or any installed file changes: replacing rclone
+    # (staged and renamed into place) and fetching the uninstall script.
+    Install_Rclone
+    Fetch_Uninstall_Script
+
     for SERVICE in "${CASA_SERVICES[@]}"; do
         Show 2 "Stopping ${SERVICE}..."
         GreyStart
@@ -641,18 +703,11 @@ DownloadAndInstallCasaOS() {
         ColorReset
     done
 
-    #Download Uninstall Script
-    if [[ -f $PREFIX/tmp/6dainas-uninstall ]]; then
-        ${sudo_cmd} rm -rf "$PREFIX/tmp/6dainas-uninstall"
-    fi
-    ${sudo_cmd} curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-        "$CASA_UNINSTALL_URL" >"$PREFIX/tmp/6dainas-uninstall"
-    ${sudo_cmd} cp -rf "$PREFIX/tmp/6dainas-uninstall" $CASA_UNINSTALL_PATH || {
-        Show 1 "Download uninstall script failed, Please check if your internet connection is working and retry."
-        exit 1
-    }
-
-    ${sudo_cmd} chmod +x $CASA_UNINSTALL_PATH
+    # The new files are in place; nothing from here on may abort before the
+    # services are started.
+    ${sudo_cmd} install -m 0755 "${UNINSTALL_SCRIPT_TMP}" "${CASA_UNINSTALL_PATH}" \
+        || Show 3 "Could not install ${CASA_UNINSTALL_PATH}."
+    ${sudo_cmd} rm -f "${UNINSTALL_SCRIPT_TMP}"
 
     # BUG-008: services panic on first start if /var/log/6dainas-os or
     # /var/run/6dainas-os don't exist (binaries open log/PID files there
@@ -673,6 +728,12 @@ DownloadAndInstallCasaOS() {
         ${sudo_cmd} systemctl start "${SERVICE}" || Show 3 "Service ${SERVICE} does not exist."
         ColorReset
     done
+
+    # rclone.service (shipped in the core-api sysroot) serves the rclone remote
+    # API that the storage features use; it needs ${RCLONE_BIN}.
+    if [[ -x "${RCLONE_BIN}" ]]; then
+        ${sudo_cmd} systemctl enable --now rclone.service || Show 3 "Could not start rclone.service."
+    fi
 }
 
 Clean_Temp_Files() {

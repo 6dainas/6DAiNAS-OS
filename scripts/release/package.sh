@@ -7,6 +7,9 @@
 #   scripts/release/package.sh ui <version> <outdir>
 #       linux-all-6dainas-<version>.tar.gz from apps/ui/build (run the UI
 #       build first)
+#   scripts/release/package.sh rclone <version> <arch> <outdir>
+#       linux-<arch>-6dainas-rclone-<version>.tar.gz with the rclone pinned in
+#       scripts/release/rclone.lock
 #
 # Used by the release workflow and by CI's install test. Runs from the
 # repository root.
@@ -66,8 +69,51 @@ package_ui() {
     rm -rf "${stage}"
 }
 
+# linux-<arch>-6dainas-rclone-<version>.tar.gz holds build/rclone/rclone and
+# build/rclone/VERSION, outside build/sysroot: the installers decide whether
+# to install it (they never downgrade a newer rclone). The upstream zip must
+# match the SHA-256 pinned in rclone.lock. RCLONE_ZIP_DIR may point at a
+# directory that already holds the zip (offline builds); it is verified the
+# same way.
+package_rclone() {
+    local version="$1" arch="$2" outdir="$3" rarch hash_var want zip work have
+    # shellcheck source=scripts/release/rclone.lock
+    . "$(dirname "${BASH_SOURCE[0]}")/rclone.lock"
+    case "${arch}" in
+        amd64) rarch=amd64 ;;
+        arm64) rarch=arm64 ;;
+        arm-7) rarch=arm-v7 ;;
+        *) echo "no rclone build for ${arch}" >&2; return 1 ;;
+    esac
+    hash_var="RCLONE_SHA256_${rarch//-/_}"
+    want="${!hash_var}"
+    zip="rclone-${RCLONE_VERSION}-linux-${rarch}.zip"
+    work="$(mktemp -d)"
+    if [[ -n "${RCLONE_ZIP_DIR:-}" ]]; then
+        cp "${RCLONE_ZIP_DIR}/${zip}" "${work}/${zip}"
+    else
+        curl --fail --silent --show-error --location --retry 3 --proto '=https' --tlsv1.2 \
+            -o "${work}/${zip}" "https://downloads.rclone.org/${RCLONE_VERSION}/${zip}"
+    fi
+    have="$(sha256sum "${work}/${zip}" | cut -d' ' -f1)"
+    if [[ "${have}" != "${want}" ]]; then
+        echo "${zip}: sha256 ${have} does not match the pinned ${want}" >&2
+        rm -rf "${work}"
+        return 1
+    fi
+    mkdir -p "${work}/stage/build/rclone"
+    unzip -q -j "${work}/${zip}" "rclone-${RCLONE_VERSION}-linux-${rarch}/rclone" -d "${work}/stage/build/rclone"
+    chmod 0755 "${work}/stage/build/rclone/rclone"
+    printf '%s\n' "${RCLONE_VERSION}" > "${work}/stage/build/rclone/VERSION"
+    mkdir -p "${outdir}"
+    tar -czf "${outdir}/linux-${arch}-6dainas-rclone-${version}.tar.gz" -C "${work}/stage" .
+    echo "Packaged: linux-${arch}-6dainas-rclone-${version}.tar.gz (rclone ${RCLONE_VERSION})"
+    rm -rf "${work}"
+}
+
 case "${1:-}" in
     services) shift; package_services "$@" ;;
     ui)       shift; package_ui "$@" ;;
-    *) echo "usage: $0 services <version> <arch> <bindir> <outdir> | ui <version> <outdir>" >&2; exit 2 ;;
+    rclone)   shift; package_rclone "$@" ;;
+    *) echo "usage: $0 services <version> <arch> <bindir> <outdir> | ui <version> <outdir> | rclone <version> <arch> <outdir>" >&2; exit 2 ;;
 esac

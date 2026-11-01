@@ -29,8 +29,11 @@ RUN chmod +x /usr/local/bin/systemctl /usr/local/bin/docker /usr/local/bin/curl
 # useradd / netstat / smartctl / udevil / parted / mount.cifs / smbd —
 # install.sh's Install_Depends + Configuration_Addons probe for these.
 # We provide trivial stubs so the dependency checks pass.
+# update.sh additionally probes for wget, samba, mount.mergerfs, unzip and
+# apparmor_status.
 RUN for bin in useradd usermod systemctl-user devmon@devmon \
-               smartctl parted netstat udevil smbd mount.cifs ntfs-3g ; do \
+               smartctl parted netstat udevil smbd mount.cifs ntfs-3g \
+               wget samba mount.mergerfs unzip apparmor_status ; do \
         echo '#!/bin/sh' > "/usr/local/bin/$(basename $bin)" ; \
         echo 'exit 0'    >> "/usr/local/bin/$(basename $bin)" ; \
         chmod +x         "/usr/local/bin/$(basename $bin)" ; \
@@ -41,7 +44,8 @@ COPY tests/migration/lib/assert.sh /test/lib/assert.sh
 
 # Install scripts under test (live)
 COPY installer/install.sh /test/installer/install.sh
-RUN chmod +x /test/installer/install.sh
+COPY installer/update.sh  /test/installer/update.sh
+RUN chmod +x /test/installer/install.sh /test/installer/update.sh
 
 # Scenarios
 COPY tests/install-validation/scenarios/ /test/scenarios/

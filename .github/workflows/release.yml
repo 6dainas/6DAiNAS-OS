@@ -90,7 +90,7 @@ jobs:
           echo "=== Downloading all module dependencies ==="
           go mod download -x 2>&1 | tail -20
 
-      - name: Build and package Go services
+      - name: Build and package Go services and rclone
         env:
           VERSION: ${{ steps.tag.outputs.version }}
           GOWORK: ${{ github.workspace }}/go.work
@@ -100,6 +100,8 @@ jobs:
         run: |
           bash scripts/release/build-binaries.sh "${VERSION}" "${MATRIX_GOARCH}" "${MATRIX_GOARM}" /tmp/build
           bash scripts/release/package.sh services "${VERSION}" "${ARCH}" /tmp/build /tmp/packages
+          # rclone pinned and hash-checked in scripts/release/rclone.lock (#26)
+          bash scripts/release/package.sh rclone "${VERSION}" "${ARCH}" /tmp/packages
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
