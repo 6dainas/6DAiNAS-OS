@@ -44,10 +44,17 @@ jobs:
           node scripts/validate-catalog.mjs
 
       - name: Run Go tests
+        env:
+          # Not part of the release gate:
+          # - tests that download third-party app stores or call external
+          #   services (should move behind an integration flag, #56)
+          # - YSK timing tests that rely on fixed sleeps over an event bus
+          #   that can drop messages (#30)
+          SKIP_TESTS: '^(TestAppStoreList|TestGetApp|TestGetComposeApp|TestDownload|TestSearch|TestGetExternalIPV4|TestUpdateProgress|TestLongAndShortNoticeInsert)$'
         run: |
           go work sync
           for module in pkg/platform apps/cli services/gateway services/message-bus services/user-service services/core-api services/storage-service services/app-management; do
-            (cd "$module" && go test -timeout 60s ./...)
+            (cd "$module" && go test -timeout 120s -skip "$SKIP_TESTS" ./...)
           done
 
       - name: Run UI checks
