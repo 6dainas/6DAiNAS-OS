@@ -1,6 +1,24 @@
 const webpack = require("webpack");
 const NodePolyfillPlugin = require("node-polyfill-webpack-plugin");
-const isProd = process.env.NODE_ENV === "prod";
+// Vue CLI and webpack apply their production config only for this exact value.
+const isProd = process.env.NODE_ENV === "production";
+
+// The Vue CLI mode this command runs in (`--mode x`, or `build`'s default).
+function cliMode(argv = process.argv.slice(2)) {
+	const i = argv.findIndex((arg) => arg === "--mode" || arg.startsWith("--mode="));
+	if (i !== -1) return argv[i].startsWith("--mode=") ? argv[i].slice("--mode=".length) : argv[i + 1];
+	return argv[0] === "build" && !argv.includes("--watch") ? "production" : undefined;
+}
+
+// .env files never override a variable that is already set, so a NODE_ENV
+// exported in the shell (e.g. "development") would silently turn a
+// production build into a development one with Vue devtools enabled.
+if (cliMode() === "production" && !isProd) {
+	throw new Error(
+		"A production build needs NODE_ENV=production, but the environment sets NODE_ENV to another value. " +
+			"Unset NODE_ENV (or set it to production) and build again."
+	);
+}
 
 module.exports = {
 	publicPath: "/",
