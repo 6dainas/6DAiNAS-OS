@@ -221,7 +221,8 @@ jobs:
           bash scripts/release/package.sh services "${version}" amd64 /tmp/bin /tmp/release
           bash scripts/release/package.sh rclone "${version}" amd64 /tmp/release
           bash scripts/release/package.sh ui "${version}" /tmp/release
-          (cd /tmp/release && sha256sum -- *.tar.gz > checksums.txt)
+          bash scripts/release/package.sh scripts /tmp/release
+          (cd /tmp/release && sha256sum -- *.tar.gz *.sh > checksums.txt)
           ls -l /tmp/release
 
       - name: Run the install-validation scenarios

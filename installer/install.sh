@@ -50,8 +50,8 @@ source /etc/os-release
 readonly MINIMUM_DISK_SIZE_GB="5"
 readonly MINIMUM_MEMORY="400"
 readonly MINIMUM_DOCER_VERSION="20"
-readonly CASA_DEPANDS_PACKAGE=('curl' 'smartmontools' 'parted' 'ntfs-3g' 'net-tools' 'udevil' 'samba' 'cifs-utils')
-readonly CASA_DEPANDS_COMMAND=('curl' 'smartctl' 'parted' 'ntfs-3g' 'netstat' 'udevil' 'smbd' 'mount.cifs')
+readonly CASA_DEPANDS_PACKAGE=('curl' 'openssl' 'smartmontools' 'parted' 'ntfs-3g' 'net-tools' 'udevil' 'samba' 'cifs-utils')
+readonly CASA_DEPANDS_COMMAND=('curl' 'openssl' 'smartctl' 'parted' 'ntfs-3g' 'netstat' 'udevil' 'smbd' 'mount.cifs')
 
 # SYSTEM INFO
 PHYSICAL_MEMORY=$(LC_ALL=C free -m | awk '/Mem:/ { print $2 }')
@@ -99,6 +99,10 @@ TMP_ROOT=/tmp/casaos-installer
 REGION="UNKNOWN"
 SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
 SIXDAINAS_VERSION="v0.6.0-beta.5"
+# Ed25519 key (base64 DER) that signs each release's checksums.txt; see
+# installer/release-signing.pub and scripts/release/set-signing-key.sh.
+# Empty until the project's release key is configured.
+RELEASE_SIGNING_PUBKEY=""
 # rclone.service runs this binary; the release ships a pinned rclone for it.
 RCLONE_BIN="/usr/bin/rclone"
 
@@ -243,6 +247,41 @@ checksum_line_for() {
     return 1
 }
 
+# Verifies <signature file> (base64 Ed25519 signature, as published next to
+# checksums.txt) over <file> with RELEASE_SIGNING_PUBKEY. Needs OpenSSL 3
+# (pkeyutl -rawin).
+verify_release_signature() { # <file> <signature file>
+    local dir rc=1
+    dir="$(mktemp -d)"
+    printf -- '-----BEGIN PUBLIC KEY-----\n%s\n-----END PUBLIC KEY-----\n' "${RELEASE_SIGNING_PUBKEY}" > "${dir}/key.pem"
+    if base64 -d < "$2" > "${dir}/sig.bin" 2>/dev/null; then
+        openssl pkeyutl -verify -pubin -inkey "${dir}/key.pem" -rawin \
+            -in "$1" -sigfile "${dir}/sig.bin" >/dev/null 2>&1 && rc=0
+    fi
+    rm -rf "${dir}"
+    return "${rc}"
+}
+
+# With a release signing key built in, checksums.txt must carry a valid
+# signature (checksums.txt.sig) or nothing is installed. Without one (until
+# the project's key is configured) only the checksums are checked.
+verify_release_checksums() { # <checksums file> <signature url>
+    if [[ -z "${RELEASE_SIGNING_PUBKEY}" ]]; then
+        Show 3 "This installer has no release signing key yet; package checksums are verified, the release signature is not."
+        return 0
+    fi
+    command -v openssl >/dev/null 2>&1 \
+        || Show 1 "openssl is needed to verify the release signature; nothing has been changed."
+    openssl pkeyutl -help 2>&1 | grep -q -- '-rawin' \
+        || Show 1 "OpenSSL 3 or newer is needed to verify the release signature; nothing has been changed."
+    ${sudo_cmd} curl --fail --silent --show-error --location --retry 3 \
+        --proto '=https' --tlsv1.2 -o "$1.sig" "$2" \
+        || Show 1 "This release has no signature ($2); refusing to install it."
+    verify_release_signature "$1" "$1.sig" \
+        || Show 1 "The release signature does not match checksums.txt; refusing to install it."
+    Show 0 "Release signature verified."
+}
+
 download_and_verify_packages() {
     local checksum_file="checksums.txt"
     local checksum_url="${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/${checksum_file}"
@@ -252,6 +291,8 @@ download_and_verify_packages() {
     ${sudo_cmd} curl --fail --silent --show-error --location --retry 3 \
         --proto '=https' --tlsv1.2 -o "${checksum_file}" "${checksum_url}" \
         || Show 1 "Failed to download release checksum manifest"
+    verify_release_checksums "${checksum_file}" "${checksum_url}.sig"
+    CHECKSUM_FILE="$(realpath "${checksum_file}")"
 
     for package in "${SIXDAINAS_PACKAGES[@]}"; do
         package_name="${package##*/}"
@@ -314,10 +355,22 @@ Install_Rclone() {
 # Runs before the system is changed, so a network failure aborts with nothing
 # modified.
 Fetch_Uninstall_Script() {
+    local url="${CASA_UNINSTALL_URL}" line
     UNINSTALL_SCRIPT_TMP="$(mktemp)"
+    # Downloads: the copy published with the release, checked against its
+    # (signed) checksums.txt. Local builds (-p) have no checksums to check.
+    if [[ -n "${CHECKSUM_FILE:-}" ]]; then
+        url="${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/6dainas-uninstall.sh"
+    fi
     ${sudo_cmd} curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-        -o "${UNINSTALL_SCRIPT_TMP}" "${CASA_UNINSTALL_URL}" \
+        -o "${UNINSTALL_SCRIPT_TMP}" "${url}" \
         || Show 1 "Failed to download the uninstall script; nothing has been changed. Check the internet connection and retry."
+    if [[ -n "${CHECKSUM_FILE:-}" ]]; then
+        line=$(checksum_line_for "${CHECKSUM_FILE}" 6dainas-uninstall.sh || true)
+        [[ -n "${line}" ]] || Show 1 "No checksum published for 6dainas-uninstall.sh; nothing has been changed."
+        [[ "$(sha256sum < "${UNINSTALL_SCRIPT_TMP}" | cut -d' ' -f1)" == "${line%% *}" ]] \
+            || Show 1 "Checksum verification failed for 6dainas-uninstall.sh; nothing has been changed."
+    fi
 }
 
 # Services to stop before install (includes old casaos names for upgrade path)

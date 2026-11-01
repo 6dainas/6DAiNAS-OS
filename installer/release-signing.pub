@@ -1,0 +1,6 @@
+# Ed25519 public key that signs every release's checksums.txt (#12), as one
+# line of base64 DER (SubjectPublicKeyInfo). Empty until the project's release
+# key is set up with scripts/release/set-signing-key.sh, which also writes it
+# into installer/install.sh and installer/update.sh (RELEASE_SIGNING_PUBKEY)
+# and is built into core-api. Once a key is here, installers, updates and
+# releases refuse anything without a valid signature.

@@ -10,6 +10,8 @@
 #   scripts/release/package.sh rclone <version> <arch> <outdir>
 #       linux-<arch>-6dainas-rclone-<version>.tar.gz with the rclone pinned in
 #       scripts/release/rclone.lock
+#   scripts/release/package.sh scripts <outdir>
+#       install.sh, update.sh, upgrade.sh and 6dainas-uninstall.sh
 #
 # Used by the release workflow and by CI's install test. Runs from the
 # repository root.
@@ -127,9 +129,20 @@ package_rclone() {
     rm -rf "${work}"
 }
 
+# The installer scripts are published with every release and listed in its
+# (signed) checksums.txt: the in-app update runs the release's update.sh and
+# the installers fetch 6dainas-uninstall.sh from the release (#12).
+package_scripts() { # <outdir>
+    mkdir -p "$1"
+    install -m 0644 installer/install.sh installer/update.sh installer/upgrade.sh \
+        installer/6dainas-uninstall.sh "$1/"
+    echo "Packaged: install.sh update.sh upgrade.sh 6dainas-uninstall.sh"
+}
+
 case "${1:-}" in
     services) shift; package_services "$@" ;;
+    scripts)  shift; package_scripts "$@" ;;
     ui)       shift; package_ui "$@" ;;
     rclone)   shift; package_rclone "$@" ;;
-    *) echo "usage: $0 services <version> <arch> <bindir> <outdir> | ui <version> <outdir> | rclone <version> <arch> <outdir>" >&2; exit 2 ;;
+    *) echo "usage: $0 services <version> <arch> <bindir> <outdir> | ui <version> <outdir> | rclone <version> <arch> <outdir> | scripts <outdir>" >&2; exit 2 ;;
 esac

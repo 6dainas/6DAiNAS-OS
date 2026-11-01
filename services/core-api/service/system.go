@@ -1,12 +1,14 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	net2 "net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -379,15 +381,42 @@ func (s *systemService) UpdateSystemVersion(version string) {
 		os.Remove(config.AppInfo.LogPath + "/upgrade.log")
 	}
 	file.CreateFile(config.AppInfo.LogPath + "/upgrade.log")
-	// go command2.OnlyExec("curl -fsSL https://raw.githubusercontent.com/LinkLeong/casaos-alpha/main/update.sh | bash")
-	updateUrl := config.ServerInfo.UpdateUrl
-	if len(updateUrl) == 0 {
-		updateUrl = "https://install.6dainas.cloud/update"
-	}
-	go command.OnlyExec("curl -fsSL " + updateUrl + " | bash")
 
-	// s.log.Error(config.AppInfo.ProjectPath + "/shell/tool.sh -r " + version)
-	// s.log.Error(command2.ExecResultStr(config.AppInfo.ProjectPath + "/shell/tool.sh -r " + version))
+	// No `curl | bash` (#12): fetch the release's update.sh, check it against
+	// the release checksums (and their signature once a key is built in) and
+	// only then run it. config.ServerInfo.UpdateUrl is no longer used.
+	go func() {
+		logFile := config.AppInfo.LogPath + "/upgrade.log"
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+		defer cancel()
+
+		script, err := FetchVerifiedUpdateScript(ctx, ReleaseBaseURL, version, releaseSigningKey())
+		if err != nil {
+			logger.Error("refusing to run the update", zap.Error(err), zap.String("version", version))
+			appendUpgradeLog(logFile, "update to "+version+" refused: "+err.Error())
+			return
+		}
+		defer os.Remove(script)
+
+		out, err := os.OpenFile(logFile, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644)
+		if err != nil {
+			logger.Error("failed to open the upgrade log", zap.Error(err))
+			return
+		}
+		defer out.Close()
+		cmd := exec.Command("bash", script)
+		cmd.Stdout, cmd.Stderr = out, out
+		if err := cmd.Run(); err != nil {
+			logger.Error("update script failed", zap.Error(err), zap.String("version", version))
+		}
+	}()
+}
+
+func appendUpgradeLog(logFile, line string) {
+	if f, err := os.OpenFile(logFile, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644); err == nil {
+		fmt.Fprintln(f, line)
+		f.Close()
+	}
 }
 
 func (s *systemService) UpdateAssist() {

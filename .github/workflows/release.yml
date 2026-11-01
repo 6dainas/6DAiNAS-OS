@@ -159,11 +159,33 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: write
+      # Build provenance attestations (public repositories only, see below).
+      id-token: write
+      attestations: write
 
     steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
       - name: Get version tag
         id: tag
         run: echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Check the installers install this release
+        # The release's own install.sh/update.sh are published below and run
+        # by the in-app update, so they must point at this tag.
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          for script in installer/install.sh installer/update.sh; do
+            have="$(sed -n 's/^SIXDAINAS_VERSION="\(.*\)"$/\1/p' "${script}")"
+            if [ "${have}" != "${VERSION}" ]; then
+              echo "::error::${script} installs ${have}, not ${VERSION}; bump SIXDAINAS_VERSION before tagging"
+              exit 1
+            fi
+          done
 
       - name: Download all artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -199,11 +221,14 @@ jobs:
           cp /tmp/artifacts/packages-arm-7/*.tar.gz /tmp/release/ 2>/dev/null || true
           cp /tmp/artifacts/packages-ui/*.tar.gz /tmp/release/ 2>/dev/null || true
 
+          # install.sh, update.sh, upgrade.sh, 6dainas-uninstall.sh (#12)
+          bash scripts/release/package.sh scripts /tmp/release
+
           (
             cd /tmp/release
             # Plain file names ("<hash>  name.tar.gz"); the installer looks
             # packages up by name. "./" prefixes broke every install (#9).
-            sha256sum -- *.tar.gz > checksums.txt
+            sha256sum -- *.tar.gz *.sh > checksums.txt
             sha256sum --check --strict --quiet checksums.txt
             if grep -q '  \./' checksums.txt; then
               echo "checksums.txt must list plain file names" >&2
@@ -213,6 +238,50 @@ jobs:
 
           echo "=== Release files ==="
           ls -lh /tmp/release/
+
+      - name: Sign checksums.txt
+        # Ed25519 over checksums.txt, published as checksums.txt.sig (base64).
+        # Installers and the in-app update with a key built in refuse a
+        # release without a valid signature (#12). Until the project's key
+        # is configured (no secret, empty installer/release-signing.pub) the
+        # release is published unsigned, with a warning.
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          pub="$( (grep -v '^#' installer/release-signing.pub || true) | tr -d '[:space:]')"
+          if [ -z "${RELEASE_SIGNING_KEY}" ]; then
+            if [ -n "${pub}" ]; then
+              echo "::error::installer/release-signing.pub has a key but the RELEASE_SIGNING_KEY secret is not set; installers would refuse this release"
+              exit 1
+            fi
+            echo "::warning::No release signing key configured; this release is not signed (see scripts/release/set-signing-key.sh)"
+            exit 0
+          fi
+          if [ -z "${pub}" ]; then
+            echo "::error::RELEASE_SIGNING_KEY is set but installer/release-signing.pub is empty; run scripts/release/set-signing-key.sh"
+            exit 1
+          fi
+          key="$(mktemp)"
+          printf '%s\n' "${RELEASE_SIGNING_KEY}" > "${key}"
+          openssl pkeyutl -sign -inkey "${key}" -rawin -in /tmp/release/checksums.txt -out /tmp/checksums.sig.bin
+          rm -f "${key}"
+          base64 -w0 /tmp/checksums.sig.bin > /tmp/release/checksums.txt.sig
+          echo >> /tmp/release/checksums.txt.sig
+          # Check it the way the installers will, with the committed key.
+          printf -- '-----BEGIN PUBLIC KEY-----\n%s\n-----END PUBLIC KEY-----\n' "${pub}" > /tmp/release-signing.pub.pem
+          openssl pkeyutl -verify -pubin -inkey /tmp/release-signing.pub.pem -rawin \
+            -in /tmp/release/checksums.txt -sigfile /tmp/checksums.sig.bin
+          echo "checksums.txt signed"
+
+      - name: Attest build provenance
+        # Artifact attestations need a public repository on this plan.
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-path: |
+            /tmp/release/*.tar.gz
+            /tmp/release/*.sh
+            /tmp/release/checksums.txt
 
       - name: Create GitHub Release
         # gh ships with the runner, so publishing needs no third-party action
@@ -233,6 +302,9 @@ jobs:
           \`\`\`bash
           curl -fsSL https://install.6dainas.cloud | sudo bash
           \`\`\`
+          The installer checks every package against \`checksums.txt\`, and
+          against its signature \`checksums.txt.sig\` once a release signing
+          key is configured.
 
           ### Downloads
           | Architecture | File |

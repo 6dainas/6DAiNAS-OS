@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         tar gzip sed grep \
         python3 \
         curl \
+        openssl \
         sudo \
         procps \
         ncurses-bin \
