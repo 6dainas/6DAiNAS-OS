@@ -61,20 +61,12 @@ func init() {
 
 	_state = service.NewState()
 
-	// create default config file if not exist
+	// create default config file if not exist. Written atomically (#32): a
+	// crash mid-write must not leave an empty config behind.
 	ConfigFilePath := filepath.Join(platform.ConfigDir(), common.GatewayName+"."+common.GatewayConfigType)
 	if _, err := os.Stat(ConfigFilePath); os.IsNotExist(err) {
 		fmt.Println("config file not exist, create it")
-		// create config file
-		file, err := os.Create(ConfigFilePath)
-		if err != nil {
-			panic(err)
-		}
-		defer file.Close()
-
-		// write default config
-		_, err = file.WriteString(_confSample)
-		if err != nil {
+		if err := platform.WriteFileAtomic(ConfigFilePath, []byte(_confSample), 0o644); err != nil {
 			panic(err)
 		}
 	}
@@ -114,7 +106,7 @@ func init() {
 
 	_state.OnGatewayPortChange(func(port string) error {
 		config.Set(common.ConfigKeyGatewayPort, port)
-		return config.WriteConfig()
+		return common.WriteConfigAtomic(config)
 	})
 }
 

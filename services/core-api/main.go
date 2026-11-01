@@ -193,7 +193,9 @@ func main() {
 			err := service.MyService.Gateway().ChangePort(&changePort)
 			if err == nil {
 				config.Cfg.Section("server").Key("HttpPort").SetValue("")
-				config.Cfg.SaveTo(config.SystemConfigInfo.ConfigPath)
+				if err := platform.WriteToFileAtomic(config.SystemConfigInfo.ConfigPath, 0o644, config.Cfg); err != nil {
+					logger.Error("error when saving the config after moving the port to the gateway", zap.Error(err))
+				}
 			}
 		}
 	}()
