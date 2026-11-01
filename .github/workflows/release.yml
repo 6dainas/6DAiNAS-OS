@@ -277,7 +277,14 @@ jobs:
 
           (
             cd /tmp/release
-            sha256sum ./*.tar.gz > checksums.txt
+            # Plain file names ("<hash>  name.tar.gz"); the installer looks
+            # packages up by name. "./" prefixes broke every install (#9).
+            sha256sum -- *.tar.gz > checksums.txt
+            sha256sum --check --strict --quiet checksums.txt
+            if grep -q '  \./' checksums.txt; then
+              echo "checksums.txt must list plain file names" >&2
+              exit 1
+            fi
           )
 
           echo "=== Release files ==="

@@ -224,6 +224,22 @@ Check_Arch() {
     )
 }
 
+# Prints "<sha256>  <name>" for one package from a sha256sum manifest. Entries
+# may be written as "name", "./name", "*name" (binary mode) or "dir/name";
+# only the file name is compared and only a 64-hex-digit hash is accepted.
+checksum_line_for() {
+    local manifest="$1" name="$2" hash file
+    while read -r hash file; do
+        file="${file#\*}"
+        file="${file##*/}"
+        if [[ "${file}" == "${name}" && "${hash}" =~ ^[0-9a-f]{64}$ ]]; then
+            printf '%s  %s\n' "${hash}" "${name}"
+            return 0
+        fi
+    done < "${manifest}"
+    return 1
+}
+
 download_and_verify_packages() {
     local checksum_file="checksums.txt"
     local checksum_url="${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/${checksum_file}"
@@ -241,7 +257,7 @@ download_and_verify_packages() {
             --proto '=https' --tlsv1.2 -o "${package_name}" "${package}" \
             || Show 1 "Failed to download ${package_name}"
 
-        checksum_line=$(grep -F -- "  ${package_name}" "${checksum_file}" || true)
+        checksum_line=$(checksum_line_for "${checksum_file}" "${package_name}" || true)
         [[ -n "${checksum_line}" ]] || Show 1 "No checksum published for ${package_name}"
         printf '%s\n' "${checksum_line}" | sha256sum --check --status \
             || Show 1 "Checksum verification failed for ${package_name}"
