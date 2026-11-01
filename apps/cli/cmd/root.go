@@ -65,6 +65,17 @@ var rootCmd = &cobra.Command{
 // Execute adds all child commands to the root command and sets flags appropriately.
 // This is called by main.main(). It only needs to happen once to the rootCmd.
 func Execute() {
+	// Local services only accept the CLI's calls with the per-boot service
+	// token, which only root can read (#4).
+	if _, err := platform.ReadServiceToken(); err != nil {
+		if os.IsPermission(err) {
+			fmt.Fprintln(os.Stderr, "6dainas-cli: run this command as root (sudo) so it can authenticate to local services.")
+		} else if !os.IsNotExist(err) {
+			fmt.Fprintln(os.Stderr, "6dainas-cli: could not read the service token:", err)
+		}
+	}
+	platform.InstallServiceTokenTransport()
+
 	err := rootCmd.Execute()
 	if err != nil {
 		os.Exit(1)

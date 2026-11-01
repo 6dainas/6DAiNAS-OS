@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/labstack/echo/v4"
 	echo_middleware "github.com/labstack/echo/v4/middleware"
 )
@@ -36,6 +37,13 @@ func newAuthTestServer() *echo.Echo {
 
 func TestAuthRejectsSpoofedHeaders(t *testing.T) {
 	e := newAuthTestServer()
+
+	t.Setenv(platform.EnvRuntimeDir, t.TempDir())
+	serviceToken, err := platform.LoadOrCreateServiceToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fromLoopback := func(r *http.Request) *http.Request { r.RemoteAddr = "127.0.0.1:40000"; return r }
 
 	tests := []struct {
 		name   string
@@ -82,6 +90,35 @@ func TestAuthRejectsSpoofedHeaders(t *testing.T) {
 			name: "LAN request with wrong token", method: http.MethodPost, target: "/v2/message_bus/event/x/y",
 			modify: func(r *http.Request) *http.Request { r.Header.Set("Authorization", "forged"); return r },
 			want:   http.StatusUnauthorized,
+		},
+		{
+			name: "loopback caller without service token (#4)", method: http.MethodPost, target: "/v2/message_bus/event/x/y",
+			modify: fromLoopback,
+			want:   http.StatusUnauthorized,
+		},
+		{
+			name: "loopback caller with wrong service token (#4)", method: http.MethodPost, target: "/v2/message_bus/event/x/y",
+			modify: func(r *http.Request) *http.Request {
+				r.Header.Set(platform.ServiceTokenHeader, "not-the-token")
+				return fromLoopback(r)
+			},
+			want: http.StatusUnauthorized,
+		},
+		{
+			name: "local service with service token (#4)", method: http.MethodPost, target: "/v2/message_bus/event/x/y",
+			modify: func(r *http.Request) *http.Request {
+				r.Header.Set(platform.ServiceTokenHeader, serviceToken)
+				return fromLoopback(r)
+			},
+			want: http.StatusOK,
+		},
+		{
+			name: "LAN client with the service token is still rejected (#4)", method: http.MethodPost, target: "/v2/message_bus/event/x/y",
+			modify: func(r *http.Request) *http.Request {
+				r.Header.Set(platform.ServiceTokenHeader, serviceToken)
+				return r
+			},
+			want: http.StatusUnauthorized,
 		},
 		{
 			name: "connection accepted on the unix socket", method: http.MethodPost, target: "/v2/message_bus/event/x/y",

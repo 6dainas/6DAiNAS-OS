@@ -119,6 +119,13 @@ func init() {
 }
 
 func main() {
+	// The gateway validates the service token on its management API (#4).
+	// It must NOT install platform.InstallServiceTokenTransport: it proxies
+	// untrusted client requests to local services via http.DefaultTransport.
+	if _, err := platform.LoadOrCreateServiceToken(); err != nil {
+		logger.Error("failed to load the service token", zap.Error(err))
+	}
+
 	pidFilename, err := writePidFile(_state.GetRuntimePath())
 	if err != nil {
 		logger.Error("Failed to write pid file to runtime path", zap.Any("error", err), zap.Any("runtimePath", _state.GetRuntimePath()))

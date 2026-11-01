@@ -3,6 +3,7 @@ package route
 import (
 	"context"
 	"crypto/ecdsa"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"net"
 	"net/http"
 	"net/url"
@@ -132,13 +133,9 @@ func authSkipper(c echo.Context) bool {
 		return true
 	}
 
-	// TODO(#4): loopback callers still skip auth until services authenticate
-	// to each other; tracked in https://github.com/6dainas/6DAiNAS-OS/issues/4
-	if c.RealIP() == "::1" || c.RealIP() == "127.0.0.1" {
-		return true
-	}
-
-	return false
+	// Other 6DAiNAS-OS services and the CLI prove themselves with the
+	// per-boot service token; being on 127.0.0.1 alone is not enough (#4).
+	return platform.IsTrustedServiceRequest(c.Request().Header.Get(platform.ServiceTokenHeader), c.RealIP())
 }
 
 // tokenLookup reads the access token from the Authorization header. Browsers

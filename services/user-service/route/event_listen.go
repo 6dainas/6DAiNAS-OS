@@ -3,6 +3,7 @@ package route
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"strconv"
 	"strings"
 	"time"
@@ -27,7 +28,15 @@ func EventListen() {
 		}
 
 		wsURL := fmt.Sprintf("ws://%s/event/%s", strings.ReplaceAll(messageBusUrl, "http://", ""), "local-storage")
-		ws, err := websocket.Dial(wsURL, "", "http://localhost")
+		wsConfig, err := websocket.NewConfig(wsURL, "http://localhost")
+		if err != nil {
+			logger.Error("invalid message bus websocket url", zap.Any("error", err))
+			return
+		}
+		// The message bus only accepts local callers that present the service
+		// token (#4).
+		platform.SetServiceTokenHeader(wsConfig.Header, wsConfig.Location)
+		ws, err := websocket.DialConfig(wsConfig)
 		if err != nil {
 			logger.Error("connect websocket err"+strconv.Itoa(i), zap.Any("error", err))
 			time.Sleep(time.Second * 1)
