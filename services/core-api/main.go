@@ -7,8 +7,10 @@ import (
 	_ "embed"
 	"flag"
 	"fmt"
+	"github.com/IceWhaleTech/CasaOS-Common/external"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"time"
 
@@ -112,6 +114,11 @@ func main() {
 	if *versionFlag {
 		return
 	}
+
+	// Cancelled on SIGTERM/SIGINT (#33).
+	ctx, stop := platform.SignalContext()
+	defer stop()
+
 	v1Router := route.InitV1Router()
 
 	v2Router := route.InitV2Router()
@@ -157,32 +164,27 @@ func main() {
 		route.V2DocPath,
 		route.V3FilePath,
 	}
-	for _, apiPath := range routers {
-		err = service.MyService.Gateway().CreateRoute(&model.Route{
-			Path:   apiPath,
-			Target: "http://" + listener.Addr().String(),
+	// Registered in the background, retrying with backoff for as long as the
+	// service runs and again whenever the gateway or the message bus restarts
+	// on a new address (#34).
+	platform.RegistrationLogger = logRegistration
+	go platform.KeepRegistered(ctx, "gateway routes", filepath.Join(config.CommonInfo.RuntimePath, external.ManagementURLFilename),
+		func(ctx context.Context, gatewayAddress string) error {
+			return platform.RegisterGatewayRoutes(ctx, gatewayAddress, "http://"+listener.Addr().String(), routers...)
 		})
-		if err != nil {
-			fmt.Println("err", err)
-			panic(err)
-		}
-	}
 
 	// register at message bus
-	for i := 0; i < 10; i++ {
-		response, err := service.MyService.MessageBus().RegisterEventTypesWithResponse(context.Background(), common.EventTypes)
-		if err != nil {
-			logger.Error("error when trying to register one or more event types - some event type will not be discoverable", zap.Error(err))
-			time.Sleep(time.Second)
-			continue
-		}
-		if response.StatusCode() != http.StatusOK {
-			logger.Error("error when trying to register one or more event types - some event type will not be discoverable", zap.String("status", response.Status()), zap.String("body", string(response.Body)))
-			time.Sleep(time.Second)
-			continue
-		}
-		break
-	}
+	go platform.KeepRegistered(ctx, "message bus event types", filepath.Join(config.CommonInfo.RuntimePath, external.MessageBusAddressFilename),
+		func(ctx context.Context, _ string) error {
+			response, err := service.MyService.MessageBus().RegisterEventTypesWithResponse(ctx, common.EventTypes)
+			if err != nil {
+				return err
+			}
+			if response.StatusCode() != http.StatusOK {
+				return fmt.Errorf("message bus answered %s: %s", response.Status(), response.Body)
+			}
+			return nil
+		})
 
 	go func() {
 		time.Sleep(time.Second * 2)
@@ -193,7 +195,9 @@ func main() {
 			err := service.MyService.Gateway().ChangePort(&changePort)
 			if err == nil {
 				config.Cfg.Section("server").Key("HttpPort").SetValue("")
-				config.Cfg.SaveTo(config.SystemConfigInfo.ConfigPath)
+				if err := platform.WriteToFileAtomic(config.SystemConfigInfo.ConfigPath, 0o644, config.Cfg); err != nil {
+					logger.Error("error when saving the config after moving the port to the gateway", zap.Error(err))
+				}
 			}
 		}
 	}()
@@ -231,8 +235,19 @@ func main() {
 
 	logger.Info("CasaOS main service is listening...", zap.Any("address", listener.Addr().String()))
 	// defer service.MyService.Storage().UnmountAllStorage()
-	err = s.Serve(listener) // not using http.serve() to fix G114: Use of net/http serve function that has no support for setting timeouts (see https://github.com/securego/gosec)
-	if err != nil {
-		panic(err)
+	// not using http.serve() to fix G114: Use of net/http serve function that has no support for setting timeouts (see https://github.com/securego/gosec)
+	if err := platform.ServeUntilShutdown(ctx, platform.ShutdownTimeout, platform.Listener{Server: s, Listener: listener}); err != nil {
+		logger.Error("CasaOS main service stopped with an error", zap.Error(err))
+		os.Exit(1)
 	}
+	logger.Info("CasaOS main service stopped")
+}
+
+// logRegistration routes platform.KeepRegistered's progress to the service log.
+func logRegistration(msg string, err error) {
+	if err != nil {
+		logger.Error(msg, zap.Error(err))
+		return
+	}
+	logger.Info(msg)
 }

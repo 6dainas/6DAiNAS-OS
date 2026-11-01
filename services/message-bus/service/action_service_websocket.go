@@ -2,51 +2,33 @@ package service
 
 import (
 	"context"
-	"sync"
 	"time"
 
-	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-MessageBus/common"
 	"github.com/IceWhaleTech/CasaOS-MessageBus/model"
-	"go.uber.org/zap"
 )
 
 type ActionServiceWS struct {
 	typeService *ActionTypeService
-
-	ctx   *context.Context
-	mutex sync.Mutex
-	stop  chan struct{}
-
-	inboundChannel     chan model.Action
-	subscriberChannels map[string]map[string][]chan model.Action
+	broker      *broker[model.Action]
 }
 
+// Trigger queues action for every subscriber of its source and name. It never
+// blocks.
 func (s *ActionServiceWS) Trigger(action model.Action) {
-	if s.inboundChannel == nil {
-		logger.Error("error when triggering action via websocket", zap.Error(ErrInboundChannelNotFound))
-	}
-
 	if action.Timestamp == 0 {
 		action.Timestamp = time.Now().Unix()
 	}
 
 	// TODO - ensure properties are valid for action type
 
-	select {
-	case s.inboundChannel <- action:
-
-	case <-(*s.ctx).Done():
-		if err := (*s.ctx).Err(); err != nil {
-			logger.Info(err.Error())
-		}
-		return
-
-	default: // drop action if no one is listening
-	}
+	s.broker.publish(action.SourceID, action.Name, action)
 }
 
-func (s *ActionServiceWS) Subscribe(sourceID string, names []string) (chan model.Action, error) {
+// Subscribe returns a channel that receives the named actions of sourceID
+// (all of its registered actions when names is empty). The channel belongs to
+// the service: release it with Unsubscribe or UnsubscribeAll, never close it.
+func (s *ActionServiceWS) Subscribe(sourceID string, names []string) (<-chan model.Action, error) {
 	if len(names) == 0 {
 		actionTypes, err := s.typeService.GetActionTypesBySourceID(sourceID)
 		if err != nil {
@@ -69,152 +51,45 @@ func (s *ActionServiceWS) Subscribe(sourceID string, names []string) (chan model
 		}
 	}
 
-	if s.subscriberChannels == nil {
-		s.subscriberChannels = make(map[string]map[string][]chan model.Action)
-	}
-
-	if s.subscriberChannels[sourceID] == nil {
-		s.subscriberChannels[sourceID] = make(map[string][]chan model.Action)
-	}
-
-	c := make(chan model.Action, 1)
-
-	for _, name := range names {
-		if s.subscriberChannels[sourceID][name] == nil {
-			s.subscriberChannels[sourceID][name] = make([]chan model.Action, 0)
-		}
-		s.subscriberChannels[sourceID][name] = append(s.subscriberChannels[sourceID][name], c)
-	}
-
-	return c, nil
+	return s.broker.subscribe(sourceID, names)
 }
 
-func (s *ActionServiceWS) Unsubscribe(sourceID string, name string, c chan model.Action) error {
-	if s.subscriberChannels == nil {
-		return ErrSubscriberChannelsNotFound
-	}
-
-	if s.subscriberChannels[sourceID] == nil {
-		return ErrActionSourceIDNotFound
-	}
-
-	if s.subscriberChannels[sourceID][name] == nil {
-		return ErrActionNameNotFound
-	}
-
-	for i, subscriber := range s.subscriberChannels[sourceID][name] {
-		s.mutex.Lock()
-		defer s.mutex.Unlock()
-
-		if subscriber == c {
-			if i >= len(s.subscriberChannels[sourceID][name]) {
-				logger.Error("the i-th subscriber is removed before we get here - concurrency issue?", zap.Int("subscriber", i), zap.Int("total", len(s.subscriberChannels[sourceID][name])))
-				return ErrAlreadySubscribed
-			}
-			s.subscriberChannels[sourceID][name] = append(s.subscriberChannels[sourceID][name][:i], s.subscriberChannels[sourceID][name][i+1:]...)
-			return nil
-		}
-	}
-
-	return nil
+// Unsubscribe removes c from one action name. The channel is closed once it
+// has no names left.
+func (s *ActionServiceWS) Unsubscribe(sourceID string, name string, c <-chan model.Action) error {
+	return s.broker.unsubscribe(sourceID, name, c, ErrActionNameNotFound)
 }
 
+// UnsubscribeAll ends the subscription c and closes it. It is a no-op if c
+// was already released.
+func (s *ActionServiceWS) UnsubscribeAll(c <-chan model.Action) {
+	s.broker.unsubscribeAll(c)
+}
+
+// Stats reports the number of subscribers and actions dropped so far because
+// a subscriber's queue was full.
+func (s *ActionServiceWS) Stats() BusStats {
+	return s.broker.stats()
+}
+
+// Start sends heartbeats until ctx is done, then closes every subscription.
 func (s *ActionServiceWS) Start(ctx *context.Context) {
-	s.ctx = ctx
-	s.mutex = sync.Mutex{}
+	defer s.broker.close()
 
-	s.inboundChannel = make(chan model.Action)
-	s.subscriberChannels = make(map[string]map[string][]chan model.Action)
-	s.stop = make(chan struct{})
-
-	defer func() {
-		if s.subscriberChannels != nil {
-			for sourceID, source := range s.subscriberChannels {
-				for actionName, subscribers := range source {
-					for _, subscriber := range subscribers {
-						select {
-						case _, ok := <-subscriber:
-							if ok {
-								close(subscriber)
-							}
-						default:
-							continue
-						}
-					}
-					delete(s.subscriberChannels[sourceID], actionName)
-				}
-				delete(s.subscriberChannels, sourceID)
-			}
-			s.subscriberChannels = nil
-		}
-
-		close(s.inboundChannel)
-		s.inboundChannel = nil
-
-		close(s.stop)
-		s.stop = nil
-	}()
-
-	ticker := time.NewTicker(10 * time.Second)
+	ticker := time.NewTicker(heartbeatInterval)
 	defer ticker.Stop()
 
 	for {
 		select {
-
-		case <-(*s.ctx).Done():
+		case <-(*ctx).Done():
 			return
 
-		case action, ok := <-s.inboundChannel:
-			if !ok {
-				return
-			}
-
-			if s.subscriberChannels == nil {
-				continue
-			}
-
-			if s.subscriberChannels[action.SourceID] == nil {
-				continue
-			}
-
-			if s.subscriberChannels[action.SourceID][action.Name] == nil {
-				continue
-			}
-
-			for _, c := range s.subscriberChannels[action.SourceID][action.Name] {
-				select {
-				case c <- action:
-				case <-(*s.ctx).Done():
-					return
-				default: // drop event if no one is listening
-					continue
-				}
-			}
-
 		case <-ticker.C:
-			if s.subscriberChannels == nil {
-				continue
-			}
-
-			heartbeat := model.Action{
+			s.broker.broadcast(model.Action{
 				SourceID:  common.MessageBusSourceID,
 				Name:      common.MessageBusHeartbeatName,
 				Timestamp: time.Now().Unix(),
-			}
-
-			for _, source := range s.subscriberChannels {
-				for _, subscribers := range source {
-					for _, subscriber := range subscribers {
-						select {
-						case subscriber <- heartbeat:
-						case <-(*s.ctx).Done():
-							return
-						default: // drop event if no one is listening
-							continue
-						}
-					}
-				}
-			}
+			})
 		}
 	}
 }
@@ -222,5 +97,6 @@ func (s *ActionServiceWS) Start(ctx *context.Context) {
 func NewActionServiceWS(actionTypeService *ActionTypeService) *ActionServiceWS {
 	return &ActionServiceWS{
 		typeService: actionTypeService,
+		broker:      newBroker[model.Action]("action"),
 	}
 }

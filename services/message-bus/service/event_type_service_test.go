@@ -73,7 +73,8 @@ func TestEventTypeService(t *testing.T) {
 				return
 			case event, ok := <-channel:
 				if !ok {
-					t.Error("channel closed")
+					// the bus closes subscriptions when it stops
+					return
 				}
 				outputChannel <- event
 			}

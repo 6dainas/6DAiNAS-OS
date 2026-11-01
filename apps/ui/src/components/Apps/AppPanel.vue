@@ -20,6 +20,7 @@ import ComposeConfig from '@/components/Apps/ComposeConfig.vue'
 import business_OpenThirdApp from '@/mixins/app/Business_OpenThirdApp'
 import business_ShowNewAppTag from '@/mixins/app/Business_ShowNewAppTag'
 import AppsInstallationLocation from '@/components/Apps/AppsInstallationLocation'
+import { trustedHtml } from '@/plugins/safe-messages'
 
 const data = [
   'AUDIT_CONTROL',
@@ -871,7 +872,8 @@ export default {
             this.dockerComposeConfig = e
             this.$buefy.dialog.alert({
               title: `⚠️ ${this.$t('Attention')}`,
-              message:
+              // Markup written here around translations only; no app or server data.
+              message: trustedHtml(
 								`<div class="nobrk"><h4 class="title is-5">${
 								  this.$t('AutoFill only helps you to complete most of the configuration.')
 								}</h4>`
@@ -900,6 +902,7 @@ export default {
 								+ `<p class="mt-3">${
 								  this.$t('Feel free to suggest improvements to this feature in Discord Server!')
 								}</p></div>`,
+              ),
               type: 'is-dark',
             })
           },

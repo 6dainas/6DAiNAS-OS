@@ -423,7 +423,9 @@ func (s *systemService) UpSystemPort(port string) {
 		config.Cfg.Section("server").Key("HttpPort").SetValue(port)
 		config.ServerInfo.HttpPort = port
 	}
-	config.Cfg.SaveTo(config.SystemConfigInfo.ConfigPath)
+	if err := platform.WriteToFileAtomic(config.SystemConfigInfo.ConfigPath, 0o644, config.Cfg); err != nil {
+		logger.Error("error when saving the system port", zap.Error(err))
+	}
 }
 
 func (s *systemService) GetCasaOSLogs(lineNumber int) string {

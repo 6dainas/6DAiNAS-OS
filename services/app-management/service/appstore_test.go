@@ -86,12 +86,11 @@ func TestGetApp(t *testing.T) {
 	}
 }
 
-// Note: the test need root permission
 func TestSkipUpdateCatalog(t *testing.T) {
 	logger.LogInitConsoleOnly()
 
-	// Download into a scratch directory, not the host's real app store path.
-	defer func(p string) { config.AppInfo.AppStorePath = p }(config.AppInfo.AppStorePath)
+	// Keep app store work dirs out of /var/lib so the test runs as a
+	// non-root user (CI and release runners are not root).
 	config.AppInfo.AppStorePath = t.TempDir()
 
 	appStoreURL := []string{

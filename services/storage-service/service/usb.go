@@ -3,6 +3,7 @@ package service
 import (
 	"os"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/command"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/pkg/config"
@@ -23,7 +24,7 @@ type usbService struct{}
 func (s *usbService) UpdateUSBAutoMount(state string) {
 	config.ServerInfo.USBAutoMount = state
 	config.Cfg.Section("server").Key("USBAutoMount").SetValue(state)
-	if err := config.Cfg.SaveTo(config.ConfigFilePath); err != nil {
+	if err := platform.WriteToFileAtomic(config.ConfigFilePath, 0o644, config.Cfg); err != nil {
 		logger.Error("error when saving USB automount configuration", zap.Error(err), zap.String("path", config.ConfigFilePath))
 	}
 }

@@ -3,10 +3,12 @@ package fstab
 import (
 	"bufio"
 	"errors"
-	"io"
 	"os"
 	"strconv"
 	"strings"
+	"sync"
+
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 )
 
 const (
@@ -18,7 +20,8 @@ const (
 )
 
 var (
-	_fstab *FStab
+	_fstab     *FStab
+	_fstabOnce sync.Once
 
 	ErrInvalidFSTabEntry                     = errors.New("invalid fstab entry")
 	ErrDifferentFSTabEntryWithSameMountPoint = errors.New("a different fstab entry with the same mount point already exists")
@@ -45,7 +48,11 @@ type (
 		Pass int
 	}
 
+	// FStab edits an fstab file. Changes are serialized and written
+	// atomically (#32): a crash or a full disk leaves either the old or the
+	// new file, never an empty or half-written /etc/fstab.
 	FStab struct {
+		mu   sync.Mutex
 		path string
 	}
 )
@@ -55,7 +62,15 @@ func (e *Entry) String() string {
 }
 
 func (f *FStab) Add(e Entry, replace bool) error {
-	entry, err := f.GetEntryByMountPoint(e.MountPoint)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	lines, err := readLines(f.path)
+	if err != nil {
+		return err
+	}
+
+	entry, err := entryByMountPoint(lines, e.MountPoint)
 	if err != nil {
 		return err
 	}
@@ -70,57 +85,80 @@ func (f *FStab) Add(e Entry, replace bool) error {
 			return ErrDifferentFSTabEntryWithSameMountPoint
 		}
 
-		if err := f.RemoveByMountPoint(e.MountPoint, false); err != nil {
-			return err
-		}
+		lines = withoutMountPoint(lines, e.MountPoint, false)
 	}
 
-	if err := copy(f.path, f.path+".casaos.bak"); err != nil {
-		return err
-	}
-
-	fstabFile, err := os.OpenFile(f.path, os.O_APPEND|os.O_WRONLY, 0o644)
-	if err != nil {
-		return err
-	}
-	defer fstabFile.Close()
-
-	_, err = fstabFile.WriteString(e.String() + "\t# Added by the CasaOS\n")
-	if err != nil {
-		return err
-	}
-
-	return err
+	lines = append(lines, e.String()+"\t# Added by the CasaOS")
+	return f.replace(lines)
 }
 
 func (f *FStab) RemoveByMountPoint(mountpoint string, comment bool) error {
-	FStabPathNew := f.path + ".casaos.new"
-	FStabFileNew, err := os.OpenFile(FStabPathNew, os.O_CREATE|os.O_WRONLY, 0o644)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	lines, err := readLines(f.path)
 	if err != nil {
 		return err
 	}
 
-	if err := foreachLine(f.path, func(line string) error {
+	return f.replace(withoutMountPoint(lines, mountpoint, comment))
+}
+
+// replace backs up the current file to <path>.casaos.bak and then
+// atomically replaces it with lines. Must be called with f.mu held.
+func (f *FStab) replace(lines []string) error {
+	current, err := os.ReadFile(f.path)
+	if err != nil {
+		return err
+	}
+	if err := platform.WriteFileAtomic(f.path+".casaos.bak", current, 0o644); err != nil {
+		return err
+	}
+
+	var b strings.Builder
+	for _, line := range lines {
+		b.WriteString(line)
+		b.WriteByte('\n')
+	}
+	return platform.WriteFileAtomic(f.path, []byte(b.String()), 0o644)
+}
+
+// withoutMountPoint drops (or comments out) the entries for mountpoint.
+func withoutMountPoint(lines []string, mountpoint string, comment bool) []string {
+	out := make([]string, 0, len(lines))
+	for _, line := range lines {
 		entry, _ := parseEntry(line)
 		if entry != nil && entry.MountPoint == mountpoint {
 			if comment {
-				_, err := FStabFileNew.WriteString("#" + line + "\n")
-				return err
+				out = append(out, "#"+line)
 			}
-			return nil
+			continue
 		}
-
-		_, err := FStabFileNew.WriteString(line + "\n")
-		return err
-	}); err != nil {
-		return err
+		out = append(out, line)
 	}
+	return out
+}
 
-	if err := copy(f.path, f.path+".casaos.bak"); err != nil {
-		return err
+func entryByMountPoint(lines []string, mountpoint string) (*Entry, error) {
+	for _, line := range lines {
+		entry, err := parseEntry(line)
+		if err != nil {
+			return nil, err
+		}
+		if entry != nil && entry.MountPoint == mountpoint {
+			return entry, nil
+		}
 	}
+	return nil, nil
+}
 
-	return os.Rename(FStabPathNew, f.path)
+func readLines(path string) ([]string, error) {
+	var lines []string
+	err := foreachLine(path, func(line string) error {
+		lines = append(lines, line)
+		return nil
+	})
+	return lines, err
 }
 
 func (f *FStab) GetEntries() ([]*Entry, error) {
@@ -173,11 +211,11 @@ func (f *FStab) GetEntryBySource(source string) (*Entry, error) {
 }
 
 func Get() *FStab {
-	if _fstab == nil {
+	_fstabOnce.Do(func() {
 		_fstab = &FStab{
 			path: DefaultPath,
 		}
-	}
+	})
 
 	return _fstab
 }
@@ -239,22 +277,5 @@ func foreachLine(path string, handle func(line string) error) error {
 		}
 	}
 
-	return nil
-}
-
-func copy(src, dst string) error {
-	srcFile, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer srcFile.Close()
-
-	dstFile, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
-	if err != nil {
-		return err
-	}
-	defer dstFile.Close()
-
-	_, err = io.Copy(dstFile, srcFile)
-	return err
+	return scanner.Err()
 }

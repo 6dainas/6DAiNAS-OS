@@ -231,6 +231,7 @@ import isEqual from "lodash/isEqual";
 import { mixin } from "@/mixins/mixin";
 import VueBreakpointMixin from "vue-breakpoint-mixin";
 import events from "@/events/events";
+import { trustedHtml } from "@/plugins/safe-messages";
 
 import TreeList from "./sidebar/TreeList.vue";
 import MountList from "./sidebar/MountList.vue";
@@ -929,9 +930,9 @@ export default {
 		handleRemove() {
 			this.$buefy.dialog.confirm({
 				title: this.$t("Deleting files"),
-				message: this.$t(
+				message: trustedHtml(this.$t(
 					"Are you sure you want to <b>delete</b> these files? This action cannot be undone."
-				),
+				)),
 				confirmText: this.$t("Delete"),
 				type: "is-danger",
 				hasIcon: true,

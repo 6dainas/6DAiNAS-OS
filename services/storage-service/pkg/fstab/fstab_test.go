@@ -2,6 +2,7 @@ package fstab
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"gotest.tools/v3/assert"
@@ -15,7 +16,7 @@ const fstabContent = `
 `
 
 func TestFSTab(t *testing.T) {
-	fstab := &FStab{path: "/tmp/fstab"}
+	fstab := &FStab{path: filepath.Join(t.TempDir(), "fstab")}
 
 	err := os.WriteFile(fstab.path, []byte(fstabContent), 0o600)
 	assert.NilError(t, err)

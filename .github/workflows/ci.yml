@@ -75,9 +75,10 @@ jobs:
           # Not part of the gate:
           # - tests that download third-party app stores or call external
           #   services (should move behind an integration flag, #56)
-          # - YSK timing tests that rely on fixed sleeps over an event bus
-          #   that can drop messages (#30)
-          SKIP_TESTS: '^(TestAppStoreList|TestGetApp|TestGetComposeApp|TestDownload|TestSearch|TestGetExternalIPV4|TestUpdateProgress|TestLongAndShortNoticeInsert)$'
+          # - TestLongAndShortNoticeInsert, a YSK timing test that relies on
+          #   fixed sleeps (#30; TestUpdateProgress runs again since the
+          #   message-bus fix from #69 and passes 20/20 with -race)
+          SKIP_TESTS: '^(TestAppStoreList|TestGetApp|TestGetComposeApp|TestDownload|TestSearch|TestGetExternalIPV4|TestLongAndShortNoticeInsert)$'
         run: |
           go work sync
           for module in ${GO_MODULES}; do
@@ -147,6 +148,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Audit production dependencies
+        # Fails on any new high or critical advisory. Known ones are listed,
+        # with the reason for each, under pnpm.auditConfig in package.json.
+        run: pnpm audit --prod --audit-level high
+
       - name: Validate the app catalog
         run: node scripts/validate-catalog.mjs
 
@@ -168,17 +174,6 @@ jobs:
           path: apps/ui/build/sysroot/
           retention-days: 1
 
-      - name: Report UI dependency advisories
-        # Report only: the Vue 2 UI has a known advisory backlog. The counts
-        # are published in the job summary so they are visible on every run.
-        continue-on-error: true
-        run: |
-          {
-            echo "### pnpm audit (production dependencies)"
-            echo '```'
-            pnpm audit --prod 2>&1 | tail -n 3 || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
 
   migration:
     name: Path-migration harness

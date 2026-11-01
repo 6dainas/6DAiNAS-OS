@@ -19,8 +19,6 @@ import (
 
 const messagePathStorageStatus = common.ServiceName + ":storage_status"
 
-var diskMap = make(map[string]string)
-
 type StorageMessage struct {
 	Type   string `json:"type"`   // sata,usb
 	Action string `json:"action"` // remove add
@@ -181,9 +179,11 @@ func DeleteDisksUmount(ctx echo.Context) error {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 	}
 
-	if _, ok := diskMap[path]; ok {
+	unlock, ok := diskLocks.tryLock(path)
+	if !ok {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.DISK_BUSYING, Message: common_err.GetMsg(common_err.DISK_BUSYING)})
 	}
+	defer unlock()
 
 	diskInfo := service.MyService.Disk().GetDiskInfo(path)
 	if len(diskInfo.Children) == 0 && service.IsDiskSupported(diskInfo) {

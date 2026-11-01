@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/command"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS/pkg/config"
@@ -150,7 +151,7 @@ func (s *sharesStruct) InitSambaConfig() {
 			// Written by an earlier version: turn off guest fallback.
 			if current, err := os.ReadFile("/etc/samba/smb.conf"); err == nil {
 				if updated, changed := sambashare.HardenGlobalConfig(string(current)); changed {
-					if err := os.WriteFile("/etc/samba/smb.conf", []byte(updated), 0o644); err != nil {
+					if err := platform.WriteFileAtomic("/etc/samba/smb.conf", []byte(updated), 0o644); err != nil {
 						logger.Error("failed to disable samba guest access", zap.Error(err))
 					}
 				}
