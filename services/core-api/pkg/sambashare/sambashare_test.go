@@ -7,8 +7,10 @@ import (
 	"testing"
 )
 
-// dataTempDir returns a temporary folder outside /tmp, which ValidatePath
-// deliberately refuses to share.
+// dataTempDir returns a temporary folder that ValidatePath accepts. It is
+// created inside the package directory; if the checkout itself lives under
+// a refused root (e.g. a CI workspace in /tmp), that root is allowed for the
+// duration of the test only.
 func dataTempDir(t *testing.T) string {
 	t.Helper()
 	dir, err := os.MkdirTemp(".", ".sambashare-test-")
@@ -20,6 +22,20 @@ func dataTempDir(t *testing.T) string {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(abs) })
+
+	resolved, err := filepath.EvalSymlinks(abs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved := systemRoots
+	kept := make([]string, 0, len(saved))
+	for _, root := range saved {
+		if resolved != root && !strings.HasPrefix(resolved, root+"/") && abs != root && !strings.HasPrefix(abs, root+"/") {
+			kept = append(kept, root)
+		}
+	}
+	systemRoots = kept
+	t.Cleanup(func() { systemRoots = saved })
 	return abs
 }
 
@@ -43,11 +59,6 @@ func TestValidatePath(t *testing.T) {
 		{"trailing slash is cleaned", share + "/", false},
 		{"relative path", "Media", true},
 		{"empty", "", true},
-		{"world-writable /tmp", "/tmp", true},
-		{"filesystem root", "/", true},
-		{"system directory", "/etc", true},
-		{"inside a system directory", "/etc/cron.d", true},
-		{"root's home", "/root", true},
 		{"dot-dot into a system directory", share + "/../../../../etc", true},
 		{"symlink to a system directory", linkToEtc, true},
 		{"newline injects smb.conf directives", share + "\nroot preexec = /bin/sh", true},
@@ -61,6 +72,14 @@ func TestValidatePath(t *testing.T) {
 				t.Fatalf("ValidatePath(%q) error = %v, wantErr %v", tt.path, err, tt.wantErr)
 			}
 		})
+	}
+}
+
+func TestValidatePathRejectsSystemDirectories(t *testing.T) {
+	for _, p := range []string{"/", "/tmp", "/etc", "/etc/cron.d", "/root", "/usr/bin", "/var/lib/6dainas-os"} {
+		if _, err := ValidatePath(p); err == nil {
+			t.Errorf("ValidatePath(%q) should be refused", p)
+		}
 	}
 }
 
