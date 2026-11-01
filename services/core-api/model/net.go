@@ -1,5 +1,7 @@
 package model
 
+import gnet "github.com/shirou/gopsutil/v3/net"
+
 type IOCountersStat struct {
 	Name        string `json:"name"`        // interface name
 	BytesSent   uint64 `json:"bytesSent"`   // number of bytes sent
@@ -14,4 +16,27 @@ type IOCountersStat struct {
 	Fifoout     uint64 `json:"fifoout"`     // total number of FIFO buffers errors while sending
 	State       string `json:"state"`
 	Time        int64  `json:"time"`
+}
+
+// NewIOCountersStat copies gopsutil's per-interface counters into the API
+// model and adds the link state and sample time. The two structs have
+// different sizes (this one adds State and Time), so they must never be
+// converted with unsafe.Pointer: doing so read 24 bytes past the end of the
+// source every 5 seconds (#11).
+func NewIOCountersStat(n gnet.IOCountersStat, state string, sampledAt int64) IOCountersStat {
+	return IOCountersStat{
+		Name:        n.Name,
+		BytesSent:   n.BytesSent,
+		BytesRecv:   n.BytesRecv,
+		PacketsSent: n.PacketsSent,
+		PacketsRecv: n.PacketsRecv,
+		Errin:       n.Errin,
+		Errout:      n.Errout,
+		Dropin:      n.Dropin,
+		Dropout:     n.Dropout,
+		Fifoin:      n.Fifoin,
+		Fifoout:     n.Fifoout,
+		State:       state,
+		Time:        sampledAt,
+	}
 }
