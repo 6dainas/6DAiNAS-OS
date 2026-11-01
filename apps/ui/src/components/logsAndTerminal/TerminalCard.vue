@@ -42,7 +42,6 @@
 </template>
 
 <script>
-import qs from 'qs'
 import 'xterm/css/xterm.css'
 import { Terminal } from 'xterm'
 import { FitAddon } from 'xterm-addon-fit'
@@ -69,6 +68,7 @@ export default {
 			sshUser: "",
 			sshPassword: "",
 			sshPort: 22,
+			sshLogin: null,
 			message: "",
 			notificationShow: false,
 		}
@@ -113,8 +113,10 @@ export default {
 				await this.$api.sys.checkSshLogin(postData)
 				this.isConnecting = false
 				this.isVaild = true
-				postData.token = this.$store.state.access_token
-				this.wsUrl = `${this.$wsProtocol}//${this.$baseURL}/v1/sys/wsssh?${qs.stringify(postData)}`
+				// No credentials in the URL: the session cookie authenticates
+				// the websocket, and the SSH login is its first message.
+				this.sshLogin = { type: 'login', ...postData }
+				this.wsUrl = `${this.$wsProtocol}//${this.$baseURL}/v1/sys/wsssh`
 				this.initSocket();
 			} catch (error) {
 				this.notificationShow = true
@@ -171,6 +173,10 @@ export default {
 		},
 		socketOnOpen() {
 			this.socket.onopen = () => {
+				if (this.sshLogin) {
+					this.socket.send(JSON.stringify(this.sshLogin))
+					this.sshLogin = null
+				}
 				this.initTerm()
 			}
 		},

@@ -64,7 +64,8 @@ func InitV2Router() http.Handler {
 	e.Use(echo_middleware.BodyLimit(fileaccess.MaxRequestBody))
 	e.Use(echo_middleware.Gzip())
 
-	e.Use(echo_middleware.Logger())
+	// Path only: query strings never reach the logs (#18).
+	e.Use(echo_middleware.LoggerWithConfig(echo_middleware.LoggerConfig{Format: platform.AccessLogFormat}))
 
 	e.Use(echo_middleware.JWTWithConfig(echo_middleware.JWTConfig{
 		Skipper: func(c echo.Context) bool {
@@ -76,6 +77,9 @@ func InitV2Router() http.Handler {
 			if err != nil || !valid {
 				return nil, echo.ErrUnauthorized
 			}
+			if platform.CheckToken(claims.Issuer, platform.ExpectedIssuer(c.Get(platform.TokenSourceKey)), claims.ID, claims.RegisteredClaims.ID) != nil {
+				return nil, echo.ErrUnauthorized
+			}
 			c.Request().Header.Set("user_id", strconv.Itoa(claims.ID))
 
 			return claims, nil
@@ -85,7 +89,13 @@ func InitV2Router() http.Handler {
 				if len(ctx.Request().Header.Get(echo.HeaderAuthorization)) > 0 {
 					return []string{ctx.Request().Header.Get(echo.HeaderAuthorization)}, nil
 				}
-				return []string{ctx.QueryParam("token")}, nil
+				// The log download uses the session cookie; the access
+				// token is no longer taken from the URL (#18).
+				if tok := platform.BrowserCookieToken(ctx.Request()); tok != "" {
+					ctx.Set(platform.TokenSourceKey, platform.IssuerBrowser)
+					return []string{tok}, nil
+				}
+				return []string{""}, nil
 			},
 		},
 	}))
@@ -153,21 +163,34 @@ func refuseFilePath(w http.ResponseWriter, err error) {
 	_ = json.NewEncoder(w).Encode(map[string]string{"message": err.Error()})
 }
 
+// fileRequestAuthorized checks a /v3 request: an access token in the
+// Authorization header, or the session cookie, which is what a browser
+// sends for downloads and media. The access token used to travel in the
+// URL (`?token=`), where it ended up in logs and history (#18).
+func fileRequestAuthorized(w http.ResponseWriter, r *http.Request) bool {
+	token, want := r.Header.Get("Authorization"), platform.IssuerAccess
+	if token == "" {
+		token, want = platform.BrowserCookieToken(r), platform.IssuerBrowser
+	}
+	if token == "" {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"message": "token not found"}`))
+		return false
+	}
+	valid, claims, err := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(config.CommonInfo.RuntimePath) })
+	if err != nil || !valid || platform.CheckToken(claims.Issuer, want, claims.ID, claims.RegisteredClaims.ID) != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"message": "validation failure"}`))
+		return false
+	}
+	return true
+}
+
 func InitFile() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := r.URL.Query().Get("token")
-		if len(token) == 0 {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			w.Write([]byte(`{"message": "token not found"}`))
-			return
-		}
-
-		valid, _, errs := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(config.CommonInfo.RuntimePath) })
-		if errs != nil || !valid {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			w.Write([]byte(`{"message": "validation failure"}`))
+		if !fileRequestAuthorized(w, r) {
 			return
 		}
 		requested := r.URL.Query().Get("path")
@@ -185,19 +208,7 @@ func InitFile() http.Handler {
 
 func InitDir() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := r.URL.Query().Get("token")
-		if len(token) == 0 {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			w.Write([]byte(`{"message": "token not found"}`))
-			return
-		}
-
-		valid, _, errs := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(config.CommonInfo.RuntimePath) })
-		if errs != nil || !valid {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			w.Write([]byte(`{"message": "validation failure"}`))
+		if !fileRequestAuthorized(w, r) {
 			return
 		}
 		t := r.URL.Query().Get("format")

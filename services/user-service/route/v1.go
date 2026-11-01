@@ -21,7 +21,8 @@ func InitRouter() http.Handler {
 
 	e.Use(echo_middleware.Gzip())
 
-	e.Use(echo_middleware.Logger())
+	// Path only: query strings never reach the logs (#18).
+	e.Use(echo_middleware.LoggerWithConfig(echo_middleware.LoggerConfig{Format: platform.AccessLogFormat}))
 
 	e.POST("/v1/users/register", v1.PostUserRegister)
 	e.POST("/v1/users/login", v1.PostUserLogin)
@@ -49,6 +50,11 @@ func InitRouter() http.Handler {
 			if err != nil || !valid {
 				return nil, echo.ErrUnauthorized
 			}
+			// Access tokens only (refresh tokens used to work here too),
+			// and not revoked (#18).
+			if platform.CheckToken(claims.Issuer, platform.ExpectedIssuer(c.Get(platform.TokenSourceKey)), claims.ID, claims.RegisteredClaims.ID) != nil {
+				return nil, echo.ErrUnauthorized
+			}
 
 			c.Request().Header.Set("user_id", strconv.Itoa(claims.ID))
 
@@ -56,12 +62,22 @@ func InitRouter() http.Handler {
 		},
 		TokenLookupFuncs: []echo_middleware.ValuesExtractor{
 			func(c echo.Context) ([]string, error) {
-				return []string{c.Request().Header.Get(echo.HeaderAuthorization)}, nil
+				if h := c.Request().Header.Get(echo.HeaderAuthorization); h != "" {
+					return []string{h}, nil
+				}
+				// The avatar is an <img>: it uses the session cookie.
+				if tok := platform.BrowserCookieToken(c.Request()); tok != "" {
+					c.Set(platform.TokenSourceKey, platform.IssuerBrowser)
+					return []string{tok}, nil
+				}
+				return []string{""}, nil
 			},
 		},
 	}))
 	{
 		v1UsersGroup.Use()
+		v1UsersGroup.POST("/logout", v1.PostUserLogout)
+		v1UsersGroup.POST("/current/session", v1.PostUserSession)
 		v1UsersGroup.GET("/current", v1.GetUserInfo)
 		v1UsersGroup.PUT("/current", v1.PutUserInfo)
 		v1UsersGroup.PUT("/current/password", v1.PutUserPassword)

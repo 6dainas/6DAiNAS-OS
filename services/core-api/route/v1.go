@@ -24,7 +24,8 @@ func InitV1Router() http.Handler {
 	e.Use(echo_middleware.BodyLimit(fileaccess.MaxRequestBody))
 	e.Use(echo_middleware.Gzip())
 	e.Use(echo_middleware.Recover())
-	e.Use(echo_middleware.Logger())
+	// Path only: query strings never reach the logs (#18).
+	e.Use(echo_middleware.LoggerWithConfig(echo_middleware.LoggerConfig{Format: platform.AccessLogFormat}))
 
 	e.GET("/v1/sys/debug", v1.GetSystemConfigDebug) // //debug
 
@@ -54,6 +55,11 @@ func InitV1Router() http.Handler {
 			if err != nil || !valid {
 				return nil, echo.ErrUnauthorized
 			}
+			// Access tokens (or the session cookie's token on the routes
+			// that accept it) only, and not revoked (#18).
+			if platform.CheckToken(claims.Issuer, platform.ExpectedIssuer(c.Get(platform.TokenSourceKey)), claims.ID, claims.RegisteredClaims.ID) != nil {
+				return nil, echo.ErrUnauthorized
+			}
 
 			c.Request().Header.Set("user_id", strconv.Itoa(claims.ID))
 
@@ -61,7 +67,16 @@ func InitV1Router() http.Handler {
 		},
 		TokenLookupFuncs: []echo_middleware.ValuesExtractor{
 			func(ctx echo.Context) ([]string, error) {
-				return []string{ctx.Request().Header.Get(echo.HeaderAuthorization)}, nil
+				if h := ctx.Request().Header.Get(echo.HeaderAuthorization); h != "" {
+					return []string{h}, nil
+				}
+				// Downloads, thumbnails and the terminal/drop websockets
+				// can't send a header: they use the session cookie.
+				if tok := platform.BrowserCookieToken(ctx.Request()); tok != "" {
+					ctx.Set(platform.TokenSourceKey, platform.IssuerBrowser)
+					return []string{tok}, nil
+				}
+				return []string{""}, nil
 			},
 		},
 	}))

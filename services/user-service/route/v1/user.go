@@ -154,21 +154,13 @@ func PostUserLogin(ctx echo.Context) error {
 
 	privateKey, _ := service.MyService.User().GetKeyPair()
 
-	token := system_model.VerifyInformation{}
-
-	accessToken, err := jwt.GetAccessToken(user.Username, privateKey, user.Id)
+	// A new session: its tokens can be revoked together on logout (#18).
+	tokens, err := service.IssueSessionTokens(privateKey, user.Username, user.Id, "")
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 	}
-	token.AccessToken = accessToken
-
-	refreshToken, err := jwt.GetRefreshToken(user.Username, privateKey, user.Id)
-	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
-	}
-	token.RefreshToken = refreshToken
-
-	token.ExpiresAt = time.Now().Add(3 * time.Hour * time.Duration(1)).Unix()
+	token := verifyInformation(tokens)
+	setSessionCookie(ctx, tokens)
 	data := make(map[string]interface{}, 2)
 	user.Password = ""
 	data["token"] = token
@@ -364,7 +356,22 @@ func PutUserPassword(ctx echo.Context) error {
 	user.Password = passwordHash
 	service.MyService.User().UpdateUserPassword(user)
 	user.Password = ""
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: user})
+
+	// Every token issued with the old password stops working, on every
+	// device (#18). This device gets new tokens for its session.
+	if _, err := platform.RevokeUserTokens(user.Id); err != nil {
+		logger.Error("failed to revoke tokens after a password change", zap.Error(err))
+		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
+	}
+	_, session := sessionOf(ctx)
+	privateKey, _ := service.MyService.User().GetKeyPair()
+	tokens, err := service.IssueSessionTokens(privateKey, user.Username, user.Id, session)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
+	}
+	setSessionCookie(ctx, tokens)
+	data := map[string]interface{}{"user": user, "token": verifyInformation(tokens)}
+	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: data})
 }
 
 // @Summary edit user nick
@@ -615,6 +622,10 @@ func DeleteUser(ctx echo.Context) error {
 		return ctx.JSON(http.StatusConflict, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: "the last admin account can't be deleted"})
 	}
 	service.MyService.User().DeleteUserById(id)
+	// The deleted account's tokens stop working at once (#18).
+	if _, err := platform.RevokeUserTokens(user.Id); err != nil {
+		logger.Error("failed to revoke the deleted user's tokens", zap.Error(err), zap.Int("user_id", user.Id))
+	}
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: id})
 }
 
@@ -796,27 +807,93 @@ func PostUserRefreshToken(ctx echo.Context) error {
 	if err != nil {
 		return ctx.JSON(http.StatusUnauthorized, model.Result{Success: common_err.VERIFICATION_FAILURE, Message: common_err.GetMsg(common_err.VERIFICATION_FAILURE), Data: err.Error()})
 	}
-	if !claims.VerifyExpiresAt(time.Now(), true) || !claims.VerifyIssuer("refresh", true) {
+	if !claims.VerifyExpiresAt(time.Now(), true) {
+		return ctx.JSON(http.StatusUnauthorized, model.Result{Success: common_err.VERIFICATION_FAILURE, Message: common_err.GetMsg(common_err.VERIFICATION_FAILURE)})
+	}
+	// A refresh token of a logged-out session, or from before a password
+	// change, is refused, and so is one for a deleted account (#18).
+	if platform.CheckToken(claims.Issuer, platform.IssuerRefresh, claims.ID, claims.RegisteredClaims.ID) != nil {
+		return ctx.JSON(http.StatusUnauthorized, model.Result{Success: common_err.VERIFICATION_FAILURE, Message: common_err.GetMsg(common_err.VERIFICATION_FAILURE)})
+	}
+	user := service.MyService.User().GetUserInfoById(strconv.Itoa(claims.ID))
+	if user.Id == 0 {
 		return ctx.JSON(http.StatusUnauthorized, model.Result{Success: common_err.VERIFICATION_FAILURE, Message: common_err.GetMsg(common_err.VERIFICATION_FAILURE)})
 	}
 
-	newAccessToken, err := jwt.GetAccessToken(claims.Username, privateKey, claims.ID)
+	// Same session; tokens from before #18 have none and start one.
+	_, session := platform.ParseTokenID(claims.RegisteredClaims.ID)
+	tokens, err := service.IssueSessionTokens(privateKey, user.Username, user.Id, session)
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 	}
+	setSessionCookie(ctx, tokens)
 
-	newRefreshToken, err := jwt.GetRefreshToken(claims.Username, privateKey, claims.ID)
+	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: verifyInformation(tokens)})
+}
+
+// verifyInformation is the token part of login and refresh responses.
+func verifyInformation(t service.SessionTokens) system_model.VerifyInformation {
+	return system_model.VerifyInformation{
+		AccessToken:  t.Access,
+		RefreshToken: t.Refresh,
+		ExpiresAt:    t.ExpiresAt.Unix(),
+	}
+}
+
+// setSessionCookie gives the browser the session cookie that downloads,
+// media and websockets authenticate with, instead of a token in the URL.
+func setSessionCookie(ctx echo.Context, t service.SessionTokens) {
+	ctx.SetCookie(platform.NewBrowserCookie(t.Browser, service.BrowserTokenTTL, ctx.Scheme() == "https"))
+}
+
+// sessionOf returns the session of the access token the request was
+// authenticated with ("" for tokens issued before sessions existed).
+func sessionOf(ctx echo.Context) (*jwt.Claims, string) {
+	claims, ok := ctx.Get("user").(*jwt.Claims)
+	if !ok || claims == nil {
+		return nil, ""
+	}
+	_, session := platform.ParseTokenID(claims.RegisteredClaims.ID)
+	return claims, session
+}
+
+// PostUserLogout revokes every token of the caller's session (this device)
+// and clears the session cookie (#18).
+func PostUserLogout(ctx echo.Context) error {
+	claims, session := sessionOf(ctx)
+	if claims == nil {
+		return ctx.JSON(http.StatusUnauthorized, model.Result{Success: common_err.VERIFICATION_FAILURE, Message: common_err.GetMsg(common_err.VERIFICATION_FAILURE)})
+	}
+	var err error
+	if session != "" {
+		err = platform.RevokeSession(session, time.Now().Add(service.RefreshTokenTTL))
+	} else {
+		// A token from before sessions existed can only be revoked with
+		// all of the user's tokens.
+		_, err = platform.RevokeUserTokens(claims.ID)
+	}
+	if err != nil {
+		logger.Error("failed to revoke session", zap.Error(err))
+		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
+	}
+	ctx.SetCookie(platform.ClearBrowserCookie(ctx.Scheme() == "https"))
+	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
+}
+
+// PostUserSession sets the session cookie for the caller's session, for a
+// UI that was logged in before the cookie existed or whose cookie expired.
+func PostUserSession(ctx echo.Context) error {
+	claims, session := sessionOf(ctx)
+	if claims == nil {
+		return ctx.JSON(http.StatusUnauthorized, model.Result{Success: common_err.VERIFICATION_FAILURE, Message: common_err.GetMsg(common_err.VERIFICATION_FAILURE)})
+	}
+	privateKey, _ := service.MyService.User().GetKeyPair()
+	tokens, err := service.IssueSessionTokens(privateKey, claims.Username, claims.ID, session)
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 	}
-
-	verifyInfo := system_model.VerifyInformation{
-		AccessToken:  newAccessToken,
-		RefreshToken: newRefreshToken,
-		ExpiresAt:    time.Now().Add(3 * time.Hour).Unix(),
-	}
-
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: verifyInfo})
+	setSessionCookie(ctx, tokens)
+	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }
 
 // @Summary 检查是否进入引导状态

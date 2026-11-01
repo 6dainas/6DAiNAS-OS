@@ -17,6 +17,7 @@ import (
 // /v3/file served any path to a token holder (#16).
 func TestV3FileServesOnlyTheDataFolders(t *testing.T) {
 	key := testSigningKey(t)
+	isolateTokenState(t)
 	token, err := jwt.GetAccessToken("admin", key, 1)
 	if err != nil {
 		t.Fatal(err)
@@ -33,7 +34,9 @@ func TestV3FileServesOnlyTheDataFolders(t *testing.T) {
 	handler := InitFile()
 	get := func(p string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
-		handler.ServeHTTP(rec, httptest.NewRequest("GET", "/v3/file?token="+url.QueryEscape(token)+"&path="+url.QueryEscape(p), nil))
+		req := httptest.NewRequest("GET", "/v3/file?path="+url.QueryEscape(p), nil)
+		req.Header.Set("Authorization", token)
+		handler.ServeHTTP(rec, req)
 		return rec
 	}
 	for _, p := range []string{secret, filepath.Join(root, "link"), filepath.Join(root, "..", filepath.Base(outside), "secret.txt")} {

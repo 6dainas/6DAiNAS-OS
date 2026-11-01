@@ -92,6 +92,9 @@ func (m *ManagementRoute) buildV1RouteGroup(v1Group *echo.Group) {
 					if err != nil || !valid {
 						return nil, echo.ErrUnauthorized
 					}
+					if platform.CheckToken(claims.Issuer, platform.IssuerAccess, claims.ID, claims.RegisteredClaims.ID) != nil {
+						return nil, echo.ErrUnauthorized
+					}
 					c.Request().Header.Set("user_id", strconv.Itoa(claims.ID))
 
 					return claims, nil
@@ -142,6 +145,9 @@ func (m *ManagementRoute) buildV1RouteGroup(v1Group *echo.Group) {
 				ParseTokenFunc: func(token string, c echo.Context) (interface{}, error) {
 					valid, claims, err := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(m.management.State.GetRuntimePath()) })
 					if err != nil || !valid {
+						return nil, echo.ErrUnauthorized
+					}
+					if platform.CheckToken(claims.Issuer, platform.IssuerAccess, claims.ID, claims.RegisteredClaims.ID) != nil {
 						return nil, echo.ErrUnauthorized
 					}
 					c.Request().Header.Set("user_id", strconv.Itoa(claims.ID))

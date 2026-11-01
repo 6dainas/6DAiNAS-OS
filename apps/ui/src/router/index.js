@@ -73,6 +73,16 @@ router.beforeEach(async (to, from, next) => {
 						break;
 
 					case "/logout":
+						// Revoke this session on the server (its tokens and session
+						// cookie stop working), without waiting: plain fetch, so the
+						// axios refresh logic can't hold up the redirect.
+						if (accessToken) {
+							fetch("/v1/users/logout", {
+								method: "POST",
+								headers: { Authorization: accessToken },
+								keepalive: true,
+							}).catch(() => {});
+						}
 						localStorage.removeItem("access_token");
 						localStorage.removeItem("refresh_token");
 						localStorage.removeItem("wallpaper");

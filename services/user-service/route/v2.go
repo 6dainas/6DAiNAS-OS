@@ -53,7 +53,7 @@ func InitV2Router() http.Handler {
 
 	e.Use(echo_middleware.Gzip())
 
-	e.Use(echo_middleware.Logger())
+	e.Use(echo_middleware.LoggerWithConfig(echo_middleware.LoggerConfig{Format: platform.AccessLogFormat}))
 
 	e.Use(echo_middleware.JWTWithConfig(echo_middleware.JWTConfig{
 		Skipper: func(c echo.Context) bool {
@@ -67,6 +67,9 @@ func InitV2Router() http.Handler {
 					return publicKey, nil
 				})
 			if err != nil || !valid {
+				return nil, echo.ErrUnauthorized
+			}
+			if platform.CheckToken(claims.Issuer, platform.IssuerAccess, claims.ID, claims.RegisteredClaims.ID) != nil {
 				return nil, echo.ErrUnauthorized
 			}
 

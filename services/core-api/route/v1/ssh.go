@@ -44,46 +44,69 @@ func PostSshLogin(ctx echo.Context) error {
 	return ctx.JSON(common_err.SUCCESS, modelCommon.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }
 
+// sshLogin is the first message the terminal sends once the websocket is
+// open. The credentials used to be query parameters, which put the host's
+// SSH password in URLs and access logs (#18).
+type sshLogin struct {
+	Type     string `json:"type"`
+	Username string `json:"username"`
+	Password string `json:"password"`
+	Port     string `json:"port"`
+}
+
+const sshLoginTimeout = 15 * time.Second
+
+// Variables so tests can run without an SSH server.
+var (
+	sshLookPath  = exec.LookPath
+	newSSHClient = sshHelper.NewSshClient
+)
+
 func WsSsh(ctx echo.Context) error {
-	_, e := exec.LookPath("ssh")
+	_, e := sshLookPath("ssh")
 	if e != nil {
 		return ctx.JSON(common_err.SERVICE_ERROR, modelCommon.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: "ssh server not found"})
 	}
 
-	userName := ctx.QueryParam("username")
-	password := ctx.QueryParam("password")
-	port := ctx.QueryParam("port")
-	wsConn, _ := upgrader.Upgrade(ctx.Response().Writer, ctx.Request(), nil)
+	wsConn, err := upgrader.Upgrade(ctx.Response().Writer, ctx.Request(), nil)
+	if err != nil {
+		return nil // Upgrade has already answered the request
+	}
+	defer wsConn.Close()
 	logBuff := new(bytes.Buffer)
 
 	quitChan := make(chan bool, 3)
-	// user := ""
-	// password := ""
-	var login int = 1
 	cols, _ := strconv.Atoi(utils.DefaultQuery(ctx, "cols", "200"))
 	rows, _ := strconv.Atoi(utils.DefaultQuery(ctx, "rows", "32"))
+
+	var login sshLogin
+	_ = wsConn.SetReadDeadline(time.Now().Add(sshLoginTimeout))
+	if err := wsConn.ReadJSON(&login); err != nil || login.Type != "login" ||
+		login.Username == "" || login.Password == "" || login.Port == "" {
+		_ = wsConn.WriteMessage(websocket.TextMessage, []byte("username or password or port is empty"))
+		return nil
+	}
+	_ = wsConn.SetReadDeadline(time.Time{})
+
+	// One attempt: a failed login used to be retried in a loop forever.
 	var client *ssh.Client
-	for login != 0 {
-
-		var err error
-		if userName == "" || password == "" || port == "" {
-			wsConn.WriteMessage(websocket.TextMessage, []byte("username or password or port is empty"))
+	client, err = newSSHClient(login.Username, login.Password, login.Port)
+	if err != nil || client == nil {
+		msg := "ssh login failed"
+		if err != nil {
+			msg = err.Error()
 		}
-		client, err = sshHelper.NewSshClient(userName, password, port)
-
-		if err != nil && client == nil {
-			wsConn.WriteMessage(websocket.TextMessage, []byte(err.Error()))
-			wsConn.WriteMessage(websocket.TextMessage, []byte("\r\n\x1b[0m"))
-		} else {
-			login = 0
-		}
-
+		_ = wsConn.WriteMessage(websocket.TextMessage, []byte(msg))
+		_ = wsConn.WriteMessage(websocket.TextMessage, []byte("\r\n\x1b[0m"))
+		return nil
 	}
-	if client != nil {
-		defer client.Close()
-	}
+	defer client.Close()
 
-	ssConn, _ := sshHelper.NewSshConn(cols, rows, client)
+	ssConn, err := sshHelper.NewSshConn(cols, rows, client)
+	if err != nil {
+		_ = wsConn.WriteMessage(websocket.TextMessage, []byte(err.Error()))
+		return nil
+	}
 	defer ssConn.Close()
 
 	go ssConn.ReceiveWsMsg(wsConn, logBuff, quitChan)

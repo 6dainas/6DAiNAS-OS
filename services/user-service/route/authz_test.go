@@ -48,6 +48,8 @@ func newAccounts(t *testing.T) *accounts {
 	t.Helper()
 	logger.LogInitConsoleOnly()
 	tmp := t.TempDir()
+	// Token revocations (#18) are written under the data folder.
+	t.Setenv("SIXDAINAS_DATA_DIR", filepath.Join(tmp, "state"))
 	db, err := gorm.Open(sqlite.Open(filepath.Join(tmp, "user.db")), &gorm.Config{})
 	if err != nil {
 		t.Fatal(err)
