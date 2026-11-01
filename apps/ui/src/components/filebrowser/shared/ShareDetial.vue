@@ -34,6 +34,20 @@
 					<b-input :value="macPath" expanded icon-pack="casa" icon-right="copy" icon-right-clickable name="subject"
 							 readonly @icon-right-click="copyToClipboard(macPath)"></b-input>
 				</b-field>
+				<div class="is-size-14px mt-5 mb-5">
+					{{ $t('Sign in with this account when your computer asks.') }}
+				</div>
+				<b-field :label="$t('Username')" class="mb-5" horizontal>
+					<b-input :value="credentials.username" expanded icon-pack="casa" icon-right="copy" icon-right-clickable
+							 name="share-username" readonly @icon-right-click="copyToClipboard(credentials.username)"></b-input>
+				</b-field>
+				<b-field :label="$t('Password')" class="mb-5" horizontal>
+					<b-input :value="credentials.password" expanded icon-pack="casa" icon-right="copy" icon-right-clickable
+							 name="share-password" readonly @icon-right-click="copyToClipboard(credentials.password)"></b-input>
+				</b-field>
+				<p v-if="credentialsError" class="has-text-danger is-size-14px">
+					{{ $t('Could not load the share account. Try again in a moment.') }}
+				</p>
 			</div>
 
 		</section>
@@ -69,8 +83,19 @@ export default {
 			return "smb://" + this.$baseIp + `/` + name
 		},
 	},
-	created() {
-
+	data() {
+		return {
+			credentials: {username: '', password: ''},
+			credentialsError: false,
+		}
+	},
+	async created() {
+		try {
+			const res = await this.$api.samba.getCredentials()
+			this.credentials = res.data.data
+		} catch (e) {
+			this.credentialsError = true
+		}
 	},
 	methods: {
 		copyToClipboard(value) {

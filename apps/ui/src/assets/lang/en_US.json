@@ -269,6 +269,8 @@
   "Select Shared Folder": "Select shared folder",
   "Folder has been shared": "Folder has been shared",
   "Enter the following link to access the shared folder ( Samba ) .": "Use the following network path to access the shared folder.",
+  "Sign in with this account when your computer asks.": "Sign in with this account when your computer asks.",
+  "Could not load the share account. Try again in a moment.": "Could not load the share account. Try again in a moment.",
   "PC ( Windows explorer )": "PC (Windows explorer)",
   "Mac ( Finder )": "Mac (Finder)",
   "I Got it": "Got it",

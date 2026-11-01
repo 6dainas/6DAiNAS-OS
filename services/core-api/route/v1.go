@@ -165,6 +165,8 @@ func InitV1Router() http.Handler {
 				v1ConnectionsGroup.POST("", v1.PostSambaConnectionsCreate)
 				v1ConnectionsGroup.DELETE("/:id", v1.DeleteSambaConnections)
 			}
+			v1SambaGroup.GET("/credentials", v1.GetSambaCredentials)
+			v1SambaGroup.PUT("/credentials", v1.PutSambaCredentials)
 			v1SharesGroup := v1SambaGroup.Group("/shares")
 			v1SharesGroup.Use()
 			{
