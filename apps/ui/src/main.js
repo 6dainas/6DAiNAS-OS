@@ -32,21 +32,21 @@ const localhostName = document.location.hostname
 const baseIp = isDev ? `${devIp}` : `${localhostName}`
 const baseURL = isDev ? `${devIp}:${devPort}` : `${localhost}`
 
-// The message bus requires an access token. Browsers can't set headers on
-// websockets, so it goes in the `token` query parameter, which the bus accepts
-// only for socket.io and websocket requests and keeps out of its access log.
-const socketQuery = () => ({ token: localStorage.getItem("access_token") || "" });
-
+// The message bus authenticates websockets and socket.io with the HttpOnly
+// session cookie that login and token refresh set (browsers can't send an
+// Authorization header there, and tokens no longer go in URLs). A UI that
+// was signed in before the cookie existed asks for one first.
 const socket = io( {
 	transports: ['websocket', 'polling'],
 	path: '/v2/message_bus/socket.io/',
-	query: socketQuery(),
+	autoConnect: false,
 });
-
-// Pick up the newest token (after login or a refresh) on every reconnect.
-socket.io.on('reconnect_attempt', () => {
-	socket.io.opts.query = socketQuery();
-});
+const connectSocket = () => socket.connect();
+if (localStorage.getItem("access_token")) {
+	api.users.createBrowserSession().catch(() => {}).finally(connectSocket);
+} else {
+	connectSocket();
+}
 
 Vue.use(Buefy)
 // Toast, snackbar, notification, dialog and modal messages render as text

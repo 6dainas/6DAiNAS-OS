@@ -13,7 +13,6 @@ package v1
 import (
 	"errors"
 	"fmt"
-	"io/ioutil"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -184,6 +183,19 @@ func PostSambaConnectionsCreate(ctx echo.Context) error {
 	// }
 
 	connection.Host = strings.Split(connection.Host, "/")[0]
+	// The host becomes /mnt/<host> and the shares /mnt/<host>/<share>, all
+	// mounted as root and again at every boot, so reject anything that
+	// could point elsewhere (#22).
+	baseHostPath, err := samba.HostDir(connection.Host)
+	if err != nil {
+		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: err.Error()})
+	}
+	if err := samba.ValidatePort(connection.Port); err != nil {
+		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: err.Error()})
+	}
+	if _, err := samba.MountOptions(connection.Username, connection.Password); err != nil {
+		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: err.Error()})
+	}
 	// check is exists
 	connections := service.MyService.Connections().GetConnectionByHost(connection.Host)
 	if len(connections) > 0 {
@@ -200,20 +212,18 @@ func PostSambaConnectionsCreate(ctx echo.Context) error {
 	connectionDBModel.Password = connection.Password
 	connectionDBModel.Host = connection.Host
 	connectionDBModel.Port = connection.Port
-	connectionDBModel.Directories = strings.Join(directories, ",")
-	baseHostPath := "/mnt/" + connection.Host
 	connectionDBModel.MountPoint = baseHostPath
 	connection.MountPoint = baseHostPath
-	file.IsNotExistMkDir(baseHostPath)
-	for _, v := range directories {
-		mountPoint := baseHostPath + "/" + v
-		file.IsNotExistMkDir(mountPoint)
-		service.MyService.Connections().MountSmaba(connectionDBModel.Username, connectionDBModel.Host, v, connectionDBModel.Port, mountPoint, connectionDBModel.Password)
+	if err := file.IsNotExistMkDir(baseHostPath); err != nil {
+		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
 	}
+	mounted := service.MyService.Connections().MountShares(connectionDBModel, directories)
+	connectionDBModel.Directories = strings.Join(mounted, ",")
 
 	service.MyService.Connections().CreateConnection(&connectionDBModel)
 
 	connection.ID = connectionDBModel.ID
+	connection.Password = ""
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: connection})
 }
 
@@ -223,24 +233,28 @@ func DeleteSambaConnections(ctx echo.Context) error {
 	if connection.Username == "" {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.Record_NOT_EXIST, Message: common_err.GetMsg(common_err.Record_NOT_EXIST)})
 	}
-	mountPointList, err := samba.GetSambaSharesList(connection.Host, connection.Port, connection.Username, connection.Password)
-	// mountPointList, err := service.MyService.System().GetDirPath(connection.MountPoint)
-	if err != nil {
-		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
-	}
-	baseHostPath := "/mnt/" + connection.Host
-	for _, v := range mountPointList {
-		if service.IsMounted(baseHostPath + "/" + v) {
-			err := service.MyService.Connections().UnmountSmaba(baseHostPath + "/" + v)
-			if err != nil {
-				logger.Error("unmount smaba error", zap.Error(err), zap.Any("path", baseHostPath+"/"+v))
-				return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
-			}
+	// A connection saved before host names were checked (#22) can't be
+	// unmounted safely; just forget it.
+	if baseHostPath, err := samba.HostDir(connection.Host); err == nil {
+		mountPointList, err := samba.GetSambaSharesList(connection.Host, connection.Port, connection.Username, connection.Password)
+		if err != nil {
+			return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
 		}
-	}
-	dir, _ := ioutil.ReadDir(connection.MountPoint)
-	if len(dir) == 0 {
-		os.RemoveAll(connection.MountPoint)
+		for _, v := range mountPointList {
+			mountPoint, err := samba.ShareMountPoint(connection.Host, v)
+			if err != nil {
+				continue
+			}
+			if service.IsMounted(mountPoint) {
+				if err := service.MyService.Connections().UnmountSmaba(mountPoint); err != nil {
+					logger.Error("unmount smaba error", zap.Error(err), zap.String("path", mountPoint))
+					return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
+				}
+			}
+			// Never recursive: removes the directory only if it is empty.
+			_ = os.Remove(mountPoint)
+		}
+		_ = os.Remove(baseHostPath)
 	}
 	service.MyService.Connections().DeleteConnection(id)
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: id})

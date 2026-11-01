@@ -129,10 +129,9 @@ export default {
     },
     createWS(domain) {
       let socket
-      // reference:
-      // The message bus requires the access token; websockets can't send headers.
-      const token = encodeURIComponent(localStorage.getItem('access_token') || '')
-      socket = new WebSocket(`${this.$wsProtocol}//${this.$baseURL}/v2/message_bus/event/${domain}?token=${token}`)
+      // The message bus authenticates websockets with the HttpOnly session
+      // cookie; tokens no longer go in URLs.
+      socket = new WebSocket(`${this.$wsProtocol}//${this.$baseURL}/v2/message_bus/event/${domain}`)
       socket.onopen = () => {
         console.log('socket open')
       }

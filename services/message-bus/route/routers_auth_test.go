@@ -30,6 +30,7 @@ func newAuthTestServer() *echo.Echo {
 	}))
 	ok := func(c echo.Context) error { return c.String(http.StatusOK, "ok") }
 	e.GET("/v2/message_bus/event", ok)
+	e.GET("/v2/message_bus/event/:source", ok)
 	e.POST("/v2/message_bus/event/:source/:name", ok)
 	e.GET("/v2/message_bus/socket.io/", ok)
 	return e
@@ -67,19 +68,39 @@ func TestAuthRejectsSpoofedHeaders(t *testing.T) {
 			want: http.StatusUnauthorized,
 		},
 		{
-			name: "LAN websocket upgrade with query token", method: http.MethodGet, target: "/v2/message_bus/event?token=" + testGoodToken,
+			name: "query token is no longer accepted on websockets (#18)", method: http.MethodGet, target: "/v2/message_bus/event/casaos?token=" + testGoodToken,
 			modify: func(r *http.Request) *http.Request { r.Header.Set("Upgrade", "websocket"); return r },
-			want:   http.StatusOK,
+			want:   http.StatusUnauthorized,
 		},
 		{
-			name: "LAN socket.io polling with query token", method: http.MethodGet, target: "/v2/message_bus/socket.io/?EIO=3&transport=polling&token=" + testGoodToken,
-			modify: func(r *http.Request) *http.Request { return r },
-			want:   http.StatusOK,
-		},
-		{
-			name: "query token is not accepted on ordinary routes", method: http.MethodPost, target: "/v2/message_bus/event/x/y?token=" + testGoodToken,
+			name: "query token is no longer accepted on socket.io (#18)", method: http.MethodGet, target: "/v2/message_bus/socket.io/?EIO=3&transport=polling&token=" + testGoodToken,
 			modify: func(r *http.Request) *http.Request { return r },
 			want:   http.StatusUnauthorized,
+		},
+		{
+			name: "websocket with the session cookie (#18)", method: http.MethodGet, target: "/v2/message_bus/event/casaos",
+			modify: func(r *http.Request) *http.Request {
+				r.Header.Set("Upgrade", "websocket")
+				r.AddCookie(&http.Cookie{Name: platform.BrowserCookieName, Value: testGoodToken})
+				return r
+			},
+			want: http.StatusOK,
+		},
+		{
+			name: "socket.io polling with the session cookie (#18)", method: http.MethodGet, target: "/v2/message_bus/socket.io/?EIO=3&transport=polling",
+			modify: func(r *http.Request) *http.Request {
+				r.AddCookie(&http.Cookie{Name: platform.BrowserCookieName, Value: testGoodToken})
+				return r
+			},
+			want: http.StatusOK,
+		},
+		{
+			name: "session cookie is not accepted on ordinary routes (#18)", method: http.MethodPost, target: "/v2/message_bus/event/x/y",
+			modify: func(r *http.Request) *http.Request {
+				r.AddCookie(&http.Cookie{Name: platform.BrowserCookieName, Value: testGoodToken})
+				return r
+			},
+			want: http.StatusUnauthorized,
 		},
 		{
 			name: "LAN request with Authorization header", method: http.MethodPost, target: "/v2/message_bus/event/x/y",

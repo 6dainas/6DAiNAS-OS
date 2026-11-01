@@ -1060,7 +1060,10 @@ export default {
         path = `${val}/docker`
       }
       try {
-        await this.$api.folder.create(path)
+        // The file API only works inside the data folders; /var/lib/docker
+        // on the system disk already exists wherever Docker is installed.
+        if (val !== '/')
+          await this.$api.folder.create(path)
       }
       catch (e) {
         this.$buefy.toast.open({

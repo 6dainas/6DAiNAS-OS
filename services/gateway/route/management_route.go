@@ -28,14 +28,8 @@ func NewManagementRoute(management *service.Management) *ManagementRoute {
 func (m *ManagementRoute) GetRoute() http.Handler {
 	e := echo.New()
 
-	e.Use((echo_middleware.CORSWithConfig(echo_middleware.CORSConfig{
-		AllowOrigins:     []string{}, // APIs are served through the same-origin gateway.
-		AllowMethods:     []string{echo.POST, echo.GET, echo.OPTIONS, echo.PUT, echo.DELETE},
-		AllowHeaders:     []string{echo.HeaderAuthorization, echo.HeaderContentLength, echo.HeaderXCSRFToken, echo.HeaderContentType, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders, echo.HeaderAccessControlAllowMethods, echo.HeaderConnection, echo.HeaderOrigin, echo.HeaderXRequestedWith},
-		ExposeHeaders:    []string{echo.HeaderContentLength, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders},
-		MaxAge:           172800,
-		AllowCredentials: false,
-	})))
+	// No CORS middleware: browsers reach this API only through the gateway,
+	// which serves the UI from the same origin and refuses other origins (#19).
 
 	e.Use(echo_middleware.Gzip())
 
@@ -98,6 +92,9 @@ func (m *ManagementRoute) buildV1RouteGroup(v1Group *echo.Group) {
 					if err != nil || !valid {
 						return nil, echo.ErrUnauthorized
 					}
+					if platform.CheckToken(claims.Issuer, platform.IssuerAccess, claims.ID, claims.RegisteredClaims.ID) != nil {
+						return nil, echo.ErrUnauthorized
+					}
 					c.Request().Header.Set("user_id", strconv.Itoa(claims.ID))
 
 					return claims, nil
@@ -148,6 +145,9 @@ func (m *ManagementRoute) buildV1RouteGroup(v1Group *echo.Group) {
 				ParseTokenFunc: func(token string, c echo.Context) (interface{}, error) {
 					valid, claims, err := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(m.management.State.GetRuntimePath()) })
 					if err != nil || !valid {
+						return nil, echo.ErrUnauthorized
+					}
+					if platform.CheckToken(claims.Issuer, platform.IssuerAccess, claims.ID, claims.RegisteredClaims.ID) != nil {
 						return nil, echo.ErrUnauthorized
 					}
 					c.Request().Header.Set("user_id", strconv.Itoa(claims.ID))

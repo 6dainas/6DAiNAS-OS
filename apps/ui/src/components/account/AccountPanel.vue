@@ -27,7 +27,9 @@ function getMimeType(file, fallback = null) {
   }
 }
 
-const avatarUrlPrefix = 'v1/users/avatar?token='
+// Authenticated by the session cookie: no token in the URL. The timestamp
+// only defeats the browser cache after an avatar change.
+const avatarUrlPrefix = 'v1/users/avatar?t='
 
 export default {
   name: 'AccountPanel',
@@ -43,7 +45,7 @@ export default {
       state: 1,
       user: this.$store.state.user,
       username: this.$store.state.user.username,
-      avatarUrl: `${avatarUrlPrefix}${this.$store.state.token || localStorage.getItem('access_token')}`,
+      avatarUrl: `${avatarUrlPrefix}${Date.now()}`,
       oriPassword: '',
       password: '',
       confirmation: '',
@@ -178,10 +180,20 @@ export default {
     async savePassword() {
       this.isLoading = true
       try {
-        await this.$api.users.changePassword({
+        const res = await this.$api.users.changePassword({
           old_password: this.oriPassword,
           password: this.password,
         })
+        // A password change revokes every existing token; keep this device
+        // signed in with the new ones.
+        const token = res?.data?.data?.token
+        if (token?.access_token) {
+          localStorage.setItem('access_token', token.access_token)
+          localStorage.setItem('refresh_token', token.refresh_token)
+          localStorage.setItem('expires_at', token.expires_at)
+          this.$store.commit('SET_ACCESS_TOKEN', token.access_token)
+          this.$store.commit('SET_REFRESH_TOKEN', token.refresh_token)
+        }
         this.oriPassword = ''
         this.password = ''
         this.confirmation = ''

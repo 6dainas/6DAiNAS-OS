@@ -1,10 +1,13 @@
 package v2
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS/codegen"
+	"github.com/IceWhaleTech/CasaOS/service"
 	"github.com/labstack/echo/v4"
 )
 
@@ -79,8 +82,14 @@ func (c *CasaOS) PostUploadFile(ctx echo.Context) error {
 		fileName,
 		bin,
 	)
-	if err != nil {
+	switch {
+	case err == nil:
+		return ctx.NoContent(http.StatusOK)
+	case errors.Is(err, platform.ErrOutsideFileRoots):
+		return ctx.JSON(http.StatusForbidden, map[string]string{"message": err.Error()})
+	case errors.Is(err, platform.ErrInvalidPath), errors.Is(err, service.ErrInvalidUpload):
+		return ctx.JSON(http.StatusBadRequest, map[string]string{"message": err.Error()})
+	default:
 		return ctx.JSON(http.StatusInternalServerError, err)
 	}
-	return ctx.NoContent(http.StatusOK)
 }
