@@ -7,6 +7,8 @@
  * Copyright (c) 2022 by IceWhale, All Rights Reserved.
  */
 
+import { buildAppUrl } from './app_url'
+
 export default {
 	methods: {
 		openAppToNewWindow(appInfo) {
@@ -15,13 +17,19 @@ export default {
 		openThirdApp(appInfo, isNewWindows) {
 			this.$messageBus('apps_open', appInfo.name);
 			if (appInfo.hostname !== "" || appInfo.port !== "" || appInfo.index !== "") {
-				const hostIp = appInfo.hostname || this.$baseIp
-				const scheme = appInfo.scheme || 'http'
-				const port = appInfo.port ? `:${appInfo.port}` : ''
-				const url = `${scheme}://${hostIp}${port}${appInfo.index}`
+				// App-store metadata decides the scheme/host/port/path, so only ever
+				// open a checked http(s) URL (never javascript: or data:).
+				const url = buildAppUrl(appInfo, this.$baseIp)
+				if (!url) {
+					this.$buefy.toast.open({
+						message: this.$t('This app has an invalid web address, so it was not opened.'),
+						type: 'is-danger'
+					})
+					return
+				}
 
 				if (isNewWindows) {
-					window.open(url);
+					window.open(url, '_blank', 'noopener');
 				} else {
 					let html = document.createElement('a');
 					html.href = url;
@@ -63,11 +71,13 @@ export default {
 		},
 		firstOpenThirdApp(appInfo) {
 			this.removeIdFromSessionStorage(appInfo.name);
+			// Pass only the app name; the launcher fetches the app's address from
+			// the server instead of trusting details carried in the link.
 			let routeUrl = this.$router.resolve({
 				name: 'AppLauncherCheck',
 				path: '/launch',
 				query: {
-					appDetailData: JSON.stringify(appInfo)
+					app: appInfo.name
 				}
 			});
 			window.open(routeUrl.href, '_blank');

@@ -6,6 +6,7 @@ import events from '@/events/events'
 import cTooltip from '@/components/basicComponents/tooltip/tooltip.vue'
 import business_ShowNewAppTag from '@/mixins/app/Business_ShowNewAppTag'
 import business_OpenThirdApp from '@/mixins/app/Business_OpenThirdApp'
+import { safeExternalUrl } from '@/mixins/app/app_url'
 import business_LinkApp from '@/mixins/app/Business_LinkApp'
 import tipEditorModal from '@/components/Apps/TipEditorModal.vue'
 import commonI18n, { ice_i18n } from '@/mixins/base/common-i18n'
@@ -156,7 +157,12 @@ export default {
         this.openSystemApps(item)
       }
       else if (this.isLinkApp) {
-        window.open(item.hostname, '_blank')
+        const url = safeExternalUrl(item.hostname)
+        if (!url) {
+          this.$buefy.toast.open({ message: this.$t('This app has an invalid web address, so it was not opened.'), type: 'is-danger' })
+          return
+        }
+        window.open(url, '_blank', 'noopener')
         this.removeIdFromSessionStorage(item.name)
       }
       else {

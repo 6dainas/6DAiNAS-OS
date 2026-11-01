@@ -49,7 +49,14 @@ export default {
 	},
 
 	async created() {
-		this.appDetailData = JSON.parse(this.$route.query.appDetailData)
+		const name = this.appNameFromRoute()
+		if (!name) {
+			this.status = "reject"
+			this.isCheckFailed = true
+			return
+		}
+		this.appDetailData = {icon: "", name}
+		await this.loadAppDetail(name)
 		const startRes = await this.startContainer()
 		this.timer && clearInterval(this.timer)
 		this.timer = setInterval(this.check, 1000)
@@ -57,6 +64,41 @@ export default {
 	},
 
 	methods: {
+		// Only the app name is taken from the link. Older links carried the whole
+		// app record in `appDetailData`; everything but the name is ignored.
+		appNameFromRoute() {
+			const query = this.$route.query
+			if (typeof query.app === "string" && query.app) {
+				return query.app
+			}
+			if (typeof query.appDetailData === "string") {
+				try {
+					const legacy = JSON.parse(query.appDetailData)
+					return typeof legacy.name === "string" ? legacy.name : ""
+				} catch (e) {
+					return ""
+				}
+			}
+			return ""
+		},
+		// Address details come from the server, never from the URL.
+		async loadAppDetail(name) {
+			try {
+				const res = await this.$openAPI.appManagement.compose.myComposeApp(name)
+				const info = res.data.data.store_info || {}
+				this.appDetailData = {
+					id: name,
+					name,
+					icon: info.icon || "",
+					scheme: info.scheme,
+					hostname: info.hostname || this.$baseIp,
+					port: info.port_map,
+					index: info.index,
+				}
+			} catch (error) {
+				// Keep just the name; opening falls back to the NAS address.
+			}
+		},
 		// Get container running state
 		async getContainerState() {
 			try {
