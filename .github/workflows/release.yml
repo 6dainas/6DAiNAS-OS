@@ -37,6 +37,11 @@ jobs:
       - name: Install UI dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Audit production dependencies
+        # Fails on any new high or critical advisory. Known ones are listed,
+        # with the reason for each, under pnpm.auditConfig in package.json.
+        run: pnpm audit --prod --audit-level high
+
       - name: Validate formatting, scripts, and catalog
         run: |
           test -z "$(git ls-files -z -- '*.go' | xargs -0 -r gofmt -l)"
