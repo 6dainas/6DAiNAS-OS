@@ -44,8 +44,6 @@ var (
 
 	//go:embed build/sysroot/etc/6dainas-os/message-bus.conf.sample
 	_confSample string
-
-	unixSocketPath = "/tmp/message-bus.sock"
 )
 
 func main() {
@@ -129,10 +127,11 @@ func main() {
 		panic(err)
 	}
 
-	// remove unix socket file. don't need check whether it exists or not
-	os.Remove(unixSocketPath)
-	// socket listener
-	socketListener, err := net.Listen("unix", unixSocketPath)
+	// socket listener. Connections on it are trusted, so it lives in the
+	// root-owned runtime directory with mode 0660 instead of the fixed,
+	// squattable /tmp/message-bus.sock (#24).
+	unixSocketPath := filepath.Join(config.CommonInfo.RuntimePath, platform.MessageBusSocketName)
+	socketListener, err := platform.ListenUnixSocket(unixSocketPath, 0o660)
 	if err != nil {
 		panic(err)
 	}
