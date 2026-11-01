@@ -3,7 +3,6 @@
 package main
 
 import (
-	"context"
 	_ "embed"
 	"flag"
 	"fmt"
@@ -93,8 +92,10 @@ func main() {
 	// service
 	services := service.NewServices(&repository)
 
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	// Cancelled on SIGTERM/SIGINT (#33): stops the bus workers and starts
+	// the graceful shutdown below.
+	ctx, stop := platform.SignalContext()
+	defer stop()
 
 	services.Start(&ctx)
 	go services.YSKService.Start(true)
@@ -192,31 +193,17 @@ func main() {
 		ConnContext: route.WithUnixSocket,
 	}
 
-	httpServerErrChan := make(chan error, 1)
-	socketServerErrChan := make(chan error, 1)
-
-	go func() {
-		err := server.Serve(listener)
-		httpServerErrChan <- err
-	}()
-
-	go func() {
-		err := socketServer.Serve(socketListener)
-		socketServerErrChan <- err
-	}()
-
-	select {
-	case err := <-httpServerErrChan:
-		if err != nil {
-			logger.Info("MessageBus service is stopped", zap.Error(err))
-			panic(err)
-		}
-	case err := <-socketServerErrChan:
-		if err != nil {
-			logger.Info("MessageBus socket service is stopped", zap.Error(err))
-			panic(err)
-		}
+	// Serve both listeners until SIGTERM, then let in-flight requests finish
+	// (bounded) before the deferred repository.Close runs (#33).
+	if err := platform.ServeUntilShutdown(ctx, platform.ShutdownTimeout,
+		platform.Listener{Server: server, Listener: listener},
+		platform.Listener{Server: socketServer, Listener: socketListener},
+	); err != nil {
+		logger.Error("MessageBus service stopped with an error", zap.Error(err))
+		repository.Close()
+		os.Exit(1)
 	}
+	logger.Info("MessageBus service stopped")
 }
 
 func writeAddressFile(runtimePath string, filename string, address string) (string, error) {

@@ -4,7 +4,6 @@
 package main
 
 import (
-	"context"
 	_ "embed"
 	"flag"
 	"fmt"
@@ -50,8 +49,9 @@ var (
 )
 
 func main() {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	// Cancelled on SIGTERM/SIGINT (#33).
+	ctx, stop := platform.SignalContext()
+	defer stop()
 
 	// parse arguments and intialize
 	{
@@ -191,8 +191,10 @@ func main() {
 		ReadHeaderTimeout: 5 * time.Second, // fix G112: Potential slowloris attack (see https://github.com/securego/gosec)
 	}
 
-	err = s.Serve(listener) // not using http.serve() to fix G114: Use of net/http serve function that has no support for setting timeouts (see https://github.com/securego/gosec)
-	if err != nil {
-		panic(err)
+	// not using http.serve() to fix G114: Use of net/http serve function that has no support for setting timeouts (see https://github.com/securego/gosec)
+	if err := platform.ServeUntilShutdown(ctx, platform.ShutdownTimeout, platform.Listener{Server: s, Listener: listener}); err != nil {
+		logger.Error("App management service stopped with an error", zap.Error(err))
+		os.Exit(1)
 	}
+	logger.Info("App management service stopped")
 }

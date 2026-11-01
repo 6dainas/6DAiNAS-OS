@@ -156,9 +156,10 @@ func ensureDefaultDirectories() {
 }
 
 func main() {
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	// Cancelled on SIGTERM/SIGINT (#33): stops the uevent monitor and starts
+	// the graceful shutdown below.
+	ctx, stop := platform.SignalContext()
+	defer stop()
 
 	go monitorUEvent(ctx)
 
@@ -227,10 +228,11 @@ func main() {
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
-	err = server.Serve(listener)
-	if err != nil {
-		panic(err)
+	if err := platform.ServeUntilShutdown(ctx, platform.ShutdownTimeout, platform.Listener{Server: server, Listener: listener}); err != nil {
+		logger.Error("LocalStorage service stopped with an error", zap.Error(err))
+		os.Exit(1)
 	}
+	logger.Info("LocalStorage service stopped")
 }
 func RegMsg() {
 	ctx, cancel := context.WithCancel(context.Background())

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"time"
 
@@ -112,6 +113,11 @@ func main() {
 	if *versionFlag {
 		return
 	}
+
+	// Cancelled on SIGTERM/SIGINT (#33).
+	ctx, stop := platform.SignalContext()
+	defer stop()
+
 	v1Router := route.InitV1Router()
 
 	v2Router := route.InitV2Router()
@@ -233,8 +239,10 @@ func main() {
 
 	logger.Info("CasaOS main service is listening...", zap.Any("address", listener.Addr().String()))
 	// defer service.MyService.Storage().UnmountAllStorage()
-	err = s.Serve(listener) // not using http.serve() to fix G114: Use of net/http serve function that has no support for setting timeouts (see https://github.com/securego/gosec)
-	if err != nil {
-		panic(err)
+	// not using http.serve() to fix G114: Use of net/http serve function that has no support for setting timeouts (see https://github.com/securego/gosec)
+	if err := platform.ServeUntilShutdown(ctx, platform.ShutdownTimeout, platform.Listener{Server: s, Listener: listener}); err != nil {
+		logger.Error("CasaOS main service stopped with an error", zap.Error(err))
+		os.Exit(1)
 	}
+	logger.Info("CasaOS main service stopped")
 }
