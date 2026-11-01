@@ -7,6 +7,7 @@ import cTooltip from '@/components/basicComponents/tooltip/tooltip.vue'
 import business_ShowNewAppTag from '@/mixins/app/Business_ShowNewAppTag'
 import business_OpenThirdApp from '@/mixins/app/Business_OpenThirdApp'
 import { safeExternalUrl } from '@/mixins/app/app_url'
+import { trustedHtml } from '@/plugins/safe-messages'
 import business_LinkApp from '@/mixins/app/Business_LinkApp'
 import tipEditorModal from '@/components/Apps/TipEditorModal.vue'
 import commonI18n, { ice_i18n } from '@/mixins/base/common-i18n'
@@ -253,12 +254,18 @@ export default {
     uninstallConfirm() {
       this.$messageBus('apps_uninstall', this.item.name)
       this.$refs.dro.isActive = false
+      // The translation wraps the checkbox label in {divS}...{divE}. vue-i18n
+      // escapes HTML in parameters, so fill them with plain tokens and add the
+      // markup afterwards.
+      const message = this.$t(`Data cannot be recovered after deletion! <br/>Continue on to uninstall this application?<br/>{divS}Delete userdata ( config folder ){divE}`, {
+        divS: '[[divS]]',
+        divE: '[[divE]]',
+      })
+        .replace('[[divS]]', '<div class="is-flex is-align-items-center mt-4"><input type="checkbox" id="checkDelConfig">')
+        .replace('[[divE]]', '</div>')
       this.$buefy.dialog.confirm({
         title: this.$t('Attention'),
-        message: this.$t(`Data cannot be recovered after deletion! <br/>Continue on to uninstall this application?<br/>{divS}Delete userdata ( config folder ){divE}`, {
-          divS: `<div class="is-flex is-align-items-center mt-4"><input type="checkbox"  id="checkDelConfig">`,
-          divE: `</input></div>`,
-        }),
+        message: trustedHtml(message, { tags: ['input'], attrs: ['type', 'id'] }),
         type: 'is-dark',
         confirmText: this.$t('Uninstall'),
         cancelText: this.$t('Cancel'),

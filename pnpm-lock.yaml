@@ -339,6 +339,9 @@ importers:
       glob:
         specifier: ^10.4.5
         version: 10.5.0
+      jsdom:
+        specifier: ^19.0.0
+        version: 19.0.0
       jwt-decode:
         specifier: ^3.1.2
         version: 3.1.2

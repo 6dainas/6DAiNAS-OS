@@ -13,6 +13,7 @@ import VueSocialSharing from 'vue-social-sharing'
 import VueSocketIOExt from 'vue-socket.io-extended';
 import messageBus from '@/events/index.js'
 import VueDOMPurifyHTML from 'vue-dompurify-html'
+import SafeMessages from '@/plugins/safe-messages'
 
 
 // Import Styles
@@ -48,6 +49,9 @@ socket.io.on('reconnect_attempt', () => {
 });
 
 Vue.use(Buefy)
+// Toast, snackbar, notification, dialog and modal messages render as text
+// unless marked with trustedHtml() (Buefy itself renders them with v-html).
+Vue.use(SafeMessages)
 Vue.use(VueFullscreen)
 Vue.use(VAnimateCss, { animateCSSPath: '/css/animate.min.css' });
 Vue.use(Vue2TouchEvents)
