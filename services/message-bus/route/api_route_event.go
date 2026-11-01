@@ -103,7 +103,9 @@ func (r *APIRoute) PublishEvent(ctx echo.Context, sourceID codegen.SourceID, nam
 	})
 
 	go r.services.SocketIOService.Publish(event)
-	go r.services.EventServiceWS.Publish(event)
+	// Publish never blocks; calling it here keeps events from one publisher
+	// in order, which spawning a goroutine per event did not.
+	r.services.EventServiceWS.Publish(event)
 
 	return ctx.JSON(http.StatusOK, out.EventAdapter(event))
 }
@@ -140,29 +142,31 @@ func (r *APIRoute) SubscribeEventWS(c echo.Context, sourceID codegen.SourceID, p
 		}
 	}
 
-	conn, _, _, err := ws.UpgradeHTTP(c.Request(), c.Response())
-	if err != nil {
-		message := err.Error()
-		return c.JSON(http.StatusInternalServerError, codegen.ResponseInternalServerError{Message: &message})
-	}
-
+	// Subscribe before upgrading, so a failure can still be answered with
+	// a normal HTTP error instead of being written to a hijacked connection.
 	channel, err := r.services.EventServiceWS.Subscribe(sourceID, eventNames)
 	if err != nil {
-		conn.Close() // need to close connection here, instead of defer, because of the goroutine
 		message := err.Error()
 		return c.JSON(http.StatusInternalServerError, codegen.ResponseInternalServerError{Message: &message})
 	}
 
-	go func(conn net.Conn, channel chan model.Event, eventNames []string) {
+	conn, _, _, err := ws.UpgradeHTTP(c.Request(), c.Response())
+	if err != nil {
+		// UpgradeHTTP has already answered the client on the hijacked
+		// connection; just release what we hold.
+		if conn != nil {
+			conn.Close()
+		}
+		r.services.EventServiceWS.UnsubscribeAll(channel)
+		logger.Info("websocket upgrade for events failed", zap.Error(err))
+		return nil
+	}
+
+	go func(conn net.Conn, channel <-chan model.Event) {
 		defer conn.Close()
-		defer close(channel)
-		defer func(eventNames []string) {
-			for _, name := range eventNames {
-				if err := r.services.EventServiceWS.Unsubscribe(sourceID, name, channel); err != nil {
-					logger.Error("error when trying to unsubscribe an event type via websocket", zap.Error(err), zap.String("source_id", sourceID), zap.String("name", name))
-				}
-			}
-		}(eventNames)
+		// The service owns the channel and closes it; never close it here
+		// (#30).
+		defer r.services.EventServiceWS.UnsubscribeAll(channel)
 
 		logger.Info("a websocket connection has started for events", zap.String("remote_addr", conn.RemoteAddr().String()))
 
@@ -198,7 +202,7 @@ func (r *APIRoute) SubscribeEventWS(c echo.Context, sourceID codegen.SourceID, p
 				return
 			}
 		}
-	}(conn, channel, eventNames)
+	}(conn, channel)
 
 	return nil
 }
