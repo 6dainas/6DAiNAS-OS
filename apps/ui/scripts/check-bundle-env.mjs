@@ -26,13 +26,29 @@ const candidates = Object.entries(process.env).filter(
 	([name, value]) => !allowed(name) && !ignoredNames.has(name) && value && value.length >= MIN_VALUE_LENGTH && !isAncestorPath(value),
 );
 
+// A leak looks like the variable serialised with its value, e.g.
+// {"AWS_SECRET_ACCESS_KEY":"..."} or {AWS_SECRET_ACCESS_KEY:"..."} after
+// minification. Matching name and value together avoids false alarms for
+// values that legitimately appear on their own (e.g. "https://github.com").
+function leaked(text, name, value) {
+	const escaped = JSON.stringify(value).slice(1, -1);
+	const forms = [escaped, escaped.replace(/"/g, '\\"')];
+	for (const v of forms) {
+		for (const sep of ['":"', ':"', "':'", '\\":\\"']) {
+			const open = sep.startsWith("\\") ? '\\"' : sep.startsWith('"') ? '"' : sep.startsWith("'") ? "'" : "";
+			if (text.includes(open + name + sep + v)) return true;
+		}
+	}
+	return false;
+}
+
 const leaks = [];
 let scanned = 0;
 for (const file of jsFiles(outDir)) {
 	scanned++;
 	const text = readFileSync(file, "utf8");
 	for (const [name, value] of candidates) {
-		if (text.includes(value)) leaks.push(`${name} -> ${file.slice(outDir.length + 1)}`);
+		if (leaked(text, name, value)) leaks.push(`${name} -> ${file.slice(outDir.length + 1)}`);
 	}
 }
 
