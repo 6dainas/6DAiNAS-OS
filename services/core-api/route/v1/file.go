@@ -24,6 +24,7 @@ import (
 	"github.com/robfig/cron/v3"
 	"github.com/tidwall/gjson"
 
+	"github.com/IceWhaleTech/CasaOS/pkg/fileaccess"
 	"github.com/IceWhaleTech/CasaOS/pkg/utils"
 	"github.com/IceWhaleTech/CasaOS/pkg/utils/common_err"
 	"github.com/IceWhaleTech/CasaOS/pkg/utils/file"
@@ -92,6 +93,13 @@ func GetFilerContent(ctx echo.Context) error {
 			Message: common_err.GetMsg(common_err.INVALID_PARAMS),
 		})
 	}
+	if !isReadableSystemFile(filePath) {
+		resolved, err := fileaccess.Path(filePath)
+		if err != nil {
+			return fileaccess.Refuse(ctx, err)
+		}
+		filePath = resolved
+	}
 	if !file.Exists(filePath) {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{
 			Success: common_err.FILE_DOES_NOT_EXIST,
@@ -153,7 +161,10 @@ func GetDownloadFile(ctx echo.Context) error {
 			Message: common_err.GetMsg(common_err.INVALID_PARAMS),
 		})
 	}
-	list := strings.Split(files, ",")
+	list, err := fileaccess.Paths(strings.Split(files, ","))
+	if err != nil {
+		return fileaccess.Refuse(ctx, err)
+	}
 	for _, v := range list {
 		if !file.Exists(v) {
 			return ctx.JSON(common_err.SERVICE_ERROR, model.Result{
@@ -177,15 +188,10 @@ func GetDownloadFile(ctx echo.Context) error {
 			})
 		}
 		if !info.IsDir() {
-
-			// 打开文件
-			fileTmp, _ := os.Open(filePath)
-			defer fileTmp.Close()
-
 			// 获取文件的名称
 			fileName := path.Base(filePath)
 			ctx.Response().Header().Add("Content-Disposition", "attachment; filename*=utf-8''"+url2.PathEscape(fileName))
-			ctx.File(filePath)
+			return ctx.File(filePath)
 		}
 	}
 
@@ -231,12 +237,19 @@ func GetDownloadSingleFile(ctx echo.Context) error {
 		})
 	}
 	fileName := path.Base(filePath)
+	filePath, err := fileaccess.Path(filePath)
+	if err != nil {
+		return fileaccess.Refuse(ctx, err)
+	}
 	// c.Header("Content-Disposition", "inline")
 	ctx.Request().Header.Add("Content-Disposition", "attachment; filename*=utf-8''"+url2.PathEscape(fileName))
 
 	fi, err := os.Open(filePath)
 	if err != nil {
-		panic(err)
+		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{
+			Success: common_err.FILE_DOES_NOT_EXIST,
+			Message: common_err.GetMsg(common_err.FILE_DOES_NOT_EXIST),
+		})
 	}
 
 	// We only have to pass the file header = first 261 bytes
@@ -281,11 +294,27 @@ func GetDownloadSingleFile(ctx echo.Context) error {
 func DirPath(ctx echo.Context) error {
 	var req ListReq
 	path := ctx.QueryParam("path")
-	req.Path = path
+	// Data folders are listed in full. A folder that leads to one, like
+	// "/", only shows the way there, and /dev can be browsed by the app
+	// installer's device picker. Nothing else is listed (#16).
+	onlyTowardsRoots := false
+	if _, err := fileaccess.Path(path); err != nil {
+		switch {
+		case fileaccess.IsAncestorOfRoot(path):
+			onlyTowardsRoots = true
+		case isDeviceListing(path):
+		default:
+			return fileaccess.Refuse(ctx, err)
+		}
+	}
+	req.Path = filepath.Clean(path)
 	req.Validate()
 	info, err := service.MyService.System().GetDirPath(req.Path)
 	if err != nil {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
+	}
+	if onlyTowardsRoots {
+		info = entriesTowardsRoots(info)
 	}
 	shares := service.MyService.Shares().GetSharesList()
 	sharesMap := make(map[string]string)
@@ -385,6 +414,13 @@ func RenamePath(ctx echo.Context) error {
 	if len(op) == 0 || len(np) == 0 {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 	}
+	var err error
+	if op, err = fileaccess.Entry(op); err != nil {
+		return fileaccess.Refuse(ctx, err)
+	}
+	if np, err = fileaccess.Entry(np); err != nil {
+		return fileaccess.Refuse(ctx, err)
+	}
 	mounted := service.IsMounted(op)
 	if mounted {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.MOUNTED_DIRECTIORIES, Message: common_err.GetMsg(common_err.MOUNTED_DIRECTIORIES), Data: common_err.GetMsg(common_err.MOUNTED_DIRECTIORIES)})
@@ -410,11 +446,10 @@ func MkdirAll(ctx echo.Context) error {
 	if len(path) == 0 {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 	}
-	// decodedPath, err := url.QueryUnescape(path)
-	// if err != nil {
-	// 	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
-	// 	return
-	// }
+	path, err := fileaccess.Path(path)
+	if err != nil {
+		return fileaccess.Refuse(ctx, err)
+	}
 	code, _ = service.MyService.System().MkdirAll(path)
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: code, Message: common_err.GetMsg(code)})
 }
@@ -435,11 +470,10 @@ func PostCreateFile(ctx echo.Context) error {
 	if len(path) == 0 {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 	}
-	// decodedPath, err := url.QueryUnescape(path)
-	// if err != nil {
-	// 	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
-	// 	return
-	// }
+	path, err := fileaccess.Path(path)
+	if err != nil {
+		return fileaccess.Refuse(ctx, err)
+	}
 	code, _ = service.MyService.System().CreateFile(path)
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: code, Message: common_err.GetMsg(code)})
 }
@@ -454,24 +488,18 @@ func PostCreateFile(ctx echo.Context) error {
 // @Success 200 {string} string "ok"
 // @Router /file/upload [get]
 func GetFileUpload(ctx echo.Context) error {
-	relative := ctx.QueryParam("relativePath")
-	fileName := ctx.QueryParam("filename")
-	chunkNumber := ctx.QueryParam("chunkNumber")
 	totalChunks, _ := strconv.Atoi(utils.DefaultQuery(ctx, "totalChunks", "0"))
-	path := ctx.QueryParam("path")
-	dirPath := ""
-	hash := file.GetHashByContent([]byte(fileName))
-	if file.Exists(path + "/" + relative) {
+	up, err := resolveUpload(ctx.QueryParam("path"), ctx.QueryParam("relativePath"), ctx.QueryParam("filename"), ctx.QueryParam("chunkNumber"), totalChunks)
+	if err != nil {
+		return fileaccess.Refuse(ctx, err)
+	}
+	if file.Exists(up.target) {
 		return ctx.JSON(http.StatusConflict, model.Result{Success: http.StatusConflict, Message: common_err.GetMsg(common_err.FILE_ALREADY_EXISTS)})
 	}
-	tempDir := filepath.Join(path, ".temp", hash+strconv.Itoa(totalChunks)) + "/"
-	if fileName != relative {
-		dirPath = strings.TrimSuffix(relative, fileName)
-		tempDir += dirPath
-		file.MkDir(path + "/" + dirPath)
+	if up.dir != "" {
+		file.MkDir(up.dir)
 	}
-	tempDir += chunkNumber
-	if !file.CheckNotExist(tempDir) {
+	if !file.CheckNotExist(up.chunk) {
 		return ctx.JSON(200, model.Result{Success: 200, Message: common_err.GetMsg(common_err.FILE_ALREADY_EXISTS)})
 	}
 
@@ -488,88 +516,85 @@ func GetFileUpload(ctx echo.Context) error {
 // @Success 200 {string} string "ok"
 // @Router /file/upload [post]
 func PostFileUpload(ctx echo.Context) error {
-	f, _, _ := ctx.Request().FormFile("file")
-	relative := ctx.FormValue("relativePath")
-	fileName := ctx.FormValue("filename")
+	f, _, err := ctx.Request().FormFile("file")
+	if err != nil {
+		return ctx.JSON(http.StatusBadRequest, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
+	}
+	defer f.Close()
 	totalChunks, _ := strconv.Atoi(utils.DefaultPostForm(ctx, "totalChunks", "0"))
-	chunkNumber := ctx.FormValue("chunkNumber")
-	dirPath := ""
-	path := ctx.FormValue("path")
 
-	hash := file.GetHashByContent([]byte(fileName))
-
-	if len(path) == 0 {
+	if len(ctx.FormValue("path")) == 0 {
 		logger.Error("path should not be empty")
 		return ctx.JSON(http.StatusBadRequest, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 	}
-	tempDir := filepath.Join(path, ".temp", hash+strconv.Itoa(totalChunks)) + "/"
+	up, err := resolveUpload(ctx.FormValue("path"), ctx.FormValue("relativePath"), ctx.FormValue("filename"), ctx.FormValue("chunkNumber"), totalChunks)
+	if err != nil {
+		return fileaccess.Refuse(ctx, err)
+	}
 
-	if fileName != relative {
-		dirPath = strings.TrimSuffix(relative, fileName)
-		tempDir += dirPath
-		if err := file.MkDir(path + "/" + dirPath); err != nil {
-			logger.Error("error when trying to create `"+path+"/"+dirPath+"`", zap.Error(err))
+	if up.dir != "" {
+		if err := file.MkDir(up.dir); err != nil {
+			logger.Error("error when trying to create `"+up.dir+"`", zap.Error(err))
 			return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 		}
 	}
 
-	path += "/" + relative
-
-	if !file.CheckNotExist(tempDir + chunkNumber) {
-		if err := file.RMDir(tempDir + chunkNumber); err != nil {
-			logger.Error("error when trying to remove existing `"+tempDir+chunkNumber+"`", zap.Error(err))
+	if !file.CheckNotExist(up.chunk) {
+		if err := file.RMDir(up.chunk); err != nil {
+			logger.Error("error when trying to remove existing `"+up.chunk+"`", zap.Error(err))
 			return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 		}
 	}
 
 	if totalChunks > 1 {
-		if err := file.IsNotExistMkDir(tempDir); err != nil {
-			logger.Error("error when trying to create `"+tempDir+"`", zap.Error(err))
+		if err := file.IsNotExistMkDir(up.tempDir); err != nil {
+			logger.Error("error when trying to create `"+up.tempDir+"`", zap.Error(err))
 			return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 		}
 
-		out, err := os.OpenFile(tempDir+chunkNumber, os.O_WRONLY|os.O_CREATE, 0o644)
+		out, err := os.OpenFile(up.chunk, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
 		if err != nil {
-			logger.Error("error when trying to open `"+tempDir+chunkNumber+"` for creation", zap.Error(err))
+			logger.Error("error when trying to open `"+up.chunk+"` for creation", zap.Error(err))
 			return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 		}
 
 		defer out.Close()
 
 		if _, err := io.Copy(out, f); err != nil { // recommend to use https://github.com/iceber/iouring-go for faster copy
-			logger.Error("error when trying to write to `"+tempDir+chunkNumber+"`", zap.Error(err))
+			logger.Error("error when trying to write to `"+up.chunk+"`", zap.Error(err))
 			return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 		}
 
-		fileNum, err := ioutil.ReadDir(tempDir)
+		fileNum, err := ioutil.ReadDir(up.tempDir)
 		if err != nil {
-			logger.Error("error when trying to read number of files under `"+tempDir+"`", zap.Error(err))
+			logger.Error("error when trying to read number of files under `"+up.tempDir+"`", zap.Error(err))
 			return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 		}
 
 		if totalChunks == len(fileNum) {
-			if err := file.SpliceFiles(tempDir, path, totalChunks, 1); err != nil {
-				logger.Error("error when trying to splice files under `"+tempDir+"`", zap.Error(err))
+			if err := file.SpliceFiles(up.tempDir, up.target, totalChunks, 1); err != nil {
+				logger.Error("error when trying to splice files under `"+up.tempDir+"`", zap.Error(err))
 				return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 			}
 			go func() {
 				time.Sleep(11 * time.Second)
-				if err := file.RMDir(tempDir); err != nil {
-					logger.Error("error when trying to remove `"+tempDir+"`", zap.Error(err))
+				if err := file.RMDir(up.tempDir); err != nil {
+					logger.Error("error when trying to remove `"+up.tempDir+"`", zap.Error(err))
 				}
 			}()
 		}
 	} else {
-		out, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE, 0o644)
+		// O_TRUNC: replacing a longer file must not leave its tail behind.
+		out, err := os.OpenFile(up.target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
 		if err != nil {
-			logger.Error("error when trying to open `"+path+"` for creation", zap.Error(err))
+			logger.Error("error when trying to open `"+up.target+"` for creation", zap.Error(err))
 			return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 		}
 
 		defer out.Close()
 
 		if _, err := io.Copy(out, f); err != nil { // recommend to use https://github.com/iceber/iouring-go for faster copy
-			logger.Error("error when trying to write to `"+path+"`", zap.Error(err))
+			logger.Error("error when trying to write to `"+up.target+"`", zap.Error(err))
 			return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
 		}
 	}
@@ -648,6 +673,32 @@ func PostOperateFileOrDir(ctx echo.Context) error {
 	if len(list.Item) == 0 {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 	}
+	// Source and destination must both be in the data folders (#16). The
+	// source is resolved as an entry (a symlink is copied or moved as a
+	// link) and its content as a path (what a copy reads).
+	to, err := fileaccess.Path(list.To)
+	if err != nil {
+		return fileaccess.Refuse(ctx, err)
+	}
+	list.To = to
+	for i := range list.Item {
+		from, err := fileaccess.Entry(list.Item[i].From)
+		if err != nil {
+			return fileaccess.Refuse(ctx, err)
+		}
+		content, err := fileaccess.Path(from)
+		if err != nil {
+			return fileaccess.Refuse(ctx, err)
+		}
+		// Copying a folder into itself never ends.
+		if to == content || strings.HasPrefix(to, content+"/") {
+			return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SOURCE_DES_SAME, Message: common_err.GetMsg(common_err.SOURCE_DES_SAME)})
+		}
+		if list.Type == "move" && fileaccess.HasMountBelow(from) {
+			return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.MOUNTED_DIRECTIORIES, Message: common_err.GetMsg(common_err.MOUNTED_DIRECTIORIES), Data: common_err.GetMsg(common_err.MOUNTED_DIRECTIORIES)})
+		}
+		list.Item[i].From = from
+	}
 	if list.To == list.Item[0].From[:strings.LastIndex(list.Item[0].From, "/")] {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SOURCE_DES_SAME, Message: common_err.GetMsg(common_err.SOURCE_DES_SAME)})
 	}
@@ -703,8 +754,16 @@ func DeleteFile(ctx echo.Context) error {
 	//	path := ctx.QueryParam("path")
 
 	//	paths := strings.Split(path, ",")
-	for _, v := range paths {
-		mounted := service.IsMounted(v)
+	for i, v := range paths {
+		// The entry itself is removed (a symlink, not its target), only
+		// inside the data folders, never a data folder itself, and never a
+		// folder with a disk or share mounted below it (#16).
+		entry, err := fileaccess.Entry(v)
+		if err != nil {
+			return fileaccess.Refuse(ctx, err)
+		}
+		paths[i] = entry
+		mounted := service.IsMounted(entry) || fileaccess.HasMountBelow(entry)
 		if mounted {
 			return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.MOUNTED_DIRECTIORIES, Message: common_err.GetMsg(common_err.MOUNTED_DIRECTIORIES), Data: common_err.GetMsg(common_err.MOUNTED_DIRECTIORIES)})
 		}
@@ -735,6 +794,11 @@ func PutFileContent(ctx echo.Context) error {
 
 	// path := ctx.FormValue("path")
 	// content := ctx.FormValue("content")
+	resolved, err := fileaccess.Path(fi.FilePath)
+	if err != nil {
+		return fileaccess.Refuse(ctx, err)
+	}
+	fi.FilePath = resolved
 	if !file.Exists(fi.FilePath) {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.FILE_ALREADY_EXISTS, Message: common_err.GetMsg(common_err.FILE_ALREADY_EXISTS)})
 	}
@@ -744,10 +808,7 @@ func PutFileContent(ctx echo.Context) error {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.FILE_ALREADY_EXISTS, Message: common_err.GetMsg(common_err.FILE_ALREADY_EXISTS)})
 	}
 	fm := f.Mode()
-	if err != nil {
-		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.FILE_DELETE_ERROR, Message: common_err.GetMsg(common_err.FILE_DELETE_ERROR), Data: err})
-	}
-	os.OpenFile(fi.FilePath, os.O_CREATE, fm)
+	// WriteToFullPath truncates before writing.
 	err = file.WriteToFullPath([]byte(fi.FileContent), fi.FilePath, fm)
 	if err != nil {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
@@ -766,7 +827,10 @@ func PutFileContent(ctx echo.Context) error {
 // @Router /file/image [get]
 func GetFileImage(ctx echo.Context) error {
 	t := ctx.QueryParam("type")
-	path := ctx.QueryParam("path")
+	path, err := fileaccess.Path(ctx.QueryParam("path"))
+	if err != nil {
+		return fileaccess.Refuse(ctx, err)
+	}
 	if !file.Exists(path) {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.FILE_ALREADY_EXISTS, Message: common_err.GetMsg(common_err.FILE_ALREADY_EXISTS)})
 	}
@@ -775,7 +839,8 @@ func GetFileImage(ctx echo.Context) error {
 		if err != nil {
 			return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
 		}
-		ctx.Response().Writer.Write(f)
+		_, err = ctx.Response().Writer.Write(f)
+		return err
 	}
 	f, err := os.Open(path)
 	if err != nil {
@@ -815,7 +880,10 @@ func DeleteOperateFileOrDir(ctx echo.Context) error {
 func GetSize(ctx echo.Context) error {
 	json := make(map[string]string)
 	ctx.Bind(&json)
-	path := json["path"]
+	path, err := fileaccess.Path(json["path"])
+	if err != nil {
+		return fileaccess.Refuse(ctx, err)
+	}
 	size, err := file.GetFileOrDirSize(path)
 	if err != nil {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
@@ -826,7 +894,10 @@ func GetSize(ctx echo.Context) error {
 func GetFileCount(ctx echo.Context) error {
 	json := make(map[string]string)
 	ctx.Bind(&json)
-	path := json["path"]
+	path, err := fileaccess.Path(json["path"])
+	if err != nil {
+		return fileaccess.Refuse(ctx, err)
+	}
 	list, err := ioutil.ReadDir(path)
 	if err != nil {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})

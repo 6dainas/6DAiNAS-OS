@@ -7,18 +7,27 @@ import (
 	"strings"
 
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+	"github.com/IceWhaleTech/CasaOS-Gateway/common"
 	"github.com/IceWhaleTech/CasaOS-Gateway/service"
 	"go.uber.org/zap"
 )
 
 type GatewayRoute struct {
 	management *service.Management
+
+	// allowedOrigins are extra browser origins, besides the gateway's own,
+	// that may call the APIs (gateway.ini [gateway] AllowedOrigins).
+	allowedOrigins []string
 }
 
 func NewGatewayRoute(management *service.Management) *GatewayRoute {
-	return &GatewayRoute{
+	route := &GatewayRoute{
 		management: management,
 	}
+	if config, err := common.LoadConfig(); err == nil {
+		route.allowedOrigins = parseAllowedOrigins(config.GetString(common.ConfigKeyAllowedOrigins))
+	}
+	return route
 }
 
 // the function is to ensure the request source IP is correct.
@@ -76,7 +85,14 @@ func rewriteRequestSourceIP(r *http.Request) {
 
 func (g *GatewayRoute) GetRoute() *http.ServeMux {
 	gatewayMux := http.NewServeMux()
-	gatewayMux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	gatewayMux.HandleFunc("/", func(rw http.ResponseWriter, r *http.Request) {
+		w := &securityHeaderWriter{ResponseWriter: rw}
+
+		if !isAllowedOrigin(r, g.allowedOrigins) {
+			http.Error(w, "cross-origin request refused", http.StatusForbidden)
+			return
+		}
+
 		if r.URL.Path == "/ping" {
 			w.WriteHeader(http.StatusOK)
 			if _, err := w.Write([]byte("pong from gateway service")); err != nil {

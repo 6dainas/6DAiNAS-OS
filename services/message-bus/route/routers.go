@@ -27,14 +27,8 @@ func NewAPIRouter(swagger *openapi3.T, services *service.Services) (http.Handler
 
 	e := echo.New()
 
-	e.Use((echo_middleware.CORSWithConfig(echo_middleware.CORSConfig{
-		AllowOrigins:     []string{}, // APIs are served through the same-origin gateway.
-		AllowMethods:     []string{echo.POST, echo.GET, echo.OPTIONS, echo.PUT, echo.DELETE},
-		AllowHeaders:     []string{echo.HeaderAuthorization, echo.HeaderContentLength, echo.HeaderXCSRFToken, echo.HeaderContentType, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders, echo.HeaderAccessControlAllowMethods, echo.HeaderConnection, echo.HeaderOrigin, echo.HeaderXRequestedWith},
-		ExposeHeaders:    []string{echo.HeaderContentLength, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders},
-		MaxAge:           172800,
-		AllowCredentials: false,
-	})))
+	// No CORS middleware: browsers reach this API only through the gateway,
+	// which serves the UI from the same origin and refuses other origins (#19).
 
 	e.Use(echo_middleware.Gzip())
 	e.Use(echo_middleware.Recover())
@@ -45,6 +39,11 @@ func NewAPIRouter(swagger *openapi3.T, services *service.Services) (http.Handler
 		ParseTokenFunc: func(token string, c echo.Context) (interface{}, error) {
 			valid, claims, err := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(config.CommonInfo.RuntimePath) })
 			if err != nil || !valid {
+				return nil, echo.ErrUnauthorized
+			}
+			// Access tokens (or the session cookie's token on websocket and
+			// socket.io requests) only, and not revoked (#18).
+			if platform.CheckToken(claims.Issuer, platform.ExpectedIssuer(c.Get(platform.TokenSourceKey)), claims.ID, claims.RegisteredClaims.ID) != nil {
 				return nil, echo.ErrUnauthorized
 			}
 
@@ -104,12 +103,9 @@ func getAPIPath(swaggerURL string) (string, error) {
 	return strings.TrimRight(u.Path, "/"), nil
 }
 
-// accessLogFormat is echo's default JSON access log with `${path}` instead of
-// `${uri}`, so tokens passed in query strings are never written to the logs.
-const accessLogFormat = `{"time":"${time_rfc3339_nano}","id":"${id}","remote_ip":"${remote_ip}",` +
-	`"host":"${host}","method":"${method}","path":"${path}","user_agent":"${user_agent}",` +
-	`"status":${status},"error":"${error}","latency":${latency},"latency_human":"${latency_human}"` +
-	`,"bytes_in":${bytes_in},"bytes_out":${bytes_out}}` + "\n"
+// accessLogFormat logs `${path}` instead of `${uri}`, so query strings are
+// never written to the logs. Shared by every service (#18).
+const accessLogFormat = platform.AccessLogFormat
 
 type unixSocketContextKey struct{}
 
@@ -138,27 +134,20 @@ func authSkipper(c echo.Context) bool {
 	return platform.IsTrustedServiceRequest(c.Request().Header.Get(platform.ServiceTokenHeader), c.RealIP())
 }
 
-// tokenLookup reads the access token from the Authorization header. Browsers
-// cannot set headers on websocket connections, so websocket upgrades and
-// socket.io requests may pass it as a `token` query parameter instead.
+// tokenLookup reads the access token from the Authorization header.
+// Browsers cannot set headers on websocket connections, so the event
+// websocket and socket.io authenticate with the HttpOnly session cookie
+// instead. They used to pass the access token in a `token` query
+// parameter, which put it in URLs (#18).
 func tokenLookup(c echo.Context) ([]string, error) {
 	if token := c.Request().Header.Get(echo.HeaderAuthorization); token != "" {
 		return []string{token}, nil
 	}
 
-	if acceptsQueryToken(c.Request()) {
-		if token := c.QueryParam("token"); token != "" {
-			return []string{token}, nil
-		}
+	if token := platform.BrowserCookieToken(c.Request()); token != "" {
+		c.Set(platform.TokenSourceKey, platform.IssuerBrowser)
+		return []string{token}, nil
 	}
 
 	return []string{""}, nil
-}
-
-func acceptsQueryToken(r *http.Request) bool {
-	if strings.EqualFold(r.Header.Get(echo.HeaderUpgrade), "websocket") {
-		return true
-	}
-
-	return strings.Contains(r.URL.Path, "/socket.io")
 }

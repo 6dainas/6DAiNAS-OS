@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -81,32 +82,39 @@ func InitNetworkMount() {
 	connections := service.MyService.Connections().GetConnectionsList()
 	for _, v := range connections {
 		connection := service.MyService.Connections().GetConnectionByID(fmt.Sprint(v.ID))
+		// Connections saved before hosts were checked (#22) are skipped:
+		// /mnt/<host> could point anywhere.
+		baseHostPath, err := samba.HostDir(connection.Host)
+		if err != nil {
+			logger.Error("skipping SMB connection with an invalid host", append(service.ConnectionLogFields(connection), zap.Error(err))...)
+			continue
+		}
 		directories, err := samba.GetSambaSharesList(connection.Host, connection.Port, connection.Username, connection.Password)
 		if err != nil {
 			service.MyService.Connections().DeleteConnection(fmt.Sprint(connection.ID))
-			logger.Error("mount samba err", zap.Any("err", err), zap.Any("info", connection))
+			logger.Error("mount samba err", append(service.ConnectionLogFields(connection), zap.Error(err))...)
 			continue
 		}
-		baseHostPath := "/mnt/" + connection.Host
 
-		mountPointList, err := service.MyService.System().GetDirPath(baseHostPath)
-		if err != nil {
-			logger.Error("get mount point err", zap.Any("err", err))
+		// Unmount what is left from the last boot. Directories are removed
+		// only when empty, never recursively: a share that failed to
+		// unmount must not have its remote files deleted.
+		if entries, err := os.ReadDir(baseHostPath); err == nil {
+			for _, entry := range entries {
+				mountPoint := filepath.Join(baseHostPath, entry.Name())
+				if err := service.MyService.Connections().UnmountSmaba(mountPoint); err != nil && service.IsMounted(mountPoint) {
+					logger.Error("failed to unmount SMB share", zap.String("path", mountPoint), zap.Error(err))
+				}
+				_ = os.Remove(mountPoint)
+			}
+		}
+
+		if err := file.IsNotExistMkDir(baseHostPath); err != nil {
+			logger.Error("failed to create SMB host directory", zap.String("path", baseHostPath), zap.Error(err))
 			continue
 		}
-		for _, v := range mountPointList {
-			service.MyService.Connections().UnmountSmaba(v.Path)
-		}
-
-		os.RemoveAll(baseHostPath)
-
-		file.IsNotExistMkDir(baseHostPath)
-		for _, v := range directories {
-			mountPoint := baseHostPath + "/" + v
-			file.IsNotExistMkDir(mountPoint)
-			service.MyService.Connections().MountSmaba(connection.Username, connection.Host, v, connection.Port, mountPoint, connection.Password)
-		}
-		connection.Directories = strings.Join(directories, ",")
+		mounted := service.MyService.Connections().MountShares(connection, directories)
+		connection.Directories = strings.Join(mounted, ",")
 		service.MyService.Connections().UpdateConnection(&connection)
 	}
 	err := service.MyService.Storage().CheckAndMountAll()
