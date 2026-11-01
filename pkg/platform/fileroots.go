@@ -74,7 +74,7 @@ func ResolveWithin(p string, roots []string) (string, error) {
 	}
 	resolved, err := resolveExisting(cleaned)
 	if err != nil {
-		return "", err
+		return "", outsideOr(err, cleaned, roots)
 	}
 	if !insideAny(resolved, roots, true) {
 		return "", ErrOutsideFileRoots
@@ -96,7 +96,7 @@ func ResolveEntryWithin(p string, roots []string) (string, error) {
 	}
 	parent, err := resolveExisting(filepath.Dir(cleaned))
 	if err != nil {
-		return "", err
+		return "", outsideOr(err, cleaned, roots)
 	}
 	entry := filepath.Join(parent, filepath.Base(cleaned))
 	if !insideAny(entry, roots, false) {
@@ -127,6 +127,17 @@ func cleanAbs(p string) (string, error) {
 		return "", ErrInvalidPath
 	}
 	return filepath.Clean(p), nil
+}
+
+// outsideOr reports err, from resolving cleaned, as ErrOutsideFileRoots
+// when the path couldn't be read and lies outside every root anyway, such
+// as /root/.ssh/... when the service doesn't run as root. Callers then
+// answer "outside the data folders" instead of an I/O error.
+func outsideOr(err error, cleaned string, roots []string) error {
+	if errors.Is(err, fs.ErrPermission) && !insideAny(cleaned, roots, true) {
+		return ErrOutsideFileRoots
+	}
+	return err
 }
 
 // resolveExisting resolves symlinks in the longest existing prefix of the
