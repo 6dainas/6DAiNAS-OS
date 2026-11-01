@@ -1,0 +1,16 @@
+services/message-bus/main.go + services/gateway/build/sysroot/usr/lib/systemd/system/6dainas-gateway.service (excerpt) + rclone.service
+	unixSocketPath := filepath.Join(config.CommonInfo.RuntimePath, platform.MessageBusSocketName)
+	socketListener, err := platform.ListenUnixSocket(unixSocketPath, 0o660)
+...
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER
+ProtectSystem=full
+ReadWritePaths=-/etc/6dainas-os
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+...
+RuntimeDirectory=rclone
+RuntimeDirectoryMode=0700
+ExecStart=/usr/bin/rclone rcd --rc-addr unix:///run/rclone/rclone.sock --rc-no-auth

@@ -1,0 +1,22 @@
+# File: services/app-management/pkg/utils/downloadHelper/getter.go (go-getter replaced)
+	if u.Scheme != "https" || u.Host == "" || u.User != nil || u.Opaque != "" {
+		return nil, ErrInvalidURL
+	}
+	if !strings.HasSuffix(strings.ToLower(u.Path), ".zip") {
+		return nil, ErrInvalidURL
+	}
+		if strings.Contains(name, `\`) || !filepath.IsLocal(strings.TrimSuffix(name, "/")) {
+			return fmt.Errorf("%w: %q", ErrUnsafeArchive, name)
+		}
+		case !mode.IsRegular():
+			return fmt.Errorf("%w: %q is not a regular file", ErrUnsafeArchive, name)
+	n, err := io.Copy(out, io.LimitReader(rc, budget+1))
+# File: services/app-management/service/appstore.go
+func AppStoreByURL(appstoreURL string) (AppStore, error) {
+	if _, err := downloadHelper.ValidateURL(appstoreURL); err != nil {
+		return nil, ErrInvalidAppStoreURL
+	}
+# File: scripts/release/package.sh - the project's catalog ships as the default store
+    local store="$1/build/sysroot/var/lib/6dainas-os/appstore/default.new"
+    mkdir -p "${store}"
+    cp -r data/app-store-catalog/Apps "${store}/"

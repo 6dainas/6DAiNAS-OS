@@ -1,0 +1,20 @@
+pkg/platform/registration.go keepRegistered (new): retry with backoff forever, re-register when the published address changes
+	registered := ""
+	for {
+		current, _ := ReadAddress(addressFile)
+		if registered == "" || (current != "" && current != registered) {
+			if registered != "" {
+				logf(fmt.Sprintf("%s: address changed from %s to %s, registering again", what, registered, current), nil)
+			}
+			err := Retry(ctx, b, func(ctx context.Context) error {
+				addr, err := ReadAddress(addressFile)
+				if err != nil {
+					return err
+				}
+				if err := register(ctx, addr); err != nil {
+					return err
+				}
+				registered = addr
+				return nil
+			}, func(n int, err error, wait time.Duration) {
+				logf(fmt.Sprintf("%s: attempt %d failed, retrying in %s", what, n, wait), err)

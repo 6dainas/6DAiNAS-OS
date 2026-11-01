@@ -1,0 +1,61 @@
+# fix/p1-backend-security: #16 regression tests
+
+$ (cd pkg/platform && go test -race -v -run "TestResolve|TestFileRoots|TestIsAncestorOfRoot" .)
+--- PASS: TestResolveWithinConfinesPaths (0.00s)
+--- PASS: TestResolveEntryWithin (0.00s)
+--- PASS: TestFileRootsIgnoresSystemFoldersFromTheEnvironment (0.00s)
+--- PASS: TestIsAncestorOfRoot (0.00s)
+PASS
+ok  	github.com/6dainas/6DAiNAS-OS/pkg/platform	1.028s
+
+$ (cd services/core-api && go test -race -v -run "TestFileAPIs|TestFolderDownload|TestV1Upload|TestOnlyTheKnown|TestEntriesTowardsRoots" ./route/v1/)
+--- PASS: TestOnlyTheKnownSystemFilesAreReadableOutsideTheDataFolders (0.00s)
+--- PASS: TestEntriesTowardsRoots (0.00s)
+--- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders (0.06s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/read_outside (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/read_by_traversal (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/read_through_folder_symlink (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/read_through_file_symlink (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/download_outside (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/download_through_symlink (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/batch_download_outside (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/image_outside (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/overwrite_outside (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/overwrite_through_symlink (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/create_file_outside (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/create_file_through_symlink (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/mkdir_outside (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/rename_into_outside (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/rename_outside_file_in (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/delete_outside (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/delete_through_folder_symlink (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/delete_a_data_folder_itself (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/copy_outside_file_in (0.01s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/copy_into_outside (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/list_outside (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/list_through_symlink (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/size_outside (0.00s)
+    --- PASS: TestFileAPIsRefusePathsOutsideTheDataFolders/count_outside (0.00s)
+--- PASS: TestFileAPIsWorkInsideTheDataFolders (0.02s)
+--- PASS: TestFolderDownloadLeavesSymlinksOut (0.01s)
+--- PASS: TestV1UploadIsConfinedAndTruncates (0.00s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS/route/v1	1.134s
+
+$ (cd services/core-api && go test -race -v -run "TestV3File|TestCoreRoutersLimit" ./route/)
+--- PASS: TestV3FileServesOnlyTheDataFolders (0.02s)
+--- PASS: TestCoreRoutersLimitRequestBodies (0.00s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS/route	1.072s
+
+$ (cd services/core-api && go test -race -v -run "TestUploadFileIsConfined|TestCopyDirCopiesSymlinks" ./service/ ./pkg/utils/file/)
+--- PASS: TestUploadFileIsConfinedAndTruncates (0.00s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS/service	1.032s
+--- PASS: TestCopyDirCopiesSymlinksAsLinks (0.00s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS/pkg/utils/file	1.022s
+
+$ go vet
+pkg/platform: clean
+services/core-api: clean (apart from the known service/notify.go copylocks warnings)

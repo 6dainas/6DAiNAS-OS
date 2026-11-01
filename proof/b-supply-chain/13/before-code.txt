@@ -1,0 +1,24 @@
+# File: .github/workflows/release.yml (origin/main) - no top-level permissions, actions pinned by tag, Go 1.23, credentials persisted
+env:
+  GO_VERSION: "1.23"
+  NODE_VERSION: "22"
+  PNPM_VERSION: "9"
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+  release:
+    needs: [build, build-ui]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+# File: go.work and services/gateway/go.mod (origin/main)
+go 1.22.5
+go 1.21
+
+toolchain go1.22.5

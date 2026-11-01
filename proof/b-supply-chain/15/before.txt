@@ -1,0 +1,42 @@
+### origin/main catalog checked with the new literal-credential rule (scripts/validate-catalog.mjs)
+validator exit=1
+findings: 170  (each listed once per catalog copy)
+apps: 32
+Apps/LibreChat/docker-compose.yml: literal credential in librechat-api.environment.JWT_SECRET
+Apps/Linkwarden/docker-compose.yml: literal credential in linkwarden-meilisearch.environment.MEILI_MASTER_KEY
+Apps/Linkwarden/docker-compose.yml: literal credential in linkwarden-postgres.environment.POSTGRES_PASSWORD
+Apps/Linkwarden/docker-compose.yml: literal credential in linkwarden.environment.MEILI_MASTER_KEY
+Apps/Linkwarden/docker-compose.yml: literal credential in linkwarden.environment.NEXTAUTH_SECRET
+Apps/MariaDB/docker-compose.yml: literal credential in mariadb.environment.MYSQL_PASSWORD
+Apps/MariaDB/docker-compose.yml: literal credential in mariadb.environment.MYSQL_ROOT_PASSWORD
+Apps/Maybe/docker-compose.yml: literal credential in maybe-db.environment.POSTGRES_PASSWORD
+Apps/Maybe/docker-compose.yml: literal credential in maybe-web.environment.POSTGRES_PASSWORD
+Apps/Maybe/docker-compose.yml: literal credential in maybe-web.environment.SECRET_KEY_BASE
+Apps/Maybe/docker-compose.yml: literal credential in maybe-worker.environment.POSTGRES_PASSWORD
+Apps/Maybe/docker-compose.yml: literal credential in maybe-worker.environment.SECRET_KEY_BASE
+Apps/Pihole/docker-compose.yml: literal credential in pihole.environment.FTLCONF_webserver_api_password
+Apps/PostgreSQL/docker-compose.yml: literal credential in postgresql.environment.POSTGRES_PASSWORD
+Apps/WebDav/docker-compose.yml: literal credential in webdav.environment.PASSWORD
+
+### origin/main: literal values behind some of them
+MariaDB/docker-compose.yml:10:      MYSQL_ROOT_PASSWORD: 'casaos'
+PostgreSQL/docker-compose.yml:9:      POSTGRES_PASSWORD: casaos
+Linkwarden/docker-compose.yml:18:      NEXTAUTH_SECRET: abc123
+Linkwarden/docker-compose.yml:242:      POSTGRES_PASSWORD: abc123
+Maybe/docker-compose.yml:17:      POSTGRES_PASSWORD: maybe_password
+Maybe/docker-compose.yml:19:      SECRET_KEY_BASE: a7523c3d0ae56415046ad8abae168d71074a79534a7062258f8d1d51ac2f76d3c3bc8
+Maybe/docker-compose.yml:86:      POSTGRES_PASSWORD: maybe_password
+Maybe/docker-compose.yml:88:      SECRET_KEY_BASE: a7523c3d0ae56415046ad8abae168d71074a79534a7062258f8d1d51ac2f76d3c3bc8
+Maybe/docker-compose.yml:113:      POSTGRES_PASSWORD: maybe_password
+
+### origin/main: database ports published on every interface
+42:      - target: 3306
+43-        published: "3306"
+44-        protocol: tcp
+42:      - target: 5432
+43-        published: "5432"
+44-        protocol: tcp
+
+### origin/main: the only substitution app-management offers
+/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-src/services/app-management/common/constants.go:23:	DefaultPassword     = "casaos"
+/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-src/services/app-management/service/compose_service.go:203:		"DefaultPassword": common.DefaultPassword,

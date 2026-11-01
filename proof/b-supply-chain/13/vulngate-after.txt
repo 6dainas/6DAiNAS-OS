@@ -1,0 +1,11 @@
+== pkg/platform: 0 reachable, 0 baselined, 0 new
+== apps/cli: 30 reachable, 30 baselined, 0 new
+== services/gateway: 6 reachable, 6 baselined, 0 new
+== services/message-bus: 10 reachable, 10 baselined, 0 new
+== services/user-service: 7 reachable, 7 baselined, 0 new
+== services/core-api: 24 reachable, 24 baselined, 0 new
+== services/storage-service: 57 reachable, 57 baselined, 0 new
+== services/app-management: 55 reachable, 55 baselined, 0 new
+
+govulncheck gate passed
+gate rc=0

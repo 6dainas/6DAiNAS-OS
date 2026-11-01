@@ -1,0 +1,1 @@
+{"issue": 31, "status": "done", "commit": "048832a6ea18260d7af90b40065c5b00e0961c0e", "committed_at": "2026-11-01T20:11:52+00:00", "title": "Per-disk lock for storage format/partition handlers"}

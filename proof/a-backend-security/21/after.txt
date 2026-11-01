@@ -1,0 +1,25 @@
+# fix/p1-backend-security: #21 regression tests
+
+$ (cd services/core-api && go test -race -v ./pkg/oauthstate/)
+--- PASS: TestStateIsSingleUseAndBoundToItsDriver (0.00s)
+--- PASS: TestUnknownAndMalformedStatesAreRefused (0.00s)
+--- PASS: TestStatesExpire (0.00s)
+--- PASS: TestPendingStatesAreBounded (0.00s)
+--- PASS: TestStoreIsSafeForConcurrentUse (0.00s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS/pkg/oauthstate	1.036s
+
+$ (cd services/core-api && go test -race -v -run "TestRecover|TestDriverList|TestWithOAuthState|TestRemoteName" ./route/...)
+--- PASS: TestRecoverCallbackRefusesRequestsWithoutAValidState (0.01s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS/route	1.055s
+--- PASS: TestRecoverCallbackNeedsAnIssuedStateOnce (0.00s)
+--- PASS: TestRecoverCallbackEscapesErrorsAndAllowsNoOtherScript (0.00s)
+--- PASS: TestDriverListBindsAStateToEachAuthURL (0.00s)
+--- PASS: TestWithOAuthState (0.00s)
+--- PASS: TestRemoteNameIsOneSafePathComponent (0.01s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS/route/v1	1.048s
+
+$ go vet ./route/... ./pkg/oauthstate/ ./drivers/...
+clean

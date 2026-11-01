@@ -1,0 +1,35 @@
+=== fix/p1-stability @ 37515b6
+  pkg/platform               build+vet ok
+  apps/cli                   build+vet ok
+  services/gateway           build+vet ok
+  services/message-bus       build+vet ok
+  services/user-service      build+vet ok
+  services/core-api          service/notify.go:244:9: GetList passes lock by value: github.com/IceWhaleTech/CasaOS/service.notifyServer contains golang.org/x/sync/syncmap.Map contains sync.noCopy
+service/notify.go:346:9: return copies lock value: golang.org/x/sync/syncmap.Map contains sync.noCopy
+  services/storage-service   build+vet ok
+  services/app-management    build+vet ok
+stat services/core-api/service/data_: no such file or directory
+stat handling.go: no such file or directory
+  gofmt: 
+  bash -n: 0 errors
+  installer test: all checks passed
+  go test loop (8 modules): ok
+## systemd-analyze verify (stub binaries in a temp root)
+6dainas-app-management.service: ok
+6dainas-gateway.service: ok
+6dainas-local-storage-first.service: ok
+6dainas-local-storage.service: ok
+6dainas-message-bus.service: ok
+6dainas-user-service.service: ok
+6dainas.service: ok
+rclone.service: ok
+
+## systemd-analyze security --offline=yes (overall exposure; lower is better)
+6dainas-app-management.service           9.3 UNSAFE :-{
+6dainas-gateway.service                  4.2 OK :-)
+6dainas-local-storage-first.service      9.3 UNSAFE :-{
+6dainas-local-storage.service            9.3 UNSAFE :-{
+6dainas-message-bus.service              4.1 OK :-)
+6dainas-user-service.service             4.1 OK :-)
+6dainas.service                          9.3 UNSAFE :-{
+rclone.service                           9.3 UNSAFE :-{

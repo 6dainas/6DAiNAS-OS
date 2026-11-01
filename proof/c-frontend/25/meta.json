@@ -1,0 +1,1 @@
+{"issue": 25, "status": "partial", "commit": "df580942b9886d5eb99bf7aa0772355b52b8497a", "committed_at": "2026-11-01T20:56:58+00:00", "title": "Upgrade vulnerable frontend dependencies and gate releases on pnpm audit"}

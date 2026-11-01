@@ -1,0 +1,12 @@
+File: services/core-api/route/v1/file.go (origin/main 91e4e1a), GET /v1/file/content: any path, read as root
+func GetFilerContent(ctx echo.Context) error {
+	filePath := ctx.QueryParam("path")
+	// ... only an empty-path and an exists check ...
+	// 文件读取任务是将文件内容读取到内存中。
+	info, err := ioutil.ReadFile(filePath)
+
+File: services/core-api/route/v2.go (origin/main), GET /v3/file
+		filePath := r.URL.Query().Get("path")
+		fileName := path.Base(filePath)
+		w.Header().Add("Content-Disposition", "attachment; filename*=utf-8''"+url.PathEscape(fileName))
+		http.ServeFile(w, r, filePath)

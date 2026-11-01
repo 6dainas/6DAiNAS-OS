@@ -1,0 +1,23 @@
+# File: installer/update.sh (origin/main) - rclone is deleted first, then fetched from a rewritten URL that 404s
+  ${sudo_cmd} wget -qO ./install.sh https://rclone.org/install.sh
+  if [[ "${REGION}" = "China" ]] || [[ "${REGION}" = "CN" ]]; then
+    sed -i 's/downloads.rclone.org/casaos.oss-cn-shanghai.aliyuncs.com/g' ./install.sh
+  else
+    sed -i 's/downloads.rclone.org/install.6dainas.cloud/g' ./install.sh
+  fi
+  ${sudo_cmd} ./install.sh || {
+    Show 1 "Installation failed, please try again."
+    ${sudo_cmd} rm -rf install.sh
+    exit 1
+  }
+    if [ "$version" != "$target_version" ]; then
+      Show 3 "Will change rclone from $version to $target_version."
+      rclone_path=$(command -v rclone)
+      ${sudo_cmd} rm -rf "${rclone_path}"
+      if [[ -f "$rclone1" ]]; then
+        ${sudo_cmd} rm -rf "$rclone1"
+      fi
+      Install_rclone_from_source
+...
+    ${sudo_cmd} cp -rf "${SYSROOT_DIR}"/* / >> /dev/null || Show 1 "Failed to install CasaOS"
+    Install_Rclone

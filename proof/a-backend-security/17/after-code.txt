@@ -1,0 +1,19 @@
+File: services/user-service/route/v1/user.go, PutUserInfo: identity from the verified token, allow-listed fields
+func PutUserInfo(ctx echo.Context) error {
+	c, ok := currentCaller(ctx)
+	if !ok || c.service {
+		return ctx.JSON(common_err.SERVICE_ERROR,
+			model.Result{Success: common_err.USER_NOT_EXIST_OR_PWD_INVALID, Message: common_err.GetMsg(common_err.USER_NOT_EXIST_OR_PWD_INVALID)})
+	}
+	user := c.user
+
+	var body struct {
+		Username    string `json:"username"`
+		Email       string `json:"email"`
+		Nickname    string `json:"nickname"`
+		Description string `json:"description"`
+	}
+	if err := json2.NewDecoder(ctx.Request().Body).Decode(&body); err != nil {
+
+File: services/user-service/route/v1.go
+		v1UsersGroup.DELETE("/:id", v1.DeleteUser, v1.RequireAdmin)

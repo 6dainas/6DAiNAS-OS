@@ -1,0 +1,17 @@
+services/message-bus/service/broker.go (new): fan-out under the read lock into per-subscriber ordered queues of 256; drops are counted
+func (b *broker[T]) publish(sourceID, name string, msg T) {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+
+	for sub := range b.routes[sourceID][name] {
+		b.deliver(sub, msg)
+	}
+}
+...
+func (b *broker[T]) deliver(sub *subscription[T], msg T) {
+	select {
+	case sub.ch <- msg:
+	default:
+		n := sub.dropped.Add(1)
+		b.dropped.Add(1)
+		if n == 1 || n%dropLogEvery == 0 {

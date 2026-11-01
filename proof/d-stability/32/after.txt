@@ -1,0 +1,77 @@
+$ cd pkg/platform && go test -race -count=1 -v .
+=== RUN   TestWriteFileAtomicCreatesWithPerm
+--- PASS: TestWriteFileAtomicCreatesWithPerm (0.00s)
+=== RUN   TestWriteFileAtomicKeepsExistingMode
+--- PASS: TestWriteFileAtomicKeepsExistingMode (0.00s)
+=== RUN   TestWriteFileAtomicFailureMidWriteKeepsOldFile
+--- PASS: TestWriteFileAtomicFailureMidWriteKeepsOldFile (0.01s)
+=== RUN   TestWriteFileAtomicMissingDirectory
+--- PASS: TestWriteFileAtomicMissingDirectory (0.00s)
+=== RUN   TestWriteFileAtomicKeepsSymlink
+--- PASS: TestWriteFileAtomicKeepsSymlink (0.01s)
+=== RUN   TestWriteFileAtomicRejectsDirectory
+--- PASS: TestWriteFileAtomicRejectsDirectory (0.00s)
+=== RUN   TestWriteFileAtomicReadersNeverSeePartialContent
+--- PASS: TestWriteFileAtomicReadersNeverSeePartialContent (1.00s)
+=== RUN   TestWriteToFileAtomic
+--- PASS: TestWriteToFileAtomic (0.00s)
+=== RUN   TestWriteFileAtomicKeepsOwner
+--- PASS: TestWriteFileAtomicKeepsOwner (0.00s)
+=== RUN   TestDefaultsAre6DAiNASOSPaths
+--- PASS: TestDefaultsAre6DAiNASOSPaths (0.00s)
+=== RUN   TestEnvOverridesTakeEffect
+--- PASS: TestEnvOverridesTakeEffect (0.00s)
+=== RUN   TestDataSubRootsTrackDataDirOverride
+--- PASS: TestDataSubRootsTrackDataDirOverride (0.00s)
+=== RUN   TestShareSubRootsTrackShareDirOverride
+--- PASS: TestShareSubRootsTrackShareDirOverride (0.00s)
+=== RUN   TestServiceFileHelpers
+--- PASS: TestServiceFileHelpers (0.00s)
+=== RUN   TestEmptyEnvFallsBackToDefault
+--- PASS: TestEmptyEnvFallsBackToDefault (0.00s)
+=== RUN   TestServiceTokenIsCreatedOncePrivatelyAndShared
+--- PASS: TestServiceTokenIsCreatedOncePrivatelyAndShared (0.00s)
+=== RUN   TestIsTrustedServiceRequest
+=== RUN   TestIsTrustedServiceRequest/service_on_loopback_with_token
+=== RUN   TestIsTrustedServiceRequest/service_on_IPv6_loopback_with_token
+=== RUN   TestIsTrustedServiceRequest/loopback_without_token_(host-network_app,_local_process)
+=== RUN   TestIsTrustedServiceRequest/loopback_with_wrong_token
+=== RUN   TestIsTrustedServiceRequest/LAN_client_that_somehow_has_the_token
+=== RUN   TestIsTrustedServiceRequest/unparseable_address
+--- PASS: TestIsTrustedServiceRequest (0.00s)
+=== RUN   TestTokenRegeneratedWhileRunning
+--- PASS: TestTokenRegeneratedWhileRunning (0.00s)
+=== RUN   TestTransportOnlySendsTokenToServicePorts
+--- PASS: TestTransportOnlySendsTokenToServicePorts (0.01s)
+PASS
+ok  	github.com/6dainas/6DAiNAS-OS/pkg/platform	2.070s
+
+$ cd services/storage-service && go test -race -count=1 -v ./pkg/fstab/
+=== RUN   TestRemoveByMountPointIgnoresStaleTempFile
+--- PASS: TestRemoveByMountPointIgnoresStaleTempFile (0.01s)
+=== RUN   TestAddToFileWithoutTrailingNewline
+--- PASS: TestAddToFileWithoutTrailingNewline (0.00s)
+=== RUN   TestRewriteKeepsFileMode
+--- PASS: TestRewriteKeepsFileMode (0.00s)
+=== RUN   TestConcurrentAddAndRemoveKeepEveryChange
+--- PASS: TestConcurrentAddAndRemoveKeepEveryChange (0.06s)
+=== RUN   TestFSTab
+--- PASS: TestFSTab (0.00s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS-LocalStorage/pkg/fstab	1.095s
+
+$ cd services/message-bus && go test -race -count=1 -v ./config/
+=== RUN   TestSaveSetupNeverExposesPartialFile
+config file not exist, create it
+--- PASS: TestSaveSetupNeverExposesPartialFile (1.82s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS-MessageBus/config	2.842s
+
+$ cd services/gateway && go test -race -count=1 -v ./common/
+=== RUN   TestWriteConfigAtomicRoundTrip
+--- PASS: TestWriteConfigAtomicRoundTrip (0.01s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS-Gateway/common	1.022s
+
+$ go vet (pkg/platform, gateway, storage-service pkg/service/route, message-bus config, user-service/app-management/core-api config + core-api main)
+go vet: no issues in touched packages (core-api ./service has only the known pre-existing notify.go copylocks warning, #54)

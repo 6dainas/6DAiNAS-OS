@@ -1,0 +1,46 @@
+$ bash verify_units.sh services   # fix/p1-stability
+## systemd-analyze verify (stub binaries in a temp root)
+6dainas-app-management.service: ok
+6dainas-gateway.service: ok
+6dainas-local-storage-first.service: ok
+6dainas-local-storage.service: ok
+6dainas-message-bus.service: ok
+6dainas-user-service.service: ok
+6dainas.service: ok
+rclone.service: ok
+
+## systemd-analyze security --offline=yes (overall exposure; lower is better)
+6dainas-app-management.service           9.3 UNSAFE :-{
+6dainas-gateway.service                  4.2 OK :-)
+6dainas-local-storage-first.service      9.3 UNSAFE :-{
+6dainas-local-storage.service            9.3 UNSAFE :-{
+6dainas-message-bus.service              4.1 OK :-)
+6dainas-user-service.service             4.1 OK :-)
+6dainas.service                          9.3 UNSAFE :-{
+rclone.service                           9.3 UNSAFE :-{
+
+$ bash socket_demo.sh   # binaries from fix/p1-stability
+== after (fix/p1-stability) ==
+socket /tmp/message-bus.sock: absent
+socket <runtime-root>/run/message-bus.sock: srw-rw---- owner=root group=root
+publish over the socket: HTTP 200
+after stop: runtime socket removed
+
+$ cd pkg/platform && go test -race -count=1 -v -run "UnixSocket|MessageBusSocket" .
+=== RUN   TestListenUnixSocketSetsModeAndReplacesStaleSocket
+--- PASS: TestListenUnixSocketSetsModeAndReplacesStaleSocket (0.00s)
+=== RUN   TestListenUnixSocketRefusesToDeleteOtherFiles
+--- PASS: TestListenUnixSocketRefusesToDeleteOtherFiles (0.00s)
+=== RUN   TestMessageBusSocketIsInRuntimeDir
+--- PASS: TestMessageBusSocketIsInRuntimeDir (0.00s)
+ok  	github.com/6dainas/6DAiNAS-OS/pkg/platform	1.023s
+
+$ cd services/app-management && go test -race -count=1 -v -run TestPublishEventInSocket ./service/
+=== RUN   TestPublishEventInSocketUsesRuntimeDirSocket
+--- PASS: TestPublishEventInSocketUsesRuntimeDirSocket (0.01s)
+ok  	github.com/IceWhaleTech/CasaOS-AppManagement/service	1.119s
+
+$ build / vet
+message-bus: go build ./... && go vet . ok
+app-management: go build ./... && go vet ./service/ ok
+pkg/platform: go vet ./... ok; gofmt -l clean

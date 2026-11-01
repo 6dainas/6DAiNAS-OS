@@ -1,0 +1,25 @@
+File: pkg/platform/authtoken.go: every service checks token type and revocation after the signature
+func CheckToken(issuer, want string, userID int, jti string) error {
+	if subtle.ConstantTimeCompare([]byte(issuer), []byte(want)) != 1 {
+		return ErrTokenType
+	}
+	version, session := ParseTokenID(jti)
+	if version < 0 {
+		return ErrTokenRevoked
+	}
+	state := loadRevocations()
+	if version < state.Users[strconv.Itoa(userID)] {
+		return ErrTokenRevoked
+	}
+	if session != "" {
+		if until, ok := state.Sessions[session]; ok && time.Now().Unix() < until {
+			return ErrTokenRevoked
+		}
+	}
+	return nil
+}
+
+File: services/core-api/route/v1.go (same in every router)
+			if platform.CheckToken(claims.Issuer, platform.ExpectedIssuer(c.Get(platform.TokenSourceKey)), claims.ID, claims.RegisteredClaims.ID) != nil {
+				return nil, echo.ErrUnauthorized
+			}

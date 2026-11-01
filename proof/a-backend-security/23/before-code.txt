@@ -1,0 +1,25 @@
+File: services/core-api/route/v1/system.go (origin/main 91e4e1a), GET /v1/sys/proxy
+func GetSystemProxy(ctx echo.Context) error {
+	url := ctx.QueryParam("url")
+	resp, err := http2.Get(url, 30*time.Second)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
+	}
+	defer resp.Body.Close()
+	for k, v := range ctx.Request().Header {
+		ctx.Request().Header.Add(k, v[0])
+	}
+	rda, _ := ioutil.ReadAll(resp.Body)
+	//	json.NewEncoder(c.Writer).Encode(json.RawMessage(string(rda)))
+
+File: services/core-api/service/other.go (origin/main), behind GET /v1/other/search
+func (s *otherService) AgentSearch(url string) ([]byte, error) {
+	client := resty.New()
+	client.SetTimeout(3 * time.Second) // 设置全局超时时间
+	resp, err := client.R().Get(url)
+	if err != nil {
+		logger.Error("Then get search result error: %v", zap.Error(err), zap.String("url", url))
+		return nil, err
+	}
+	return resp.Body(), nil
+}

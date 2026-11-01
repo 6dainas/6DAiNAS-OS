@@ -1,0 +1,42 @@
+# origin/main 91e4e1a: #18 regression tests run against the unfixed code
+
+$ (cd services/core-api && go test -v -run "TestCoreAPIRefusesRefreshTokens|TestCoreAPIAccessLog|TestV3FileTakesNoToken" ./route/)
+    tokens_test.go:50: refresh token on /v1: status 500, want 401
+    tokens_test.go:57: refresh token on /v2: status 500, want 401
+--- FAIL: TestCoreAPIRefusesRefreshTokens (0.01s)
+    tokens_test.go:76: v1 access log contains the query string: {"time":"2026-11-01T21:28:46.769203789Z","id":"","remote_ip":"192.0.2.1","host":"example.com","method":"GET","uri":"/ping?token=SECRET-TOKEN-IN-URL&password=SECRET-SS
+    tokens_test.go:76: v2 access log contains the query string: {"time":"2026-11-01T21:28:46.769244483Z","id":"","remote_ip":"192.0.2.1","host":"example.com","method":"GET","uri":"/ping?token=SECRET-TOKEN-IN-URL&password=SECRET-SS
+--- FAIL: TestCoreAPIAccessLogLeavesOutQueryStrings (0.00s)
+    tokens_test.go:94: token in the URL: status 200, want 401
+    tokens_test.go:100: access token in the header: status 401
+--- FAIL: TestV3FileTakesNoTokenFromTheURL (0.00s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS/route	0.027s
+FAIL
+
+$ (cd services/user-service && go test -v -run TestBefore18 ./route/)   # probe using only main APIs
+    zz_before18_user_test.go:26: GET /v1/users/current with a 7-day refresh token: status 200
+    zz_before18_user_test.go:28: refresh token accepted as an access token
+--- FAIL: TestBefore18RefreshTokenWorksAsAccessToken (0.05s)
+    zz_before18_user_test.go:41: POST /v1/users/logout: status 404
+    zz_before18_user_test.go:43: there is no logout endpoint to revoke a session
+    zz_before18_user_test.go:47: password change: status 200
+    zz_before18_user_test.go:49: token issued before the password change, used after it: status 200
+    zz_before18_user_test.go:51: password change did not invalidate existing tokens
+    zz_before18_user_test.go:54: refresh token issued before the password change, refreshed after it: status 200
+    zz_before18_user_test.go:56: old refresh token still mints new tokens
+--- FAIL: TestBefore18NoLogoutAndPasswordChangeKeepsOldTokens (1.06s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS-UserService/route	1.123s
+FAIL
+
+$ (cd services/message-bus && go test -v -run TestAuthRejectsSpoofedHeaders ./route/)
+--- FAIL: TestAuthRejectsSpoofedHeaders (0.02s)
+    --- FAIL: TestAuthRejectsSpoofedHeaders/query_token_is_no_longer_accepted_on_websockets_(#18) (0.00s)
+    --- FAIL: TestAuthRejectsSpoofedHeaders/query_token_is_no_longer_accepted_on_socket.io_(#18) (0.00s)
+    --- FAIL: TestAuthRejectsSpoofedHeaders/websocket_with_the_session_cookie_(#18) (0.00s)
+    --- FAIL: TestAuthRejectsSpoofedHeaders/socket.io_polling_with_the_session_cookie_(#18) (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/session_cookie_is_not_accepted_on_ordinary_routes_(#18) (0.00s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS-MessageBus/route	0.023s
+FAIL

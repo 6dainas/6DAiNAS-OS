@@ -1,0 +1,15 @@
+pkg/platform/atomicfile.go WriteFileAtomicFunc (new shared helper): temp file -> fsync -> rename -> fsync dir
+	if err = write(tmp); err != nil {
+		return err
+	}
+	if err = tmp.Sync(); err != nil {
+		return err
+	}
+	if err = tmp.Close(); err != nil {
+		return err
+	}
+	if err = os.Rename(tmpName, target); err != nil {
+		return err
+	}
+	return syncDir(dir)
+}

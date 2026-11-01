@@ -1,0 +1,141 @@
+# Production build after the fix: 'pnpm run build' in apps/ui, NODE_ENV unset (as in CI)
+> pnpm validate:favicons && node message_bus.build.js && vue-cli-service build --dest ./build/sysroot/var/lib/6dainas-os/www/ --mode production && node scripts/check-bundle-env.mjs ./build/sysroot/var/lib/6dainas-os/www/
+-  Building for production...
+ WARNING  Compiled with 8 warnings8:12:51 PM
+ DONE  Build complete. The build/sysroot/var/lib/6dainas-os/www directory is ready to be deployed.
+check-bundle-env: OK (42 files scanned, 107 environment values checked)
+build exit=0 duration=130s
+
+== dist total (du -sh):
+24M
+== dist total bytes (du -sb):
+23569978
+== JS bytes (all .js):
+12998701
+== number of .js files:
+41
+== number of .gz files:
+0
+== 5 largest .js files:
+2050215 ./895.32aea648.js
+1665399 ./76.5e275347.js
+1339396 ./274.4f861301.js
+1102479 ./462.4ead8438.js
+1082436 ./375.15d031a4.js
+== Home chunk(s):
+== dev markers:
+  files with webpack eval/devtool 'sourceURL=webpack://': 0
+  files with path-based module ids './src/': 0
+  files with 'You are running Vue in development mode': 0
+  files with 'Download the Vue Devtools extension': 0
+  files with '/*! ./src/' webpack dev comments: 0
+  files with literal "development" NODE_ENV checks left in: 0
+  files with 'process.env.NODE_ENV' replaced by "prod": 0
+== app.js / index.html head:
+-rw-r--r-- 1 root root 1378 Nov  1 20:12 index.html
+custom.js
+
+# Home view chunk (the chunk that defines name:"HomePage"):
+  669720 bytes  ./846.d334026e.js
+# Vue config compiled into the bundle (devtools now false):
+  productionTip:!1,devtools:!1
+# First 160 bytes of app.*.js (minified):
+(function(){var e={44933:function(e,a,t){"use strict";const o=t(39687),i={};o.keys().forEach(e=>{i[e.replace(/(\.\/|\.json$)/g,"").toLowerCase()]=o(e)}),a.A=i},
+
+# Webpack config Vue CLI resolves (vue-cli-service inspect, NODE_ENV unset):
+inspect --mode production exit=0
+5:  mode: 'production',
+7:  devtool: false,
+1225:      new TerserPlugin(
+1262:      new CssMinimizerPlugin(
+1285:          NODE_ENV: '"production"',
+inspect --mode dev exit=0
+5:  mode: 'development',
+1257:      new TerserPlugin(
+1302:          NODE_ENV: '"dev"',
+1359:    new BundleAnalyzerPlugin()
+
+# Guard: a NODE_ENV exported in the shell (here: development) can no longer turn a production build into a dev build
+$ NODE_ENV=development vue-cli-service build --mode production
+ ERROR  Error: A production build needs NODE_ENV=production, but the environment sets NODE_ENV to another value. Unset NODE_ENV (or set it to production) and build again.
+Error: A production build needs NODE_ENV=production, but the environment sets NODE_ENV to another value. Unset NODE_ENV (or set it to production) and build again.
+output dir created: no
+
+# Headless Chrome smoke test of the built bundle (static server, stubbed /v1/users/status)
+{
+  "url": "http://127.0.0.1:8447/",
+  "results": [
+    {
+      "step": "location.hash",
+      "value": "#/login"
+    },
+    {
+      "step": "root Vue instance mounted",
+      "value": true
+    },
+    {
+      "step": "#app element count",
+      "value": 39
+    },
+    {
+      "step": "login form inputs",
+      "value": 2
+    },
+    {
+      "step": "visible text (first 160 chars)",
+      "value": "Username Password Login"
+    },
+    {
+      "step": "Vue devtools hook enabled (Vue.config.devtools)",
+      "value": false
+    },
+    {
+      "step": "stylesheets loaded",
+      "value": 5
+    },
+    {
+      "step": "API calls made",
+      "value": [
+        "GET /v2/message_bus/socket.io/",
+        "GET /v1/users/status",
+        "GET /v1/users/status",
+        "GET /v1/users/image",
+        "GET /v2/message_bus/socket.io/",
+        "GET /v2/message_bus/socket.io/",
+        "GET /v2/message_bus/socket.io/"
+      ]
+    }
+  ],
+  "console": [],
+  "exceptions": [],
+  "dialogs": []
+}
+
+$ npx --no-install vitest run
+
+ RUN  v2.1.9 /home/user/6dainas-os/.claude/worktrees/agent-a316552919e298c87/apps/ui
+
+ ✓ src/mixins/file_utils.spec.js (11 tests) 5ms
+ ✓ src/mixins/app/app_url.spec.js (23 tests) 11ms
+
+ Test Files  2 passed (2)
+      Tests  34 passed (34)
+   Start at  20:14:07
+   Duration  1.12s (transform 45ms, setup 0ms, collect 51ms, tests 15ms, environment 0ms, prepare 550ms)
+
+vitest exit=0
+
+$ npx --no-install vue-cli-service lint --no-fix
+
+/home/user/6dainas-os/.claude/worktrees/agent-a316552919e298c87/apps/ui/src/components/Apps/AppPanel.vue
+  1700:28  warning  Unexpected mutation of "settingData" prop  vue/no-mutating-props
+  1720:26  warning  Unexpected mutation of "settingData" prop  vue/no-mutating-props
+  1727:34  warning  Unexpected mutation of "settingData" prop  vue/no-mutating-props
+  1735:33  warning  Unexpected mutation of "settingData" prop  vue/no-mutating-props
+  1737:26  warning  Unexpected mutation of "settingData" prop  vue/no-mutating-props
+  1749:37  warning  Unexpected mutation of "settingData" prop  vue/no-mutating-props
+  1752:26  warning  Unexpected mutation of "settingData" prop  vue/no-mutating-props
+
+✖ 7 problems (0 errors, 7 warnings)
+
+lint exit=0

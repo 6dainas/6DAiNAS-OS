@@ -1,0 +1,22 @@
+File: pkg/platform/fileroots.go: every request path is resolved, symlinks included, then checked
+func ResolveWithin(p string, roots []string) (string, error) {
+	cleaned, err := cleanAbs(p)
+	if err != nil {
+		return "", err
+	}
+	resolved, err := resolveExisting(cleaned)
+	if err != nil {
+		return "", err
+	}
+	if !insideAny(resolved, roots, true) {
+		return "", ErrOutsideFileRoots
+	}
+	return resolved, nil
+}
+
+File: services/core-api/route/v1/file.go: the same two lines open every file handler, e.g.
+	// content := ctx.FormValue("content")
+	resolved, err := fileaccess.Path(fi.FilePath)
+	if err != nil {
+		return fileaccess.Refuse(ctx, err)
+	}

@@ -1,0 +1,27 @@
+# File: .github/workflows/ci.yml (new)
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+  go:
+    name: Go (build, vet, test, govulncheck)
+  scripts:
+    name: Shell scripts and installer tests
+  ui:
+    name: UI (lint, test, build) and app catalog
+  migration:
+    name: Path-migration harness
+        env:
+          MIGRATION_TEST_PRIVILEGED: "0"
+        run: bash tests/migration/run-all.sh
+  install:
+    name: Install test (download path, fresh install, upgrade)
+      - name: Run the install-validation scenarios
+        run: bash tests/install-validation/run-all.sh /tmp/release
+# File: .github/workflows/release.yml - releases are gated on the same CI
+  validate:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml

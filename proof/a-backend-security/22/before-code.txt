@@ -1,0 +1,17 @@
+File: services/core-api/route/init.go (origin/main 91e4e1a), boot-time remount
+		if err != nil {
+			service.MyService.Connections().DeleteConnection(fmt.Sprint(connection.ID))
+			logger.Error("mount samba err", zap.Any("err", err), zap.Any("info", connection))
+			continue
+		}
+		baseHostPath := "/mnt/" + connection.Host
+		...
+		os.RemoveAll(baseHostPath)
+
+		file.IsNotExistMkDir(baseHostPath)
+		for _, v := range directories {
+			mountPoint := baseHostPath + "/" + v
+			file.IsNotExistMkDir(mountPoint)
+
+File: services/core-api/service/connections.go (origin/main)
+		fmt.Sprintf("username=%s,password=%s", username, password),

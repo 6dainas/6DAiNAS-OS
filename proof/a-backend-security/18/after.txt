@@ -1,0 +1,103 @@
+# fix/p1-backend-security: #18 regression tests
+
+$ (cd pkg/platform && go test -race -v -run "TestCheckToken|TestLogout|TestRevok|TestRevocation|TestBrowserCookie|TestAccessLog" .)
+--- PASS: TestCheckTokenRequiresTheRightType (0.00s)
+--- PASS: TestLogoutRevokesOnlyThatSession (0.00s)
+--- PASS: TestRevokingAUserRevokesAllTheirTokens (0.00s)
+--- PASS: TestRevocationWrittenByAnotherProcessIsSeen (1.01s)
+--- PASS: TestRevocationFileIsPrivate (0.00s)
+--- PASS: TestBrowserCookieOnlyOnAllowListedRoutes (0.00s)
+--- PASS: TestBrowserCookieAttributes (0.00s)
+--- PASS: TestAccessLogFormatHasNoQueryString (0.00s)
+PASS
+ok  	github.com/6dainas/6DAiNAS-OS/pkg/platform	2.046s
+
+$ (cd services/user-service && go test -race -v -run "TestRefreshToken|TestLogin|TestLogout|TestPasswordChange|TestDeletedUsers|TestRefreshKeeps" ./route/)
+--- PASS: TestRefreshTokenIsNotAnAccessToken (0.05s)
+--- PASS: TestLoginSetsAnHttpOnlySessionCookieForMediaOnly (8.01s)
+--- PASS: TestLogoutRevokesTheSessionsTokensAndCookie (0.07s)
+--- PASS: TestPasswordChangeRevokesEveryOldToken (12.10s)
+--- PASS: TestDeletedUsersTokensStopWorking (0.06s)
+--- PASS: TestRefreshKeepsTheSessionAndSetsTheCookie (0.03s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS-UserService/route	21.445s
+
+$ (cd services/core-api && go test -race -v -run "TestCoreAPI|TestV3FileTakes|TestSessionCookie|TestRevokedTokens|TestSSHCredentials" ./route/...)
+--- PASS: TestSessionCookieWorksOnlyWhereBrowsersCantSendHeaders (0.03s)
+--- PASS: TestRevokedTokensAreRefusedByCoreAPI (0.03s)
+--- PASS: TestCoreAPIRefusesRefreshTokens (0.01s)
+--- PASS: TestCoreAPIAccessLogLeavesOutQueryStrings (0.00s)
+--- PASS: TestV3FileTakesNoTokenFromTheURL (0.00s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS/route	1.158s
+--- PASS: TestSSHCredentialsComeFromTheFirstMessageNotTheURL (0.11s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS/route/v1	1.162s
+
+$ (cd services/message-bus && go test -race -v -run TestAuthRejectsSpoofedHeaders ./route/)
+--- PASS: TestAuthRejectsSpoofedHeaders (0.01s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/LAN_request_with_spoofed_Host:_unix (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/LAN_websocket_upgrade_without_token (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/query_token_is_no_longer_accepted_on_websockets_(#18) (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/query_token_is_no_longer_accepted_on_socket.io_(#18) (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/websocket_with_the_session_cookie_(#18) (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/socket.io_polling_with_the_session_cookie_(#18) (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/session_cookie_is_not_accepted_on_ordinary_routes_(#18) (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/LAN_request_with_Authorization_header (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/LAN_request_with_wrong_token (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/loopback_caller_without_service_token_(#4) (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/loopback_caller_with_wrong_service_token_(#4) (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/local_service_with_service_token_(#4) (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/LAN_client_with_the_service_token_is_still_rejected_(#4) (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/connection_accepted_on_the_unix_socket (0.00s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS-MessageBus/route	1.048s
+
+$ full suites (go test -race ./... in each touched module; known environment-only tests skipped)
+ok  	github.com/6dainas/6DAiNAS-OS/pkg/platform
+ok  	github.com/IceWhaleTech/CasaOS-AppManagement/cmd/validator/pkg
+ok  	github.com/IceWhaleTech/CasaOS-AppManagement/model
+ok  	github.com/IceWhaleTech/CasaOS-AppManagement/pkg/docker
+ok  	github.com/IceWhaleTech/CasaOS-AppManagement/pkg/utils/downloadHelper	1.078s [no tests to run]
+ok  	github.com/IceWhaleTech/CasaOS-AppManagement/route/v2
+ok  	github.com/IceWhaleTech/CasaOS-AppManagement/service
+ok  	github.com/IceWhaleTech/CasaOS-Gateway/route
+ok  	github.com/IceWhaleTech/CasaOS-Gateway/service
+ok  	github.com/IceWhaleTech/CasaOS-LocalStorage/model
+ok  	github.com/IceWhaleTech/CasaOS-LocalStorage/pkg/fstab
+ok  	github.com/IceWhaleTech/CasaOS-LocalStorage/pkg/partition
+ok  	github.com/IceWhaleTech/CasaOS-LocalStorage/service
+ok  	github.com/IceWhaleTech/CasaOS-LocalStorage/service/v2
+ok  	github.com/IceWhaleTech/CasaOS-MessageBus/pkg/ysk
+ok  	github.com/IceWhaleTech/CasaOS-MessageBus/route
+ok  	github.com/IceWhaleTech/CasaOS-MessageBus/service
+ok  	github.com/IceWhaleTech/CasaOS-UserService/pkg/utils/encryption
+ok  	github.com/IceWhaleTech/CasaOS-UserService/route
+ok  	github.com/IceWhaleTech/CasaOS-UserService/route/v1
+ok  	github.com/IceWhaleTech/CasaOS-UserService/service
+ok  	github.com/IceWhaleTech/CasaOS/model
+ok  	github.com/IceWhaleTech/CasaOS/pkg/oauthstate
+ok  	github.com/IceWhaleTech/CasaOS/pkg/samba
+ok  	github.com/IceWhaleTech/CasaOS/pkg/sambashare
+ok  	github.com/IceWhaleTech/CasaOS/pkg/sqlite
+ok  	github.com/IceWhaleTech/CasaOS/pkg/utils
+ok  	github.com/IceWhaleTech/CasaOS/pkg/utils/file
+ok  	github.com/IceWhaleTech/CasaOS/pkg/utils/ip_helper
+ok  	github.com/IceWhaleTech/CasaOS/route
+ok  	github.com/IceWhaleTech/CasaOS/route/v1
+ok  	github.com/IceWhaleTech/CasaOS/service
+
+$ go vet ./... (each touched module)
+pkg/platform: clean
+services/gateway: clean
+services/user-service: clean
+services/message-bus: clean
+services/core-api: clean
+services/app-management: clean
+services/storage-service: clean
+(core-api: apart from the known service/notify.go copylocks warnings)
+
+$ (cd apps/ui && npx --no-install vue-cli-service lint --no-fix && npx --no-install vitest run)
+✖ 7 problems (0 errors, 7 warnings)
+ Test Files  2 passed (2)
+      Tests  34 passed (34)

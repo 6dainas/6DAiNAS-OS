@@ -1,0 +1,1 @@
+{"issue": 24, "status": "partial", "commit": "37515b63b21d0d1b5f665922d0017232d47d112a", "committed_at": "2026-11-01T21:09:07+00:00", "title": "Sandbox service units, root-only rclone socket, bus socket out of /tmp"}

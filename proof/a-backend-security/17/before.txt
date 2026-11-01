@@ -1,0 +1,25 @@
+# origin/main 91e4e1a: #17 regression tests run against the unfixed code
+# (an admin and a regular user in a temporary database; files only in temporary folders)
+
+$ (cd services/user-service && go test -v -run "TestProfileUpdate|TestOnlyAdmins|TestLookingUp|TestAvatarIsServed|TestUserFilesStay" ./route/)
+    authz_test.go:116: another user's account was changed: {Id:1 Username:bob2 Password:x Role:admin Email: Nickname:Bobby Avatar:/tmp/TestProfileUpdateOnlyChangesTheCallersOwnProfileFields1862327110/001/outside/secret.png Description: Crea
+    authz_test.go:126: own profile fields not saved: {Id:2 Username:bob Password:x Role:user Email: Nickname: Avatar: Description: CreatedAt:2026-11-01 21:09:32.652267835 +0000 UTC UpdatedAt:0001-01-01 00:00:00 +0000 UTC}
+    authz_test.go:131: unchanged username: status 400: {"success":10007,"message":"User already exists","data":null}
+--- FAIL: TestProfileUpdateOnlyChangesTheCallersOwnProfileFields (0.01s)
+    authz_test.go:139: user deleting the admin: status 200
+    authz_test.go:142: DELETE /v1/users still deletes everyone
+    authz_test.go:146: 0 accounts left, want 2
+--- FAIL: TestOnlyAdminsDeleteUsersAndNeverTheLastAdmin (0.01s)
+    authz_test.go:163: user looking up the admin: status 200
+--- FAIL: TestLookingUpOtherUsersNeedsAdmin (0.01s)
+    authz_test.go:181: avatar served a file outside the user's folder (status 200)
+--- FAIL: TestAvatarIsServedOnlyFromTheUsersFolder (0.01s)
+    authz_test.go:201: custom setting outside the folder: status 200
+    authz_test.go:210: image delete outside the folder: status 200
+    authz_test.go:220: folder outside now holds 1 entries, want 2
+    authz_test.go:223: file outside was changed or deleted
+    authz_test.go:226: files copied into the user's folder: 1
+--- FAIL: TestUserFilesStayInTheUsersFolder (0.01s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS-UserService/route	0.054s
+FAIL

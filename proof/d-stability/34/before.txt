@@ -1,0 +1,27 @@
+$ bash reregister_demo.sh   # real gateway + message-bus binaries built from origin/main 91e4e1a
+== before (origin/main 91e4e1a) ==
+1. bus started 15 s before the gateway: EXITED with status 2 -> panic: open /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/demo-nnMR/run/management.url: no such file or directory
+   (bus started again by hand, as systemd's Restart=always would)
+2. gateway started; bus routes registered at the gateway? yes, after 0 s
+3. gateway restarted on a new management port with an empty route table; bus routes back? NO (waited 60 s)
+   bus log lines about registration:
+
+$ cd services/message-bus && go test -race -count=1 -v ./repository/   # origin/main, fresh install without <DBPath>/db
+=== RUN   TestNewDatabaseRepositoryCreatesMissingDirectories
+
+[error] failed to initialize database, got error unable to open database file: out of memory (14)
+    repository_db_test.go:20: first boot: unable to open database file: out of memory (14)
+--- FAIL: TestNewDatabaseRepositoryCreatesMissingDirectories (0.01s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS-MessageBus/repository	0.040s
+FAIL
+
+$ cd services/user-service && go test -race -count=1 -v -run TestEventListen ./route/   # origin/main (test adapted only to call EventListen() without a context)
+# EventListen gave up by itself after exactly 1000 connections (~1 s, since read errors reconnect without delay)
+=== RUN   TestEventListenReceivesLargeEventsAndDoesNotLeakConnections
+    event_listen_test.go:120: 99 file descriptors still open after 1000 reconnects: connections are leaked
+    event_listen_test.go:124: stored 0 events from 1000 connections; events over 1 KB were dropped
+--- FAIL: TestEventListenReceivesLargeEventsAndDoesNotLeakConnections (1.35s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS-UserService/route	1.399s
+FAIL

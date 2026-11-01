@@ -1,0 +1,11 @@
+=== main bc21a74 + fix/p1-backend-security 405faac (trial merge)
+  pkg/platform               build+vet ok
+  apps/cli                   build+vet ok
+  services/gateway           build+vet ok
+  services/message-bus       build+vet ok
+  services/user-service      build+vet ok
+  services/core-api          build+vet ok
+  services/storage-service   build+vet ok
+  services/app-management    build+vet ok
+  gofmt: []
+  bash -n: 0 errors

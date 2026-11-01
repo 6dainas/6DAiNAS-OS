@@ -1,0 +1,19 @@
+# fix/p1-backend-security: #17 regression tests
+
+$ (cd services/user-service && go test -race -v -run "TestProfileUpdate|TestOnlyAdmins|TestLookingUp|TestAvatarIsServed|TestUserFilesStay" ./route/)
+--- PASS: TestProfileUpdateOnlyChangesTheCallersOwnProfileFields (0.03s)
+--- PASS: TestOnlyAdminsDeleteUsersAndNeverTheLastAdmin (0.03s)
+--- PASS: TestLookingUpOtherUsersNeedsAdmin (0.02s)
+--- PASS: TestAvatarIsServedOnlyFromTheUsersFolder (0.04s)
+--- PASS: TestUserFilesStayInTheUsersFolder (0.02s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS-UserService/route	1.185s
+
+$ (cd services/user-service && go test -race ./...)
+ok  	github.com/IceWhaleTech/CasaOS-UserService/pkg/utils/encryption	14.007s
+ok  	github.com/IceWhaleTech/CasaOS-UserService/route	1.352s
+ok  	github.com/IceWhaleTech/CasaOS-UserService/route/v1	9.770s
+ok  	github.com/IceWhaleTech/CasaOS-UserService/service	1.043s
+
+$ go vet ./... (services/user-service)
+clean

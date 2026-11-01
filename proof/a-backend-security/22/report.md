@@ -1,0 +1,19 @@
+### What was wrong
+When the NAS connected to a remote SMB server, it mounted each share at `"/mnt/" + host + "/" + share`. The share names came from the remote server. The mounts ran as root and were repeated at every boot (`route/v1/samba.go`, `route/init.go`). A hostile server could name a share `../../etc/cron.d` and get its files mounted over `/etc/cron.d`, which means code execution at every boot. The mount data was built as `username=%s,password=%s` (`service/connections.go`), so a comma in the password added mount options of the user's choosing. When the boot-time remount failed, it logged the whole connection struct, password included, and `/v1/sys/logs` serves those logs. The boot remount also ran `os.RemoveAll(/mnt/<host>)` right after an unmount whose result it ignored. If that unmount had failed, the files on the remote server would have been deleted.
+
+### What changed
+- `services/core-api/pkg/samba/mount.go` (new): `ValidateHost` (IP or DNS name), `ValidatePort`, `ValidateShareName` (one directory name: no `/` or `\`, not `.` or `..`, no control characters, no `$` admin shares), and `HostDir` and `ShareMountPoint`, which confirm with `filepath.Rel` that the result is a direct child of `/mnt` or `/mnt/<host>`. `MountOptions` rejects `,` and `=` in the username and doubles commas in the password, which the kernel cifs parser reads as a literal comma.
+- `services/core-api/service/connections.go`: `MountSmaba` refuses any mount point except the one derived from a valid host and share. The new `MountShares` skips unsafe share names, quotes them in the log, and logs mount failures. The new `ConnectionLogFields` logs id, host, port and username, never the password.
+- `services/core-api/route/v1/samba.go`: creating a connection validates host, port and credentials first and mounts through `MountShares`. The response no longer echoes the password. Deleting a connection only unmounts validated mount points and removes only empty directories.
+- `services/core-api/route/init.go`: the boot remount skips connections with invalid hosts, logs without the password, and replaces `os.RemoveAll` with unmount plus a non-recursive `os.Remove`.
+- Tests: `pkg/samba/mount_test.go`, including a parser that follows the kernel's `,,` rule and checks that no password adds an option. Also `service/connections_test.go`.
+- About `credentials=`: that option belongs to the `mount.cifs` helper. This code calls `mount(2)` directly, which doesn't support it but also never puts the options on a command line. The comma escaping covers the injection that a credentials file would otherwise prevent.
+
+### Proof
+A full reproduction needs a hostile SMB server and a root `mount(2)`, which this sandbox can't provide. Instead, `before.txt` runs a probe on origin/main that evaluates main's own expressions from the cited lines: the remote share name `../../etc/cron.d` resolves to `/etc/cron.d`, the password `x,uid=0,file_mode=0777` adds `uid=0` and `file_mode=0777`, and main's real log call writes `"password":"hunter2-SMB-secret"`. `after.txt` shows the new tests passing: unsafe hosts and share names are rejected, the mount data parses back to exactly username and password, unsafe mount targets are refused before `mount(2)` runs, and the log fields contain no password.
+
+### Still to verify on a device
+- Connect to a real SMB server (Windows and Samba) with a password that contains commas. Confirm the shares mount at `/mnt/<host>/<share>`, survive a reboot, and unmount and disappear when the connection is deleted.
+- A share whose name starts or ends with spaces, or contains unusual Unicode, is still accepted. Check that it mounts.
+- The mount still doesn't pass `port=` to the kernel (existing behaviour; a non-445 port is only used to list shares).
+- SMB passwords are still stored in plain text in the SQLite database. They are needed to remount at boot. Not changed here.

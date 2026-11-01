@@ -1,0 +1,97 @@
+# npx pnpm@9 audit --prod  on origin/main 91e4e1a (pnpm 9.15.9, registry audit endpoint reachable)
+# counts:
+{"info":0,"low":26,"moderate":114,"high":93,"critical":2}
+
+# critical and high advisories per package (installed versions, patched ranges, main paths):
+
+dompurify  {"high":3,"critical":1}  installed: 2.3.5, 3.4.2, 2.5.9  patched: >=2.5.4 | >=2.4.2 | >=2.5.0 | >=3.4.17
+  via: apps/ui > @kangc/v-md-editor@1.7.12 > mermaid@8.14.0   ;  apps/ui > dompurify@3.4.2  ;  apps/ui > vue-dompurify-html@2.6.0 > dompurify@2.5.9
+
+swiper  {"critical":1}  installed: 5.4.5  patched: >=6.5.1
+  via: apps/ui > vue-awesome-swiper@4.1.1 > swiper@5.4.5
+
+axios  {"high":18}  installed: 0.28.1, 1.16.0  patched: >=0.30.0 | >=0.30.2 | >=0.31.1 | >=0.30.3 | >=0.32.0 | >=1.18.0 | >=1.20.0 | >=0.34.0
+  via: apps/ui > axios@0.28.1  ;  apps/ui > @icewhale/casaos-appmanagement-openapi@0.4.17-alpha1 > axios@1.16.0  ;  apps/ui > @icewhale/casaos-openapi@0.4.17-alpha1-a6ff39e > axios@1.16.0  ;  apps/ui > rss-to-json@2.1.1 > axios@1.16.0
+
+brace-expansion  {"high":15}  installed: 2.1.0, 1.1.14, 5.0.6  patched: >=2.1.2 | >=1.1.16 | >=5.0.7 | >=1.1.17 | >=2.1.3 | >=5.0.8 | >=5.0.9 | >=2.1.4 | >=1.1.18 | >=1.1.20 | >=2.1.6 | >=5.0.11 | >=1.1.19 | >=2.1.5 | >=5.0.10
+  via: apps/ui > ejs@3.1.10 > jake@10.9.4   ;  apps/ui > @kangc/v-md-editor@1.7.12 > @vuepress/markdown@1.9.10   ;  apps/ui > @kangc/v-md-editor@1.7.12 > @vuepress/shared-utils@1.9.10   ;  apps/ui > jshint@2.13.6 > cli@1.0.1 
+
+fast-uri  {"high":7}  installed: 3.1.2  patched: >=3.1.4 | >=3.1.5 | >=3.1.6 | >=3.1.3 | >=3.1.7
+  via: apps/ui > composerize@1.7.5 > composeverter@1.7.5 
+
+js-yaml  {"high":6}  installed: 4.1.1, 3.14.2  patched: >=4.3.0 | >=3.15.0 | >=3.15.1 | >=4.3.1 | >=3.15.2 | >=4.3.2
+  via: apps/ui > js-yaml@4.1.1  ;  apps/ui > @kangc/v-md-editor@1.7.12 > @vuepress/markdown@1.9.10   ;  apps/ui > @kangc/v-md-editor@1.7.12 > @vuepress/shared-utils@1.9.10 
+
+nanoid  {"high":5}  installed: 4.0.2, 3.3.12  patched: >=5.1.16 | >=3.3.16 | >=3.3.18 | >=5.1.6 | >=5.1.11
+  via: apps/ui > nanoid@4.0.2  ;  apps/ui > @kangc/v-md-editor@1.7.12 > vue@2.7.16   ;  apps/ui > @tiptap/vue-2@2.27.2 > vue@2.7.16   ;  apps/ui > @tiptap/vue-2@2.27.2 > vue-ts-types@1.6.2 
+
+toml  {"high":5}  installed: 3.0.0  patched: >=4.2.0 | >=4.1.2 | >=5.0.1
+  via: apps/ui > @kangc/v-md-editor@1.7.12 > @vuepress/markdown@1.9.10   ;  apps/ui > @kangc/v-md-editor@1.7.12 > @vuepress/shared-utils@1.9.10 
+
+minimatch  {"high":3}  installed: 3.0.8  patched: >=3.1.3 | >=3.1.4
+  via: apps/ui > jshint@2.13.6 > minimatch@3.0.8
+
+follow-redirects  {"high":3}  installed: 1.16.0  patched: >=1.16.1 | >=1.16.2
+  via: apps/ui > @icewhale/casaos-appmanagement-openapi@0.4.17-alpha1 > axios@1.16.0   ;  apps/ui > @icewhale/casaos-openapi@0.4.17-alpha1-a6ff39e > axios@1.16.0   ;  apps/ui > axios@0.28.1 > follow-redirects@1.16.0
+
+linkify-it  {"high":2}  installed: 2.2.0, 3.0.3, 5.0.0, 4.0.1  patched: >=5.0.1 | >=5.0.2
+  via: apps/ui > @kangc/v-md-editor@1.7.12 > @vuepress/markdown@1.9.10 
+
+ws  {"high":2}  installed: 8.20.0, 7.5.10  patched: >=8.21.0 | >=7.5.11
+  via: apps/ui > vue-dompurify-html@2.6.0 > jest-environment-jsdom@28.1.3   ;  apps/ui > socket.io-client@2.5.0 > engine.io-client@3.5.6 
+
+markdown-it  {"high":2}  installed: 8.4.2, 12.3.2, 14.1.1, 13.0.2  patched: >=14.3.2 | >=14.3.3
+  via: apps/ui > @kangc/v-md-editor@1.7.12 > @vuepress/markdown@1.9.10   ;  apps/ui > @tiptap/core@2.27.2 > @tiptap/pm@2.27.2   ;  apps/ui > @tiptap/extension-highlight@2.27.2 > @tiptap/core@2.27.2   ;  apps/ui > @tiptap/extension-typography@2.27.2 > @tiptap/core@2.27.2 
+
+braces  {"high":1}  installed: 2.3.2  patched: >=3.0.3
+  via: apps/ui > @kangc/v-md-editor@1.7.12 > @vuepress/markdown@1.9.10   ;  apps/ui > @kangc/v-md-editor@1.7.12 > @vuepress/shared-utils@1.9.10 
+
+mermaid  {"high":1}  installed: 8.14.0  patched: >=10.9.3
+  via: apps/ui > @kangc/v-md-editor@1.7.12 > mermaid@8.14.0
+
+music-metadata  {"high":1}  installed: 7.14.0  patched: >=11.12.3
+  via: apps/ui > music-metadata-browser@2.5.11 > music-metadata@7.14.0
+
+lodash  {"high":1}  installed: 4.17.23  patched: >=4.18.0
+  via: apps/ui > jshint@2.13.6 > lodash@4.17.23
+
+form-data  {"high":1}  installed: 4.0.5  patched: >=4.0.6
+  via: apps/ui > @icewhale/casaos-appmanagement-openapi@0.4.17-alpha1 > axios@1.16.0   ;  apps/ui > @icewhale/casaos-openapi@0.4.17-alpha1-a6ff39e > axios@1.16.0   ;  apps/ui > axios@0.28.1 > form-data@4.0.5
+
+d3-color  {"high":1}  installed: 1.4.1  patched: >=3.1.0
+  via: apps/ui > @kangc/v-md-editor@1.7.12 > mermaid@8.14.0 
+
+socket.io-parser  {"high":1}  installed: 3.3.5  patched: >=3.3.6
+  via: apps/ui > socket.io-client@2.5.0 > socket.io-parser@3.3.5
+
+postcss  {"high":1}  installed: 8.5.14  patched: >=8.5.18
+  via: apps/ui > @kangc/v-md-editor@1.7.12 > vue@2.7.16   ;  apps/ui > @tiptap/vue-2@2.27.2 > vue@2.7.16   ;  apps/ui > @tiptap/vue-2@2.27.2 > vue-ts-types@1.6.2 
+
+source-map-js  {"high":1}  installed: 1.2.1  patched: >=1.2.2
+  via: apps/ui > @kangc/v-md-editor@1.7.12 > vue@2.7.16   ;  apps/ui > @tiptap/vue-2@2.27.2 > vue@2.7.16   ;  apps/ui > @tiptap/vue-2@2.27.2 > vue-ts-types@1.6.2 
+
+prosemirror-view  {"high":1}  installed: 1.41.8  patched: >=1.42.3
+  via: apps/ui > @tiptap/core@2.27.2 > @tiptap/pm@2.27.2 
+
+decode-uri-component  {"high":1}  installed: 0.2.2  patched: >=0.5.1
+  via: apps/ui > @kangc/v-md-editor@1.7.12 > @vuepress/markdown@1.9.10 
+
+# vulnerable versions actually shipped in the production bundle (webpack module report):
+swiper: swiper@5.4.5
+dompurify: dompurify@2.5.9, dompurify@3.4.2
+axios: axios@0.28.1, axios@1.16.0
+socket.io-parser: socket.io-parser@3.3.5
+engine.io-client: engine.io-client@3.5.6
+js-yaml: js-yaml@4.1.1
+nanoid: nanoid@4.0.2
+lodash: lodash@4.17.23, lodash@4.18.1
+prosemirror-view: prosemirror-view@1.41.8
+prosemirror-model: prosemirror-model@1.25.4
+music-metadata: music-metadata@7.14.0
+form-data: form-data@4.0.5
+qs: qs@6.15.1
+follow-redirects: NOT in bundle
+mermaid: NOT in bundle
+toml: NOT in bundle
+markdown-it: NOT in bundle
+linkify-it: NOT in bundle

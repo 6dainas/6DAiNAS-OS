@@ -1,0 +1,103 @@
+# origin/main 91e4e1a: #16 regression tests run against the unfixed code
+# (temporary folders only; see before16.sh for the two adjustments needed to compile on main)
+
+$ (cd services/core-api && go test -v -run "TestFileAPIsRefuse|TestFolderDownload|TestV1Upload" ./route/v1/)
+    file_confine_test.go:148: status = 200, want 403 (body "{\"success\":200,\"message\":\"ok\",\"data\":\"TOP-SECRET-OUTSIDE-THE-DATA-FOLDER\"}\n")
+    file_confine_test.go:151: response contains the file outside the data folder
+    file_confine_test.go:148: status = 200, want 403 (body "{\"success\":200,\"message\":\"ok\",\"data\":\"TOP-SECRET-OUTSIDE-THE-DATA-FOLDER\"}\n")
+    file_confine_test.go:151: response contains the file outside the data folder
+    file_confine_test.go:148: status = 200, want 403 (body "{\"success\":200,\"message\":\"ok\",\"data\":\"TOP-SECRET-OUTSIDE-THE-DATA-FOLDER\"}\n")
+    file_confine_test.go:151: response contains the file outside the data folder
+    file_confine_test.go:148: status = 200, want 403 (body "{\"success\":200,\"message\":\"ok\",\"data\":\"TOP-SECRET-OUTSIDE-THE-DATA-FOLDER\"}\n")
+    file_confine_test.go:151: response contains the file outside the data folder
+    file_confine_test.go:148: status = 200, want 403 (body "TOP-SECRET-OUTSIDE-THE-DATA-FOLDER")
+    file_confine_test.go:151: response contains the file outside the data folder
+    file_confine_test.go:148: status = 200, want 403 (body "TOP-SECRET-OUTSIDE-THE-DATA-FOLDER")
+    file_confine_test.go:151: response contains the file outside the data folder
+    file_confine_test.go:148: status = 200, want 403 (body "TOP-SECRET-OUTSIDE-THE-DATA-FOLDERPK\x05\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")
+    file_confine_test.go:151: response contains the file outside the data folder
+    file_confine_test.go:148: status = 200, want 403 (body "TOP-SECRET-OUTSIDE-THE-DATA-FOLDER")
+    file_confine_test.go:151: response contains the file outside the data folder
+    file_confine_test.go:148: status = 200, want 403 (body "{\"success\":200,\"message\":\"ok\",\"data\":null}\n")
+    file_confine_test.go:153: file outside the data folder changed or removed: "pwned", <nil>
+    file_confine_test.go:148: status = 200, want 403 (body "{\"success\":200,\"message\":\"ok\",\"data\":null}\n")
+    file_confine_test.go:153: file outside the data folder changed or removed: "pwned", <nil>
+    file_confine_test.go:88: handler panicked: runtime error: invalid memory address or nil pointer dereference
+    file_confine_test.go:148: status = 500, want 403 (body "")
+    file_confine_test.go:88: handler panicked: runtime error: invalid memory address or nil pointer dereference
+    file_confine_test.go:148: status = 500, want 403 (body "")
+    file_confine_test.go:88: handler panicked: runtime error: invalid memory address or nil pointer dereference
+    file_confine_test.go:148: status = 500, want 403 (body "")
+    file_confine_test.go:88: handler panicked: runtime error: invalid memory address or nil pointer dereference
+    file_confine_test.go:148: status = 500, want 403 (body "")
+    file_confine_test.go:88: handler panicked: runtime error: invalid memory address or nil pointer dereference
+    file_confine_test.go:148: status = 500, want 403 (body "")
+    file_confine_test.go:88: handler panicked: runtime error: invalid memory address or nil pointer dereference
+    file_confine_test.go:148: status = 500, want 403 (body "")
+    file_confine_test.go:88: handler panicked: runtime error: invalid memory address or nil pointer dereference
+    file_confine_test.go:148: status = 500, want 403 (body "")
+    file_confine_test.go:88: handler panicked: runtime error: invalid memory address or nil pointer dereference
+    file_confine_test.go:148: status = 500, want 403 (body "")
+    file_confine_test.go:88: handler panicked: runtime error: invalid memory address or nil pointer dereference
+    file_confine_test.go:148: status = 500, want 403 (body "")
+    file_confine_test.go:88: handler panicked: runtime error: invalid memory address or nil pointer dereference
+    file_confine_test.go:148: status = 500, want 403 (body "")
+    file_confine_test.go:148: status = 200, want 403 (body "{\"success\":200,\"message\":\"ok\",\"data\":34}\n")
+    file_confine_test.go:148: status = 200, want 403 (body "{\"success\":200,\"message\":\"ok\",\"data\":1}\n")
+--- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders (0.04s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/read_outside (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/read_by_traversal (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/read_through_folder_symlink (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/read_through_file_symlink (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/download_outside (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/download_through_symlink (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/batch_download_outside (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/image_outside (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/overwrite_outside (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/overwrite_through_symlink (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/create_file_outside (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/create_file_through_symlink (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/mkdir_outside (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/rename_into_outside (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/rename_outside_file_in (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/delete_outside (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/delete_through_folder_symlink (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/delete_a_data_folder_itself (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/list_outside (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/list_through_symlink (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/size_outside (0.00s)
+    --- FAIL: TestFileAPIsRefusePathsOutsideTheDataFolders/count_outside (0.00s)
+    file_confine_test.go:210: archive entry "secretlink" holds the file outside the data folder
+    file_confine_test.go:210: archive entry "escape/secret.txt" holds the file outside the data folder
+--- FAIL: TestFolderDownloadLeavesSymlinksOut (0.00s)
+    file_confine_test.go:253: upload map[chunkNumber:1 filename:planted.txt path:/tmp/TestV1UploadIsConfinedAndTruncates2538348380/001 relativePath:../002/planted.txt totalChunks:1]: status 200
+    file_confine_test.go:253: upload map[chunkNumber:1 filename:planted.txt path:/tmp/TestV1UploadIsConfinedAndTruncates2538348380/002 relativePath:planted.txt totalChunks:1]: status 200
+    file_confine_test.go:253: upload map[chunkNumber:1 filename:planted.txt path:/tmp/TestV1UploadIsConfinedAndTruncates2538348380/001/dir/escape relativePath:planted.txt totalChunks:1]: status 200
+--- FAIL: TestV1UploadIsConfinedAndTruncates (0.00s)
+	/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt-a/services/core-api/route/v1/file_confine_test.go:239 +0x21e
+	/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt-a/services/core-api/route/v1/file_confine_test.go:252 +0x8bd
+FAIL	github.com/IceWhaleTech/CasaOS/route/v1	0.056s
+FAIL
+
+$ (cd services/core-api && go test -v -run TestCopyDirCopiesSymlinksAsLinks ./pkg/utils/file/)
+    copy_symlink_test.go:39: symlink was copied as a -rw------- holding its target's content
+--- FAIL: TestCopyDirCopiesSymlinksAsLinks (0.00s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS/pkg/utils/file	0.007s
+FAIL
+
+$ (cd services/core-api && go test -v -run "TestV3File|TestCoreRoutersLimit" ./route/)
+    file_confine_test.go:38: /tmp/TestV3FileServesOnlyTheDataFolders4101984361/002/secret.txt: status 200 body "TOP-SECRET"
+    file_confine_test.go:38: /tmp/TestV3FileServesOnlyTheDataFolders4101984361/001/link: status 200 body "TOP-SECRET"
+    file_confine_test.go:38: /tmp/TestV3FileServesOnlyTheDataFolders4101984361/002/secret.txt: status 200 body "TOP-SECRET"
+--- FAIL: TestV3FileServesOnlyTheDataFolders (0.01s)
+    file_confine_test.go:56: v2 POST /v1/file with a 65 MiB body: status 401, want 413
+    file_confine_test.go:56: v2 POST /v1/file/upload with a 65 MiB body: status 401, want 413
+    file_confine_test.go:56: v2 POST /v2/casaos/file/upload with a 65 MiB body: status 401, want 413
+    file_confine_test.go:56: v1 POST /v1/file with a 65 MiB body: status 401, want 413
+    file_confine_test.go:56: v1 POST /v1/file/upload with a 65 MiB body: status 401, want 413
+    file_confine_test.go:56: v1 POST /v2/casaos/file/upload with a 65 MiB body: status 404, want 413
+--- FAIL: TestCoreRoutersLimitRequestBodies (0.00s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS/route	0.021s
+FAIL

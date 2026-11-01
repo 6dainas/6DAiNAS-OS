@@ -1,0 +1,1 @@
+{"issue": 18, "status": "done", "commit": "405faac4fb94e7c41a9616eae3de17823841c6fc", "committed_at": "2026-11-01T21:30:32+00:00", "title": "Refuse refresh tokens, revoke tokens, keep credentials out of URLs"}

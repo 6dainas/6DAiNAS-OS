@@ -1,0 +1,27 @@
+# fix/p1-backend-security: #23 regression tests
+
+$ (cd pkg/platform && go test -race -v -run "TestIsPublicAddress|TestPublicOnly" .)
+--- PASS: TestIsPublicAddress (0.00s)
+--- PASS: TestPublicOnlyHTTPClientRefusesLocalAddresses (0.00s)
+--- PASS: TestPublicOnlyHTTPClientIgnoresEnvironmentProxy (0.00s)
+PASS
+ok  	github.com/6dainas/6DAiNAS-OS/pkg/platform	1.020s
+
+$ (cd services/core-api && go test -race -v -run "TestSystemProxy|TestValidateProxyURL|TestSearchProxyRouteIsRemoved" ./route/...)
+--- PASS: TestSearchProxyRouteIsRemoved (0.00s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS/route	1.045s
+--- PASS: TestSystemProxyRefusesInternalAndArbitraryURLs (0.00s)
+--- PASS: TestValidateProxyURL (0.00s)
+--- PASS: TestSystemProxyFetchesTheFeedAsPlainText (0.01s)
+--- PASS: TestSystemProxyDoesNotFollowRedirectsOffTheAllowList (0.01s)
+--- PASS: TestSystemProxyRefusesAllowedNameThatResolvesLocally (0.00s)
+--- PASS: TestSystemProxyLimitsResponseSize (0.10s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS/route/v1	1.161s
+
+$ go vet
+pkg/platform: clean
+services/core-api: service/notify.go:244:9: GetList passes lock by value: github.com/IceWhaleTech/CasaOS/service.notifyServer contains golang.org/x/sync/syncmap.Map contains sync.noCopy
+service/notify.go:346:9: return copies lock value: golang.org/x/sync/syncmap.Map contains sync.noCopy
+(the notify.go copylocks warnings are the known pre-existing ones)

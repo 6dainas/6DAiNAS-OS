@@ -1,0 +1,14 @@
+# origin/main 91e4e1a: #21 regression test run against the unfixed code
+# (HTTP(S)_PROXY points at a closed local port so main's token exchange can't reach Google, Dropbox or Microsoft)
+
+$ (cd services/core-api && go test -v -run TestRecoverCallbackRefusesRequestsWithoutAValidState ./route/)
+2026-11-01T20:48:22.641Z	error	Then init error: 	{"error": "Post \"https://www.googleapis.com/oauth2/v4/token\": proxyconnect tcp: dial tcp 127.0.0.1:9: connect: connection refused", "name": "google_drive", "func": "v1.GetRecoverStorage", "file": "/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpa
+{"level":"-","prefix":"echo","file":"recover.go","line":"119","message":"[PANIC RECOVER] runtime error: invalid memory address or nil pointer dereference goroutine 9 [running]:\ngithub.com/IceWhaleTech/CasaOS/route.InitV1Router.Recover.RecoverWithConfig.func6.1.1()\n\t/root/go/pkg/mod/github.com/labstack/echo/v4@v4.12.0/middlewa
+    recover_route_test.go:26: /v1/recover/GoogleDrive?code=attacker-code: status = 500, want 403
+2026-11-01T20:48:23.833Z	error	Then init error: 	{"error": "Post \"https://api.dropbox.com/oauth2/token\": proxyconnect tcp: dial tcp 127.0.0.1:9: connect: connection refused", "name": "dropbox", "func": "v1.GetRecoverStorage", "file": "/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt-a
+{"level":"-","prefix":"echo","file":"recover.go","line":"119","message":"[PANIC RECOVER] runtime error: invalid memory address or nil pointer dereference goroutine 9 [running]:\ngithub.com/IceWhaleTech/CasaOS/route.InitV1Router.Recover.RecoverWithConfig.func6.1.1()\n\t/root/go/pkg/mod/github.com/labstack/echo/v4@v4.12.0/middlewa
+    recover_route_test.go:26: /v1/recover/Dropbox/?code=attacker-code: status = 500, want 403
+{"id":"","remote_ip":"192.0.2.1","host":"example.com","method":"GET","uri":"/v1/recover/Onedrive/0123456789abcdef0123456789abcdef/?code=attacker-code","user_agent":"","status":200,"error":"","bytes_in":0,"bytes_out":57}
+    recover_route_test.go:26: /v1/recover/Onedrive/0123456789abcdef0123456789abcdef/?code=attacker-code: status = 200, want 403
+--- FAIL: TestRecoverCallbackRefusesRequestsWithoutAValidState (2.41s)
+FAIL

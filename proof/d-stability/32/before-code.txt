@@ -1,0 +1,20 @@
+services/storage-service/pkg/fstab/fstab.go:96-123 + services/message-bus/config/init.go:73 (origin/main 91e4e1a): fstab temp opened without O_TRUNC, never synced or closed, no lock; ini SaveTo truncates in place
+func (f *FStab) RemoveByMountPoint(mountpoint string, comment bool) error {
+	FStabPathNew := f.path + ".casaos.new"
+	FStabFileNew, err := os.OpenFile(FStabPathNew, os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+...
+	}
+
+	if err := copy(f.path, f.path+".casaos.bak"); err != nil {
+		return err
+	}
+
+	return os.Rename(FStabPathNew, f.path)
+...
+	if err := Cfg.SaveTo(configFilePath); err != nil {
+		log.Printf("error when saving to %s", configFilePath)
+		panic(err)
+	}

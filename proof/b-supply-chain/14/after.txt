@@ -1,0 +1,76 @@
+### new downloader: the same demo calls
+Download("file://<local dir>") err=an app store must be an https:// URL of a .zip archive; local file copied into the store dir: false
+Download("http://...") of a 521957-byte zip: err=an app store must be an https:// URL of a .zip archive, extracted bomb.bin = 0 MB
+(output of the identical demo test run against the new code; see report)
+
+### go test -v ./pkg/utils/downloadHelper/ ./pkg/config/ + store URL / catalog tests
+--- PASS: TestValidateURL (0.00s)
+--- PASS: TestDownloadExtractsStore (0.01s)
+--- PASS: TestDownloadRejectsNonHTTPSURLs (0.00s)
+--- PASS: TestDownloadRefusesRedirectToHTTP (0.00s)
+--- PASS: TestDownloadFailsOnHTTPError (0.00s)
+--- PASS: TestDownloadEnforcesArchiveSize (0.01s)
+--- PASS: TestExtractRefusesUnsafeEntries (0.00s)
+--- PASS: TestExtractEnforcesUncompressedSize (0.05s)
+--- PASS: TestExtractEnforcesEntryCount (0.00s)
+ok  	github.com/IceWhaleTech/CasaOS-AppManagement/pkg/utils/downloadHelper	0.084s
+--- PASS: TestLegacyDefaultStoresAreRemovedOnce (0.00s)
+--- PASS: TestUpdateShRewrittenStoreIsRemoved (0.00s)
+--- PASS: TestFreshConfigFromSampleHasNoStores (0.00s)
+ok  	github.com/IceWhaleTech/CasaOS-AppManagement/pkg/config	0.020s
+--- PASS: TestWorkDir (0.00s)
+--- PASS: TestRegisterAppStoreRejectsNonHTTPSZipURLs (0.00s)
+--- PASS: TestProjectCatalogLoads (0.95s)
+ok  	github.com/IceWhaleTech/CasaOS-AppManagement/service	0.989s
+
+### app-management.conf.sample now
+[server]
+; Apps come from the catalog shipped with each release, installed at
+; AppStorePath/default. Extra stores (https:// URLs of .zip archives only)
+; can be added in the app store settings; their apps run with the same
+; privileges as the project's own, so add only stores you trust.
+; appstore = https://example.com/store.zip
+legacy_appstores_removed = true
+
+### govulncheck gate, app-management (go-getter removed)
+== services/app-management: 51 reachable, 51 baselined, 0 new
+
+govulncheck gate passed
+
+### release package contents (scripts/release/package.sh services)
+./build/scripts/setup/script.d/99-setup-appstore.sh
+./build/sysroot/var/lib/6dainas-os/appstore/default.new/recommend-list.json
+./build/sysroot/var/lib/6dainas-os/appstore/default.new/category-list.json
+apps packaged: 162
+
+### install-validation scenario 08 (sandbox runner)
+=== running scenario 08-appstore ===
+
+═══ Scenario 08 — default app store ═══
+  ok    install.sh exit 0
+  ok    default store installed
+  ok    category list installed
+  ok    default.new promoted, not left behind
+  ok    all 162 catalog apps installed
+  ok    the project catalog (>100 apps) is the default store
+  ok    no remote app store configured
+
+  update.sh -p /build
+  ok    update.sh exit 0
+  ok    app-management.conf unchanged by update.sh
+  ok    user's store still configured
+  ok    no upstream store written into the config
+  ok    default store refreshed from the release
+  ok    no backup of the old store left behind
+
+  update.sh -p /build with a release that ships no catalog
+  ok    update.sh exit 0
+  ok    current default store kept
+  ok    no apps lost
+
+  ─── ALL ASSERTIONS PASSED ───
+  PASS  scenario 08
+  PASS  scenario 05
+  PASS  scenario 04
+  PASS  scenario 07
+  PASS  scenario 06

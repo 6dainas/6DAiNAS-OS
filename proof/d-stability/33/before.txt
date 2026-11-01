@@ -1,0 +1,21 @@
+$ grep -n "Serve(listener)|signal.Notify" services/*/main.go   # origin/main 91e4e1a: only the gateway handles SIGTERM
+services/app-management/main.go:194:	err = s.Serve(listener) // not using http.serve() to fix G114: Use of net/http serve function that has no support for setting timeouts (see https://github.com/securego/gosec)
+services/core-api/main.go:234:	err = s.Serve(listener) // not using http.serve() to fix G114: Use of net/http serve function that has no support for setting timeouts (see https://github.com/securego/gosec)
+services/gateway/main.go:150:	signal.Notify(kill, syscall.SIGTERM, syscall.SIGINT)
+services/gateway/main.go:217:					err := managementServer.Serve(listener)
+services/gateway/main.go:323:			return staticServer.Serve(listener)
+services/gateway/main.go:349:		err := gatewayNew.Serve(listener)
+services/message-bus/main.go:199:		err := server.Serve(listener)
+services/message-bus/main.go:204:		err := socketServer.Serve(socketListener)
+services/storage-service/main.go:230:	err = server.Serve(listener)
+services/user-service/main.go:195:	err = s.Serve(listener) // not using http.serve() to fix G114: Use of net/http serve function that has no support for setting timeouts (see https://github.com/securego/gosec)
+
+$ bash sigterm_demo.sh (real gateway + message-bus binaries built from origin/main; a POST whose body trickles in over 2 s, SIGTERM to the bus 0.5 s in)
+== before (origin/main 91e4e1a) ==
+message-bus listening at http://127.0.0.1:42365
+message-bus: SIGTERM while a request was in flight -> process exit status 143 after 9 ms
+  in-flight request: curl exit 52, HTTP 100 curl: (52) Empty reply from server
+  message-bus log after SIGTERM:
+gateway: SIGTERM -> process exit status 0 after 4 ms
+  gateway log after SIGTERM:
+    info	A gateway is stopped

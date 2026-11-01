@@ -1,0 +1,40 @@
+$ bash reregister_demo.sh   # same script, binaries built from fix/p1-stability
+== after (fix/p1-stability) ==
+1. bus started 15 s before the gateway: still running
+2. gateway started; bus routes registered at the gateway? yes, after 0 s
+3. gateway restarted on a new management port with an empty route table; bus routes back? yes, after 6 s
+   bus log lines about registration:
+     gateway routes: attempt 2 failed, retrying in 2s
+     gateway routes: attempt 3 failed, retrying in 4s
+     gateway routes: attempt 4 failed, retrying in 8s
+     gateway routes: registered with http://127.0.0.1:44353
+     gateway routes: address changed from http://127.0.0.1:44353 to http://127.0.0.1:43105, registering again
+     gateway routes: registered with http://127.0.0.1:43105
+
+$ cd pkg/platform && go test -race -count=1 -v -run "KeepRegistered|Retry|ReadAddress" .
+=== RUN   TestKeepRegisteredSurvivesLateStartAndRestart
+--- PASS: TestKeepRegisteredSurvivesLateStartAndRestart (0.12s)
+=== RUN   TestRetryBacksOffAndStopsOnCancel
+--- PASS: TestRetryBacksOffAndStopsOnCancel (0.03s)
+=== RUN   TestReadAddress
+--- PASS: TestReadAddress (0.00s)
+PASS
+ok  	github.com/6dainas/6DAiNAS-OS/pkg/platform	1.276s
+
+$ cd services/message-bus && go test -race -count=1 -v ./repository/
+=== RUN   TestNewDatabaseRepositoryCreatesMissingDirectories
+--- PASS: TestNewDatabaseRepositoryCreatesMissingDirectories (0.15s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS-MessageBus/repository	1.184s
+
+$ cd services/user-service && go test -race -count=1 -v -run TestEventListen ./route/
+=== RUN   TestEventListenReceivesLargeEventsAndDoesNotLeakConnections
+--- PASS: TestEventListenReceivesLargeEventsAndDoesNotLeakConnections (0.42s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS-UserService/route	1.458s
+
+$ vet / build
+gofmt -l pkg services: clean
+go build ./... and go vet . ./service/ ok for gateway, message-bus, user-service, storage-service, app-management, core-api
+(core-api ./service: only the known pre-existing notify.go copylocks warning, #54)
+go vet ./... ok for pkg/platform; go vet ./route/ ok for user-service; go vet ./repository/ ok for message-bus

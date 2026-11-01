@@ -1,0 +1,22 @@
+# origin/main (91e4e1a) installer/update.sh run in a disposable overlay-root sandbox (systemctl/docker mocked).
+# Network is real (via proxy). wget is a stand-in that writes only the first network call of rclone.org/install.sh
+# (curl -fsS https://downloads.rclone.org/version.txt); origin/main's own sed rewrites it to install.6dainas.cloud.
+# Live check of that rewritten download host: curl https://install.6dainas.cloud/rclone-current-linux-amd64.zip -> 404
+
+### origin/main: fresh install, then a newer rclone (v1.70.0) at /usr/bin/rclone
+install.sh exit=0
+before update: rclone v1.70.0
+
+### origin/main: update.sh -p /build (run from /root/work)
+update.sh exit=1
+- NOTICE Will change rclone from rclone v1.70.0 to rclone v1.61.1.
+curl: (22) The requested URL returned error: 404
+- FAILED Installation failed, please try again.
+
+### state after the failed update
+/usr/bin/rclone: DELETED
+new sysroot: ALREADY COPIED to /
+6dainas.service: inactive
+6dainas-gateway.service: inactive
+rclone.service: inactive
+left in the working directory: errors install.sh 

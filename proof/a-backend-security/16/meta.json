@@ -1,0 +1,1 @@
+{"issue": 16, "status": "done", "commit": "e1c320a1464b1545c84de9b411bde544b0abc3dd", "committed_at": "2026-11-01T21:03:56+00:00", "title": "Confine the file APIs to data directories"}

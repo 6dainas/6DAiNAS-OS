@@ -1,0 +1,21 @@
+# File: .github/workflows/release.yml (fix/p1-supply-chain)
+permissions:
+  contents: read
+  GO_VERSION: "1.26.10"
+  PNPM_VERSION: "10.28.0"
+  GOTOOLCHAIN: local
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+          find installer scripts tests deploy services -type f -name '*.sh' -print0 | xargs -0 -r shellcheck --severity=error
+            (cd "$module" && go vet ./...)
+          go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
+          python3 scripts/ci/govulncheck-gate.py --baseline .github/govulncheck-baseline.txt \
+    permissions:
+      contents: write
+# File: go.work
+toolchain go1.26.10

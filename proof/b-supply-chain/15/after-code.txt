@@ -1,0 +1,22 @@
+# File: services/app-management/service/app_secrets.go (new) - per-NAS key, HMAC per app and name
+	derive := func(counter int) []byte {
+		mac := hmac.New(sha256.New, key)
+		fmt.Fprintf(mac, "6dainas-app-secret-v1\x00%s\x00%s\x00%d", appName, variable, counter)
+		return mac.Sum(nil)
+	for counter := 0; ; counter++ {
+		s := base62(derive(counter))
+		value := s[:20] + "-" + s[20:39]
+		if strings.ContainsAny(value, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") &&
+# File: services/app-management/service/compose_app.go - resolved at install
+				if IsAppSecretVariable(key) {
+					if appName := getNameFrom(yaml); appName != "" {
+						value, err := AppSecretValue(appName, key)
+						if err == nil {
+# File: data/app-store-catalog/Apps/MariaDB/docker-compose.yml
+      MYSQL_ROOT_PASSWORD: '${AppSecret_root_password}'
+      MYSQL_DATABASE: 'casaos'
+      - target: 3306
+        host_ip: 127.0.0.1
+        published: "3306"
+# File: scripts/validate-catalog.mjs
+const secretKey = /(PASS(WORD|WD)?|PASSPHRASE|SECRET|TOKEN|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|MASTER_?KEY|AES_?KEY|ENCRYPTION_?KEY|SIGNING_?KEY|CREDS_?(KEY|IV)|SALT|PEPPER|CREDENTIAL)/i

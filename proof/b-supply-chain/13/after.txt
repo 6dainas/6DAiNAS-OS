@@ -1,0 +1,70 @@
+### zizmor --offline on the hardened workflow + dependabot.yml
+No findings to report. Good job! (2 ignored, 5 suppressed)
+### actionlint (with shellcheck) on release.yml
+actionlint: no problems
+
+### toolchain check (go.work toolchain vs go env GOVERSION; local go is 1.24.7, go.work switches it)
+go.work: go1.26.10  go env GOVERSION: go1.26.10
+
+### shellcheck --severity=error on all shell scripts
+shellcheck: no errors
+
+### go vet (all 8 modules)
+go version go1.26.10 linux/amd64
+vet rc=0
+
+### go test loop from release.yml (all 8 modules)
+go version go1.26.10 linux/amd64
+--- FAIL: TestPorts (0.00s)
+MODULE FAILED: services/core-api
+--- FAIL: TestCurrentArchitecture (0.00s)
+MODULE FAILED: services/app-management
+test rc=1
+(TestPorts: no /proc/net/udp6 in this sandbox; TestCurrentArchitecture: no Docker daemon here. Both environment-only.)
+
+### govulncheck gate unit tests
+Ran 7 tests in 0.734s
+
+OK
+### govulncheck gate (govulncheck v1.9.0, Go 1.26.10)
+== pkg/platform: 0 reachable, 0 baselined, 0 new
+== apps/cli: 30 reachable, 30 baselined, 0 new
+== services/gateway: 6 reachable, 6 baselined, 0 new
+== services/message-bus: 10 reachable, 10 baselined, 0 new
+== services/user-service: 7 reachable, 7 baselined, 0 new
+== services/core-api: 24 reachable, 24 baselined, 0 new
+== services/storage-service: 57 reachable, 57 baselined, 0 new
+== services/app-management: 55 reachable, 55 baselined, 0 new
+
+govulncheck gate passed
+gate rc=0
+
+### services/gateway: 45 reachable (41 stdlib) on origin/main with Go 1.23 -> now:
+== services/gateway: 6 reachable, 6 baselined, 0 new
+
+### pnpm 10.28.0 install --frozen-lockfile (allowBuilds honoured)
+│   Ignored build scripts: esbuild@0.21.5.                                     │
+Done in 1.5s using pnpm v10.28.0
+### catalog + UI checks
+Catalog valid: 162 synchronized app manifests and 28 categories.
+✖ 7 problems (0 errors, 7 warnings)
+
+ Test Files  2 passed (2)
+      Tests  34 passed (34)
+
+### tag validation used by the build job
+accepted: v0.6.0-beta.5
+accepted: v1.2.3
+rejected: v1.2.3;id
+rejected: v1.2
+
+### release publish step with a stub gh (new release, then existing release)
+--- case 1: release does not exist yet
+rc=0
+gh release view v9.9.9 --repo owner/repo
+gh release create v9.9.9 /tmp/release/* --repo owner/repo --title 6DAiNAS-OS v9.9.9 --notes-file /tmp/release-notes.md --verify-tag
+--- generated notes:
+--- case 2: release already exists
+Release v9.9.9 already exists. Published assets are never replaced;
+rc=1
+gh release view v9.9.9 --repo owner/repo

@@ -1,0 +1,18 @@
+services/message-bus/main.go (and the same pattern in every service) + pkg/platform/lifecycle.go
+
+	// Cancelled on SIGTERM/SIGINT (#33): stops the bus workers and starts
+	// the graceful shutdown below.
+	ctx, stop := platform.SignalContext()
+...
+	// Serve both listeners until SIGTERM, then let in-flight requests finish
+	// (bounded) before the deferred repository.Close runs (#33).
+	if err := platform.ServeUntilShutdown(ctx, platform.ShutdownTimeout,
+		platform.Listener{Server: server, Listener: listener},
+		platform.Listener{Server: socketServer, Listener: socketListener},
+	); err != nil {
+		logger.Error("MessageBus service stopped with an error", zap.Error(err))
+		repository.Close()
+		os.Exit(1)
+	}
+	logger.Info("MessageBus service stopped")
+}

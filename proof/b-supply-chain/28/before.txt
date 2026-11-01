@@ -1,0 +1,25 @@
+### origin/main (91e4e1a): workflows in .github/workflows
+release.yml
+
+### their triggers (python yaml: the 'on' key of every workflow)
+.github/workflows/release.yml -> {'push': {'tags': ['v*.*.*']}}
+
+### does any workflow run the test suites under tests/ ?
+no: no workflow references tests/ (migration, install-validation, installer)
+
+### test suites that exist but never run in CI
+tests/install-validation/scenarios/04-fresh-install.sh
+tests/install-validation/scenarios/05-upgrade.sh
+tests/installer/checksum_lookup_test.sh
+tests/migration/scenarios/01-forward.sh
+tests/migration/scenarios/02-roundtrip.sh
+tests/migration/scenarios/03-guards.sh
+
+### tests/install-validation has no runner and needs a hand-assembled /build
+Dockerfile
+lib
+scenarios
+52:# At run time: docker run -v /tmp/6dainas-build-v0.6.0/build:/build ...
+
+### a push to main or a pull request starts no workflow at all, while the Worker serves installer/*.sh from main:
+75:  const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=main`;

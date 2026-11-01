@@ -1,0 +1,60 @@
+# fix/p1-backend-security: #19 regression tests
+
+$ (cd services/gateway && go test -race -v -run "TestGateway|TestParseAllowedOrigins" ./route/)
+--- PASS: TestGatewayRefusesCrossOriginRequests (0.04s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/no_Origin_(curl,_navigation,_same-origin_GET) (0.01s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/same_origin (0.00s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/same_origin,_different_case (0.00s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/configured_origin (0.00s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/reverse_proxy_reporting_X-Forwarded-Host (0.00s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/other_website,_simple_POST_(CSRF) (0.00s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/other_website,_CORS_read (0.00s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/other_website,_preflight (0.00s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/other_website,_websocket_handshake (0.00s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/other_port_on_this_host_(an_app) (0.00s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/sandboxed_frame_or_file://_page (0.00s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/non-web_scheme (0.00s)
+--- PASS: TestGatewaySetsSecurityHeadersOnEveryResponse (0.02s)
+    --- PASS: TestGatewaySetsSecurityHeadersOnEveryResponse/UI_page (0.01s)
+    --- PASS: TestGatewaySetsSecurityHeadersOnEveryResponse/API_response (0.00s)
+    --- PASS: TestGatewaySetsSecurityHeadersOnEveryResponse/gateway_ping (0.00s)
+    --- PASS: TestGatewaySetsSecurityHeadersOnEveryResponse/refused_(foreign) (0.00s)
+--- PASS: TestGatewayKeepsAServiceOwnCSP (0.01s)
+--- PASS: TestGatewayStillProxiesWebsocketUpgrades (0.01s)
+--- PASS: TestParseAllowedOrigins (0.00s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS-Gateway/route	1.114s
+
+$ (cd services/core-api && go test -v -run TestRoutersDoNotAllowOtherOrigins ./route/)
+--- PASS: TestRoutersDoNotAllowOtherOrigins (0.00s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS/route	0.023s
+
+$ (cd services/user-service && go test -v -run TestUserRouterDoesNotAllowOtherOrigins ./route/)
+--- PASS: TestUserRouterDoesNotAllowOtherOrigins (0.00s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS-UserService/route	0.014s
+
+$ go vet (route and common packages of the 6 touched modules)
+services/gateway: clean
+services/core-api: clean
+services/user-service: clean
+services/app-management: clean
+services/storage-service: clean
+services/message-bus: clean
+
+# Built UI loaded in headless Chrome through the gateway handler (temporary harness, not committed).
+# The UI boots and renders the login page with no CSP violation; the control page with an inline script is blocked.
+    zz_csp_ui_test.go:73: page /: 3 console lines
+    zz_csp_ui_test.go:75: [23438:23438:1101/203005.448089:INFO:CONSOLE:82] "%c
+    zz_csp_ui_test.go:75: [23438:23438:1101/203005.476832:INFO:CONSOLE:9394] "Download the Vue Devtools extension for a better development experience:
+    zz_csp_ui_test.go:75: [23438:23438:1101/203005.687602:INFO:CONSOLE:0] "[DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o", source: http://127.0.0.1:37205/#/login (0)
+    zz_csp_ui_test.go:73: page /#/login: 3 console lines
+    zz_csp_ui_test.go:75: [23848:23848:1101/203036.171113:INFO:CONSOLE:82] "%c
+    zz_csp_ui_test.go:75: [23848:23848:1101/203036.201486:INFO:CONSOLE:9394] "Download the Vue Devtools extension for a better development experience:
+    zz_csp_ui_test.go:75: [23848:23848:1101/203036.453982:INFO:CONSOLE:0] "[DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o", source: http://127.0.0.1:37205/#/login (0)
+    zz_csp_ui_test.go:73: page /csp-control.html: 1 console lines
+    zz_csp_ui_test.go:75: [26724:26724:1101/203105.977283:INFO:CONSOLE:1] "Executing inline script violates the following Content Security Policy directive 'script-src 'self' 'unsafe-eval''. Either the 'unsafe-inline' keyword, a hash ('sha256-rswx0ZaM7hgW5QMX6
+--- PASS: TestCSPWithBuiltUI (90.93s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS-Gateway/route	90.941s

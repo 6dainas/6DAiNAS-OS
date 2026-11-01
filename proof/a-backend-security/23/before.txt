@@ -1,0 +1,19 @@
+# origin/main 91e4e1a: #23 regression tests run against the unfixed code
+# (targets limited to this machine: loopback service port, localhost, [::1], file://)
+
+$ (cd services/core-api && go test -v -run "TestSystemProxyRefuses|TestSearchProxyRouteIsRemoved" ./route/...)
+    ssrf_routes_test.go:17: GET /v1/other/search is still registered
+--- FAIL: TestSearchProxyRouteIsRemoved (0.00s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS/route	0.014s
+    proxy_ssrf_test.go:44: http://127.0.0.1:33855/v1/users/current: status = 200, want 400 (body "internal secret")
+    proxy_ssrf_test.go:47: http://127.0.0.1:33855/v1/users/current: response leaked the internal page
+    proxy_ssrf_test.go:44: http://localhost:33855: status = 200, want 400 (body "internal secret")
+    proxy_ssrf_test.go:47: http://localhost:33855: response leaked the internal page
+    proxy_ssrf_test.go:44: http://[::1]:8080/: status = 500, want 400 (body "{\"success\":500,\"message\":\"Get \\\"http://[::1]:8080/\\\": dial tcp [::1]:8080: socket: address family not supported by protocol\",\"data\":null}\n")
+    proxy_ssrf_test.go:44: file:///etc/shadow: status = 500, want 400 (body "{\"success\":500,\"message\":\"Get \\\"file:///etc/shadow\\\": unsupported protocol scheme \\\"file\\\"\",\"data\":null}\n")
+    proxy_ssrf_test.go:51: internal server received 2 requests
+--- FAIL: TestSystemProxyRefusesInternalAndArbitraryURLs (0.00s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS/route/v1	0.016s
+FAIL

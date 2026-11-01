@@ -1,0 +1,22 @@
+File: services/core-api/route/v1.go (origin/main 91e4e1a): registered before the JWT group
+	e.GET("/v1/recover/:type", v1.GetRecoverStorage)
+
+File: services/core-api/route/v1/recover.go (origin/main): no state check, error reflected into HTML
+	if t == "GoogleDrive" {
+		google_drive := google_drive.GetConfig()
+		google_drive.Code = ctx.QueryParam("code")
+		if len(google_drive.Code) == 0 {
+			notify["status"] = "fail"
+			notify["message"] = "Code cannot be empty"
+			logger.Error("Then code is empty: ", zap.String("code", google_drive.Code), zap.Any("name", "google_drive"))
+			service.MyService.Notify().SendNotify("casaos:file:recover", notify)
+			return ctx.HTML(http.StatusOK, `<p>Code cannot be empty</p><script>window.close()</script>`)
+		}
+		err := google_drive.Init(context.Background())
+		if err != nil {
+			notify["status"] = "fail"
+			notify["message"] = "Initialization failure"
+			logger.Error("Then init error: ", zap.Error(err), zap.Any("name", "google_drive"))
+			service.MyService.Notify().SendNotify(event, notify)
+			return ctx.HTML(http.StatusOK, `<p>Initialization failure:`+err.Error()+`</p><script>window.close()</script>`)
+		}

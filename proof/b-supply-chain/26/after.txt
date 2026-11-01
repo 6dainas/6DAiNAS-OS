@@ -1,0 +1,78 @@
+### tests/installer/rclone_install_test.sh (both installers)
+PASS  install.sh and update.sh carry the same rclone functions
+PASS  install.sh: version comparison
+PASS  install.sh: installs the bundled rclone when none is present
+PASS  install.sh: replaces an older rclone in place
+PASS  install.sh: keeps a newer rclone
+PASS  install.sh: replaces an rclone that reports no version
+PASS  install.sh: refuses a bundle with a bad VERSION and changes nothing
+PASS  install.sh: refuses a bundle without the binary and changes nothing
+PASS  install.sh: leaves rclone alone when the build has no rclone package
+PASS  update.sh: version comparison
+PASS  update.sh: installs the bundled rclone when none is present
+PASS  update.sh: replaces an older rclone in place
+PASS  update.sh: keeps a newer rclone
+PASS  update.sh: replaces an rclone that reports no version
+PASS  update.sh: refuses a bundle with a bad VERSION and changes nothing
+PASS  update.sh: refuses a bundle without the binary and changes nothing
+PASS  update.sh: leaves rclone alone when the build has no rclone package
+
+all checks passed
+
+### tests/installer/checksum_lookup_test.sh (unchanged behaviour)
+all checks passed
+
+### scripts/release/package.sh rclone: pinned hash enforced
+Packaged: linux-amd64-6dainas-rclone-v0.6.0-beta.5.tar.gz (rclone v1.75.2)
+./
+./build/
+./build/rclone/
+./build/rclone/rclone
+./build/rclone/VERSION
+--- with a tampered upstream zip:
+rclone-v1.75.2-linux-amd64.zip: sha256 5322238b2bb857c09202cc0c56761524ada63e62d54ca09ed38c97cc294b62a7 does not match the pinned 349ac8fba6ff65d6247043f1750cdcb518ec5d500ef91463a10d37c0ccdf3702
+exit=1; package written: 0 files
+
+### tests/install-validation (sandbox runner): scenario 07 update.sh + rclone, plus 04/05/06
+=== running scenario 07-update-rclone ===
+
+═══ Scenario 07 — update.sh and rclone ═══
+
+  fresh install (install.sh -p /build)
+  ok    install.sh exit 0
+  ok    fresh install puts the bundled rclone v1.75.2 at /usr/bin/rclone
+
+  case 1: newer rclone at /usr/bin/rclone, user rclone in /usr/local/bin
+  ok    update.sh exit 0
+  ok    newer /usr/bin/rclone kept
+  ok    rclone in /usr/local/bin untouched
+  ok    log says the newer rclone is kept
+  ok    all services restarted
+  ok    nothing left in the working directory (case 1)
+
+  case 2: rclone v1.61.1 installed
+  ok    update.sh exit 0
+  ok    old rclone replaced by the bundled one
+  ok    log names the replaced version
+  ok    no staged rclone left behind
+  ok    all services restarted
+  ok    nothing left in the working directory (case 2)
+
+  case 3: bundled rclone package is broken
+  ok    update.sh stops (exit 1)
+  ok    log explains why
+  ok    new sysroot not copied
+  ok    installed rclone unchanged
+  ok    nothing left in the working directory (case 3)
+
+  case 4: uninstall script cannot be downloaded
+  ok    update.sh stops (exit 1)
+  ok    log says nothing changed
+  ok    new sysroot not copied
+  ok    nothing left in the working directory (case 4)
+
+  ─── ALL ASSERTIONS PASSED ───
+  PASS  scenario 05
+  PASS  scenario 04
+  PASS  scenario 07
+  PASS  scenario 06

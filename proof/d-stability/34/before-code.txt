@@ -1,0 +1,20 @@
+services/message-bus/main.go:148-161 + services/user-service/route/event_listen.go:22,50-51 (origin/main 91e4e1a): one-shot registration that panics; listener gives up after 1000 tries and reads 1 KB
+	gatewayManagement, err := external.NewManagementService(config.CommonInfo.RuntimePath)
+	if err != nil {
+		panic(err)
+	}
+...
+	for _, apiPath := range apiPaths {
+		err = gatewayManagement.CreateRoute(&model.Route{
+			Path:   apiPath,
+			Target: "http://" + listener.Addr().String(),
+		})
+
+		if err != nil {
+			panic(err)
+		}
+...
+	for i := 0; i < 1000; i++ {
+...
+			msg := make([]byte, 1024)
+			n, err := ws.Read(msg)

@@ -1,0 +1,60 @@
+$ cd services/message-bus && go test -race -count=1 -v ./service/ ./route/
+=== RUN   TestSubscriberQueueOverflowIsCountedAndOrdered
+--- PASS: TestSubscriberQueueOverflowIsCountedAndOrdered (0.00s)
+=== RUN   TestUnsubscribeClosesChannelAfterLastName
+--- PASS: TestUnsubscribeClosesChannelAfterLastName (0.00s)
+=== RUN   TestHeartbeatReachesEachSubscriberOnce
+--- PASS: TestHeartbeatReachesEachSubscriberOnce (0.00s)
+=== RUN   TestStopClosesSubscriptionsAndRejectsNewOnes
+--- PASS: TestStopClosesSubscriptionsAndRejectsNewOnes (0.08s)
+=== RUN   TestYSKListenerExitsWhenBusStops
+--- PASS: TestYSKListenerExitsWhenBusStops (0.06s)
+=== RUN   TestEventUnsubscribeLaterSubscriberDoesNotDeadlock
+--- PASS: TestEventUnsubscribeLaterSubscriberDoesNotDeadlock (0.10s)
+=== RUN   TestActionUnsubscribeLaterSubscriberDoesNotDeadlock
+--- PASS: TestActionUnsubscribeLaterSubscriberDoesNotDeadlock (0.12s)
+=== RUN   TestEventBusConcurrentSubscribePublishUnsubscribe
+--- PASS: TestEventBusConcurrentSubscribePublishUnsubscribe (5.59s)
+=== RUN   TestEventPublishBurstDeliversEveryEventInOrder
+--- PASS: TestEventPublishBurstDeliversEveryEventInOrder (0.09s)
+=== RUN   TestEventTypeService
+--- PASS: TestEventTypeService (0.07s)
+=== RUN   TestInsertAndGetCardList
+--- PASS: TestInsertAndGetCardList (0.04s)
+=== RUN   TestInsertAllTypeCardList
+--- PASS: TestInsertAllTypeCardList (0.04s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS-MessageBus/service	7.248s
+=== RUN   TestEventRoute
+--- PASS: TestEventRoute (0.07s)
+=== RUN   TestSubscribeEventWSReleasesSubscriptionOnDisconnect
+--- PASS: TestSubscribeEventWSReleasesSubscriptionOnDisconnect (0.08s)
+=== RUN   TestAuthRejectsSpoofedHeaders
+--- PASS: TestAuthRejectsSpoofedHeaders (0.01s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/LAN_request_with_spoofed_Host:_unix (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/LAN_websocket_upgrade_without_token (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/LAN_websocket_upgrade_with_query_token (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/LAN_socket.io_polling_with_query_token (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/query_token_is_not_accepted_on_ordinary_routes (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/LAN_request_with_Authorization_header (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/LAN_request_with_wrong_token (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/loopback_caller_without_service_token_(#4) (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/loopback_caller_with_wrong_service_token_(#4) (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/local_service_with_service_token_(#4) (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/LAN_client_with_the_service_token_is_still_rejected_(#4) (0.00s)
+    --- PASS: TestAuthRejectsSpoofedHeaders/connection_accepted_on_the_unix_socket (0.00s)
+=== RUN   TestAccessLogOmitsQueryString
+--- PASS: TestAccessLogOmitsQueryString (0.00s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS-MessageBus/route	1.218s
+
+$ go test -race -count=20 ./service/ ./route/
+ok  	github.com/IceWhaleTech/CasaOS-MessageBus/service	146.345s
+ok  	github.com/IceWhaleTech/CasaOS-MessageBus/route	4.489s
+
+$ go test -race -run TestUpdateProgress -count=100 -v ./pkg/ysk/   (summary of 100 runs; "done when" criterion)
+--- PASS count: 100 / 100, --- FAIL count: 0
+ok  	github.com/IceWhaleTech/CasaOS-MessageBus/pkg/ysk	306.300s
+
+$ go vet ./... && gofmt -l .
+go vet ./... : no issues

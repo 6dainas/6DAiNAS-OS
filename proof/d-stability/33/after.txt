@@ -1,0 +1,40 @@
+$ bash sigterm_demo.sh (same script, binaries built from fix/p1-stability)
+== after (fix/p1-stability) ==
+message-bus listening at http://127.0.0.1:42667
+message-bus: SIGTERM while a request was in flight -> process exit status 0 after 1609 ms
+  in-flight request: curl exit 0, HTTP 200 
+  message-bus log after SIGTERM:
+    info	ysk event subscription closed
+    info	MessageBus service stopped
+gateway: SIGTERM -> process exit status 0 after 3 ms
+  gateway log after SIGTERM:
+    info	Stopping gateway...
+    	main.run.func6() executing (caller: main.run)
+    	main.run.func6() called by main.run ran successfully in 160.14µs
+    	main.run.func4() executing (caller: main.run)
+    info	A gateway is stopped
+    	main.run.func4() called by main.run ran successfully in 194.562µs
+    	main.run.func2() executing (caller: main.run)
+    	main.run.func2() called by main.run ran successfully in 56.506µs
+    info	Gateway stopped
+
+$ cd pkg/platform && go test -race -count=1 -v -run ServeUntilShutdown .   # real SIGTERM to the test process
+=== RUN   TestServeUntilShutdownDrainsInFlightRequestOnSIGTERM
+--- PASS: TestServeUntilShutdownDrainsInFlightRequestOnSIGTERM (0.53s)
+=== RUN   TestServeUntilShutdownIsBounded
+--- PASS: TestServeUntilShutdownIsBounded (0.20s)
+=== RUN   TestServeUntilShutdownStopsEveryListener
+--- PASS: TestServeUntilShutdownStopsEveryListener (0.01s)
+=== RUN   TestServeUntilShutdownReturnsServeError
+--- PASS: TestServeUntilShutdownReturnsServeError (0.00s)
+PASS
+ok  	github.com/6dainas/6DAiNAS-OS/pkg/platform	1.757s
+
+$ go vet / go build for every service main package; gofmt -l
+pkg/platform: go vet ./... ok
+gateway: go build ./... && go vet . (main package) ok
+message-bus: go build ./... && go vet . (main package) ok
+user-service: go build ./... && go vet . (main package) ok
+storage-service: go build ./... && go vet . (main package) ok
+app-management: go build ./... && go vet . (main package) ok
+core-api: go build ./... && go vet . (main package) ok

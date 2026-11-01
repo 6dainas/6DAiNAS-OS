@@ -1,0 +1,20 @@
+# fix/p1-backend-security: #22 regression tests
+
+$ (cd services/core-api && go test -v ./pkg/samba/)
+--- PASS: TestShareMountPointRejectsUnsafeShareNames (0.00s)
+--- PASS: TestHostDirRejectsUnsafeHosts (0.00s)
+--- PASS: TestValidatePort (0.00s)
+--- PASS: TestMountOptionsCannotInjectOptions (0.00s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS/pkg/samba	0.005s
+
+$ (cd services/core-api && go test -v -run "TestConnectionLogFields|TestMountSmaba" ./service/)
+--- PASS: TestConnectionLogFieldsOmitThePassword (0.00s)
+--- PASS: TestMountSmabaRefusesUnsafeTargets (0.00s)
+PASS
+ok  	github.com/IceWhaleTech/CasaOS/service	0.009s
+
+$ go vet ./route/... ./service/... ./pkg/samba/
+service/notify.go:244:9: GetList passes lock by value: github.com/IceWhaleTech/CasaOS/service.notifyServer contains golang.org/x/sync/syncmap.Map contains sync.noCopy
+service/notify.go:346:9: return copies lock value: golang.org/x/sync/syncmap.Map contains sync.noCopy
+(only the known pre-existing notify.go copylocks warnings)

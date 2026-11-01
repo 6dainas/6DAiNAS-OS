@@ -1,0 +1,82 @@
+# origin/main 91e4e1a: #19 regression tests run against the unfixed code
+
+$ (cd services/gateway && go test -v -run "TestGateway" ./route/)
+    security_test.go:98: status = 200, want 403
+    security_test.go:98: status = 200, want 403
+    security_test.go:98: status = 200, want 403
+    security_test.go:98: status = 200, want 403
+    security_test.go:98: status = 200, want 403
+    security_test.go:98: status = 200, want 403
+    security_test.go:98: status = 200, want 403
+--- FAIL: TestGatewayRefusesCrossOriginRequests (0.10s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/no_Origin_(curl,_navigation,_same-origin_GET) (0.00s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/same_origin (0.00s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/same_origin,_different_case (0.00s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/configured_origin (0.00s)
+    --- PASS: TestGatewayRefusesCrossOriginRequests/reverse_proxy_reporting_X-Forwarded-Host (0.00s)
+    --- FAIL: TestGatewayRefusesCrossOriginRequests/other_website,_simple_POST_(CSRF) (0.00s)
+    --- FAIL: TestGatewayRefusesCrossOriginRequests/other_website,_CORS_read (0.00s)
+    --- FAIL: TestGatewayRefusesCrossOriginRequests/other_website,_preflight (0.00s)
+    --- FAIL: TestGatewayRefusesCrossOriginRequests/other_website,_websocket_handshake (0.00s)
+    --- FAIL: TestGatewayRefusesCrossOriginRequests/other_port_on_this_host_(an_app) (0.00s)
+    --- FAIL: TestGatewayRefusesCrossOriginRequests/sandboxed_frame_or_file://_page (0.00s)
+    --- FAIL: TestGatewayRefusesCrossOriginRequests/non-web_scheme (0.00s)
+    security_test.go:139: CSP "" lacks "frame-ancestors 'self'"
+    security_test.go:139: CSP "" lacks "object-src 'none'"
+    security_test.go:139: CSP "" lacks "base-uri 'self'"
+    security_test.go:139: CSP "" lacks "default-src 'self'"
+    security_test.go:151: Referrer-Policy = [], want exactly ["no-referrer"]
+    security_test.go:151: X-Frame-Options = ["ALLOWALL"], want exactly ["SAMEORIGIN"]
+    security_test.go:139: CSP "" lacks "frame-ancestors 'self'"
+    security_test.go:139: CSP "" lacks "object-src 'none'"
+    security_test.go:139: CSP "" lacks "base-uri 'self'"
+    security_test.go:139: CSP "" lacks "default-src 'self'"
+    security_test.go:151: X-Frame-Options = ["ALLOWALL"], want exactly ["SAMEORIGIN"]
+    security_test.go:151: Referrer-Policy = [], want exactly ["no-referrer"]
+    security_test.go:139: CSP "" lacks "frame-ancestors 'self'"
+    security_test.go:139: CSP "" lacks "object-src 'none'"
+    security_test.go:139: CSP "" lacks "base-uri 'self'"
+    security_test.go:139: CSP "" lacks "default-src 'self'"
+    security_test.go:151: Referrer-Policy = [], want exactly ["no-referrer"]
+    security_test.go:151: X-Frame-Options = [], want exactly ["SAMEORIGIN"]
+    security_test.go:151: X-Content-Type-Options = [], want exactly ["nosniff"]
+    security_test.go:139: CSP "" lacks "frame-ancestors 'self'"
+    security_test.go:139: CSP "" lacks "object-src 'none'"
+    security_test.go:139: CSP "" lacks "base-uri 'self'"
+    security_test.go:139: CSP "" lacks "default-src 'self'"
+    security_test.go:151: X-Frame-Options = ["ALLOWALL"], want exactly ["SAMEORIGIN"]
+    security_test.go:151: Referrer-Policy = [], want exactly ["no-referrer"]
+--- FAIL: TestGatewaySetsSecurityHeadersOnEveryResponse (0.02s)
+    --- FAIL: TestGatewaySetsSecurityHeadersOnEveryResponse/UI_page (0.00s)
+    --- FAIL: TestGatewaySetsSecurityHeadersOnEveryResponse/API_response (0.00s)
+    --- FAIL: TestGatewaySetsSecurityHeadersOnEveryResponse/gateway_ping (0.00s)
+    --- FAIL: TestGatewaySetsSecurityHeadersOnEveryResponse/refused_(foreign) (0.00s)
+    security_test.go:173: X-Frame-Options = ""
+--- FAIL: TestGatewayKeepsAServiceOwnCSP (0.02s)
+--- PASS: TestGatewayStillProxiesWebsocketUpgrades (0.02s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS-Gateway/route	0.166s
+FAIL
+
+$ (cd services/core-api && go test -v -run TestRoutersDoNotAllowOtherOrigins ./route/)
+    cors_test.go:33: v1 GET /ping: Access-Control-Allow-Origin = "*"
+    cors_test.go:33: v1 GET /v1/sys/version/current: Access-Control-Allow-Origin = "*"
+    cors_test.go:33: v1 OPTIONS /v1/sys/state/off: Access-Control-Allow-Origin = "*"
+    cors_test.go:33: v1 OPTIONS /v2/casaos/health/services: Access-Control-Allow-Origin = "*"
+    cors_test.go:33: v2 GET /ping: Access-Control-Allow-Origin = "*"
+    cors_test.go:33: v2 GET /v1/sys/version/current: Access-Control-Allow-Origin = "*"
+    cors_test.go:33: v2 OPTIONS /v1/sys/state/off: Access-Control-Allow-Origin = "*"
+    cors_test.go:33: v2 OPTIONS /v2/casaos/health/services: Access-Control-Allow-Origin = "*"
+--- FAIL: TestRoutersDoNotAllowOtherOrigins (0.00s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS/route	0.022s
+FAIL
+
+$ (cd services/user-service && go test -v -run TestUserRouterDoesNotAllowOtherOrigins ./route/)
+    cors_test.go:25: OPTIONS /v1/users/login: Access-Control-Allow-Origin = "*"
+    cors_test.go:25: OPTIONS /v1/users/register: Access-Control-Allow-Origin = "*"
+    cors_test.go:25: OPTIONS /v1/users/current: Access-Control-Allow-Origin = "*"
+--- FAIL: TestUserRouterDoesNotAllowOtherOrigins (0.00s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS-UserService/route	0.009s
+FAIL

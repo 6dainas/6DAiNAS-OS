@@ -1,0 +1,18 @@
+services/storage-service/route/v1/disk.go:22 + route/v1/storage.go:318-332 (origin/main 91e4e1a)
+var diskMap = make(map[string]string)
+...
+	if _, ok := diskMap[path]; ok {
+		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.DISK_BUSYING, Message: common_err.GetMsg(common_err.DISK_BUSYING)})
+	}
+
+	diskMap[path] = "busying"
+
+	defer service.MyService.Disk().RemoveLSBLKCache()
+	defer delete(diskMap, path)
+	diskInfo := service.MyService.Disk().GetDiskInfo(path)
+	if err := service.MyService.Disk().UmountPointAndRemoveDir(diskInfo); err != nil {
+		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.REMOVE_MOUNT_POINT_ERROR, Message: err.Error()})
+	}
+
+	if err := service.MyService.Disk().FormatDisk(path); err != nil {
+		delete(diskMap, path)

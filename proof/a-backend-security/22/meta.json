@@ -1,0 +1,1 @@
+{"issue": 22, "status": "done", "commit": "b0a3a14cfb873fa9e553234b9309bdbd96d55d9e", "committed_at": "2026-11-01T20:43:54+00:00", "title": "Confine SMB client mounts and keep passwords out of logs"}

@@ -1,0 +1,135 @@
+$ cd services/message-bus && timeout 300 go test -race -count=1 -v -run "TestEventUnsubscribeLaterSubscriberDoesNotDeadlock|TestActionUnsubscribeLaterSubscriberDoesNotDeadlock|TestEventPublishBurstDeliversEveryEventInOrder" ./service/   # origin/main 91e4e1a
+# Both Unsubscribe calls deadlock. The leaked lock is package-wide, so the next test (Burst) then blocks forever in Subscribe and the run is killed by timeout(1) after 300 s.
+=== RUN   TestEventUnsubscribeLaterSubscriberDoesNotDeadlock
+    bus_regression_test.go:92: Unsubscribe of the second subscriber did not return within 2s (deadlock)
+--- FAIL: TestEventUnsubscribeLaterSubscriberDoesNotDeadlock (2.10s)
+==================
+WARNING: DATA RACE
+Write at 0x00c000400c30 by goroutine 19:
+  runtime.mapdelete_faststr()
+      /usr/local/go1.24.7/src/internal/runtime/maps/runtime_faststr_swiss.go:396 +0x0
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.(*EventServiceWS).Start.func2()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/event_service_websocket.go:157 +0x305
+  runtime.deferreturn()
+      /usr/local/go1.24.7/src/runtime/panic.go:610 +0x5d
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.startEventService.gowrap1()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:47 +0x44
+
+Previous read at 0x00c000400c30 by goroutine 21:
+  runtime.mapaccess1_faststr()
+      /usr/local/go1.24.7/src/internal/runtime/maps/runtime_faststr_swiss.go:103 +0x0
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.(*EventServiceWS).Unsubscribe()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/event_service_websocket.go:109 +0x14e
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.TestEventUnsubscribeLaterSubscriberDoesNotDeadlock.func1()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:93 +0x5d
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.within.func1()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:75 +0x81
+
+Goroutine 19 (running) created at:
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.startEventService()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:47 +0x425
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.TestEventUnsubscribeLaterSubscriberDoesNotDeadlock()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:85 +0x3d
+  testing.tRunner()
+      /usr/local/go1.24.7/src/testing/testing.go:1792 +0x225
+  testing.(*T).Run.gowrap1()
+      /usr/local/go1.24.7/src/testing/testing.go:1851 +0x44
+
+Goroutine 21 (running) created at:
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.within()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:73 +0x118
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.TestEventUnsubscribeLaterSubscriberDoesNotDeadlock()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:92 +0x219
+  testing.tRunner()
+      /usr/local/go1.24.7/src/testing/testing.go:1792 +0x225
+  testing.(*T).Run.gowrap1()
+      /usr/local/go1.24.7/src/testing/testing.go:1851 +0x44
+==================
+=== RUN   TestActionUnsubscribeLaterSubscriberDoesNotDeadlock
+=== NAME  
+    testing.go:1490: race detected during execution of test
+    bus_regression_test.go:117: Unsubscribe of the second subscriber did not return within 2s (deadlock)
+    testing.go:1490: race detected during execution of test
+--- FAIL: TestActionUnsubscribeLaterSubscriberDoesNotDeadlock (2.09s)
+=== RUN   TestEventPublishBurstDeliversEveryEventInOrder
+[... 6 more DATA RACE report(s) omitted ...]
+
+$ go test -race -count=1 -v -run TestEventPublishBurstDeliversEveryEventInOrder ./service/   # alone, origin/main
+=== RUN   TestEventPublishBurstDeliversEveryEventInOrder
+    bus_regression_test.go:224: subscriber received 1 of 200 events
+--- FAIL: TestEventPublishBurstDeliversEveryEventInOrder (1.12s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS-MessageBus/service	1.170s
+FAIL
+
+$ go test -race -count=1 -v -run TestEventBusConcurrentSubscribePublishUnsubscribe ./service/   # origin/main
+=== RUN   TestEventBusConcurrentSubscribePublishUnsubscribe
+==================
+WARNING: DATA RACE
+Read at 0x00c0001093f8 by goroutine 22:
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.(*EventServiceWS).Publish()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/event_service_websocket.go:28 +0x4c
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.TestEventBusConcurrentSubscribePublishUnsubscribe.func1.1()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:147 +0x164
+
+Previous write at 0x00c0001093f8 by goroutine 19:
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.(*EventServiceWS).Start.func1()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/event_service_websocket.go:138 +0x129
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.(*EventServiceWS).Start()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/event_service_websocket.go:141 +0x4e
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.startEventService.gowrap1()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:47 +0x44
+
+Goroutine 22 (running) created at:
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.TestEventBusConcurrentSubscribePublishUnsubscribe.func1()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:140 +0x7b
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.within.func1()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:75 +0x81
+
+Goroutine 19 (running) created at:
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.startEventService()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:47 +0x425
+  github.com/IceWhaleTech/CasaOS-MessageBus/service.TestEventBusConcurrentSubscribePublishUnsubscribe()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:132 +0x3a
+  testing.tRunner()
+      /usr/local/go1.24.7/src/testing/testing.go:1792 +0x225
+  testing.(*T).Run.gowrap1()
+      /usr/local/go1.24.7/src/testing/testing.go:1851 +0x44
+==================
+fatal error: concurrent map read and map write
+
+goroutine 21 [running]:
+internal/runtime/maps.fatal({0x14e80a5?, 0x14066e0?})
+	/usr/local/go1.24.7/src/runtime/panic.go:1058 +0x18
+github.com/IceWhaleTech/CasaOS-MessageBus/service.(*EventServiceWS).Start(0xc0001093e0, 0xc000042850)
+	/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/event_service_websocket.go:193 +0x445
+created by github.com/IceWhaleTech/CasaOS-MessageBus/service.startEventService in goroutine 35
+	/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:47 +0x426
+
+goroutine 1 [chan receive]:
+testing.(*T).Run(0xc000308380, {0x14f2968, 0x31}, 0x1514ef0)
+	/usr/local/go1.24.7/src/testing/testing.go:1859 +0x91e
+testing.runTests.func1(0xc000308380)
+	/usr/local/go1.24.7/src/testing/testing.go:2279 +0x86
+testing.tRunner(0xc000308380, 0xc0001f1a58)
+	/usr/local/go1.24.7/src/testing/testing.go:1792 +0x226
+testing.runTests(0xc00033e0d8, {0x1bf7460, 0x7, 0x7}, {0x79225c?, 0x4b5545?, 0x1c02b40?})
+	/usr/local/go1.24.7/src/testing/testing.go:2277 +0x96d
+testing.(*M).Run(0xc00035b180)
+	/usr/local/go1.24.7/src/testing/testing.go:2142 +0xeeb
+github.com/IceWhaleTech/CasaOS-MessageBus/service.TestMain(0xc00035b180)
+	/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:23 +0x10f
+main.main()
+	_testmain.go:61 +0x172
+
+goroutine 35 [select]:
+github.com/IceWhaleTech/CasaOS-MessageBus/service.within(0xc000308540, 0x4a817c800, {0x14ed3cf, 0x28}, 0xc000010060)
+	/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:77 +0x19a
+[... output truncated ...]
+github.com/IceWhaleTech/CasaOS-MessageBus/service.TestEventBusConcurrentSubscribePublishUnsubscribe.func1.2()
+	/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:160 +0x169
+created by github.com/IceWhaleTech/CasaOS-MessageBus/service.TestEventBusConcurrentSubscribePublishUnsubscribe.func1 in goroutine 5
+	/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/message-bus/service/bus_regression_test.go:157 +0x1c5
+FAIL	github.com/IceWhaleTech/CasaOS-MessageBus/service	0.447s
+FAIL
+[... 11 more DATA RACE report(s) omitted ...]

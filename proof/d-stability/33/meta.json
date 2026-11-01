@@ -1,0 +1,1 @@
+{"issue": 33, "status": "partial", "commit": "e3403b9e28ec1ed13273a18c06cd9a5fe14f0d02", "committed_at": "2026-11-01T20:47:07+00:00", "title": "Graceful SIGTERM shutdown for every service"}

@@ -1,0 +1,17 @@
+services/message-bus/service/event_service_websocket.go:25, 113-117, 197-204 (origin/main 91e4e1a): lock taken per loop iteration with deferred unlock; fan-out reads the map unlocked into 1-slot buffers
+var mutex = &sync.Mutex{}
+...
+	for i, subscriber := range s.subscriberChannels[sourceID][name] {
+		mutex.Lock()
+		defer mutex.Unlock()
+
+		if subscriber == c {
+...
+			for _, c := range s.subscriberChannels[event.SourceID][event.Name] {
+				select {
+				case c <- event:
+				case <-(*s.ctx).Done():
+					return
+				default: // drop event if no one is listening
+					continue
+				}

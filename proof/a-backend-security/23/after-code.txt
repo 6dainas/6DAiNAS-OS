@@ -1,0 +1,29 @@
+File: services/core-api/route/v1/proxy.go: only https on an allow-listed host, via a public-only client
+func GetSystemProxy(ctx echo.Context) error {
+	target, err := validateProxyURL(ctx.QueryParam("url"))
+	if err != nil {
+		return ctx.JSON(http.StatusBadRequest, model.Result{Success: common_err.INVALID_PARAMS, Message: err.Error()})
+	}
+
+	req, err := http.NewRequestWithContext(ctx.Request().Context(), http.MethodGet, target.String(), nil)
+	if err != nil {
+		return ctx.JSON(http.StatusBadRequest, model.Result{Success: common_err.INVALID_PARAMS, Message: errProxyURLNotAllowed.Error()})
+	}
+	resp, err := proxyHTTPClient.Do(req)
+
+File: pkg/platform/publichttp.go: checked on the dialled IP, after DNS resolution
+func refuseNonPublic(network, address string, _ syscall.RawConn) error {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return err
+	}
+	addr, err := netip.ParseAddr(host)
+	if err != nil || !IsPublicAddress(addr) {
+		return fmt.Errorf("%w: %s", ErrNonPublicAddress, host)
+	}
+	return nil
+}
+
+File: services/core-api/route/v1.go: /v1/other/search removed (no callers)
+		// /v1/other/search fetched any URL a caller named and returned
+		// the body (#23). Nothing used it, so it was removed.

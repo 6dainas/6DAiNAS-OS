@@ -1,0 +1,56 @@
+# XSS probe against the production bundle built from this branch before the #20 fix
+# (toast/dialog/i18n code identical to origin/main 91e4e1a). Served statically, loaded in headless
+# Chrome, then each Buefy sink is called from the running app with the payload:
+#   <img src=x data-k="<sink>" onerror="window.__xss.push(this.dataset.k)">Evil <b><sink></b>
+# payloadsExecuted lists every sink whose payload ran JavaScript in the admin session.
+{
+  "url": "http://127.0.0.1:8737/",
+  "results": [
+    {
+      "step": "location.hash",
+      "value": "#/login"
+    },
+    {
+      "step": "xss probe",
+      "value": {
+        "payloadsExecuted": [
+          "toast.open",
+          "template literal in toast",
+          "i18n param in toast",
+          "snackbar.open",
+          "notification.open",
+          "dialog.alert"
+        ],
+        "injectedImgElements": 3,
+        "toastTexts": [
+          "The setting of Evil template literal in toast is complete"
+        ],
+        "dialogText": [
+          "Evil dialog.alert"
+        ]
+      }
+    }
+  ],
+  "console": [],
+  "exceptions": [],
+  "dialogs": []
+}
+
+# Unit-test view: the new spec run with origin/main behaviour (SafeMessages plugin not installed,
+# escapeParameterHtml off). Each Buefy sink turns the payload into a real <img onerror> element:
+   × vue-i18n options > parameters are escaped, and stay readable text in a notice 11ms
+   × buefy notices with the plugin installed > toast.open renders an attacker-controlled message as text 23ms
+   × buefy notices with the plugin installed > toast.open(string) renders an attacker-controlled message as text 5ms
+   × buefy notices with the plugin installed > snackbar.open renders an attacker-controlled message as text 7ms
+   × buefy notices with the plugin installed > notification.open renders an attacker-controlled message as text 7ms
+   × buefy notices with the plugin installed > dialog.alert renders an attacker-controlled message as text 13ms
+   × buefy notices with the plugin installed > dialog.alert(string) renders an attacker-controlled message as text 11ms
+   × buefy notices with the plugin installed > dialog.confirm renders an attacker-controlled message as text 6ms
+   × buefy notices with the plugin installed > dialog.prompt renders an attacker-controlled message as text 6ms
+   × buefy notices with the plugin installed > modal.open({content}) renders an attacker-controlled message as text 5ms
+   × buefy notices with the plugin installed > modal.open(string) renders an attacker-controlled message as text 3ms
+   × buefy notices with the plugin installed > an app title passed through $t renders as text 4ms
+   × buefy notices with the plugin installed > wrapping twice is a no-op 3ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected '<img src=x onerror="window.__xss=1">E…' not to contain '<img'
+AssertionError: expected <img src="x" …(1)></img> to be null

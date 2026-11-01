@@ -1,0 +1,26 @@
+# node_modules/buefy/src/components/toast/Toast.vue:16-18 (Buefy 0.9.29; Snackbar, Notification and Dialog do the same)
+            <template v-else>
+                <div v-html="message" />
+            </template>
+
+# apps/ui/src/components/CoreService.vue:465-470 (origin/main) - app name from the message bus
+    'app:apply-changes-end': function (res) {
+      this.$buefy.toast.open({
+        message: `The setting of ${res.Properties['app:name']} is complete`,
+        duration: 5000,
+        type: 'is-success',
+      })
+
+# apps/ui/src/components/Apps/AppSection.vue:538-541 (origin/main) - app title from the app store
+			// toast info
+			this.messageBusToast(title + ' is OK', 'is-success')
+
+			// business :: Tagging of new app / scrollIntoView
+
+# apps/ui/src/plugins/i18n.js:7-12 (origin/main) - parameters are not escaped
+
+const i18n = new VueI18n({
+	// Define defalut language
+	locale: localStorage.getItem('lang') || 'en_us',
+	fallbackLocale: 'en_us',
+	silentTranslationWarn: true,

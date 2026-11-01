@@ -1,0 +1,63 @@
+### workflows and triggers
+.github/workflows/ci.yml -> ['push', 'pull_request', 'workflow_dispatch', 'workflow_call'] jobs: ['go', 'scripts', 'ui', 'migration', 'install']
+.github/workflows/release.yml -> ['push'] jobs: ['validate', 'build', 'build-ui', 'release']
+release.yml validate job: {'permissions': {'contents': 'read'}, 'uses': './.github/workflows/ci.yml'}
+
+### actionlint + zizmor
+actionlint: no problems
+6 findings (1 ignored, 4 suppressed, 1 unsafe fixes): 0 informational, 1 low, 0 medium, 0 high
+
+### job 'scripts': bash -n, shellcheck errors, installer tests
+bash -n: ok
+shellcheck: no errors
+=== tests/installer/checksum_lookup_test.sh
+all checks passed
+
+### job 'go': cross-builds with scripts/release/build-binaries.sh (vet/test/govulncheck: see 13/after.txt)
+=== Building all services (GOOS=linux GOARCH=arm64 GOARM=) ===
+/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/bin-arm64/6dainas-gateway: ELF 64-bit LSB executable, ARM aarch64
+=== Building all services (GOOS=linux GOARCH=arm GOARM=7) ===
+/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/bin-arm7/6dainas-gateway: ELF 32-bit LSB executable, ARM
+
+### job 'ui': catalog, lint (--no-fix), tests, build
+Catalog valid: 162 synchronized app manifests and 28 categories.
+
+      Tests  34 passed (34)
+ DONE  Build complete. The build/sysroot/var/lib/6dainas-os/www directory is ready to be deployed.
+
+### job 'migration': tests/migration/run-all.sh with MIGRATION_TEST_PRIVILEGED=0
+(docker is replaced here by a local shim that runs each container command in a throwaway overlay-root sandbox)
+=== running scenario 01-forward ===
+  ─── ALL ASSERTIONS PASSED ───
+=== running scenario 02-roundtrip ===
+  ─── ALL ASSERTIONS PASSED ───
+=== running scenario 03-guards ===
+  ─── ALL ASSERTIONS PASSED ───
+  PASS  scenario 01
+  PASS  scenario 03
+  PASS  scenario 02
+All scenarios passed.
+
+### job 'install': release packaged with scripts/release/*.sh, then tests/install-validation/run-all.sh
+checksums.txt
+linux-all-6dainas-v0.6.0-beta.5.tar.gz
+linux-amd64-6dainas-app-management-v0.6.0-beta.5.tar.gz
+linux-amd64-6dainas-cli-v0.6.0-beta.5.tar.gz
+linux-amd64-6dainas-core-api-v0.6.0-beta.5.tar.gz
+linux-amd64-6dainas-gateway-v0.6.0-beta.5.tar.gz
+linux-amd64-6dainas-local-storage-v0.6.0-beta.5.tar.gz
+linux-amd64-6dainas-message-bus-v0.6.0-beta.5.tar.gz
+linux-amd64-6dainas-user-service-v0.6.0-beta.5.tar.gz
+=== running scenario 04 (fresh-install) ===
+  ─── ALL ASSERTIONS PASSED ───
+=== running scenario 05 (upgrade) ===
+  ─── ALL ASSERTIONS PASSED ───
+=== running scenario 06 (download-install) ===
+  case 1: one package's bytes changed after checksums.txt was written
+  case 2: checksums.txt has no entry for one package
+  case 3: untouched release
+  ─── ALL ASSERTIONS PASSED ───
+  PASS  scenario 05
+  PASS  scenario 04
+  PASS  scenario 06
+UI lint (--no-fix): ✖ 7 problems (0 errors, 7 warnings)

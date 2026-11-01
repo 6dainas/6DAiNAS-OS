@@ -1,0 +1,15 @@
+File: services/core-api/route/v1.go (origin/main 91e4e1a); the same block is in all 10 echo routers
+	e.Use((echo_middleware.CORSWithConfig(echo_middleware.CORSConfig{
+		AllowOrigins:     []string{}, // APIs are served through the same-origin gateway.
+		AllowMethods:     []string{echo.POST, echo.GET, echo.OPTIONS, echo.PUT, echo.DELETE},
+		AllowHeaders:     []string{echo.HeaderAuthorization, echo.HeaderContentLength, echo.HeaderXCSRFToken, echo.HeaderContentType, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders, echo.HeaderAccessControlAllowMethods, echo.HeaderConnection, echo.HeaderOrigin, echo.HeaderXRequestedWith},
+		ExposeHeaders:    []string{echo.HeaderContentLength, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders},
+		MaxAge:           172800,
+		AllowCredentials: false,
+	})))
+
+File: services/gateway/route/static_route.go (origin/main): the only browser security header the gateway set
+func setStaticResponseHeaders(ctx echo.Context) {
+	path := ctx.Request().URL.Path
+	header := ctx.Response().Header()
+	header.Set("X-Content-Type-Options", "nosniff")

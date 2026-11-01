@@ -1,0 +1,18 @@
+### origin/main: services/app-management/pkg/utils/downloadHelper (go-getter, ClientModeAny), exercised by a demo test
+    before_demo_test.go:21: Download("file://<local dir>") err=<nil>; local file copied into the store dir: true
+    before_demo_test.go:39: Download("http://...") of a 521957-byte zip: err=<nil>, extracted bomb.bin = 512 MB
+ok  	github.com/IceWhaleTech/CasaOS-AppManagement/pkg/utils/downloadHelper	3.125s
+
+### origin/main: default store list in app-management.conf.sample
+12:appstore = https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@gh-pages/store/main.zip
+13:appstore = https://github.com/bigbeartechworld/big-bear-casaos/archive/refs/heads/master.zip
+
+### origin/main: update.sh rewrites the store list on every update
+536:    sed -i "/ServerAPI/d" "$PREFIX/etc/6dainas-os/app-management.conf"
+537:    sed -i "/ServerApi/d" "$PREFIX/etc/6dainas-os/app-management.conf"
+538:    sed -i '/appstore/d' "$PREFIX/etc/6dainas-os/app-management.conf"
+539:    sed -i "/server/aappstore = https://github.com/IceWhaleTech/_appstore/archive/refs/heads/main.zip" "$PREFIX/etc/6dainas-os/app-management.conf"
+
+### origin/main: the project's own catalog is not packaged into any release
+data/app-store-catalog: 162 apps
+release.yml: no reference to app-store-catalog or appstore

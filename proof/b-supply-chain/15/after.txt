@@ -1,0 +1,36 @@
+### branch catalog: validator
+Catalog valid: 162 synchronized app manifests and 28 categories.
+validator exit=0
+
+### negative check: a literal password planted in one app (both copies)
+Apps/PostgreSQL/docker-compose.yml: literal credential in postgresql.environment.POSTGRES_PASSWORD; use ${AppSecret_<name>} (generated per install) instead
+validator exit=1
+
+### app-management: generated secrets (go test -v)
+--- PASS: TestAppSecretValues (0.00s)
+--- PASS: TestAppSecretRejectsBadInput (0.00s)
+--- PASS: TestInstallResolvesAppSecrets (0.00s)
+--- PASS: TestCatalogAppSecretsResolveOnInstall (0.63s)
+--- PASS: TestLoadResolvesAppSecretsLeftInTheFile (0.00s)
+--- PASS: TestProjectCatalogLoads (1.09s)
+ok  	github.com/IceWhaleTech/CasaOS-AppManagement/service	1.769s
+
+### example: PostgreSQL app on the branch
+8-      POSTGRES_USER: casaos
+9:      POSTGRES_PASSWORD: ${AppSecret_postgres_password}
+10-      POSTGRES_DB: casaos
+11-    image: postgres:17.4
+12-    deploy:
+--
+33-            en_us: Postgres server username
+34:        - container: POSTGRES_PASSWORD
+35-          description:
+36-            en_us: Postgres server password
+37-      volumes:
+--
+42-      - target: 5432
+43:        host_ip: 127.0.0.1
+
+### catalog copies identical; AppSecret only in credential fields
+177 AppSecret references, 0 outside credential fields
+differing compose files: 0

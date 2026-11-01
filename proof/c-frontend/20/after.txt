@@ -1,0 +1,127 @@
+# 1. Same XSS probe against the production bundle built with the fix (headless Chrome)
+{
+  "url": "http://127.0.0.1:8491/",
+  "results": [
+    {
+      "step": "location.hash",
+      "value": "#/login"
+    },
+    {
+      "step": "xss probe",
+      "value": {
+        "payloadsExecuted": [],
+        "injectedImgElements": 0,
+        "toastTexts": [
+          "The setting of <img src=x data-k=\"template literal in toast\" onerror=\"window.__xss.push(this.dataset.k)\">Evil <b>template literal in toast</b> is complete"
+        ],
+        "dialogText": [
+          "<img src=x data-k=\"dialog.alert\" onerror=\"window.__xss.push(this.dataset.k)\">Evil <b>dialog.alert</b>"
+        ]
+      }
+    },
+    {
+      "step": "text fidelity (apostrophe, quotes, &, <...>)",
+      "value": [
+        "Error: open /DATA/a&b.txt: <nil>",
+        "Bob's \"Media\" & <Server> rebulid completed"
+      ]
+    }
+  ],
+  "console": [],
+  "exceptions": [],
+  "dialogs": []
+}
+
+# 2. The new unit tests (real Buefy components in jsdom, the app's vue-i18n options)
+ ✓ src/plugins/safe-messages.spec.js > escapeHtml > turns markup into text
+ ✓ src/plugins/safe-messages.spec.js > escapeHtml > keeps entities, so vue-i18n-escaped parameters are not escaped twice
+ ✓ src/plugins/safe-messages.spec.js > escapeHtml > stringifies other values
+ ✓ src/plugins/safe-messages.spec.js > sanitizeHtml / trustedHtml > removes script element
+ ✓ src/plugins/safe-messages.spec.js > sanitizeHtml / trustedHtml > removes event handler
+ ✓ src/plugins/safe-messages.spec.js > sanitizeHtml / trustedHtml > removes img with onerror
+ ✓ src/plugins/safe-messages.spec.js > sanitizeHtml / trustedHtml > removes javascript: link
+ ✓ src/plugins/safe-messages.spec.js > sanitizeHtml / trustedHtml > removes iframe
+ ✓ src/plugins/safe-messages.spec.js > sanitizeHtml / trustedHtml > removes svg
+ ✓ src/plugins/safe-messages.spec.js > sanitizeHtml / trustedHtml > removes style attribute
+ ✓ src/plugins/safe-messages.spec.js > sanitizeHtml / trustedHtml > removes data attribute
+ ✓ src/plugins/safe-messages.spec.js > sanitizeHtml / trustedHtml > removes form controls by default
+ ✓ src/plugins/safe-messages.spec.js > sanitizeHtml / trustedHtml > keeps the markup the app uses
+ ✓ src/plugins/safe-messages.spec.js > sanitizeHtml / trustedHtml > extra tags and attributes apply to that call only
+ ✓ src/plugins/safe-messages.spec.js > sanitizeHtml / trustedHtml > trustedHtml carries sanitised markup
+ ✓ src/plugins/safe-messages.spec.js > toSafeMessage > escapes plain strings
+ ✓ src/plugins/safe-messages.spec.js > toSafeMessage > uses the sanitised markup of trustedHtml values
+ ✓ src/plugins/safe-messages.spec.js > toSafeMessage > passes VNode arrays and empty values through
+ ✓ src/plugins/safe-messages.spec.js > toSafeMessage > stringifies and escapes other values
+ ✓ src/plugins/safe-messages.spec.js > vue-i18n options > parameters are escaped, and stay readable text in a notice
+ ✓ src/plugins/safe-messages.spec.js > buefy notices with the plugin installed > toast.open renders an attacker-controlled message as text
+ ✓ src/plugins/safe-messages.spec.js > buefy notices with the plugin installed > toast.open(string) renders an attacker-controlled message as text
+ ✓ src/plugins/safe-messages.spec.js > buefy notices with the plugin installed > snackbar.open renders an attacker-controlled message as text
+ ✓ src/plugins/safe-messages.spec.js > buefy notices with the plugin installed > notification.open renders an attacker-controlled message as text
+ ✓ src/plugins/safe-messages.spec.js > buefy notices with the plugin installed > dialog.alert renders an attacker-controlled message as text
+ ✓ src/plugins/safe-messages.spec.js > buefy notices with the plugin installed > dialog.alert(string) renders an attacker-controlled message as text
+ ✓ src/plugins/safe-messages.spec.js > buefy notices with the plugin installed > dialog.confirm renders an attacker-controlled message as text
+ ✓ src/plugins/safe-messages.spec.js > buefy notices with the plugin installed > dialog.prompt renders an attacker-controlled message as text
+ ✓ src/plugins/safe-messages.spec.js > buefy notices with the plugin installed > modal.open({content}) renders an attacker-controlled message as text
+ ✓ src/plugins/safe-messages.spec.js > buefy notices with the plugin installed > modal.open(string) renders an attacker-controlled message as text
+ ✓ src/plugins/safe-messages.spec.js > buefy notices with the plugin installed > an app title passed through $t renders as text
+ ✓ src/plugins/safe-messages.spec.js > buefy notices with the plugin installed > trustedHtml keeps intended markup, e.g. the uninstall checkbox
+ ✓ src/plugins/safe-messages.spec.js > buefy notices with the plugin installed > VNode messages still render as a slot
+ ✓ src/plugins/safe-messages.spec.js > buefy notices with the plugin installed > does not modify the caller's params object
+ ✓ src/plugins/safe-messages.spec.js > buefy notices with the plugin installed > wrapping twice is a no-op
+ Test Files  1 passed (1)
+      Tests  35 passed (35)
+
+# 3. The same tests with the plugin not installed and escapeParameterHtml off (origin/main behaviour):
+#    13 fail, i.e. the tests catch the vulnerability
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  13 failed | 22 passed (35)
+
+# 4. Full checks
+$ npx --no-install vitest run
+
+ RUN  v2.1.9 /home/user/6dainas-os/.claude/worktrees/agent-a316552919e298c87/apps/ui
+
+ ✓ src/mixins/app/app_url.spec.js (23 tests) 7ms
+ ✓ src/mixins/file_utils.spec.js (11 tests) 5ms
+stdout | src/plugins/safe-messages.spec.js
+Download the Vue Devtools extension for a better development experience:
+https://github.com/vuejs/vue-devtools
+You are running Vue in development mode.
+Make sure to turn on production mode when deploying for production.
+See more tips at https://vuejs.org/guide/deployment.html
+
+ ✓ src/plugins/safe-messages.spec.js (35 tests) 218ms
+
+ Test Files  3 passed (3)
+      Tests  69 passed (69)
+   Start at  20:29:26
+   Duration  1.27s (transform 118ms, setup 0ms, collect 221ms, tests 231ms, environment 524ms, prepare 332ms)
+
+vitest exit=0
+
+$ npx --no-install vue-cli-service lint --no-fix
+
+/home/user/6dainas-os/.claude/worktrees/agent-a316552919e298c87/apps/ui/src/components/Apps/AppPanel.vue
+  1703:28  warning  Unexpected mutation of "settingData" prop  vue/no-mutating-props
+  1723:26  warning  Unexpected mutation of "settingData" prop  vue/no-mutating-props
+  1730:34  warning  Unexpected mutation of "settingData" prop  vue/no-mutating-props
+  1738:33  warning  Unexpected mutation of "settingData" prop  vue/no-mutating-props
+  1740:26  warning  Unexpected mutation of "settingData" prop  vue/no-mutating-props
+  1752:37  warning  Unexpected mutation of "settingData" prop  vue/no-mutating-props
+  1755:26  warning  Unexpected mutation of "settingData" prop  vue/no-mutating-props
+
+✖ 7 problems (0 errors, 7 warnings)
+
+lint exit=0
+
+# 5. Production build
+> pnpm validate:favicons && node message_bus.build.js && vue-cli-service build --dest ./build/sysroot/var/lib/6dainas-os/www/ --mode production && node scripts/check-bundle-env.mjs ./build/sysroot/var/lib/6dainas-os/www/
+ WARNING  Compiled with 8 warnings8:32:20 PM
+ DONE  Build complete. The build/sysroot/var/lib/6dainas-os/www directory is ready to be deployed.
+check-bundle-env: OK (42 files scanned, 107 environment values checked)
+build exit=0 duration=144s
+
+# 6. Frozen install with pnpm 9 after adding jsdom (devDependency, already in the lockfile as vitest's peer)
+Lockfile is up to date, resolution step is skipped
+Already up to date
+Done in 2.6s using pnpm v9.15.9

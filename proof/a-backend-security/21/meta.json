@@ -1,0 +1,1 @@
+{"issue": 21, "status": "partial", "commit": "5ecc0c60a25d63a22314692e9ba4593c9e243dfd", "committed_at": "2026-11-01T20:49:09+00:00", "title": "Bind the cloud-drive OAuth callback to a one-time state"}

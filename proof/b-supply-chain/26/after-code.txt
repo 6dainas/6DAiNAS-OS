@@ -1,0 +1,27 @@
+# File: installer/update.sh (same function in install.sh) - bundled, pinned rclone; never downgraded; atomic replace
+    if [[ -x "${RCLONE_BIN}" ]]; then
+        current_version="$(timeout 20 "${RCLONE_BIN}" version 2>/dev/null | awk 'NR == 1 {print $2}' || true)"
+        if rclone_version_at_least "${current_version}" "${bundled_version}"; then
+            Show 0 "rclone ${current_version} is already installed (bundled: ${bundled_version}); keeping it."
+            return 0
+        fi
+    fi
+    Show 2 "Installing rclone ${bundled_version} as ${RCLONE_BIN}${current_version:+ (replacing ${current_version})}..."
+    staged="$(dirname "${RCLONE_BIN}")/.rclone.new.$$"
+    ${sudo_cmd} install -m 0755 "${bundled}" "${staged}" \
+        || Show 1 "Failed to stage rclone; nothing has been changed."
+    if ! ${sudo_cmd} mv -f "${staged}" "${RCLONE_BIN}"; then
+        ${sudo_cmd} rm -f "${staged}"
+        Show 1 "Failed to install rclone; ${RCLONE_BIN} is unchanged."
+    fi
+...
+    # Everything that can fail for reasons outside this machine happens before
+    # any service is stopped or any installed file changes: replacing rclone
+    # (staged and renamed into place) and fetching the uninstall script.
+    Install_Rclone
+    Fetch_Uninstall_Script
+...
+    ${sudo_cmd} cp -rf "${SYSROOT_DIR}"/* / >> /dev/null || Show 1 "Failed to install CasaOS"
+# File: scripts/release/rclone.lock
+RCLONE_VERSION="v1.75.2"
+RCLONE_SHA256_amd64="349ac8fba6ff65d6247043f1750cdcb518ec5d500ef91463a10d37c0ccdf3702"

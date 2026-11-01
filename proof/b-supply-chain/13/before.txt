@@ -1,0 +1,29 @@
+### origin/main (91e4e1a) - zizmor --offline .github/workflows/release.yml
+     13 error[unpinned-uses]: unpinned action reference
+      4 error[cache-poisoning]: runtime artifacts potentially vulnerable to a cache poisoning attack
+      3 warning[excessive-permissions]: overly broad permissions
+      3 warning[artipacked]: credential persistence through GitHub Actions artifacts
+      1 info[superfluous-actions]: action functionality is already included by the runner
+34 findings (10 suppressed, 5 unsafe fixes): 1 informational, 0 low, 6 medium, 17 high
+
+### origin/main - govulncheck ./... in services/gateway built with the release toolchain (Go 1.23, GO_VERSION in release.yml)
+Your code is affected by 45 vulnerabilities from 3 modules and the Go standard library.
+standard-library findings: 41
+Vulnerability #1: GO-2026-6809
+Vulnerability #2: GO-2026-6617
+Vulnerability #3: GO-2026-6613
+
+### origin/main - go vet ./... in services/core-api (Go 1.23.12)
+# github.com/IceWhaleTech/CasaOS/service
+# [github.com/IceWhaleTech/CasaOS/service]
+service/notify.go:244:9: GetList passes lock by value: github.com/IceWhaleTech/CasaOS/service.notifyServer contains sync.Map contains sync.Mutex
+service/notify.go:346:9: return copies lock value: sync.Map contains sync.Mutex
+go vet exit=1
+
+### origin/main - shellcheck --severity=error on all shell scripts
+installer/update.sh:32:1: error: This is interpreted as a command name containing a linefeed. Double check syntax. [SC2289]
+scripts/lib/paths.sh:1:1: error: Tips depend on target shell and yours is unknown. Add a shebang or a 'shell' directive. [SC2148]
+services/app-store-api/help/action.sh:1:1: error: Tips depend on target shell and yours is unknown. Add a shebang or a 'shell' directive. [SC2148]
+
+### origin/main - pnpm 9 ignores pnpm-workspace.yaml allowBuilds, so every dependency install script runs; there is no Dependabot config:
+workflows

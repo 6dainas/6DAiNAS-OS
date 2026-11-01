@@ -1,0 +1,23 @@
+File: services/user-service/route/v1/user.go (origin/main 91e4e1a), PutUserInfo: id, role and avatar from the body
+func PutUserInfo(ctx echo.Context) error {
+	id := ctx.Request().Header.Get("user_id")
+	json := model2.UserDBModel{}
+	ctx.Bind(&json)
+	user := service.MyService.User().GetUserInfoById(id)
+	if user.Id == 0 {
+		return ctx.JSON(common_err.SERVICE_ERROR,
+			model.Result{Success: common_err.USER_NOT_EXIST_OR_PWD_INVALID, Message: common_err.GetMsg(common_err.USER_NOT_EXIST_OR_PWD_INVALID)})
+	}
+	if len(json.Username) > 0 {
+	...
+	service.MyService.User().UpdateUser(json)
+
+File: services/user-service/service/user.go (origin/main): updates the row whose id the struct carries
+func (u *userService) UpdateUser(m model.UserDBModel) {
+	u.db.Model(&m).Omit("password").Updates(&m)
+}
+
+File: services/user-service/route/v1.go (origin/main): no role checks
+		v1UsersGroup.DELETE("/:id", v1.DeleteUser)
+		v1UsersGroup.GET("/:username", v1.GetUserInfoByUsername)
+		v1UsersGroup.DELETE("", v1.DeleteUserAll)

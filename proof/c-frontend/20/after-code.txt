@@ -1,0 +1,40 @@
+# apps/ui/src/plugins/safe-messages.js:73-83 and 101-117 (fix/p1-frontend)
+export function toSafeMessage(message) {
+	if (message instanceof TrustedHtml) return message.html
+	if (message === undefined || message === null || Array.isArray(message)) return message
+	return escapeHtml(message)
+}
+
+function safeParams(params, field) {
+	if (typeof params === 'string' || params instanceof TrustedHtml) return { [field]: toSafeMessage(params) }
+	if (!params || typeof params !== 'object' || !(field in params)) return params
+	return { ...params, [field]: toSafeMessage(params[field]) }
+}
+...
+export function secureBuefy(buefy) {
+	if (!buefy) return buefy
+	for (const [name, { field, methods }] of Object.entries(SINKS)) {
+		const api = buefy[name]
+		if (!api) continue
+		for (const method of methods) {
+			const original = api[method]
+			if (typeof original !== 'function' || original[WRAPPED]) continue
+			const wrapped = function (params, ...rest) {
+				return original.call(api, safeParams(params, field), ...rest)
+			}
+			wrapped[WRAPPED] = true
+			api[method] = wrapped
+		}
+	}
+	return buefy
+}
+
+# apps/ui/src/plugins/i18n-options.js:2-9
+export const i18nOptions = Object.freeze({
+	fallbackLocale: 'en_us',
+	silentTranslationWarn: true,
+	// Escape <, >, " and ' in parameters, e.g. $t('{title} is OK', { title }).
+	// Parameters often hold app titles or names from an app store, and a
+	// translated string can end up in HTML (toasts, dialogs).
+	escapeParameterHtml: true,
+})

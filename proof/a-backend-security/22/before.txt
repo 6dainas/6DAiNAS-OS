@@ -1,0 +1,17 @@
+# origin/main 91e4e1a: #22 cannot be reproduced end to end here (it needs a hostile SMB
+# server and a root mount(2)). This probe runs on main and evaluates main's own expressions, copied from the
+# lines named in each comment, plus main's real log call (route/init.go:87) through a zap JSON encoder.
+
+$ (cd services/core-api && go test -v -run TestBefore22 ./pkg/samba/)
+    zz_before22_probe_test.go:24: share "../../etc/cron.d" -> mount point "/mnt/192.168.1.5/../../etc/cron.d" (= "/etc/cron.d")
+    zz_before22_probe_test.go:26: remote share name mounts over /etc/cron.d
+--- FAIL: TestBefore22MountPointFromRemoteShareName (0.00s)
+    zz_before22_probe_test.go:33: mount data: "username=bob,password=x,uid=0,file_mode=0777"
+    zz_before22_probe_test.go:35: password added mount options: ["uid=0" "file_mode=0777"]
+--- FAIL: TestBefore22PasswordCommaInjectsMountOptions (0.00s)
+    zz_before22_probe_test.go:49: log line: {"level":"error","ts":1793565775.378488,"msg":"mount samba err","err":"dial tcp 192.168.1.5:445: i/o timeout","info":{"id":7,"Updated":0,"Created":0,"username":"bob","password":"hunter2-SMB-secret","host":"192.168.1.5","port":"445","status":"","directories":"","mount_point":""}}
+    zz_before22_probe_test.go:51: the SMB password is written to the log
+--- FAIL: TestBefore22MountErrorLogsThePassword (0.00s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS/pkg/samba	0.004s
+FAIL

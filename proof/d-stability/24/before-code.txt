@@ -1,0 +1,14 @@
+services/message-bus/main.go:49,132-135 + services/core-api/build/sysroot/usr/lib/systemd/system/rclone.service:4-9 (origin/main 91e4e1a): bus socket at a fixed /tmp path; rclone RC without auth, CORS *
+	unixSocketPath = "/tmp/message-bus.sock"
+...
+	os.Remove(unixSocketPath)
+	// socket listener
+	socketListener, err := net.Listen("unix", unixSocketPath)
+	if err != nil {
+...
+[Service]
+ExecStartPre=/usr/bin/mkdir -p /var/run/rclone 
+ExecStartPre=/usr/bin/rm -f /var/run/rclone/rclone.sock
+ExecStart=/usr/bin/rclone rcd --rc-addr unix:///var/run/rclone/rclone.sock --rc-no-auth --rc-allow-origin "*"
+Restart=always
+RestartSec=10

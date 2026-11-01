@@ -1,0 +1,22 @@
+File: services/core-api/route/v1/recover.go
+func GetRecoverStorage(ctx echo.Context) error {
+	t := strings.TrimSuffix(ctx.Param("type"), "/")
+	driver, known := recoverDrivers[t]
+	if !known {
+		return recoverPage(ctx, http.StatusNotFound, "Unknown storage provider")
+	}
+
+	state := strings.TrimSuffix(ctx.Param("state"), "/")
+	userID, ok := oauthstate.Default.Consume(t, state)
+	if !ok {
+		logger.Error("refused OAuth callback without a valid state", zap.String("driver", t), zap.String("remote_ip", ctx.RealIP()))
+		return recoverPage(ctx, http.StatusForbidden, "This sign-in link is invalid or has expired. Close this window and add the storage again from 6DAiNAS.")
+	}
+
+	code := ctx.QueryParam("code")
+
+func recoverPage(ctx echo.Context, status int, message string) error {
+	ctx.Response().Header().Set("Content-Security-Policy", recoverCSP)
+	ctx.Response().Header().Set("Cache-Control", "no-store")
+	return ctx.HTML(status, "<p>"+html.EscapeString(message)+"</p><script>"+recoverCloseScript+"</script>")
+}

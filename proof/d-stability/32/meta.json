@@ -1,0 +1,1 @@
+{"issue": 32, "status": "done", "commit": "a814eca0776bd653da231e5cf9d734b0d705b1b5", "committed_at": "2026-11-01T20:38:21+00:00", "title": "Atomic writes for config files and /etc/fstab"}

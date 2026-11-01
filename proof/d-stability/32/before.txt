@@ -1,0 +1,66 @@
+$ cd services/storage-service && go test -race -count=1 -v ./pkg/fstab/   # origin/main 91e4e1a, new regression tests copied in
+# Note the concurrent case: the root "/" entry itself was lost from fstab.
+=== RUN   TestRemoveByMountPointIgnoresStaleTempFile
+    fstab_atomic_test.go:53: fstab after remove =
+        # /etc/fstab
+        UUID=root	/	ext4	defaults	0	1
+        UID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        UUID=stale	/media/stale	ext4	defaults	0	0
+        
+        want
+        # /etc/fstab
+        UUID=root	/	ext4	defaults	0	1
+--- FAIL: TestRemoveByMountPointIgnoresStaleTempFile (0.00s)
+=== RUN   TestAddToFileWithoutTrailingNewline
+    fstab_atomic_test.go:68: invalid fstab entry
+--- FAIL: TestAddToFileWithoutTrailingNewline (0.00s)
+=== RUN   TestRewriteKeepsFileMode
+    fstab_atomic_test.go:86: fstab mode = -rw-r--r-- after rewrite, want 0640
+--- FAIL: TestRewriteKeepsFileMode (0.00s)
+=== RUN   TestConcurrentAddAndRemoveKeepEveryChange
+    fstab_atomic_test.go:105: remove: rename /tmp/TestConcurrentAddAndRemoveKeepEveryChange3014490891/001/fstab.casaos.new /tmp/TestConcurrentAddAndRemoveKeepEveryChange3014490891/001/fstab: no such file or directory
+    fstab_atomic_test.go:105: remove: rename /tmp/TestConcurrentAddAndRemoveKeepEveryChange3014490891/001/fstab.casaos.new /tmp/TestConcurrentAddAndRemoveKeepEveryChange3014490891/001/fstab: no such file or directory
+    fstab_atomic_test.go:105: remove: rename /tmp/TestConcurrentAddAndRemoveKeepEveryChange3014490891/001/fstab.casaos.new /tmp/TestConcurrentAddAndRemoveKeepEveryChange3014490891/001/fstab: no such file or directory
+    fstab_atomic_test.go:105: remove: rename /tmp/TestConcurrentAddAndRemoveKeepEveryChange3014490891/001/fstab.casaos.new /tmp/TestConcurrentAddAndRemoveKeepEveryChange3014490891/001/fstab: no such file or directory
+    fstab_atomic_test.go:105: remove: rename /tmp/TestConcurrentAddAndRemoveKeepEveryChange3014490891/001/fstab.casaos.new /tmp/TestConcurrentAddAndRemoveKeepEveryChange3014490891/001/fstab: no such file or directory
+    fstab_atomic_test.go:133: mount points after concurrent edits:
+         got  [/media/new0 /media/new3 /media/new4 /media/new6 /media/new7]
+         want [/ /media/new0 /media/new1 /media/new2 /media/new3 /media/new4 /media/new5 /media/new6 /media/new7 /media/new8 /media/new9]
+        file:
+        UUID=new6	/media/new6	ext4	defaults	0	0	# Added by the CasaOS
+        UUID=new7	/media/new7	ext4	defaults	0	0	# Added by the CasaOS
+        UUID=new3	/media/new3	ext4	defaults	0	0	# Added by the CasaOS
+        UUID=new0	/media/new0	ext4	defaults	0	0	# Added by the CasaOS
+        UUID=new4	/media/new4	ext4	defaults	0	0	# Added by the CasaOS
+--- FAIL: TestConcurrentAddAndRemoveKeepEveryChange (0.01s)
+=== RUN   TestFSTab
+--- PASS: TestFSTab (0.00s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS-LocalStorage/pkg/fstab	0.035s
+FAIL
+
+$ cd services/message-bus && go test -race -count=1 -v ./config/   # origin/main
+=== RUN   TestSaveSetupNeverExposesPartialFile
+config file not exist, create it
+    init_atomic_test.go:65: a reader saw an incomplete config file (0 bytes) while it was being saved
+--- FAIL: TestSaveSetupNeverExposesPartialFile (0.07s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS-MessageBus/config	0.093s
+FAIL

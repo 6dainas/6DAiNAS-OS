@@ -1,0 +1,21 @@
+File: services/core-api/pkg/samba/mount.go
+func ShareMountPoint(host, share string) (string, error) {
+	dir, err := HostDir(host)
+	if err != nil {
+		return "", err
+	}
+	if err := ValidateShareName(share); err != nil {
+		return "", err
+	}
+	return confined(dir, share)
+}
+func MountOptions(username, password string) (string, error) {
+	if username == "" || strings.ContainsAny(username, ",=") || hasControl(username) {
+		return "", ErrInvalidUsername
+	}
+	if strings.ContainsRune(password, 0) || strings.ContainsAny(password, "\n\r") {
+		return "", ErrInvalidPassword
+	}
+	return "username=" + username + ",password=" + strings.ReplaceAll(password, ",", ",,"), nil
+}
+

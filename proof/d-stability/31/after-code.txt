@@ -1,0 +1,28 @@
+services/storage-service/route/v1/disklock.go (new) + route/v1/storage.go PutFormatStorage
+// tryLock marks the disk holding path as busy. It returns false when another
+// operation already holds that disk. On success the caller must call the
+// returned unlock function when it is done; calling it again is a no-op.
+func (s *diskLockSet) tryLock(path string) (unlock func(), ok bool) {
+	key := diskKey(path)
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, held := s.busy[key]; held {
+		return nil, false
+	}
+	s.busy[key] = struct{}{}
+
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			s.mu.Lock()
+			delete(s.busy, key)
+			s.mu.Unlock()
+		})
+	}, true
+...
+	unlock, ok := diskLocks.tryLock(path)
+	if !ok {
+		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.DISK_BUSYING, Message: common_err.GetMsg(common_err.DISK_BUSYING)})
+	}
+	defer unlock()

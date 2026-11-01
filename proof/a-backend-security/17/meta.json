@@ -1,0 +1,1 @@
+{"issue": 17, "status": "partial", "commit": "6bcc36efa0a7f3a9cdb9078d8a4898e76b0fba76", "committed_at": "2026-11-01T21:11:15+00:00", "title": "Authorize user management and stop mass assignment"}

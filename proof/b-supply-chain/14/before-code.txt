@@ -1,0 +1,23 @@
+# File: services/app-management/pkg/utils/downloadHelper/getter.go (origin/main)
+func Download(src string, dst string) error {
+	backgroundCtx := context.Background()
+	client := &getter.Client{
+		Ctx:     backgroundCtx,
+		Src:     src,
+		Dst:     dst,
+		Mode:    getter.ClientModeAny,
+		Options: []getter.ClientOption{},
+	}
+
+	return client.Get()
+}
+# File: services/app-management/build/sysroot/etc/6dainas-os/app-management.conf.sample (origin/main)
+[server]
+appstore = https://cdn.jsdelivr.net/gh/IceWhaleTech/CasaOS-AppStore@gh-pages/store/main.zip
+appstore = https://github.com/bigbeartechworld/big-bear-casaos/archive/refs/heads/master.zip
+# File: installer/update.sh (origin/main)
+    # Modify app store configuration
+    sed -i "/ServerAPI/d" "$PREFIX/etc/6dainas-os/app-management.conf"
+    sed -i "/ServerApi/d" "$PREFIX/etc/6dainas-os/app-management.conf"
+    sed -i '/appstore/d' "$PREFIX/etc/6dainas-os/app-management.conf"
+    sed -i "/server/aappstore = https://github.com/IceWhaleTech/_appstore/archive/refs/heads/main.zip" "$PREFIX/etc/6dainas-os/app-management.conf"

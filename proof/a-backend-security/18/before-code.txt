@@ -1,0 +1,24 @@
+File: CasaOS-Common utils/jwt/jwt.go (external, v0.4.11-alpha4): Validate never looks at the issuer
+func Validate(token string, publicKeyFunc func() (*ecdsa.PublicKey, error)) (bool, *Claims, error) {
+	claims, err := ParseToken(token, publicKeyFunc)
+	if err != nil {
+		return false, nil, err
+	}
+
+	if claims != nil {
+		return true, claims, nil
+	}
+
+	return false, nil, errors.New("invalid token")
+}
+
+File: apps/ui/src/components/logsAndTerminal/TerminalCard.vue (origin/main 91e4e1a): SSH password and token in the URL
+				postData.token = this.$store.state.access_token
+				this.wsUrl = `${this.$wsProtocol}//${this.$baseURL}/v1/sys/wsssh?${qs.stringify(postData)}`
+
+File: apps/ui/src/components/filebrowser/drop/DropPage.vue (origin/main): token in the URL, printed to the console
+			const url = `${this.$wsProtocol}//${this.$baseURL}/v1/file/ws?token=${access_token}&peer=${this.selfId}`;
+			console.log(url);
+
+File: services/core-api/route/v1.go (origin/main): access log with the full URI
+	e.Use(echo_middleware.Logger())

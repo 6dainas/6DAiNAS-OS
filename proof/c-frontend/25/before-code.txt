@@ -1,0 +1,14 @@
+# apps/ui/package.json (origin/main 91e4e1a) - unpinned openapi clients and vulnerable versions
+19:    "@icewhale/casaos-appmanagement-openapi": "latest",
+20:    "@icewhale/casaos-openapi": "latest",
+35:    "axios": "^0.28.1",
+47:    "dompurify": "^3.0.6",
+58:    "js-yaml": "^4.1.0",
+61:    "lodash": "^4.17.21",
+63:    "markdown-it": "^13.0.1",
+67:    "nanoid": "^4.0.2",
+68:    "qs": "^6.11.2",
+72:    "socket.io-client": "^2.5.0",
+144:    "swiper": "^5.4.5",
+
+# (no root package.json: no pnpm overrides for transitive dependencies; release.yml has no audit step)

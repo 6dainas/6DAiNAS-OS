@@ -1,0 +1,99 @@
+$ cd services/storage-service && go test -race -count=1 -v -run TestPutFormatStorageRejectsConcurrentFormatOfSameDisk ./route/v1/   # on origin/main 91e4e1a
+=== RUN   TestPutFormatStorageRejectsConcurrentFormatOfSameDisk
+==================
+WARNING: DATA RACE
+Read at 0x00c0007d18f0 by goroutine 30:
+  runtime.mapaccess2_faststr()
+      /usr/local/go1.24.7/src/internal/runtime/maps/runtime_faststr_swiss.go:162 +0x0
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.PutFormatStorage()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage.go:318 +0x4f5
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.callPutFormatStorage()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage_concurrency_test.go:67 +0x806
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.TestPutFormatStorageRejectsConcurrentFormatOfSameDisk.func2()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage_concurrency_test.go:98 +0xdc
+
+Previous write at 0x00c0007d18f0 by goroutine 37:
+  runtime.mapassign_faststr()
+      /usr/local/go1.24.7/src/internal/runtime/maps/runtime_faststr_swiss.go:263 +0x0
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.PutFormatStorage()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage.go:322 +0x6a7
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.callPutFormatStorage()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage_concurrency_test.go:67 +0x806
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.TestPutFormatStorageRejectsConcurrentFormatOfSameDisk.func2()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage_concurrency_test.go:98 +0xdc
+
+Goroutine 30 (running) created at:
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.TestPutFormatStorageRejectsConcurrentFormatOfSameDisk()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage_concurrency_test.go:95 +0x371
+  testing.tRunner()
+      /usr/local/go1.24.7/src/testing/testing.go:1792 +0x225
+  testing.(*T).Run.gowrap1()
+      /usr/local/go1.24.7/src/testing/testing.go:1851 +0x44
+
+Goroutine 37 (running) created at:
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.TestPutFormatStorageRejectsConcurrentFormatOfSameDisk()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage_concurrency_test.go:95 +0x371
+  testing.tRunner()
+      /usr/local/go1.24.7/src/testing/testing.go:1792 +0x225
+  testing.(*T).Run.gowrap1()
+      /usr/local/go1.24.7/src/testing/testing.go:1851 +0x44
+==================
+==================
+WARNING: DATA RACE
+Read at 0x00c0006c59f8 by goroutine 28:
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.PutFormatStorage()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage.go:318 +0x504
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.callPutFormatStorage()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage_concurrency_test.go:67 +0x806
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.TestPutFormatStorageRejectsConcurrentFormatOfSameDisk.func2()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage_concurrency_test.go:98 +0xdc
+
+Previous write at 0x00c0006c59f8 by goroutine 37:
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.PutFormatStorage()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage.go:322 +0x6b6
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.callPutFormatStorage()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage_concurrency_test.go:67 +0x806
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.TestPutFormatStorageRejectsConcurrentFormatOfSameDisk.func2()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage_concurrency_test.go:98 +0xdc
+
+Goroutine 28 (running) created at:
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.TestPutFormatStorageRejectsConcurrentFormatOfSameDisk()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage_concurrency_test.go:95 +0x371
+  testing.tRunner()
+      /usr/local/go1.24.7/src/testing/testing.go:1792 +0x225
+  testing.(*T).Run.gowrap1()
+      /usr/local/go1.24.7/src/testing/testing.go:1851 +0x44
+
+Goroutine 37 (running) created at:
+  github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.TestPutFormatStorageRejectsConcurrentFormatOfSameDisk()
+      /tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage_concurrency_test.go:95 +0x371
+  testing.tRunner()
+      /usr/local/go1.24.7/src/testing/testing.go:1792 +0x225
+  testing.(*T).Run.gowrap1()
+      /usr/local/go1.24.7/src/testing/testing.go:1851 +0x44
+==================
+    testing.go:1490: race detected during execution of test
+--- FAIL: TestPutFormatStorageRejectsConcurrentFormatOfSameDisk (0.01s)
+FAIL
+FAIL	github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1	0.090s
+FAIL
+
+
+$ go test -count=500 -run TestPutFormatStorageRejectsConcurrentFormatOfSameDisk ./route/v1/   # without -race, on origin/main (3rd attempt; the first two passed by luck)
+fatal error: concurrent map writes
+
+goroutine 221 [running]:
+internal/runtime/maps.fatal({0x21dae88?, 0xc0009ed530?})
+	/usr/local/go1.24.7/src/runtime/panic.go:1058 +0x18
+github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.PutFormatStorage({0x26782e0, 0xc000826000})
+	/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage.go:322 +0x498
+github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.callPutFormatStorage(0xc0005f28c0, {0x21bf5e3, 0x9})
+	/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage_concurrency_test.go:67 +0x3c5
+github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.TestPutFormatStorageRejectsConcurrentFormatOfSameDisk.func2()
+	/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage_concurrency_test.go:98 +0x93
+created by github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1.TestPutFormatStorageRejectsConcurrentFormatOfSameDisk in goroutine 210
+	/tmp/claude-0/-home-user-6dainas-os/ee49e82d-2a74-5516-84f6-473234a9d9c4/scratchpad/main-wt/services/storage-service/route/v1/storage_concurrency_test.go:95 +0x1c5
+
+[... goroutine dump truncated ...]
+FAIL	github.com/IceWhaleTech/CasaOS-LocalStorage/route/v1	0.100s
+FAIL

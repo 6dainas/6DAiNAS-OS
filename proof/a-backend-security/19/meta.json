@@ -1,0 +1,1 @@
+{"issue": 19, "status": "done", "commit": "237f5c53e94a0fc62c0e43d60b6acfe351a7dec8", "committed_at": "2026-11-01T20:34:34+00:00", "title": "Lock down CORS and add browser security headers"}

@@ -1,0 +1,1 @@
+{"issue": 14, "status": "done", "commit": "32a741ee90d999caf1c4eb2b0fefecf618daad1c", "committed_at": "2026-11-01T21:13:27+00:00", "title": "App stores come from untrusted defaults and are fetched unsafely"}

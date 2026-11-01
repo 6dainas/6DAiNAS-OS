@@ -1,0 +1,10 @@
+# File: .github/workflows/release.yml (origin/main) - the only workflow; runs on version tags only
+name: 6DAiNAS-OS Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+# File: installer/cloudflare-install-worker.js (origin/main) - installers are served live from main
+async function serveRepoFile(env, owner, repo, path) {
+  const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=main`;

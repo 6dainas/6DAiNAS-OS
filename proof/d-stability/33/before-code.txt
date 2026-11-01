@@ -1,0 +1,19 @@
+services/message-bus/main.go:198-215 (origin/main 91e4e1a): no signal handling; serve until a listener fails, then panic (same pattern in 5 of 6 services)
+	go func() {
+		err := server.Serve(listener)
+		httpServerErrChan <- err
+	}()
+
+	go func() {
+		err := socketServer.Serve(socketListener)
+		socketServerErrChan <- err
+	}()
+
+	select {
+	case err := <-httpServerErrChan:
+		if err != nil {
+			logger.Info("MessageBus service is stopped", zap.Error(err))
+			panic(err)
+		}
+	case err := <-socketServerErrChan:
+		if err != nil {

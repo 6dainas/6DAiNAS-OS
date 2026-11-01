@@ -1,0 +1,31 @@
+$ bash verify_units.sh services   # unit files from origin/main 91e4e1a, temp root with stub binaries
+## systemd-analyze verify (stub binaries in a temp root)
+6dainas-app-management.service: ok
+6dainas-gateway.service: ok
+6dainas-local-storage-first.service: ok
+6dainas-local-storage.service: ok
+6dainas-message-bus.service: ok
+6dainas-user-service.service: ok
+6dainas.service: ok
+rclone.service: ok
+
+## systemd-analyze security --offline=yes (overall exposure; lower is better)
+6dainas-app-management.service           9.4 UNSAFE :-{
+6dainas-gateway.service                  9.4 UNSAFE :-{
+6dainas-local-storage-first.service      9.4 UNSAFE :-{
+6dainas-local-storage.service            9.4 UNSAFE :-{
+6dainas-message-bus.service              9.4 UNSAFE :-{
+6dainas-user-service.service             9.4 UNSAFE :-{
+6dainas.service                          9.4 UNSAFE :-{
+rclone.service                           9.4 UNSAFE :-{
+
+$ bash socket_demo.sh   # real gateway + message-bus binaries from origin/main
+== before (origin/main 91e4e1a) ==
+socket /tmp/message-bus.sock: srwxr-xr-x owner=root group=root
+socket <runtime-root>/run/message-bus.sock: absent
+publish over the socket: HTTP 200
+after stop: /tmp/message-bus.sock left behind (srwxr-xr-x root, checked with ls; the bus dies on SIGTERM)
+
+$ grep -n "rc-no-auth|mkdir -p /var/run/rclone" services/core-api/build/sysroot/usr/lib/systemd/system/rclone.service   # origin/main
+5:ExecStartPre=/usr/bin/mkdir -p /var/run/rclone 
+7:ExecStart=/usr/bin/rclone rcd --rc-addr unix:///var/run/rclone/rclone.sock --rc-no-auth --rc-allow-origin "*"

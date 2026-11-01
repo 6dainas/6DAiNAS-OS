@@ -1,0 +1,43 @@
+# Production build of origin/main (91e4e1a): 'pnpm run build' in apps/ui, NODE_ENV unset (as in CI)
+> pnpm validate:favicons && node message_bus.build.js && vue-cli-service build --dest ./build/sysroot/var/lib/6dainas-os/www/ --mode production && node scripts/check-bundle-env.mjs ./build/sysroot/var/lib/6dainas-os/www/
+-  Building for production...
+ DONE  Build complete. The build/sysroot/var/lib/6dainas-os/www directory is ready to be deployed.
+check-bundle-env: OK (43 files scanned, 107 environment values checked)
+build exit=0 duration=73s
+
+== dist total (du -sh):
+40M
+== dist total bytes (du -sb):
+40516305
+== JS bytes (all .js):
+30956234
+== number of .js files:
+42
+== number of .gz files:
+0
+== 5 largest .js files:
+3756959 ./vendors-node_modules_pnpm_kangc_v-md-editor_1_7_12_vue-template-compiler_2_7_16_vue_2_7_16_no-3b24ae.7206ab68.js
+3501913 ./src_views_Home_vue.b8ba2470.js
+3441171 ./vendors-node_modules_pnpm_icewhale_casaos-appmanagement-openapi_0_4_17-alpha1_node_modules_ic-1f29df.de5907b3.js
+3424951 ./vendors-node_modules_pnpm_codemirror_5_65_21_node_modules_codemirror_addon_comment_comment_js-000bfb.66f8fd1c.js
+2603847 ./vendors-node_modules_pnpm_artplayer_4_6_2_node_modules_artplayer_dist_artplayer_js-node_modul-c8f5d8.5742f03b.js
+== Home chunk(s):
+3501913 ./src_views_Home_vue.b8ba2470.js
+== dev markers:
+  files with webpack eval/devtool 'sourceURL=webpack://': 41
+  files with path-based module ids './src/': 22
+  files with 'You are running Vue in development mode': 1
+  files with 'Download the Vue Devtools extension': 1
+  files with '/*! ./src/' webpack dev comments: 24
+  files with literal "development" NODE_ENV checks left in: 0
+  files with 'process.env.NODE_ENV' replaced by "prod": 1
+== app.js / index.html head:
+-rw-r--r-- 1 root root 1474 Nov  1 20:07 index.html
+custom.js
+
+# Vue devtools flag as compiled into the shipped bundle (devtools stays ON because NODE_ENV is "prod"):
+devtools: \"prod\" !== 'production'
+# First 300 bytes of app.*.js (not minified, file paths used as module ids):
+(function(){var __webpack_modules__={"../../node_modules/.pnpm/babel-loader@8.4.1_@babel+core@7.29.0_webpack@5.106.2/node_modules/babel-loader/lib/index.js??clonedRuleSet-40.use[0]!../../node_modules/.pnpm/vue-loader@15.11.1_@vue+compiler-sfc@3.5.34_css-loader@6.11.0_webpack@5.106.2__ejs@3.1.10_lod_
+# eval() source-map wrappers (sourceURL=webpack://) in app.*.js:
+372
