@@ -9,7 +9,7 @@ This file is on the `audit/evidence` branch. It records where the November 2026 
   - the P1 stability fixes (PR #69);
   - the non-root test fix (PR #70);
   - the P1 backend security fixes (PR #71).
-- **Release workflow:** run 41354205123 was still running at handoff. Check that it succeeded and that the release has the amd64, arm64 and arm-7 tarballs plus `checksums.txt`. If it failed, read the failed job's log, fix the cause on `main`, delete the release and tag, and re-publish.
+- **Release workflow:** the first run (41354205123) failed in validate, at the UI step (`pnpm test --run` is rejected by pnpm 9). Fixed by PR #72 (`main` @ `956e310`). The owner must delete the release and the `v0.6.0-beta.5` tag, then re-publish from `main`. After that, check the release has the amd64, arm64 and arm-7 tarballs plus `checksums.txt`.
 
 ## P1 status (board: https://github.com/users/6dainas/projects/1)
 | State | Issues |
