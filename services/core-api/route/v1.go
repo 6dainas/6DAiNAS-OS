@@ -2,6 +2,7 @@ package route
 
 import (
 	"crypto/ecdsa"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"net/http"
 	"strconv"
 
@@ -43,7 +44,7 @@ func InitV1Router() http.Handler {
 	//	e.Any("/v1/test", v1.CheckNetwork)
 	v1Group.Use(echo_middleware.JWTWithConfig(echo_middleware.JWTConfig{
 		Skipper: func(c echo.Context) bool {
-			return c.RealIP() == "::1" || c.RealIP() == "127.0.0.1"
+			return platform.IsTrustedServiceRequest(c.Request().Header.Get(platform.ServiceTokenHeader), c.RealIP())
 		},
 		ParseTokenFunc: func(token string, c echo.Context) (interface{}, error) {
 			valid, claims, err := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(config.CommonInfo.RuntimePath) })
@@ -165,6 +166,8 @@ func InitV1Router() http.Handler {
 				v1ConnectionsGroup.POST("", v1.PostSambaConnectionsCreate)
 				v1ConnectionsGroup.DELETE("/:id", v1.DeleteSambaConnections)
 			}
+			v1SambaGroup.GET("/credentials", v1.GetSambaCredentials)
+			v1SambaGroup.PUT("/credentials", v1.PutSambaCredentials)
 			v1SharesGroup := v1SambaGroup.Group("/shares")
 			v1SharesGroup.Use()
 			{

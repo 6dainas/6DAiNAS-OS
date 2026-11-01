@@ -32,7 +32,6 @@ import (
 	"github.com/IceWhaleTech/CasaOS-UserService/pkg/utils/file"
 	model2 "github.com/IceWhaleTech/CasaOS-UserService/service/model"
 	"github.com/labstack/echo/v4"
-	uuid "github.com/satori/go.uuid"
 	"github.com/tidwall/gjson"
 	"go.uber.org/zap"
 	"golang.org/x/time/rate"
@@ -49,7 +48,19 @@ func PostUserRegister(ctx echo.Context) error {
 	username := json["username"]
 	pwd := json["password"]
 	key := json["key"]
-	if _, ok := service.UserRegisterHash[key]; !ok {
+
+	// Registration only creates the first account. Holding the lock across
+	// the user-count check and the insert stops two requests from both
+	// seeing an empty system.
+	service.RegistrationMu.Lock()
+	defer service.RegistrationMu.Unlock()
+
+	if service.MyService.User().GetUserCount() > 0 {
+		service.RegisterKeys.Clear()
+		return ctx.JSON(common_err.CLIENT_ERROR,
+			model.Result{Success: common_err.USER_EXIST, Message: "This device is already set up"})
+	}
+	if !service.RegisterKeys.Valid(key) {
 		return ctx.JSON(common_err.CLIENT_ERROR,
 			model.Result{Success: common_err.KEY_NOT_EXIST, Message: common_err.GetMsg(common_err.KEY_NOT_EXIST)})
 	}
@@ -83,7 +94,8 @@ func PostUserRegister(ctx echo.Context) error {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
 	}
 	file.MkDir(config.AppInfo.UserDataPath + "/" + strconv.Itoa(user.Id))
-	delete(service.UserRegisterHash, key)
+	// The device now has an owner: no outstanding setup key may be reused.
+	service.RegisterKeys.Clear()
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }
 
@@ -782,8 +794,11 @@ func GetUserStatus(ctx echo.Context) error {
 		data["initialized"] = true
 		data["key"] = ""
 	} else {
-		key := uuid.NewV4().String()
-		service.UserRegisterHash[key] = key
+		key, err := service.RegisterKeys.Issue()
+		if err != nil {
+			logger.Error("failed to issue setup key", zap.Error(err))
+			return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
+		}
 		data["key"] = key
 		data["initialized"] = false
 	}

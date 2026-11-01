@@ -62,6 +62,8 @@ const props = defineProps({
 	},
 })
 
+const emit = defineEmits(['change'])
+
 const items = computed({
 	get() {
 		return props.devices

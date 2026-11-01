@@ -37,7 +37,7 @@ const componentState = ref("init")
 const ignoreElRef = ref(null)
 const sourceDorpRef = ref(null)
 const onClickOutsideHandler = [
-	(ev) => {
+	() => {
 		changeInputState(true)
 	},
 	{ ignore: [ignoreElRef] }
@@ -128,7 +128,7 @@ function getSourceList() {
 
 onMounted(() => {
 	getSourceList()
-	subscribe("app-store:register-end", res => {
+	subscribe("app-store:register-end", () => {
 		app.$buefy.toast.open({
 			message: "Updating the information source of the app store is complete.",
 			duration: 5000,
@@ -139,7 +139,7 @@ onMounted(() => {
 		url.value = "";
 		addLoadingState.value = false;
 	})
-	subscribe("app-store:register-error", res => {
+	subscribe("app-store:register-error", () => {
 		app.$buefy.toast.open({
 			message: "Failed to update the information source of the app store.",
 			duration: 5000,

@@ -2,7 +2,6 @@ import qs from 'qs'
 import has from 'lodash/has'
 import union from 'lodash/union'
 import copy from 'clipboard-copy'
-import dayjs from 'dayjs'
 import { renderSize } from './file_utils'
 
 const typeMap = {

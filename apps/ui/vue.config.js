@@ -1,9 +1,6 @@
 const webpack = require("webpack");
-const path = require("path");
 const NodePolyfillPlugin = require("node-polyfill-webpack-plugin");
-const dotenv = require("dotenv");
 const isProd = process.env.NODE_ENV === "prod";
-const TerserPlugin = require("terser-webpack-plugin");
 
 module.exports = {
 	publicPath: "/",
@@ -44,12 +41,13 @@ module.exports = {
 			})
 		);
 
-		config.plugin("define").use(require("webpack/lib/DefinePlugin"), [
-			{
-				"process.env": JSON.stringify(process.env),
-				BUILT_TIME: JSON.stringify(Date()),
-			},
-		]);
+		// Extend Vue CLI's own DefinePlugin instead of replacing it. Vue CLI
+		// exposes only NODE_ENV, BASE_URL and VUE_APP_* variables to the client;
+		// never serialise the whole build environment into the public bundle.
+		config.plugin("define").tap((args) => {
+			args[0].BUILT_TIME = JSON.stringify(Date());
+			return args;
+		});
 		// 添加 NodePolyfillPlugin wbepack5 专用插件
 		config.plugin("node-polyfill").use(NodePolyfillPlugin);
 

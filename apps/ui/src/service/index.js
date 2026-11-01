@@ -6,7 +6,7 @@ import {
 	Configuration,
 	ComposeMethodsApiFactory,
 	InternalMethodsApiFactory,
-	AppStoreMethodsApiFactory, AppStoreMethodsApiFp, AppStoreMethodsApi
+	AppStoreMethodsApi
 } from "@icewhale/casaos-appmanagement-openapi";
 
 // 初始化 openapi 配置

@@ -296,7 +296,7 @@ export default {
       }
     },
     currentCate: {
-      handler(val) {
+      handler() {
         if (!this.isFirst) {
           this.counterPatchGetStoreList++
         }
@@ -304,7 +304,7 @@ export default {
       deep: true,
     },
     currentAuthor: {
-      handler(val) {
+      handler() {
         if (!this.isFirst) {
           this.counterPatchGetStoreList++
         }
@@ -313,7 +313,7 @@ export default {
     },
     // Watch if app sort changes
     currentSort: {
-      handler(val) {
+      handler() {
         if (!this.isFirst) {
           this.counterPatchGetStoreList++
         }
@@ -721,7 +721,7 @@ export default {
      * @param {*}
      * @return {*} void
      */
-    installComposeApp(dockerComposeCommands, appName) {
+    installComposeApp(dockerComposeCommands) {
       return this.$openAPI.appManagement.compose
         .installComposeApp(dockerComposeCommands, false, true)
         .then((res) => {

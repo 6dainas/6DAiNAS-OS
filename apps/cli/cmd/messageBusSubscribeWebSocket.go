@@ -17,6 +17,7 @@ package cmd
 
 import (
 	"fmt"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"log"
 	"strings"
 
@@ -51,7 +52,13 @@ func subscribeWS(rootURL, messageType, sourceID, names string, bufferSize uint) 
 		wsURL = fmt.Sprintf("ws://%s/%s/%s/%s?names=%s", strings.TrimRight(rootURL, "/"), BasePathMessageBus, messageType, sourceID, names)
 	}
 
-	ws, err := websocket.Dial(wsURL, "", "http://localhost")
+	wsConfig, err := websocket.NewConfig(wsURL, "http://localhost")
+	if err != nil {
+		log.Fatalln(err.Error())
+	}
+	platform.SetServiceTokenHeader(wsConfig.Header, wsConfig.Location)
+
+	ws, err := websocket.DialConfig(wsConfig)
 	if err != nil {
 		log.Fatalln(err.Error())
 	}

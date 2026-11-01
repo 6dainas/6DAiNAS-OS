@@ -256,7 +256,7 @@ export default {
 
 			this.receivedfiles = message.text;
 		});
-		this.$EventBus.$on("close-connection", (e) => {
+		this.$EventBus.$on("close-connection", () => {
 			this.progress = 0;
 			this.uploadDisabled = false;
 		});

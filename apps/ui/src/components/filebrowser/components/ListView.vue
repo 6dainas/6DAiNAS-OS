@@ -17,7 +17,7 @@
 						<div class="tr-wrapper">
 							<div class="tr">
 								<div class="th"></div>
-								<div v-for="header in headerList" class="th" v-if="isMobile ? header.showOnMobile : true"
+								<div v-for="header in visibleHeaders" :key="header.sort" class="th"
 									@click="onHeaderClick(header)">
 									<div class="one-line">{{ $t(header.text) }}</div>
 									<b-icon v-show="sort === header.sort" icon="expand-down" class="is-18 ml-1"
@@ -139,6 +139,10 @@ export default {
 		this.M_WIDTH = 768;
 	},
 	computed: {
+		// Headers shown on this screen size (filtered here instead of v-if inside v-for).
+		visibleHeaders() {
+			return this.isMobile ? this.headerList.filter((header) => header.showOnMobile) : this.headerList;
+		},
 		containerHeight() {
 			return this.isMobile ? "mobile-list-height" : "";
 		},

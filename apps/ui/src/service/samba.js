@@ -43,5 +43,15 @@ const samba = {
 	deleteShare(id) {
 		return api.delete(`${PREFIX}/shares/${id}`);
 	},
+
+	// account clients use to connect to shares
+	getCredentials() {
+		return api.get(`${PREFIX}/credentials`);
+	},
+
+	// set the share password; an empty password generates a new one
+	setCredentials(password) {
+		return api.put(`${PREFIX}/credentials`, {password});
+	},
 }
 export default samba;

@@ -31,6 +31,8 @@ import (
 )
 
 func InitFunction() {
+	// Upgrade shares created before authenticated shares existed (#2).
+	go service.MyService.Shares().MigrateSambaConfig()
 	go InitNetworkMount()
 	go InitInfo()
 	//go InitZerotier()

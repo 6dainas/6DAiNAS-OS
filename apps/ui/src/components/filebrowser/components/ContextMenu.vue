@@ -206,7 +206,7 @@ export default {
 				this.filePanel.uploaderInstance.assignBrowse(document.getElementById('upfolderBtn'), true)
 			});
 		},
-		dorpActiveChange($event, el) {
+		dorpActiveChange($event) {
 			if ($event) {
 				this.isConfirmed = false
 			}

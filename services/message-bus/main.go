@@ -7,6 +7,7 @@ import (
 	_ "embed"
 	"flag"
 	"fmt"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"net"
 	"net/http"
 	"net/url"
@@ -67,6 +68,14 @@ func main() {
 	config.InitSetup(*configFlag, _confSample)
 
 	logger.LogInit(config.AppInfo.LogPath, config.AppInfo.LogSaveName, config.AppInfo.LogFileExt)
+
+	// Service-to-service authentication (#4): load or create the per-boot
+	// service token and send it on this service's own calls to other local
+	// services. Loopback requests without it are treated like any other.
+	if _, err := platform.LoadOrCreateServiceToken(); err != nil {
+		logger.Error("failed to load the service token; calls to other services will be rejected", zap.Error(err))
+	}
+	platform.InstallServiceTokenTransport()
 
 	// repository
 	if err := file.IsNotExistMkDir(config.CommonInfo.RuntimePath); err != nil {
@@ -178,6 +187,9 @@ func main() {
 	socketServer := &http.Server{
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
+		// Only connections accepted on the unix socket carry this marker; the
+		// auth skipper trusts it instead of the client-supplied Host header.
+		ConnContext: route.WithUnixSocket,
 	}
 
 	httpServerErrChan := make(chan error, 1)

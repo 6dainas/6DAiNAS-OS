@@ -1,10 +1,10 @@
 {
   "name": "casaos-main",
-  "version": "0.6.0-beta.3",
+  "version": "0.6.0-beta.5",
   "private": true,
   "scripts": {
     "dev": "vue-cli-service serve --mode dev",
-    "build": "pnpm validate:favicons && node message_bus.build.js && vue-cli-service build --dest ./build/sysroot/var/lib/6dainas-os/www/ --mode production",
+    "build": "pnpm validate:favicons && node message_bus.build.js && vue-cli-service build --dest ./build/sysroot/var/lib/6dainas-os/www/ --mode production && node scripts/check-bundle-env.mjs ./build/sysroot/var/lib/6dainas-os/www/",
     "lint": "vue-cli-service lint",
     "build:messagebus": "node message_bus.build.js",
     "test": "vitest",
