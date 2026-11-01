@@ -14,7 +14,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -87,7 +86,8 @@ func PostUserRegister(ctx echo.Context) error {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
 	}
 	user.Password = passwordHash
-	user.Role = "admin"
+	// Registration only ever creates the device's first account: the owner.
+	user.Role = RoleAdmin
 
 	user = service.MyService.User().CreateUser(user)
 	if user.Id == 0 {
@@ -253,10 +253,13 @@ func GetUserAvatar(ctx echo.Context) error {
 			model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
 	}
 
-	if file.Exists(user.Avatar) {
-		ctx.Response().Header().Set("Content-Disposition", "attachment; filename*=utf-8''"+url2.PathEscape(path.Base(user.Avatar)))
+	// The stored path is served only from the user's own folder; anything
+	// else (such as /etc/shadow saved through the old profile update) gets
+	// the default avatar (#17).
+	if avatar := avatarPath(user.Id, user.Avatar); avatar != "" {
+		ctx.Response().Header().Set("Content-Disposition", "attachment; filename*=utf-8''"+url2.PathEscape(path.Base(avatar)))
 		ctx.Response().Header().Set("Cache-Control", "no-cache, no-store, max-age=0, must-revalidate, value")
-		return ctx.File(user.Avatar)
+		return ctx.File(avatar)
 
 	}
 	user.Avatar = filepath.Join(platform.ShareDir(), "www", "avatar.svg")
@@ -281,39 +284,48 @@ func GetUserAvatar(ctx echo.Context) error {
 // @Success 200 {string} string "ok"
 // @Router /user/name/:id [put]
 func PutUserInfo(ctx echo.Context) error {
-	id := ctx.Request().Header.Get("user_id")
-	json := model2.UserDBModel{}
-	ctx.Bind(&json)
-	user := service.MyService.User().GetUserInfoById(id)
-	if user.Id == 0 {
+	// Who is being edited comes from the verified token, never from the
+	// body, and only profile fields can change: not the id, role, avatar
+	// path or password (#17). The UI sends the whole user object; other
+	// fields are ignored.
+	c, ok := currentCaller(ctx)
+	if !ok || c.service {
 		return ctx.JSON(common_err.SERVICE_ERROR,
 			model.Result{Success: common_err.USER_NOT_EXIST_OR_PWD_INVALID, Message: common_err.GetMsg(common_err.USER_NOT_EXIST_OR_PWD_INVALID)})
 	}
-	if len(json.Username) > 0 {
-		u := service.MyService.User().GetUserInfoByUserName(json.Username)
-		if u.Id > 0 {
+	user := c.user
+
+	var body struct {
+		Username    string `json:"username"`
+		Email       string `json:"email"`
+		Nickname    string `json:"nickname"`
+		Description string `json:"description"`
+	}
+	if err := json2.NewDecoder(ctx.Request().Body).Decode(&body); err != nil {
+		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
+	}
+
+	if len(body.Username) > 0 && body.Username != user.Username {
+		if len(body.Username) > usernameMax {
+			return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
+		}
+		if u := service.MyService.User().GetUserInfoByUserName(body.Username); u.Id > 0 {
 			return ctx.JSON(common_err.CLIENT_ERROR,
 				model.Result{Success: common_err.USER_EXIST, Message: common_err.GetMsg(common_err.USER_EXIST)})
 		}
+		user.Username = body.Username
 	}
-
-	if len(json.Email) == 0 {
-		json.Email = user.Email
+	if len(body.Email) > 0 {
+		user.Email = body.Email
 	}
-	if len(json.Avatar) == 0 {
-		json.Avatar = user.Avatar
+	if len(body.Description) > 0 {
+		user.Description = body.Description
 	}
-	if len(json.Role) == 0 {
-		json.Role = user.Role
+	if len(body.Nickname) > 0 {
+		user.Nickname = body.Nickname
 	}
-	if len(json.Description) == 0 {
-		json.Description = user.Description
-	}
-	if len(json.Nickname) == 0 {
-		json.Nickname = user.Nickname
-	}
-	service.MyService.User().UpdateUser(json)
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: json})
+	service.MyService.User().UpdateUser(user)
+	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: user})
 }
 
 // @Summary edit user password
@@ -440,6 +452,11 @@ func GetUserInfoByUsername(ctx echo.Context) error {
 	if len(username) == 0 {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 	}
+	// Users may look themselves up; looking up others needs the admin role.
+	c, ok := currentCaller(ctx)
+	if !ok || (!c.isAdmin() && c.user.Username != username) {
+		return forbidden(ctx)
+	}
 	user := service.MyService.User().GetUserInfoByUserName(username)
 	if user.Id == 0 {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
@@ -491,7 +508,10 @@ func GetUserCustomConf(ctx echo.Context) error {
 		return ctx.JSON(common_err.SERVICE_ERROR,
 			model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
 	}
-	filePath := config.AppInfo.UserDataPath + "/" + id + "/" + name + ".json"
+	filePath, err := userFile(user.Id, name, ".json")
+	if err != nil {
+		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
+	}
 
 	data := file.ReadFullFile(filePath)
 	if !gjson.ValidBytes(data) {
@@ -518,14 +538,16 @@ func PostUserCustomConf(ctx echo.Context) error {
 			model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
 	}
 	data, _ := io.ReadAll(ctx.Request().Body)
-	filePath := config.AppInfo.UserDataPath + "/" + strconv.Itoa(user.Id)
-
-	if err := file.IsNotExistMkDir(filePath); err != nil {
+	if err := file.IsNotExistMkDir(userDir(user.Id)); err != nil {
 		return ctx.JSON(common_err.SERVICE_ERROR,
 			model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
 	}
+	filePath, err := userFile(user.Id, name, ".json")
+	if err != nil {
+		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
+	}
 
-	if err := file.WriteToPath(data, filePath, name+".json"); err != nil {
+	if err := file.WriteToPath(data, filepath.Dir(filePath), filepath.Base(filePath)); err != nil {
 		return ctx.JSON(common_err.SERVICE_ERROR,
 			model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
 	}
@@ -563,8 +585,11 @@ func DeleteUserCustomConf(ctx echo.Context) error {
 		return ctx.JSON(common_err.SERVICE_ERROR,
 			model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
 	}
-	filePath := config.AppInfo.UserDataPath + "/" + strconv.Itoa(user.Id) + "/" + name + ".json"
-	err := os.Remove(filePath)
+	filePath, err := userFile(user.Id, name, ".json")
+	if err != nil {
+		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
+	}
+	err = os.Remove(filePath)
 	if err != nil {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
 	}
@@ -578,7 +603,17 @@ func DeleteUserCustomConf(ctx echo.Context) error {
  * @router:/user/delete/:id
  */
 func DeleteUser(ctx echo.Context) error {
+	// Admins only (see RequireAdmin on the route). The last admin can't be
+	// removed: with no account left the device returns to first-run
+	// setup, which anyone on the network could complete (#17).
 	id := ctx.Param("id")
+	user := service.MyService.User().GetUserInfoById(id)
+	if user.Id == 0 {
+		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
+	}
+	if user.Role == RoleAdmin && service.MyService.User().GetAdminCount() <= 1 {
+		return ctx.JSON(http.StatusConflict, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: "the last admin account can't be deleted"})
+	}
 	service.MyService.User().DeleteUserById(id)
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: id})
 }
@@ -598,11 +633,17 @@ func PutUserImage(ctx echo.Context) error {
 	if len(path) == 0 || len(key) == 0 {
 		return ctx.JSON(http.StatusOK, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 	}
+	// The picture is picked in the file manager: it must come from the data
+	// folders, not from anywhere on the system (#17).
+	path, err := platform.ResolveWithin(path, platform.FileRoots())
+	if err != nil {
+		return ctx.JSON(http.StatusForbidden, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: common_err.GetMsg(common_err.INSUFFICIENT_PERMISSIONS)})
+	}
 	if !file.Exists(path) {
 		return ctx.JSON(http.StatusOK, model.Result{Success: common_err.FILE_DOES_NOT_EXIST, Message: common_err.GetMsg(common_err.FILE_DOES_NOT_EXIST)})
 	}
 
-	_, err := file.GetImageExt(path)
+	_, err = file.GetImageExt(path)
 	if err != nil {
 		return ctx.JSON(http.StatusOK, model.Result{Success: common_err.NOT_IMAGE, Message: common_err.GetMsg(common_err.NOT_IMAGE)})
 	}
@@ -615,8 +656,14 @@ func PutUserImage(ctx echo.Context) error {
 	if fstat.Size() > 10<<20 {
 		return ctx.JSON(http.StatusOK, model.Result{Success: common_err.IMAGE_TOO_LARGE, Message: common_err.GetMsg(common_err.IMAGE_TOO_LARGE)})
 	}
-	ext := file.GetExt(path)
-	filePath := config.AppInfo.UserDataPath + "/" + strconv.Itoa(user.Id) + "/" + key + ext
+	ext, err := imageSuffix(path)
+	if err != nil {
+		return ctx.JSON(http.StatusOK, model.Result{Success: common_err.NOT_IMAGE, Message: common_err.GetMsg(common_err.NOT_IMAGE)})
+	}
+	filePath, err := userFile(user.Id, key, ext)
+	if err != nil {
+		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
+	}
 	file.CopySingleFile(path, filePath, "overwrite")
 
 	data := make(map[string]string, 3)
@@ -648,11 +695,10 @@ func PostUserUploadImage(ctx echo.Context) error {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.CLIENT_ERROR, Message: common_err.GetMsg(common_err.CLIENT_ERROR), Data: err.Error()})
 	}
 
-	_, err = file.GetImageExtByName(f.Filename)
+	ext, err := imageSuffix(f.Filename)
 	if err != nil {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.NOT_IMAGE, Message: common_err.GetMsg(common_err.NOT_IMAGE)})
 	}
-	ext := filepath.Ext(f.Filename)
 	user := service.MyService.User().GetUserInfoById(id)
 
 	if user.Id == 0 {
@@ -661,7 +707,10 @@ func PostUserUploadImage(ctx echo.Context) error {
 	if t == "avatar" {
 		key = "avatar"
 	}
-	path := config.AppInfo.UserDataPath + "/" + strconv.Itoa(user.Id) + "/" + key + ext
+	path, err := userFile(user.Id, key, ext)
+	if err != nil {
+		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
+	}
 
 	file.SaveUploadedFile(f, path)
 
@@ -682,23 +731,15 @@ func GetUserImage(ctx echo.Context) error {
 	if len(filePath) == 0 {
 		return ctx.JSON(http.StatusNotFound, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 	}
-	absFilePath, err := filepath.Abs(filepath.Clean(filePath))
+	// Unauthenticated (wallpapers are shown before login), so only image
+	// files inside the user data folder are served, symlinks resolved;
+	// a substring check let paths like <elsewhere>/<data path>/../x through.
+	absFilePath, err := sharedImagePath(filePath)
 	if err != nil {
-		return ctx.JSON(http.StatusNotFound, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
+		return ctx.JSON(http.StatusNotFound, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: common_err.GetMsg(common_err.INSUFFICIENT_PERMISSIONS)})
 	}
 	if !file.Exists(absFilePath) {
 		return ctx.JSON(http.StatusNotFound, model.Result{Success: common_err.FILE_DOES_NOT_EXIST, Message: common_err.GetMsg(common_err.FILE_DOES_NOT_EXIST)})
-	}
-	if !strings.Contains(absFilePath, config.AppInfo.UserDataPath) {
-		return ctx.JSON(http.StatusNotFound, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: common_err.GetMsg(common_err.INSUFFICIENT_PERMISSIONS)})
-	}
-
-	matched, err := regexp.MatchString(`^`+regexp.QuoteMeta(platform.DataDir())+`/\d`, absFilePath)
-	if err != nil {
-		return ctx.JSON(http.StatusNotFound, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: common_err.GetMsg(common_err.INSUFFICIENT_PERMISSIONS)})
-	}
-	if !matched {
-		return ctx.JSON(http.StatusNotFound, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: common_err.GetMsg(common_err.INSUFFICIENT_PERMISSIONS)})
 	}
 
 	fileName := path.Base(absFilePath)
@@ -718,11 +759,14 @@ func DeleteUserImage(ctx echo.Context) error {
 	if user.Id == 0 {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
 	}
+	// Only files in the user's own folder; the old substring check let
+	// "<anything>/<user dir>/../../etc/x" through (#17).
+	path, err := platform.ResolveEntryWithin(path, []string{userDir(user.Id)})
+	if err != nil {
+		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: common_err.GetMsg(common_err.INSUFFICIENT_PERMISSIONS)})
+	}
 	if !file.Exists(path) {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.FILE_DOES_NOT_EXIST, Message: common_err.GetMsg(common_err.FILE_DOES_NOT_EXIST)})
-	}
-	if !strings.Contains(path, config.AppInfo.UserDataPath+"/"+strconv.Itoa(user.Id)) {
-		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: common_err.GetMsg(common_err.INSUFFICIENT_PERMISSIONS)})
 	}
 	os.Remove(path)
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
@@ -773,11 +817,6 @@ func PostUserRefreshToken(ctx echo.Context) error {
 	}
 
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: verifyInfo})
-}
-
-func DeleteUserAll(ctx echo.Context) error {
-	service.MyService.User().DeleteAllUser()
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }
 
 // @Summary 检查是否进入引导状态

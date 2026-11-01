@@ -78,9 +78,11 @@ func InitRouter() http.Handler {
 		v1UsersGroup.PUT("/avatar", v1.PutUserAvatar)
 		v1UsersGroup.GET("/avatar", v1.GetUserAvatar)
 
-		v1UsersGroup.DELETE("/:id", v1.DeleteUser)
+		// Managing accounts needs the admin role (#17). DELETE /v1/users,
+		// which removed every account and reopened first-run setup to
+		// anyone on the network, is gone; nothing used it.
+		v1UsersGroup.DELETE("/:id", v1.DeleteUser, v1.RequireAdmin)
 		v1UsersGroup.GET("/:username", v1.GetUserInfoByUsername)
-		v1UsersGroup.DELETE("", v1.DeleteUserAll)
 	}
 
 	return e
