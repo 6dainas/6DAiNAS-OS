@@ -334,6 +334,15 @@ func CopyDir(src string, dst string, style string) error {
 		srcfp := path.Join(src, fd.Name())
 		dstfp := dst // path.Join(dst, fd.Name())
 
+		// A symlink inside the folder is copied as a link. Following it
+		// would copy whatever it points at, such as /etc/shadow, into the
+		// data folders (#16).
+		if fd.Mode()&os.ModeSymlink != 0 {
+			if err = copySymlink(srcfp, path.Join(dst, fd.Name()), style); err != nil {
+				fmt.Println(err)
+			}
+			continue
+		}
 		if fd.IsDir() {
 			if err = CopyDir(srcfp, dstfp, style); err != nil {
 				fmt.Println(err)
@@ -345,6 +354,23 @@ func CopyDir(src string, dst string, style string) error {
 		}
 	}
 	return nil
+}
+
+// copySymlink recreates the symlink src at dst without following it.
+func copySymlink(src, dst, style string) error {
+	target, err := os.Readlink(src)
+	if err != nil {
+		return err
+	}
+	if _, err := os.Lstat(dst); err == nil {
+		if style == "skip" {
+			return nil
+		}
+		if err := os.Remove(dst); err != nil {
+			return err
+		}
+	}
+	return os.Symlink(target, dst)
 }
 
 func WriteToPath(data []byte, path, name string) error {
@@ -469,7 +495,14 @@ func AddFile(ar archiver.Writer, path, commonPath string) error {
 		}
 
 		for _, name := range names {
-			err = AddFile(ar, filepath.Join(path, name), commonPath)
+			child := filepath.Join(path, name)
+			// Symlinks inside a folder are left out of the archive:
+			// following them could pack files from outside the data
+			// folders (#16).
+			if fi, err := os.Lstat(child); err != nil || fi.Mode()&os.ModeSymlink != 0 {
+				continue
+			}
+			err = AddFile(ar, child, commonPath)
 			if err != nil {
 				log.Printf("Failed to archive %v", err)
 			}

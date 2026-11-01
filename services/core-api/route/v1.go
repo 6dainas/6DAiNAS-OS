@@ -10,6 +10,7 @@ import (
 	"github.com/IceWhaleTech/CasaOS-Common/utils/jwt"
 	"github.com/IceWhaleTech/CasaOS/common"
 	"github.com/IceWhaleTech/CasaOS/pkg/config"
+	"github.com/IceWhaleTech/CasaOS/pkg/fileaccess"
 	v1 "github.com/IceWhaleTech/CasaOS/route/v1"
 	"github.com/labstack/echo/v4"
 	echo_middleware "github.com/labstack/echo/v4/middleware"
@@ -20,6 +21,7 @@ func InitV1Router() http.Handler {
 
 	// No CORS middleware: browsers reach this API only through the gateway,
 	// which serves the UI from the same origin and refuses other origins (#19).
+	e.Use(echo_middleware.BodyLimit(fileaccess.MaxRequestBody))
 	e.Use(echo_middleware.Gzip())
 	e.Use(echo_middleware.Recover())
 	e.Use(echo_middleware.Logger())

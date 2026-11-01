@@ -2,6 +2,7 @@ package route
 
 import (
 	"crypto/ecdsa"
+	"encoding/json"
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"log"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/IceWhaleTech/CasaOS/codegen"
 	"github.com/IceWhaleTech/CasaOS/pkg/config"
+	"github.com/IceWhaleTech/CasaOS/pkg/fileaccess"
 	"github.com/IceWhaleTech/CasaOS/pkg/utils/file"
 
 	"github.com/IceWhaleTech/CasaOS-Common/external"
@@ -59,6 +61,7 @@ func InitV2Router() http.Handler {
 	// No CORS middleware: browsers reach this API only through the gateway,
 	// which serves the UI from the same origin and refuses other origins (#19).
 
+	e.Use(echo_middleware.BodyLimit(fileaccess.MaxRequestBody))
 	e.Use(echo_middleware.Gzip())
 
 	e.Use(echo_middleware.Logger())
@@ -142,6 +145,14 @@ func InitV2DocRouter(docHTML string, docYAML string) http.Handler {
 	})
 }
 
+// refuseFilePath answers a /v3 request whose path is outside the data
+// folders (#16).
+func refuseFilePath(w http.ResponseWriter, err error) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusForbidden)
+	_ = json.NewEncoder(w).Encode(map[string]string{"message": err.Error()})
+}
+
 func InitFile() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token := r.URL.Query().Get("token")
@@ -159,8 +170,13 @@ func InitFile() http.Handler {
 			w.Write([]byte(`{"message": "validation failure"}`))
 			return
 		}
-		filePath := r.URL.Query().Get("path")
-		fileName := path.Base(filePath)
+		requested := r.URL.Query().Get("path")
+		filePath, err := fileaccess.Path(requested)
+		if err != nil {
+			refuseFilePath(w, err)
+			return
+		}
+		fileName := path.Base(requested)
 		w.Header().Add("Content-Disposition", "attachment; filename*=utf-8''"+url.PathEscape(fileName))
 		http.ServeFile(w, r, filePath)
 		// http.ServeFile(w, r, filePath)
@@ -194,7 +210,11 @@ func InitDir() http.Handler {
 			// })
 			return
 		}
-		list := strings.Split(files, ",")
+		list, err := fileaccess.Paths(strings.Split(files, ","))
+		if err != nil {
+			refuseFilePath(w, err)
+			return
+		}
 		for _, v := range list {
 			if !file.Exists(v) {
 				// return ctx.JSON(common_err.SERVICE_ERROR, model.Result{
