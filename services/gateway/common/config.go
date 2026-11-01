@@ -15,7 +15,12 @@ const (
 	ConfigKeyLogSaveName = "gateway.LogSaveName"
 	ConfigKeyLogFileExt  = "gateway.LogFileExt"
 	ConfigKeyGatewayPort = "gateway.Port"
-	ConfigKeyRuntimePath = "common.RuntimePath"
+
+	// ConfigKeyAllowedOrigins lists extra browser origins allowed to call
+	// the APIs, e.g. the public URL of a reverse proxy that doesn't pass
+	// the original Host header through.
+	ConfigKeyAllowedOrigins = "gateway.AllowedOrigins"
+	ConfigKeyRuntimePath    = "common.RuntimePath"
 
 	GatewayName       = "gateway"
 	GatewayConfigType = "ini"
