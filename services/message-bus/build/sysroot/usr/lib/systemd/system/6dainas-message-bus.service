@@ -9,5 +9,34 @@ PIDFile=/var/run/6dainas-os/message-bus.pid
 Restart=always
 Type=notify
 
+# Sandboxing (#24). This service doesn't mount anything, manage Samba or use
+# Docker, so it gets a private mount namespace and a read-only /usr and /etc.
+# It writes only its config in /etc/6dainas-os plus /var/lib/6dainas-os,
+# /var/log/6dainas-os and /run/6dainas-os (not affected by ProtectSystem=full).
+# Its unix socket is /run/6dainas-os/message-bus.sock, mode 0660.
+# SystemCallArchitectures=native is left out: the 32-bit ARM build also runs
+# on 64-bit kernels (Raspberry Pi OS, for one).
+# It still runs as root: a dedicated user also needs installer and
+# directory-ownership changes (see #24).
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER
+ProtectSystem=full
+ReadWritePaths=-/etc/6dainas-os
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
 [Install]
 WantedBy=multi-user.target

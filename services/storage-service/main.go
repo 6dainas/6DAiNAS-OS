@@ -9,14 +9,15 @@ import (
 	"flag"
 	"fmt"
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
+	"github.com/IceWhaleTech/CasaOS-Common/external"
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
 
-	"github.com/IceWhaleTech/CasaOS-Common/model"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/file"
 	util_http "github.com/IceWhaleTech/CasaOS-Common/utils/http"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
@@ -156,9 +157,10 @@ func ensureDefaultDirectories() {
 }
 
 func main() {
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	// Cancelled on SIGTERM/SIGINT (#33): stops the uevent monitor and starts
+	// the graceful shutdown below.
+	ctx, stop := platform.SignalContext()
+	defer stop()
 
 	go monitorUEvent(ctx)
 
@@ -188,17 +190,15 @@ func main() {
 		route.V2APIPath,
 		route.V2DocPath,
 	}
-	for _, apiPath := range apiPaths {
-		err = service.MyService.Gateway().CreateRoute(&model.Route{
-			Path:   apiPath,
-			Target: "http://" + listener.Addr().String(),
+	// Registered in the background, retrying with backoff for as long as the
+	// service runs and again whenever the gateway or the message bus restarts
+	// on a new address (#34).
+	platform.RegistrationLogger = logRegistration
+	go platform.KeepRegistered(ctx, "gateway routes", filepath.Join(config.CommonInfo.RuntimePath, external.ManagementURLFilename),
+		func(ctx context.Context, gatewayAddress string) error {
+			return platform.RegisterGatewayRoutes(ctx, gatewayAddress, "http://"+listener.Addr().String(), apiPaths...)
 		})
-
-		if err != nil {
-			panic(err)
-		}
-	}
-	go RegMsg()
+	go platform.KeepRegistered(ctx, "message bus event types", filepath.Join(config.CommonInfo.RuntimePath, external.MessageBusAddressFilename), RegMsg)
 	go service.MyService.Disk().InitCheck()
 	v1Router := route.InitV1Router()
 	v2Router := route.InitV2Router()
@@ -227,42 +227,39 @@ func main() {
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
-	err = server.Serve(listener)
-	if err != nil {
-		panic(err)
+	if err := platform.ServeUntilShutdown(ctx, platform.ShutdownTimeout, platform.Listener{Server: server, Listener: listener}); err != nil {
+		logger.Error("LocalStorage service stopped with an error", zap.Error(err))
+		os.Exit(1)
 	}
+	logger.Info("LocalStorage service stopped")
 }
-func RegMsg() {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+
+// RegMsg registers this service's event types at the message bus. It is
+// called by platform.KeepRegistered, which retries it until it succeeds and
+// again whenever the bus restarts (#34).
+func RegMsg(ctx context.Context, _ string) error {
 	var events []message_bus.EventType
 	events = append(events, message_bus.EventType{Name: common.ServiceName + ":merge_status", SourceID: common.ServiceName, PropertyTypeList: []message_bus.PropertyType{}})
 	events = append(events, message_bus.EventType{Name: common.ServiceName + ":storage_status", SourceID: common.ServiceName, PropertyTypeList: []message_bus.PropertyType{}})
-	// register at message bus
-	for i := 0; i < 10; i++ {
-		response, err := service.MyService.MessageBus().RegisterEventTypesWithResponse(context.Background(), events)
-		if err != nil {
-			logger.Error("error when trying to register one or more event types - some event type will not be discoverable", zap.Error(err))
-			time.Sleep(time.Second)
-			continue
-		}
-		if response.StatusCode() != http.StatusOK {
-			logger.Error("error when trying to register one or more event types - some event type will not be discoverable", zap.String("status", response.Status()), zap.String("body", string(response.Body)))
-			time.Sleep(time.Second)
-			continue
-		}
-		break
-	}
-	// register at message bus
-	for devtype, eventTypesByAction := range common.EventTypes {
-		response, err := service.MyService.MessageBus().RegisterEventTypesWithResponse(ctx, lo.Values(eventTypesByAction))
-		if err != nil {
-			logger.Error("error when trying to register one or more event types - some event type will not be discoverable", zap.Error(err), zap.String("devtype", devtype))
-		}
-
-		if response != nil && response.StatusCode() != http.StatusOK {
-			logger.Error("error when trying to register one or more event types - some event type will not be discoverable", zap.String("status", response.Status()), zap.String("body", string(response.Body)), zap.String("devtype", devtype))
-		}
+	for _, eventTypesByAction := range common.EventTypes {
+		events = append(events, lo.Values(eventTypesByAction)...)
 	}
 
+	response, err := service.MyService.MessageBus().RegisterEventTypesWithResponse(ctx, events)
+	if err != nil {
+		return err
+	}
+	if response.StatusCode() != http.StatusOK {
+		return fmt.Errorf("message bus answered %s: %s", response.Status(), response.Body)
+	}
+	return nil
+}
+
+// logRegistration routes platform.KeepRegistered's progress to the service log.
+func logRegistration(msg string, err error) {
+	if err != nil {
+		logger.Error(msg, zap.Error(err))
+		return
+	}
+	logger.Info(msg)
 }

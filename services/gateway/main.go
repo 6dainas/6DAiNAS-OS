@@ -9,9 +9,7 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"os/signal"
 	"path/filepath"
-	"syscall"
 	"time"
 
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
@@ -61,20 +59,12 @@ func init() {
 
 	_state = service.NewState()
 
-	// create default config file if not exist
+	// create default config file if not exist. Written atomically (#32): a
+	// crash mid-write must not leave an empty config behind.
 	ConfigFilePath := filepath.Join(platform.ConfigDir(), common.GatewayName+"."+common.GatewayConfigType)
 	if _, err := os.Stat(ConfigFilePath); os.IsNotExist(err) {
 		fmt.Println("config file not exist, create it")
-		// create config file
-		file, err := os.Create(ConfigFilePath)
-		if err != nil {
-			panic(err)
-		}
-		defer file.Close()
-
-		// write default config
-		_, err = file.WriteString(_confSample)
-		if err != nil {
+		if err := platform.WriteFileAtomic(ConfigFilePath, []byte(_confSample), 0o644); err != nil {
 			panic(err)
 		}
 	}
@@ -114,7 +104,7 @@ func init() {
 
 	_state.OnGatewayPortChange(func(port string) error {
 		config.Set(common.ConfigKeyGatewayPort, port)
-		return config.WriteConfig()
+		return common.WriteConfigAtomic(config)
 	})
 }
 
@@ -137,22 +127,9 @@ func main() {
 		pidFilename, external.ManagementURLFilename, external.StaticURLFilename,
 	)
 
-	defer func() {
-		if _gateway != nil {
-			if err := _gateway.Shutdown(context.Background()); err != nil {
-				logger.Error("Failed to stop gateway", zap.Any("error", err))
-			}
-		}
-	}()
-
-	ctx, cancel := context.WithCancel(context.Background())
-	kill := make(chan os.Signal, 1)
-	signal.Notify(kill, syscall.SIGTERM, syscall.SIGINT)
-
-	go func() {
-		<-kill
-		cancel()
-	}()
+	// Cancelled on SIGTERM/SIGINT (#33).
+	ctx, stop := platform.SignalContext()
+	defer stop()
 
 	go func() {
 		<-_managementServiceReady
@@ -176,11 +153,38 @@ func main() {
 		fx.Invoke(run),
 	)
 
-	if err := app.Start(ctx); err != nil {
-		if err != context.Canceled {
-			logger.Error("Failed to start gateway", zap.Any("error", err))
-		}
+	startErr := app.Start(ctx)
+	if startErr != nil && !errors.Is(startErr, context.Canceled) {
+		logger.Error("Failed to start gateway", zap.Any("error", startErr))
+	} else {
+		<-ctx.Done()
 	}
+
+	// Stop every server (management, gateway, static web) and let in-flight
+	// requests finish within platform.ShutdownTimeout (#33).
+	logger.Info("Stopping gateway...")
+	stopCtx, cancel := context.WithTimeout(context.Background(), platform.ShutdownTimeout)
+	defer cancel()
+	if err := app.Stop(stopCtx); err != nil {
+		logger.Error("Error when stopping gateway", zap.Any("error", err))
+	}
+
+	if startErr != nil && !errors.Is(startErr, context.Canceled) {
+		cleanupFiles(_state.GetRuntimePath(), pidFilename, external.ManagementURLFilename, external.StaticURLFilename)
+		os.Exit(1)
+	}
+	logger.Info("Gateway stopped")
+}
+
+// serveInBackground serves srv on listener. Serve errors other than a
+// requested shutdown are fatal, as before.
+func serveInBackground(name string, srv *http.Server, listener net.Listener) {
+	go func() {
+		if err := srv.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Error(name+" server error", zap.Any("error", err))
+			os.Exit(1)
+		}
+	}()
 }
 
 func run(
@@ -191,6 +195,7 @@ func run(
 	staticRoute *route.StaticRoute,
 ) {
 	// management server
+	var managementServer *http.Server
 	lifecycle.Append(
 		fx.Hook{
 			OnStart: func(context.Context) error {
@@ -199,7 +204,7 @@ func run(
 					return err
 				}
 
-				managementServer := &http.Server{
+				managementServer = &http.Server{
 					Handler:           managementRoute.GetRoute(),
 					ReadHeaderTimeout: 5 * time.Second,
 				}
@@ -209,17 +214,11 @@ func run(
 					return err
 				}
 
-				go func() {
-					logger.Info("Management service is listening...",
-						zap.Any("address", listener.Addr().String()),
-						zap.Any("filepath", urlFilePath),
-					)
-					err := managementServer.Serve(listener)
-					if err != nil {
-						logger.Error("management server error", zap.Any("error", err))
-						os.Exit(1)
-					}
-				}()
+				logger.Info("Management service is listening...",
+					zap.Any("address", listener.Addr().String()),
+					zap.Any("filepath", urlFilePath),
+				)
+				serveInBackground("management", managementServer, listener)
 
 				if err := management.CreateRoute(&model.Route{
 					Path:   "/v1/gateway/port",
@@ -231,6 +230,12 @@ func run(
 				_managementServiceReady <- struct{}{}
 
 				return nil
+			},
+			OnStop: func(ctx context.Context) error {
+				if managementServer == nil {
+					return nil
+				}
+				return managementServer.Shutdown(ctx)
 			},
 		},
 	)
@@ -286,9 +291,16 @@ func run(
 
 				return nil
 			},
+			OnStop: func(ctx context.Context) error {
+				if _gateway == nil {
+					return nil
+				}
+				return _gateway.Shutdown(ctx)
+			},
 		})
 
 	// static web
+	var staticServer *http.Server
 	lifecycle.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
 			listener, err := net.Listen("tcp", net.JoinHostPort(localhost, "0"))
@@ -296,7 +308,7 @@ func run(
 				return err
 			}
 
-			staticServer := &http.Server{
+			staticServer = &http.Server{
 				Handler:           staticRoute.GetRoute(),
 				ReadHeaderTimeout: 5 * time.Second,
 			}
@@ -320,7 +332,16 @@ func run(
 				zap.Any("address", listener.Addr().String()),
 				zap.Any("filepath", urlFilePath),
 			)
-			return staticServer.Serve(listener)
+			// Serve in the background so OnStart returns and OnStop can
+			// shut the server down; it used to block here forever.
+			serveInBackground("static web", staticServer, listener)
+			return nil
+		},
+		OnStop: func(ctx context.Context) error {
+			if staticServer == nil {
+				return nil
+			}
+			return staticServer.Shutdown(ctx)
 		},
 	})
 }
@@ -370,7 +391,7 @@ func reloadGateway(port string, route *http.ServeMux) error {
 		go func() {
 			logger.Info("Stopping previous gateway in 1 seconds...", zap.Any("address", gatewayOld.Addr))
 			time.Sleep(time.Second) // so that any request to the old gateway gets a response
-			if err := gatewayOld.Shutdown(context.Background()); err != nil {
+			if err := platform.ShutdownServers(platform.ShutdownTimeout, gatewayOld); err != nil {
 				logger.Error("Error when stopping previous gateway", zap.Any("error", err), zap.Any("address", gatewayOld.Addr))
 			}
 		}()

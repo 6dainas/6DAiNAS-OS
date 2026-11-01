@@ -161,9 +161,15 @@ func NewDatabaseRepositoryInMemory() (Repository, error) {
 }
 
 func NewDatabaseRepository(databaseFilePath string, persistDatabaseFilePath string) (Repository, error) {
-	// mkdir dbpath, 777 is copied from zimaos-local-storage
-	if err := os.MkdirAll(filepath.Dir(databaseFilePath), 0o777); err != nil {
-		return nil, err
+	// Create both database directories. Only the runtime one used to be
+	// created, so a fresh install failed its first boot opening
+	// <DBPath>/db/message-bus.db (#34). 0755, not the world-writable 0777
+	// the code had copied from zimaos-local-storage.
+	// (For the in-memory test databases filepath.Dir is ".", a no-op.)
+	for _, path := range []string{databaseFilePath, persistDatabaseFilePath} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return nil, err
+		}
 	}
 	db, err := gorm.Open(sqlite.Open(databaseFilePath))
 	if err != nil {

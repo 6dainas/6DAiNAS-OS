@@ -101,7 +101,8 @@ func (r *APIRoute) TriggerAction(c echo.Context, sourceID codegen.SourceID, name
 	})
 
 	go r.services.SocketIOService.Publish(action)
-	go r.services.ActionServiceWS.Trigger(action)
+	// Trigger never blocks; calling it here keeps actions in order.
+	r.services.ActionServiceWS.Trigger(action)
 
 	return c.JSON(http.StatusOK, out.ActionAdapter(action))
 }
@@ -134,29 +135,31 @@ func (r *APIRoute) SubscribeActionWS(c echo.Context, sourceID codegen.SourceID, 
 		}
 	}
 
-	conn, _, _, err := ws.UpgradeHTTP(c.Request(), c.Response())
-	if err != nil {
-		message := err.Error()
-		return c.JSON(http.StatusInternalServerError, codegen.ResponseInternalServerError{Message: &message})
-	}
-
+	// Subscribe before upgrading, so a failure can still be answered with
+	// a normal HTTP error instead of being written to a hijacked connection.
 	channel, err := r.services.ActionServiceWS.Subscribe(sourceID, actionNames)
 	if err != nil {
-		conn.Close() // need to close connection here, instead of defer, because of the goroutine
 		message := err.Error()
 		return c.JSON(http.StatusInternalServerError, codegen.ResponseInternalServerError{Message: &message})
 	}
 
-	go func(conn net.Conn, channel chan model.Action, actionNames []string) {
+	conn, _, _, err := ws.UpgradeHTTP(c.Request(), c.Response())
+	if err != nil {
+		// UpgradeHTTP has already answered the client on the hijacked
+		// connection; just release what we hold.
+		if conn != nil {
+			conn.Close()
+		}
+		r.services.ActionServiceWS.UnsubscribeAll(channel)
+		logger.Info("websocket upgrade for actions failed", zap.Error(err))
+		return nil
+	}
+
+	go func(conn net.Conn, channel <-chan model.Action) {
 		defer conn.Close()
-		defer close(channel)
-		defer func(actionNames []string) {
-			for _, name := range actionNames {
-				if err := r.services.ActionServiceWS.Unsubscribe(sourceID, name, channel); err != nil {
-					logger.Error("error when trying to unsubscribe an action type via websocket", zap.Error(err), zap.String("source_id", sourceID), zap.String("name", name))
-				}
-			}
-		}(actionNames)
+		// The service owns the channel and closes it; never close it here
+		// (#30).
+		defer r.services.ActionServiceWS.UnsubscribeAll(channel)
 
 		logger.Info("a websocket connection has started for actions", zap.String("remote_addr", conn.RemoteAddr().String()))
 
@@ -192,7 +195,7 @@ func (r *APIRoute) SubscribeActionWS(c echo.Context, sourceID codegen.SourceID, 
 				return
 			}
 		}
-	}(conn, channel, actionNames)
+	}(conn, channel)
 
 	return nil
 }

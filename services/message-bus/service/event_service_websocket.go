@@ -2,53 +2,38 @@ package service
 
 import (
 	"context"
-	"sync"
 	"time"
-
-	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 
 	"github.com/IceWhaleTech/CasaOS-MessageBus/common"
 	"github.com/IceWhaleTech/CasaOS-MessageBus/model"
-	"go.uber.org/zap"
 )
+
+// heartbeatInterval is how often subscribers get a heartbeat, which the
+// websocket routes turn into a ping to detect dead connections.
+const heartbeatInterval = 10 * time.Second
 
 type EventServiceWS struct {
 	typeService *EventTypeService
-
-	ctx  *context.Context
-	stop chan struct{}
-
-	inboundChannel     chan model.Event
-	subscriberChannels map[string]map[string][]chan model.Event
+	broker      *broker[model.Event]
 }
 
-var mutex = &sync.Mutex{}
-
+// Publish queues event for every subscriber of its source and name. It never
+// blocks, so callers can publish in order from the request goroutine.
 func (s *EventServiceWS) Publish(event model.Event) {
-	if s.inboundChannel == nil {
-		logger.Error("error when publishing event via websocket", zap.Error(ErrInboundChannelNotFound))
-	}
-
 	if event.Timestamp == 0 {
 		event.Timestamp = time.Now().Unix()
 	}
 
 	// TODO - ensure properties are valid for event type
 
-	select {
-	case s.inboundChannel <- event:
-
-	case <-(*s.ctx).Done():
-		if err := (*s.ctx).Err(); err != nil {
-			logger.Info(err.Error())
-		}
-		return
-
-	default: // drop event if no one is listening
-	}
+	s.broker.publish(event.SourceID, event.Name, event)
 }
 
-func (s *EventServiceWS) Subscribe(sourceID string, names []string) (chan model.Event, error) {
+// Subscribe returns a channel that receives the named events of sourceID
+// (all of its registered events when names is empty). The channel belongs to
+// the service: release it with Unsubscribe or UnsubscribeAll, never close it.
+// It is closed when the subscription ends or the bus stops.
+func (s *EventServiceWS) Subscribe(sourceID string, names []string) (<-chan model.Event, error) {
 	if len(names) == 0 {
 		eventTypes, err := s.typeService.GetEventTypesBySourceID(sourceID)
 		if err != nil {
@@ -71,163 +56,46 @@ func (s *EventServiceWS) Subscribe(sourceID string, names []string) (chan model.
 		}
 	}
 
-	c := func() chan model.Event {
-		mutex.Lock()
-		defer mutex.Unlock()
-
-		if s.subscriberChannels == nil {
-			s.subscriberChannels = make(map[string]map[string][]chan model.Event)
-		}
-
-		if s.subscriberChannels[sourceID] == nil {
-			s.subscriberChannels[sourceID] = make(map[string][]chan model.Event)
-		}
-
-		c := make(chan model.Event, 1)
-
-		for _, name := range names {
-			if s.subscriberChannels[sourceID][name] == nil {
-				s.subscriberChannels[sourceID][name] = make([]chan model.Event, 0)
-			}
-			s.subscriberChannels[sourceID][name] = append(s.subscriberChannels[sourceID][name], c)
-		}
-		return c
-	}()
-
-	return c, nil
+	return s.broker.subscribe(sourceID, names)
 }
 
-func (s *EventServiceWS) Unsubscribe(sourceID string, name string, c chan model.Event) error {
-	if s.subscriberChannels == nil {
-		return ErrSubscriberChannelsNotFound
-	}
-
-	if s.subscriberChannels[sourceID] == nil {
-		return ErrEventSourceIDNotFound
-	}
-
-	if s.subscriberChannels[sourceID][name] == nil {
-		return ErrEventNameNotFound
-	}
-
-	for i, subscriber := range s.subscriberChannels[sourceID][name] {
-		mutex.Lock()
-		defer mutex.Unlock()
-
-		if subscriber == c {
-			logger.Info("unsubscribing from event type", zap.String("sourceID", sourceID), zap.String("name", name), zap.Int("subscriber", i))
-			if i >= len(s.subscriberChannels[sourceID][name]) {
-				logger.Error("the i-th subscriber is removed before we get here - concurrency issue?", zap.Int("subscriber", i), zap.Int("total", len(s.subscriberChannels[sourceID][name])))
-				return ErrAlreadySubscribed
-			}
-			s.subscriberChannels[sourceID][name] = append(s.subscriberChannels[sourceID][name][:i], s.subscriberChannels[sourceID][name][i+1:]...)
-			return nil
-		}
-	}
-
-	return nil
+// Unsubscribe removes c from one event name. The channel is closed once it
+// has no names left.
+func (s *EventServiceWS) Unsubscribe(sourceID string, name string, c <-chan model.Event) error {
+	return s.broker.unsubscribe(sourceID, name, c, ErrEventNameNotFound)
 }
 
+// UnsubscribeAll ends the subscription c and closes it. It is a no-op if c
+// was already released (for example because the bus stopped).
+func (s *EventServiceWS) UnsubscribeAll(c <-chan model.Event) {
+	s.broker.unsubscribeAll(c)
+}
+
+// Stats reports the number of subscribers and events dropped so far because
+// a subscriber's queue was full.
+func (s *EventServiceWS) Stats() BusStats {
+	return s.broker.stats()
+}
+
+// Start sends heartbeats until ctx is done, then closes every subscription
+// so their consumers return.
 func (s *EventServiceWS) Start(ctx *context.Context) {
-	func() {
-		mutex.Lock()
-		defer mutex.Unlock()
+	defer s.broker.close()
 
-		s.ctx = ctx
-
-		s.inboundChannel = make(chan model.Event)
-		s.subscriberChannels = make(map[string]map[string][]chan model.Event)
-		s.stop = make(chan struct{})
-	}()
-
-	defer func() {
-		if s.subscriberChannels != nil {
-			for sourceID, source := range s.subscriberChannels {
-				for eventName, subscribers := range source {
-					for _, subscriber := range subscribers {
-						select {
-						case _, ok := <-subscriber:
-							if ok {
-								close(subscriber)
-							}
-						default:
-							continue
-						}
-					}
-					delete(s.subscriberChannels[sourceID], eventName)
-				}
-				delete(s.subscriberChannels, sourceID)
-			}
-			s.subscriberChannels = nil
-		}
-
-		close(s.inboundChannel)
-		s.inboundChannel = nil
-
-		close(s.stop)
-		s.stop = nil
-	}()
-
-	ticker := time.NewTicker(10 * time.Second)
+	ticker := time.NewTicker(heartbeatInterval)
 	defer ticker.Stop()
 
 	for {
 		select {
-
-		case <-(*s.ctx).Done():
+		case <-(*ctx).Done():
 			return
 
-		case event, ok := <-s.inboundChannel:
-			if !ok {
-				return
-			}
-
-			if s.subscriberChannels == nil {
-				continue
-			}
-
-			if s.subscriberChannels[event.SourceID] == nil {
-				continue
-			}
-
-			if s.subscriberChannels[event.SourceID][event.Name] == nil {
-				continue
-			}
-
-			for _, c := range s.subscriberChannels[event.SourceID][event.Name] {
-				select {
-				case c <- event:
-				case <-(*s.ctx).Done():
-					return
-				default: // drop event if no one is listening
-					continue
-				}
-			}
-
 		case <-ticker.C:
-			if s.subscriberChannels == nil {
-				continue
-			}
-
-			heartbeat := model.Event{
+			s.broker.broadcast(model.Event{
 				SourceID:  common.MessageBusSourceID,
 				Name:      common.MessageBusHeartbeatName,
 				Timestamp: time.Now().Unix(),
-			}
-
-			for _, source := range s.subscriberChannels {
-				for _, subscribers := range source {
-					for _, subscriber := range subscribers {
-						select {
-						case subscriber <- heartbeat:
-						case <-(*s.ctx).Done():
-							return
-						default: // drop event if no one is listening
-							continue
-						}
-					}
-				}
-			}
+			})
 		}
 	}
 }
@@ -235,5 +103,6 @@ func (s *EventServiceWS) Start(ctx *context.Context) {
 func NewEventServiceWS(eventTypeService *EventTypeService) *EventServiceWS {
 	return &EventServiceWS{
 		typeService: eventTypeService,
+		broker:      newBroker[model.Event]("event"),
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"flag"
 	"fmt"
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
+	"github.com/IceWhaleTech/CasaOS-Common/external"
 	"net"
 	"net/http"
 	"os"
@@ -19,7 +20,6 @@ import (
 	"github.com/IceWhaleTech/CasaOS-AppManagement/pkg/config"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/route"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/service"
-	"github.com/IceWhaleTech/CasaOS-Common/model"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/file"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/coreos/go-systemd/daemon"
@@ -50,8 +50,9 @@ var (
 )
 
 func main() {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	// Cancelled on SIGTERM/SIGINT (#33).
+	ctx, stop := platform.SignalContext()
+	defer stop()
 
 	// parse arguments and intialize
 	{
@@ -113,16 +114,21 @@ func main() {
 	}
 
 	// register at message bus
-	{
-		response, err := service.MyService.MessageBus().RegisterEventTypesWithResponse(ctx, common.EventTypes)
-		if err != nil {
-			logger.Error("error when trying to register one or more event types - some event type will not be discoverable", zap.Error(err))
-		}
-
-		if response != nil && response.StatusCode() != http.StatusOK {
-			logger.Error("error when trying to register one or more event types - some event type will not be discoverable", zap.String("status", response.Status()), zap.String("body", string(response.Body)))
-		}
-	}
+	// Registered in the background, retrying with backoff for as long as the
+	// service runs and again whenever the gateway or the message bus restarts
+	// on a new address (#34).
+	platform.RegistrationLogger = logRegistration
+	go platform.KeepRegistered(ctx, "message bus event types", filepath.Join(config.CommonInfo.RuntimePath, external.MessageBusAddressFilename),
+		func(ctx context.Context, _ string) error {
+			response, err := service.MyService.MessageBus().RegisterEventTypesWithResponse(ctx, common.EventTypes)
+			if err != nil {
+				return err
+			}
+			if response.StatusCode() != http.StatusOK {
+				return fmt.Errorf("message bus answered %s: %s", response.Status(), response.Body)
+			}
+			return nil
+		})
 
 	// setup listener
 	listener, err := net.Listen("tcp", net.JoinHostPort(common.Localhost, "0"))
@@ -149,14 +155,10 @@ func main() {
 			route.V2DocPath,
 		}
 
-		for _, apiPath := range apiPaths {
-			if err := service.MyService.Gateway().CreateRoute(&model.Route{
-				Path:   apiPath,
-				Target: "http://" + listener.Addr().String(),
-			}); err != nil {
-				panic(err)
-			}
-		}
+		go platform.KeepRegistered(ctx, "gateway routes", filepath.Join(config.CommonInfo.RuntimePath, external.ManagementURLFilename),
+			func(ctx context.Context, gatewayAddress string) error {
+				return platform.RegisterGatewayRoutes(ctx, gatewayAddress, "http://"+listener.Addr().String(), apiPaths...)
+			})
 	}
 
 	v1Router := route.InitV1Router()
@@ -191,8 +193,19 @@ func main() {
 		ReadHeaderTimeout: 5 * time.Second, // fix G112: Potential slowloris attack (see https://github.com/securego/gosec)
 	}
 
-	err = s.Serve(listener) // not using http.serve() to fix G114: Use of net/http serve function that has no support for setting timeouts (see https://github.com/securego/gosec)
-	if err != nil {
-		panic(err)
+	// not using http.serve() to fix G114: Use of net/http serve function that has no support for setting timeouts (see https://github.com/securego/gosec)
+	if err := platform.ServeUntilShutdown(ctx, platform.ShutdownTimeout, platform.Listener{Server: s, Listener: listener}); err != nil {
+		logger.Error("App management service stopped with an error", zap.Error(err))
+		os.Exit(1)
 	}
+	logger.Info("App management service stopped")
+}
+
+// logRegistration routes platform.KeepRegistered's progress to the service log.
+func logRegistration(msg string, err error) {
+	if err != nil {
+		logger.Error(msg, zap.Error(err))
+		return
+	}
+	logger.Info(msg)
 }

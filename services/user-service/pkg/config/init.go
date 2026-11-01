@@ -35,19 +35,11 @@ func InitSetup(config string, sample string) {
 		ConfigFilePath = config
 	}
 
-	// create default config file if not exist
+	// create default config file if not exist. Written atomically (#32): a
+	// crash mid-write must not leave an empty config behind.
 	if _, err := os.Stat(ConfigFilePath); os.IsNotExist(err) {
 		fmt.Println("config file not exist, create it")
-		// create config file
-		file, err := os.Create(ConfigFilePath)
-		if err != nil {
-			panic(err)
-		}
-		defer file.Close()
-
-		// write default config
-		_, err = file.WriteString(sample)
-		if err != nil {
+		if err := platform.WriteFileAtomic(ConfigFilePath, []byte(sample), 0o644); err != nil {
 			panic(err)
 		}
 	}
@@ -73,7 +65,7 @@ func SaveSetup(config string) {
 		configFilePath = config
 	}
 
-	if err := Cfg.SaveTo(configFilePath); err != nil {
+	if err := platform.WriteToFileAtomic(configFilePath, 0o644, Cfg); err != nil {
 		fmt.Printf("Fail to save file: %v", err)
 		os.Exit(1)
 	}

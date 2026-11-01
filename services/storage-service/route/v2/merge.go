@@ -219,7 +219,9 @@ func (s *LocalStorage) InitMerge(ctx echo.Context) error {
 		config.Cfg.Section("server").Key("EnableMergerFS").SetValue("true")
 		config.ServerInfo.EnableMergerFS = "true"
 
-		config.Cfg.SaveTo(config.LocalStorageConfigFilePath)
+		if err := platform.WriteToFileAtomic(config.LocalStorageConfigFilePath, 0o644, config.Cfg); err != nil {
+			logger.Error("error when saving the merge setting", zap.Error(err))
+		}
 	} else {
 		status := codegen.Initialized
 		return ctx.JSON(http.StatusOK, codegen.InitMergeResponseOK{Data: &status})

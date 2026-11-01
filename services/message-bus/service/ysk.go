@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-MessageBus/common"
@@ -102,33 +101,31 @@ func (s *YSKService) Start(init bool) {
 	}
 
 	go func() {
-		for {
-			select {
-			case event, ok := <-channel:
-				if !ok {
-					log.Println("channel closed")
+		// The bus closes the channel when it shuts down. Return then: a
+		// receive from a closed channel never blocks, so looping on would
+		// spin at 100% CPU (#30).
+		for event := range channel {
+			switch event.Name {
+			case common.EventTypeYSKCardUpsert.Name:
+				var card ysk.YSKCard
+				err := json.Unmarshal([]byte(event.Properties[common.PropertyTypeCardBody.Name]), &card)
+				if err != nil {
+					logger.Error("failed to umarshal ysk card", zap.Error(err))
+					continue
 				}
-				switch event.Name {
-				case common.EventTypeYSKCardUpsert.Name:
-					var card ysk.YSKCard
-					err := json.Unmarshal([]byte(event.Properties[common.PropertyTypeCardBody.Name]), &card)
-					if err != nil {
-						logger.Error("failed to umarshal ysk card", zap.Error(err))
-						continue
-					}
-					err = s.UpsertYSKCard(context.Background(), card)
-					if err != nil {
-						logger.Error("failed to upsert ysk card", zap.Error(err))
-					}
-				case common.EventTypeYSKCardDelete.Name:
-					err = s.DeleteYSKCard(context.Background(), event.Properties[common.PropertyTypeCardID.Name])
-					if err != nil {
-						logger.Error("failed to delete ysk card", zap.Error(err))
-					}
-				default:
-					fmt.Println(event)
+				err = s.UpsertYSKCard(context.Background(), card)
+				if err != nil {
+					logger.Error("failed to upsert ysk card", zap.Error(err))
 				}
+			case common.EventTypeYSKCardDelete.Name:
+				err := s.DeleteYSKCard(context.Background(), event.Properties[common.PropertyTypeCardID.Name])
+				if err != nil {
+					logger.Error("failed to delete ysk card", zap.Error(err))
+				}
+			default:
+				fmt.Println(event)
 			}
 		}
+		logger.Info("ysk event subscription closed")
 	}()
 }

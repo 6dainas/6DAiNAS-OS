@@ -46,15 +46,10 @@ type Repository interface {
 }
 
 func NewService(db *gorm.DB, RuntimePath string) Repository {
-	gatewayManagement, err := external.NewManagementService(RuntimePath)
-	if err != nil && len(RuntimePath) > 0 {
-		panic(err)
-	}
-
 	return &store{
 		casa:        NewCasaService(),
 		connections: NewConnectionsService(db),
-		gateway:     gatewayManagement,
+		gateway:     lazyGateway{runtimePath: RuntimePath},
 		notify:      NewNotifyService(db),
 		rely:        NewRelyService(db),
 		system:      NewSystemService(),
