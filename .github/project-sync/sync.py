@@ -9,7 +9,8 @@ on the project board and set:
   Estimate     days for that effort (config.json: estimate_days)
   Start date   closed: the day the issue was opened; open: schedule by priority
   Target date  closed: the day it was closed;        open: schedule by priority
-  Status       "Done" for closed issues (open issues are left where they are)
+  Status       "Done" for closed issues; open issues follow a status:* label
+               (status:ready / status:in-progress / status:in-review)
 
 Only values that differ from the board are written. Fields that don't exist
 on the board are skipped with a notice.
@@ -131,6 +132,13 @@ def desired_values(issue, cfg):
         sched = cfg["schedule_for_open_issues"][priority]
         values["start"] = ("date", sched["start"])
         values["target"] = ("date", sched["target"])
+    if issue["state"] != "CLOSED":
+        # Open issues follow their status:* label; without one, the board's
+        # status is left as it is.
+        for label, status in cfg.get("status_labels", {}).items():
+            if label in labels:
+                values["status"] = ("option", status)
+                break
     return values
 
 
