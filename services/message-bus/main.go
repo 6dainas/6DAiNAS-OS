@@ -178,6 +178,9 @@ func main() {
 	socketServer := &http.Server{
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
+		// Only connections accepted on the unix socket carry this marker; the
+		// auth skipper trusts it instead of the client-supplied Host header.
+		ConnContext: route.WithUnixSocket,
 	}
 
 	httpServerErrChan := make(chan error, 1)

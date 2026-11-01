@@ -32,9 +32,20 @@ const baseIp = isDev ? `${devIp}` : `${localhostName}`
 const baseURL = isDev ? `${devIp}:${devPort}` : `${localhost}`
 const wsURL = `${wsProtocol}//${baseURL}`
 
+// The message bus requires an access token. Browsers can't set headers on
+// websockets, so it goes in the `token` query parameter, which the bus accepts
+// only for socket.io and websocket requests and keeps out of its access log.
+const socketQuery = () => ({ token: localStorage.getItem("access_token") || "" });
+
 const socket = io( {
 	transports: ['websocket', 'polling'],
 	path: '/v2/message_bus/socket.io/',
+	query: socketQuery(),
+});
+
+// Pick up the newest token (after login or a refresh) on every reconnect.
+socket.io.on('reconnect_attempt', () => {
+	socket.io.opts.query = socketQuery();
 });
 
 Vue.use(Buefy)
