@@ -33,7 +33,14 @@ func InitV1Router() http.Handler {
 	e.GET("/ping", func(ctx echo.Context) error {
 		return ctx.String(200, "pong")
 	})
+	// Cloud-drive OAuth callback. The provider's redirect can't carry the
+	// user's token, so it stays outside the JWT group, but it only accepts
+	// a one-time state issued to a logged-in user by GET /v1/driver (#21).
+	// Requests without a state get an error page.
 	e.GET("/v1/recover/:type", v1.GetRecoverStorage)
+	e.GET("/v1/recover/:type/", v1.GetRecoverStorage)
+	e.GET("/v1/recover/:type/:state", v1.GetRecoverStorage)
+	e.GET("/v1/recover/:type/:state/", v1.GetRecoverStorage)
 	v1Group := e.Group("/v1")
 	//	e.Any("/v1/test", v1.CheckNetwork)
 	v1Group.Use(echo_middleware.JWTWithConfig(echo_middleware.JWTConfig{
