@@ -1,0 +1,41 @@
+name: Sync audit issues to project
+
+# Fills Priority, Size, Estimate, Start date, Target date and Status on the
+# 6DAiNAS-OS Project board for every issue labelled `audit-2026-11`.
+# See .github/project-sync/ for the mapping and the schedule.
+#
+# Needs a repository secret PROJECT_TOKEN: a personal access token with the
+# `project` and `repo` scopes (the default GITHUB_TOKEN can't edit a
+# user-owned project).
+
+on:
+  push:
+    branches: [ops/project-sync]
+  workflow_dispatch:
+  # Issue events only trigger workflows on the default branch, so these take
+  # effect once this file is merged into main.
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'audit-2026-11')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/project-sync
+
+      - name: Sync project fields
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+        run: python3 .github/project-sync/sync.py
