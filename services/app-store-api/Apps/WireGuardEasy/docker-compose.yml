@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     network_mode: bridge
     environment:
-      PASSWORD: 'casaos'
+      PASSWORD: '${AppSecret_password}'
       WG_HOST: 'casaos.local'
       WG_PORT: '51820'
       WG_DEFAULT_DNS: '1.1.1.1'
@@ -85,7 +85,7 @@ x-casaos:
       en_us: |
         🔧 Settings
 
-        Default password: `casaos`
+        Default password: `${AppSecret_password}`
 
         ⚠️ Warning!
 
@@ -96,7 +96,7 @@ x-casaos:
       zh_cn: |
         🔧 设置
 
-        默认密码： `casaos`
+        默认密码： `${AppSecret_password}`
 
         ⚠️ 警告！
 

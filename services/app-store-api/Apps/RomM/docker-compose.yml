@@ -16,8 +16,8 @@ services:
       - DB_HOST=romm-db
       - DB_NAME=romm # Should match MARIADB_DATABASE in mariadb
       - DB_USER=romm-user # Should match MARIADB_USER in mariadb
-      - DB_PASSWD=casaos # Should match MARIADB_PASSWORD in mariadb
-      - ROMM_AUTH_SECRET_KEY="" # Generate a key with `openssl rand -hex 32`
+      - DB_PASSWD=${AppSecret_db_passwd} # Should match MARIADB_PASSWORD in mariadb
+      - ROMM_AUTH_SECRET_KEY=${AppSecretHex64_romm_auth_secret_key} # generated for this NAS (like `openssl rand -hex 32`)
       - IGDB_CLIENT_ID="" # Generate an ID and SECRET in IGDB
       - IGDB_CLIENT_SECRET="" # https://api-docs.igdb.com/#account-creation
       - SCREENSCRAPER_USER="" # Use your ScreenScraper username and password
@@ -316,10 +316,10 @@ services:
     networks:
       - romm-network
     environment:
-      - MARIADB_ROOT_PASSWORD=casaos # Use a unique, secure password
+      - MARIADB_ROOT_PASSWORD=${AppSecret_db_root_password} # Use a unique, secure password
       - MARIADB_DATABASE=romm
       - MARIADB_USER=romm-user
-      - MARIADB_PASSWORD=casaos
+      - MARIADB_PASSWORD=${AppSecret_db_passwd}
     volumes:
       - /DATA/AppData/$AppID/mysql:/var/lib/mysql
     healthcheck:

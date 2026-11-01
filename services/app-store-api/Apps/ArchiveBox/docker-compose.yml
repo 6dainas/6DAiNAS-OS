@@ -22,7 +22,7 @@ services:
         target: /data
     environment:
       - ADMIN_USERNAME=casaos
-      - ADMIN_PASSWORD=casaos
+      - ADMIN_PASSWORD=${AppSecret_admin_password}
       - ALLOWED_HOSTS=*
       - CSRF_TRUSTED_ORIGINS=*
       - PUBLIC_INDEX=True
@@ -30,7 +30,7 @@ services:
       - PUBLIC_ADD_VIEW=False
       - SEARCH_BACKEND_ENGINE=sonic
       - SEARCH_BACKEND_HOST_NAME=archivebox_sonic
-      - SEARCH_BACKEND_PASSWORD=SomeSecretPassword
+      - SEARCH_BACKEND_PASSWORD=${AppSecret_search_backend_password}
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8000"]
       interval: 1m
@@ -261,7 +261,7 @@ services:
       - TIMEOUT=120
       - SEARCH_BACKEND_ENGINE=sonic
       - SEARCH_BACKEND_HOST_NAME=archivebox_sonic
-      - SEARCH_BACKEND_PASSWORD=SomeSecretPassword
+      - SEARCH_BACKEND_PASSWORD=${AppSecret_search_backend_password}
     volumes:
       - type: bind
         source: /DATA/AppData/$AppID/data
@@ -368,7 +368,7 @@ services:
     expose:
       - 1491
     environment:
-      - SEARCH_BACKEND_PASSWORD=SomeSecretPassword
+      - SEARCH_BACKEND_PASSWORD=${AppSecret_search_backend_password}
     volumes:
       - type: bind
         source: /DATA/AppData/$AppID/data/sonic
@@ -859,91 +859,91 @@ x-casaos:
         
         | Username | Password |
         |----------|----------|
-        | `casaos`    | `casaos` |
+        | `casaos`    | `${AppSecret_admin_password}` |
       en_GB: |
         **Default Account**
         
         | Username | Password |
         |----------|----------|
-        | `casaos`    | `casaos` |
+        | `casaos`    | `${AppSecret_admin_password}` |
       it_IT: |
         **Account Predefinito**
         
         | Nome utente | Password |
         |-------------|----------|
-        | `casaos`    | `casaos` |
+        | `casaos`    | `${AppSecret_admin_password}` |
       nb_NO: |
         **Standardkonto**
         
         | Brukernavn | Passord |
         |------------|---------|
-        | `casaos`   | `casaos` |
+        | `casaos`   | `${AppSecret_admin_password}` |
       zh_CN: |
         **默认账户**
         
         | 用户名 | 密码 |
         |--------|------|
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_admin_password}` |
       ja_JP: |
         **デフォルトアカウント**
         
         | ユーザー名 | パスワード |
         |------------|------------|
-        | `casaos`   | `casaos`   |
+        | `casaos`   | `${AppSecret_admin_password}`   |
       ko_KR: |
         **기본 계정**
         
         | 사용자 이름 | 비밀번호 |
         |-------------|----------|
-        | `casaos`    | `casaos`  |
+        | `casaos`    | `${AppSecret_admin_password}`  |
       fr_FR: |
         **Compte par Défaut**
         
         | Nom d'utilisateur | Mot de passe |
         |-------------------|--------------|
-        | `casaos`          | `casaos`      |
+        | `casaos`          | `${AppSecret_admin_password}`      |
       de_DE: |
         **Standardkonto**
         
         | Benutzername | Passwort |
         |--------------|----------|
-        | `casaos`     | `casaos`  |
+        | `casaos`     | `${AppSecret_admin_password}`  |
       sv_SE: |
         **Standardkonto**
         
         | Användarnamn | Lösenord |
         |--------------|----------|
-        | `casaos`     | `casaos`  |
+        | `casaos`     | `${AppSecret_admin_password}`  |
       el_GR: |
         **Προεπιλεγμένος Λογαριασμός**
         
         | Όνομα Χρήστη | Κωδικός Πρόσβασης |
         |---------------|-------------------|
-        | `casaos`      | `casaos`          |
+        | `casaos`      | `${AppSecret_admin_password}`          |
       hr_HR: |
         **Zadani Račun**
         
         | Korisničko ime | Lozinka |
         |----------------|---------|
-        | `casaos`       | `casaos` |
+        | `casaos`       | `${AppSecret_admin_password}` |
       pt_PT: |
         **Conta Padrão**
         
         | Nome de Utilizador | Palavra-passe |
         |--------------------|----------------|
-        | `casaos`           | `casaos`       |
+        | `casaos`           | `${AppSecret_admin_password}`       |
       ru_RU: |
         **Учетная запись по умолчанию**
         
         | Имя пользователя | Пароль |
         |------------------|--------|
-        | `casaos`         | `casaos` |
+        | `casaos`         | `${AppSecret_admin_password}` |
       tr_TR: |
         **Varsayılan Hesap**
         
         | Kullanıcı Adı | Parola |
         |---------------|--------|
-        | `casaos`      | `casaos` |
+        | `casaos`      | `${AppSecret_admin_password}` |
   index: /
   title:
     en_US: ArchiveBox

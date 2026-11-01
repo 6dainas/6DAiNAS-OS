@@ -10,7 +10,7 @@ services:
           memory: 15806M
     environment:
       - GID=1000
-      - PASSWORD=casaos
+      - PASSWORD=${AppSecret_password}
       - TZ=Europe/Madrid
       - UDI=1000
       - USERNAME=casaos
@@ -76,14 +76,14 @@ x-casaos:
         
         | Username | Password |
         |----------|----------|
-        | `casaos`    | `casaos` |
+        | `casaos`    | `${AppSecret_password}` |
 
       zh_cn: |
         默认账号
         
         | Username | Password   |
         | -------- | ---------- |
-        | `casaos`    | `casaos` |
+        | `casaos`    | `${AppSecret_password}` |
   title:
     en_us: WebDAV
   index: /

@@ -22,10 +22,10 @@ services:
       POSTGRES_HOST: ztnet-postgres
       POSTGRES_PORT: 5432
       POSTGRES_USER: ztnet
-      POSTGRES_PASSWORD: ztnetbl5hbv98wl89x9v
+      POSTGRES_PASSWORD: ${AppSecret_postgres_password}
       POSTGRES_DB: ztnet
       NEXTAUTH_URL: http://0.0.0.0:3050
-      NEXTAUTH_SECRET: mn6vor005ncgnu9iuqxn8bg
+      NEXTAUTH_SECRET: ${AppSecret_nextauth_secret}
       NEXTAUTH_URL_INTERNAL: http://ztnet:3000
     networks:
       - ztnet-network
@@ -228,7 +228,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ztnet
-      POSTGRES_PASSWORD: ztnetbl5hbv98wl89x9v
+      POSTGRES_PASSWORD: ${AppSecret_postgres_password}
       POSTGRES_DB: ztnet
     volumes:
       - type: bind

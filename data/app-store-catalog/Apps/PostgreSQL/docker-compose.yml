@@ -6,7 +6,7 @@ services:
       PGID: $PGID
       TZ: $TZ
       POSTGRES_USER: casaos
-      POSTGRES_PASSWORD: casaos
+      POSTGRES_PASSWORD: ${AppSecret_postgres_password}
       POSTGRES_DB: casaos
     image: postgres:17.4
     deploy:
@@ -40,6 +40,7 @@ services:
             en_us: "Directory where Postgres database data is stored"
     ports:
       - target: 5432
+        host_ip: 127.0.0.1
         published: "5432"
         protocol: tcp
     volumes:
@@ -164,7 +165,7 @@ x-casaos:
     before_install:
       en_us: |
         Default user: `casaos`
-        Default password: `casaos`
+        Default password: `${AppSecret_postgres_password}`
         Default database: `casaos`
   title:
     en_us: PostgreSQL

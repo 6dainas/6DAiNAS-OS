@@ -4,7 +4,7 @@ services:
     environment:
       HOME: /home/node
       TERM: xterm-256color
-      OPENCLAW_GATEWAY_TOKEN: casaos
+      OPENCLAW_GATEWAY_TOKEN: ${AppSecret_openclaw_gateway_token}
     network_mode: bridge
     deploy:
       resources:
@@ -514,7 +514,7 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  index: ?token=casaos
+  index: ?token=${AppSecret_openclaw_gateway_token}
   scheme: https
   tips:
     before_install:

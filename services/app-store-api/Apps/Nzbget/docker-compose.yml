@@ -2,7 +2,7 @@ name: nzbget
 services:
   nzbget:
     environment:
-      NZBGET_PASS: tegbzn6789
+      NZBGET_PASS: ${AppSecret_nzbget_pass}
       NZBGET_USER: nzbget
       PGID: "1000"
       PUID: "1000"
@@ -106,13 +106,13 @@ x-casaos:
 
         | Username | Password |
         | -------- | -------- |
-        | nzbget   | tegbzn6789 |
+        | nzbget   | ${AppSecret_nzbget_pass} |
       zh_cn: |
         默认账号
 
         | 用户名 | 密码 |
         | -------- | -------- |
-        | nzbget   | tegbzn6789 |
+        | nzbget   | ${AppSecret_nzbget_pass} |
   title:
     en_us: Nzbget
   port_map: "6789"

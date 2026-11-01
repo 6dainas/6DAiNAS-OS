@@ -2,7 +2,7 @@ name: transmission
 services:
   transmission:
     environment:
-      PASS: casaos
+      PASS: ${AppSecret_pass}
       PEERPORT: "51413"
       PGID: "1000"
       PUID: "1000"
@@ -179,63 +179,63 @@ x-casaos:
       en_US: |
         | username | password |
         | -------- | -------- |
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_pass}` |
       en_GB: |
         | username | password |
         | -------- | -------- |
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_pass}` |
       it_IT: |
         | nome utente | password |
         | ---------- | -------- |
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_pass}` |
       nb_NO: |
         | brukernavn | passord |
         | ---------- | ------- |
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_pass}` |
       zh_CN: |
         | 用户名 | 密码 |
         | ------ | ---- |
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_pass}` |
       ja_JP: |
         | ユーザー名 | パスワード |
         | --------- | --------- |
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_pass}` |
       ko_KR: |
         | 사용자 이름 | 비밀번호 |
         | --------- | -------- |
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_pass}` |
       fr_FR: |
         | nom d'utilisateur | mot de passe |
         | ----------------- | ------------ |
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_pass}` |
       de_DE: |
         | Benutzername | Passwort |
         | ----------- | -------- |
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_pass}` |
       sv_SE: |
         | användarnamn | lösenord |
         | ----------- | -------- |
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_pass}` |
       el_GR: |
         | όνομα χρήστη | κωδικός πρόσβασης |
         | ------------ | ----------------- |
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_pass}` |
       hr_HR: |
         | korisničko ime | lozinka |
         | -------------- | ------- |
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_pass}` |
       pt_PT: |
         | nome de utilizador | palavra-passe |
         | ----------------- | ------------- |
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_pass}` |
       ru_RU: |
         | имя пользователя | пароль |
         | ---------------- | ------ |
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_pass}` |
       tr_TR: |
         | kullanıcı adı | şifre |
         | ------------- | ----- |
-        | `casaos` | `casaos` |
+        | `casaos` | `${AppSecret_pass}` |
   title:
     en_us: Transmission
   index: /

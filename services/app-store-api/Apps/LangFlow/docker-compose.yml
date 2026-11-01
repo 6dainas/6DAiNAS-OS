@@ -13,7 +13,7 @@ services:
     networks:
       - langflow-net
     environment:
-      - LANGFLOW_DATABASE_URL=postgresql://langflow:langflow@langflow-postgres:5432/langflow
+      - LANGFLOW_DATABASE_URL=postgresql://langflow:${AppSecret_postgres_password}@langflow-postgres:5432/langflow
       - LANGFLOW_CONFIG_DIR=/app/langflow
     volumes:
       - /DATA/AppData/$AppID/backend:/app/langflow
@@ -94,7 +94,7 @@ services:
     image: postgres:16
     environment:
       - POSTGRES_USER=langflow
-      - POSTGRES_PASSWORD=langflow
+      - POSTGRES_PASSWORD=${AppSecret_postgres_password}
       - POSTGRES_DB=langflow
     networks:
       - langflow-net

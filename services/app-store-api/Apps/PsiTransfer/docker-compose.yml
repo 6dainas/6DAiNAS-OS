@@ -8,7 +8,7 @@ services:
         published: "13001"
         protocol: tcp
     environment:
-      PSITRANSFER_ADMIN_PASS: secret
+      PSITRANSFER_ADMIN_PASS: ${AppSecret_psitransfer_admin_pass}
     volumes:
       - type: bind
         source: /DATA/AppData/$AppID/data

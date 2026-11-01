@@ -7,10 +7,10 @@ services:
       PUID: $PUID
       PGID: $PGID
       TZ: $TZ
-      MYSQL_ROOT_PASSWORD: 'casaos'
+      MYSQL_ROOT_PASSWORD: '${AppSecret_root_password}'
       MYSQL_DATABASE: 'casaos'
       MYSQL_USER: 'casaos'
-      MYSQL_PASSWORD: 'casaos'
+      MYSQL_PASSWORD: '${AppSecret_mysql_password}'
       REMOTE_SQL: ''
     x-casaos:
       envs:
@@ -40,6 +40,7 @@ services:
             en_us: Set this to ingest sql files from an http/https endpoint (comma seperated array).
     ports:
       - target: 3306
+        host_ip: 127.0.0.1
         published: "3306"
         protocol: tcp
     volumes:
@@ -123,10 +124,10 @@ x-casaos:
     before_install:
       en_us: |
         Default user: `casaos`
-        Default password: `casaos`
+        Default password: `${AppSecret_mysql_password}`
         Default database: `casaos`
 
-        Default root password: `casaos`
+        Default root password: `${AppSecret_root_password}`
   title:
     en_us: MariaDB
   category: Developer
