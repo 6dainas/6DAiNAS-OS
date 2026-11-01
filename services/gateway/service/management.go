@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/IceWhaleTech/CasaOS-Common/model"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
@@ -17,6 +18,10 @@ import (
 const RoutesFile = "routes.json"
 
 type Management struct {
+	// mu guards both maps: routes are registered by services while every
+	// proxied request reads them. Unsynchronised access crashed the gateway
+	// with "concurrent map iteration and map write" (#10).
+	mu                  sync.RWMutex
 	pathTargetMap       map[string]string
 	pathReverseProxyMap map[string]*httputil.ReverseProxy
 
@@ -57,20 +62,23 @@ func (g *Management) CreateRoute(route *model.Route) error {
 		return err
 	}
 
+	g.mu.Lock()
+	defer g.mu.Unlock()
+
 	g.pathTargetMap[route.Path] = route.Target
 	g.pathReverseProxyMap[route.Path] = httputil.NewSingleHostReverseProxy(url)
 
 	routesFilePath := filepath.Join(g.State.GetRuntimePath(), RoutesFile)
 
-	err = savePathTargetMapTo(routesFilePath, g.pathTargetMap)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	// Saved while holding the lock so concurrent registrations can't
+	// interleave their writes of routes.json.
+	return savePathTargetMapTo(routesFilePath, g.pathTargetMap)
 }
 
 func (g *Management) GetRoutes() []*model.Route {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+
 	routes := make([]*model.Route, 0)
 
 	for path, target := range g.pathTargetMap {
@@ -84,6 +92,9 @@ func (g *Management) GetRoutes() []*model.Route {
 }
 
 func (g *Management) GetProxy(path string) *httputil.ReverseProxy {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+
 	// sort paths by length in descending order
 	// (without this step, a path like "/abcd" can potentially be matched with "/ab")
 	paths := getSortedKeys(g.pathReverseProxyMap)
@@ -141,5 +152,41 @@ func savePathTargetMapTo(routesFilepath string, pathTargetMap map[string]string)
 		return err
 	}
 
-	return os.WriteFile(routesFilepath, content, 0o600)
+	return writeFileAtomic(routesFilepath, content, 0o600)
+}
+
+// writeFileAtomic replaces path with data so readers (and the gateway after a
+// crash or power cut) see either the old file or the new one, never a
+// truncated mix.
+func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".tmp-*")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName) // no-op once renamed
+
+	if err := tmp.Chmod(perm); err != nil {
+		tmp.Close()
+		return err
+	}
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpName, path); err != nil {
+		return err
+	}
+	if dir, err := os.Open(filepath.Dir(path)); err == nil {
+		_ = dir.Sync()
+		dir.Close()
+	}
+	return nil
 }
