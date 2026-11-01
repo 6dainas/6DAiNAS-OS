@@ -179,11 +179,8 @@ func InitV1Router() http.Handler {
 			v1NotifyGroup.POST("/system_status", v1.PostSystemStatusNotify)
 		}
 
-		v1OtherGroup := v1Group.Group("/other")
-		v1OtherGroup.Use()
-		{
-			v1OtherGroup.GET("/search", v1.GetSearchResult)
-		}
+		// /v1/other/search fetched any URL a caller named and returned
+		// the body (#23). Nothing used it, so it was removed.
 		v1ZerotierGroup := v1Group.Group("/zt")
 		v1ZerotierGroup.Use()
 		{
