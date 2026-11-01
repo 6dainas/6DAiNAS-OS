@@ -57,7 +57,7 @@ export default {
 		}
 		this.appDetailData = {icon: "", name}
 		await this.loadAppDetail(name)
-		const startRes = await this.startContainer()
+		await this.startContainer()
 		this.timer && clearInterval(this.timer)
 		this.timer = setInterval(this.check, 1000)
 		this.check()

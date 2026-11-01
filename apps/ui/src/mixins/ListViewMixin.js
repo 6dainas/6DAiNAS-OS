@@ -102,7 +102,7 @@ export default {
 					break;
 			}
 		},
-		blur(evnet) {
+		blur() {
 			// make sure release shift and ctrl
 			this.isShift = false;
 			this.isCtrl = false;

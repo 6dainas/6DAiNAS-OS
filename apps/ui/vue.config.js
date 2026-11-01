@@ -1,9 +1,6 @@
 const webpack = require("webpack");
-const path = require("path");
 const NodePolyfillPlugin = require("node-polyfill-webpack-plugin");
-const dotenv = require("dotenv");
 const isProd = process.env.NODE_ENV === "prod";
-const TerserPlugin = require("terser-webpack-plugin");
 
 module.exports = {
 	publicPath: "/",

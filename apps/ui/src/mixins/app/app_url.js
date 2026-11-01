@@ -30,6 +30,7 @@ export function buildAppUrl(appInfo, defaultHost) {
 	}
 
 	let index = String(appInfo.index || '')
+	// eslint-disable-next-line no-control-regex -- deliberately rejects control characters
 	if (/[\u0000-\u001f\u007f\\]/.test(index)) return null
 	// A path must start with "/", "?" or "#"; anything else (for example
 	// "@evil.example") would be read as part of the host.

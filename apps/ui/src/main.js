@@ -30,7 +30,6 @@ const localhost = document.location.host
 const localhostName = document.location.hostname
 const baseIp = isDev ? `${devIp}` : `${localhostName}`
 const baseURL = isDev ? `${devIp}:${devPort}` : `${localhost}`
-const wsURL = `${wsProtocol}//${baseURL}`
 
 // The message bus requires an access token. Browsers can't set headers on
 // websockets, so it goes in the `token` query parameter, which the bus accepts

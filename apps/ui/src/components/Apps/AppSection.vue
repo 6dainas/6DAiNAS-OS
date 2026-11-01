@@ -107,7 +107,6 @@ import business_ShowNewAppTag from '@/mixins/app/Business_ShowNewAppTag'
 import business_LinkApp from '@/mixins/app/Business_LinkApp'
 import isEqual from 'lodash/isEqual'
 import { ice_i18n } from '@/mixins/base/common-i18n'
-import YAML from 'yamljs'
 
 const SYNCTHING_STORE_ID = 74
 

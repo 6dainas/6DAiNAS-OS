@@ -181,7 +181,6 @@ export default {
     },
     initMessageBus() {
       // config files
-      const subscriptionMessageSourse = ['local-storage']
       const WSHub = Object.create(null)
       // subscriptionMessageSourse.forEach((item) => {
       // 	WSHub[item] = this.createWS(item)
