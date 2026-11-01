@@ -1,0 +1,93 @@
+### core-api updater tests
+--- PASS: TestFetchVerifiedUpdateScriptSigned (0.01s)
+--- PASS: TestFetchVerifiedUpdateScriptRefusals (0.02s)
+    --- PASS: TestFetchVerifiedUpdateScriptRefusals/tampered_script (0.00s)
+    --- PASS: TestFetchVerifiedUpdateScriptRefusals/checksums_changed_after_signing (0.00s)
+    --- PASS: TestFetchVerifiedUpdateScriptRefusals/signed_by_another_key (0.00s)
+    --- PASS: TestFetchVerifiedUpdateScriptRefusals/unsigned_release_once_a_key_is_configured (0.00s)
+    --- PASS: TestFetchVerifiedUpdateScriptRefusals/script_missing_from_checksums (0.00s)
+    --- PASS: TestFetchVerifiedUpdateScriptRefusals/bad_versions_never_reach_the_network (0.00s)
+    --- PASS: TestFetchVerifiedUpdateScriptRefusals/plain_http_base (0.00s)
+    --- PASS: TestFetchVerifiedUpdateScriptRefusals/malformed_key (0.00s)
+--- PASS: TestFetchVerifiedUpdateScriptWithoutKeyChecksChecksums (0.00s)
+ok  	github.com/IceWhaleTech/CasaOS/service	0.035s
+
+### tests/installer/release_signature_test.sh
+PASS  install.sh and update.sh carry the same signature checks
+PASS  install.sh: RELEASE_SIGNING_PUBKEY matches installer/release-signing.pub
+PASS  update.sh: RELEASE_SIGNING_PUBKEY matches installer/release-signing.pub
+PASS  install.sh: accepts a valid signature
+PASS  install.sh: refuses a changed checksums.txt
+PASS  install.sh: refuses another key's signature
+PASS  install.sh: refuses a garbage signature
+PASS  install.sh: signed release accepted
+PASS  install.sh: unsigned release refused once a key is configured
+PASS  install.sh: tampered release refused
+PASS  install.sh: no key configured: notice, checksums only
+PASS  update.sh: accepts a valid signature
+PASS  update.sh: refuses a changed checksums.txt
+PASS  update.sh: refuses another key's signature
+PASS  update.sh: refuses a garbage signature
+PASS  update.sh: signed release accepted
+PASS  update.sh: unsigned release refused once a key is configured
+PASS  update.sh: tampered release refused
+PASS  update.sh: no key configured: notice, checksums only
+PASS  set-signing-key.sh writes the key to release-signing.pub, install.sh and update.sh
+PASS  set-signing-key.sh refuses anything but an Ed25519 public key
+
+all checks passed
+
+### Worker tests
+# tests 4
+# pass 4
+# fail 0
+
+### release.yml signing step, run locally with stub inputs
+--- 1. no secret, no key in the repo
+::warning::No release signing key configured; this release is not signed (see scripts/release/set-signing-key.sh)
+exit=0  sig published: no
+--- 2. key in the repo, secret missing
+::error::installer/release-signing.pub has a key but the RELEASE_SIGNING_KEY secret is not set; installers would refuse this release
+exit=1
+--- 3. secret and matching key
+Signature Verified Successfully
+checksums.txt signed
+exit=0
+install.sh verifies the published signature: yes
+--- 4. secret does not match the committed key
+Signature Verification Failure
+exit=1
+--- 5. secret set but no key committed
+::error::RELEASE_SIGNING_KEY is set but installer/release-signing.pub is empty; run scripts/release/set-signing-key.sh
+exit=1
+--- 6. version check: tag differs from SIXDAINAS_VERSION
+::error::installer/install.sh installs v0.6.0-beta.5, not v9.9.9; bump SIXDAINAS_VERSION before tagging
+exit=1
+matching tag exit=0
+
+### install-validation scenario 09 (sandbox runner)
+═══ Scenario 09 — signed releases ═══
+
+  case 1: unsigned release
+  ok    unsigned release refused (exit 1)
+  ok    log: This release has no signature
+  ok    nothing installed
+
+  case 2: checksums.txt changed after it was signed
+  ok    re-checksummed tampered release refused (exit 1)
+  ok    log: signature does not match
+  ok    nothing installed
+
+  case 3: signed by another key
+  ok    foreign signature refused (exit 1)
+  ok    log: signature does not match
+  ok    nothing installed
+
+  case 4: correctly signed release
+  ok    install.sh exit 0
+  ok    signature checked
+  ok    binaries installed
+  ok    uninstall script is the release's own, checksum-verified copy
+
+  ─── ALL ASSERTIONS PASSED ───
+scenarios 04-08 on the same tree: PASS (see inst-run-12.log)

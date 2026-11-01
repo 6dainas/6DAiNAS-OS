@@ -16,7 +16,16 @@ This file is on the `audit/evidence` branch. It records where the November 2026 
 |---|---|
 | Done (closed) | #16 #18 #19 #20 #22 #23 #26 #28 #29 #30 #31 #32 #34 |
 | Partial, open, `status:in-review` | #13 #17 #21 #24 #25 #33 (each has a progress report saying what's left) |
-| Group B, on `fix/p1-supply-chain` (PR #68, not merged) | #14 committed, not yet verified or reported; #15, #12, #27: see the branch log / `wip:` commits |
+| Group B, on `fix/p1-supply-chain` @ `f64f410` (PR #68, not merged; mergeable, CI was running at handoff) | Done, not yet reported: #14 (32a741e), #15 (08a5190). Partial, not yet reported: #12 (f64f410). Not started: #27. Already reported earlier: #13, #26, #28 |
+
+**Group B notes (from its final report):**
+- Main is already merged into the branch (e59e7f0 = main @ a50b82e). release.yml now calls `ci.yml`, main's `pnpm audit` step moved into ci.yml's UI job, and `TestUpdateProgress` is un-skipped (20/20 runs passed with `-race`).
+- **Owner action for #12 (release signing):** run `openssl genpkey -algorithm ed25519 -out release-signing.key`, then `gh secret set RELEASE_SIGNING_KEY < release-signing.key`, then run `scripts/release/set-signing-key.sh` on the public key and commit. Releases stay unsigned until then.
+- **Owner action:** deploy the updated Cloudflare Worker (`cloudflare-install-worker.js`).
+- Branch protection needs GitHub Pro (the API returns 403).
+- #15 exceptions: CopyParty's login is baked into its image, and RagFlow's backend passwords are hard-coded in its image, so only RagFlow's ports were bound to localhost.
+- Follow-up: write the app secrets key file atomically with `platform.WriteFileAtomic`.
+- Proof folders for 12, 14 and 15 are complete in `proof/b-supply-chain/`. Publish them with the pipeline below, then merge PR #68 once CI is green, and reopen #12 (and #13 if it closes).
 
 **Partial issues waiting on an owner decision or a device:**
 - **#25:** accept or reject the two advisories on the audit ignore list (markdown-it 12, music-metadata 7), and decide whether to keep the release audit gate.

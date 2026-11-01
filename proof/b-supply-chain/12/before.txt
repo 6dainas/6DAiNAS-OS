@@ -1,0 +1,11 @@
+### origin/main: the in-app update pipes a script from the Worker into bash as root
+382:	// go command2.OnlyExec("curl -fsSL https://raw.githubusercontent.com/LinkLeong/casaos-alpha/main/update.sh | bash")
+387:	go command.OnlyExec("curl -fsSL " + updateUrl + " | bash")
+
+### origin/main: the Worker serves installer scripts from the main branch
+75:  const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=main`;
+
+### origin/main: no signature handling anywhere (count of 'signature' / '.sig' mentions)
+installer/install.sh:0
+installer/update.sh:0
+.github/workflows/release.yml:0

@@ -1,0 +1,12 @@
+# File: services/core-api/service/system.go - verified download, no pipe to bash
+	go func() {
+		logFile := config.AppInfo.LogPath + "/upgrade.log"
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+		defer cancel()
+
+		script, err := FetchVerifiedUpdateScript(ctx, ReleaseBaseURL, version, releaseSigningKey())
+		if err != nil {
+# File: installer/install.sh (same in update.sh)
+verify_release_checksums() { # <checksums file> <signature url>
+# File: installer/cloudflare-install-worker.js
+  const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${encodeURIComponent(tag)}`;

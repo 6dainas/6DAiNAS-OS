@@ -1,0 +1,1 @@
+{"issue": 12, "status": "partial", "commit": "f64f4102391052e46fd563999b9dfad7ec9738a0", "committed_at": "2026-11-01T21:55:50+00:00", "title": "Sign releases and stop running updates through curl | bash"}
