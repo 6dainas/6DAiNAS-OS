@@ -1,5 +1,7 @@
 # Installer-Bug-17 — diagnosis + fix
 
+Tracked in [#100](https://github.com/6dainas/6DAiNAS-OS/issues/100) (Project board: 6DAiNAS-OS, milestone Phase 4E). Fix status and raw test output: [status report](https://github.com/6dainas/6DAiNAS-OS/issues/100#issuecomment-6651788024).
+
 > **Bug:** fresh `curl -fsSL https://install.6dainas.cloud | sudo bash` on
 > Ubuntu resolute (EC2, x86_64, 2026-11-05) installs samba, cifs-utils and
 > Docker, then aborts while downloading the release:
@@ -74,6 +76,25 @@ compose's own `loader.NormalizeProjectName` (lowercase, `[a-z0-9_-]` only):
 `eloquent_joão` → `eloquent_joo`. `TestRandomProjectNameIsValid` draws 2000
 names and checks each one; without the fix it fails on the first run
 (`"empowering_éric"`).
+
+## Tests
+
+Run 2026-11-05 on `10417f1`:
+
+| Check | Result |
+|---|---|
+| `tests/installer/checksum_lookup_test.sh` | 14/14 PASS |
+| `tests/installer/rclone_install_test.sh` | 17/17 PASS |
+| `tests/installer/release_signature_test.sh` | 21/21 PASS |
+| `node --test tests/installer/*.test.mjs` (Worker) | 4/4 pass |
+| release.yml version gate for `v0.6.0-beta.6` | both installers pin `v0.6.0-beta.6` |
+| `TestRandomProjectNameIsValid` without the fix | FAIL on first run (`"energetic_joão"`) |
+| `TestRandomProjectNameIsValid`, `TestNameAndTitle` with the fix, `-count=50` | 50/50 PASS each |
+| app-management `go test ./...` (CI skip list) | pass, except `TestCurrentArchitecture` (no Docker daemon) and `TestSkipUpdateCatalog` (`casaos.app` blocked), which are sandbox-only and pass in CI |
+
+Not run here: a live install through `install.6dainas.cloud` and a fresh
+rclone download, because both hosts are blocked from the sandbox. CI's
+install test on `d69989d` covers the rclone package path.
 
 ## Owner actions
 
