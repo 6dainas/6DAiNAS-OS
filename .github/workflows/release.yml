@@ -4,16 +4,29 @@ on:
   push:
     tags:
       - "v*.*.*"
+  # Manual release from the Actions tab ("Run workflow" on main), for when
+  # nobody can push a tag. The run builds the commit it was started on and
+  # creates the tag there when it publishes the release.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. v0.6.0-beta.6. Must equal SIXDAINAS_VERSION in installer/install.sh and must not be tagged yet."
+        required: true
+        type: string
 
 # Least privilege: every job gets a read-only token unless it asks for more.
 permissions:
   contents: read
 
+# One release run per version, whichever way it was started.
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.version || github.ref_name }}
   cancel-in-progress: false
 
 env:
+  # The version being released: the pushed tag, or the "version" input of a
+  # manual run. Steps read it from the environment, never via ${{ }}.
+  RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
   # Keep GO_VERSION equal to the toolchain line in go.work (checked below).
   GO_VERSION: "1.26.10"
   NODE_VERSION: "22"
@@ -24,8 +37,50 @@ env:
   GOTOOLCHAIN: local
 
 jobs:
+  # Fails in seconds, before the long CI and build jobs, when the version is
+  # malformed, the installers pin another version, or a manual run was started
+  # anywhere but main or for a version that is already tagged.
+  preflight:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Check the version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! printf '%s' "${RELEASE_VERSION}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::unexpected version: ${RELEASE_VERSION}"
+            exit 1
+          fi
+          for script in installer/install.sh installer/update.sh; do
+            have="$(sed -n 's/^SIXDAINAS_VERSION="\(.*\)"$/\1/p' "${script}")"
+            if [ "${have}" != "${RELEASE_VERSION}" ]; then
+              echo "::error::${script} installs ${have}, not ${RELEASE_VERSION}; bump SIXDAINAS_VERSION first"
+              exit 1
+            fi
+          done
+          if [ "${GITHUB_EVENT_NAME}" = workflow_dispatch ]; then
+            if [ "${GITHUB_REF}" != refs/heads/main ]; then
+              echo "::error::manual releases run on main only, not ${GITHUB_REF}"
+              exit 1
+            fi
+            if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${RELEASE_VERSION}" >/dev/null 2>&1; then
+              echo "::error::${RELEASE_VERSION} is already tagged; that tag's push starts its release"
+              exit 1
+            fi
+          fi
+          echo "Releasing ${RELEASE_VERSION} from ${GITHUB_SHA} (${GITHUB_EVENT_NAME})"
+
   # The full CI suite (.github/workflows/ci.yml) gates every release.
   validate:
+    needs: preflight
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml
@@ -68,11 +123,11 @@ jobs:
       - name: Get version tag
         id: tag
         run: |
-          if ! printf '%s' "${GITHUB_REF_NAME}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
-            echo "unexpected tag name: ${GITHUB_REF_NAME}" >&2
+          if ! printf '%s' "${RELEASE_VERSION}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "unexpected version: ${RELEASE_VERSION}" >&2
             exit 1
           fi
-          echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version=${RELEASE_VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Verify go.work and download dependencies
         env:
@@ -133,7 +188,7 @@ jobs:
 
       - name: Get version tag
         id: tag
-        run: echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+        run: echo "version=${RELEASE_VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Build UI
         run: |
@@ -171,7 +226,7 @@ jobs:
 
       - name: Get version tag
         id: tag
-        run: echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+        run: echo "version=${RELEASE_VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Check the installers install this release
         # The release's own install.sh/update.sh are published below and run
@@ -313,8 +368,20 @@ jobs:
           | ARM64 (RPi 4/5) | \`6dainas-os-arm64-${VERSION}.tar.gz\` |
           | ARMv7 (RPi 3) | \`6dainas-os-arm-7-${VERSION}.tar.gz\` |
           EOF
+          # A pushed tag must already exist. A manual run tags the commit it
+          # built (GITHUB_SHA) as it publishes; a tag that appeared in the
+          # meantime is not trusted to point there.
+          if [ "${GITHUB_EVENT_NAME}" = workflow_dispatch ]; then
+            if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${VERSION}" >/dev/null 2>&1; then
+              echo "${VERSION} was tagged while this run was building; not publishing over it." >&2
+              exit 1
+            fi
+            tag_args=(--target "${GITHUB_SHA}")
+          else
+            tag_args=(--verify-tag)
+          fi
           gh release create "${VERSION}" /tmp/release/* \
             --repo "${GITHUB_REPOSITORY}" \
             --title "6DAiNAS-OS ${VERSION}" \
             --notes-file /tmp/release-notes.md \
-            --verify-tag
+            "${tag_args[@]}"

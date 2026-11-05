@@ -122,3 +122,26 @@ install test on `d69989d` covers the rclone package path.
 If step 1 is not done first, push the tag as soon as the merge lands: while
 the Worker serves `main`, the bumped installer asks for `v0.6.0-beta.6`
 assets that do not exist until the release workflow finishes.
+
+### Releasing without pushing a tag
+
+The Claude session that made this fix can push only to its own branch, so
+GitHub refused its tag push (HTTP 403), and the owner had no clone or token
+at hand. `release.yml` therefore also runs manually: **Actions → 6DAiNAS-OS
+Release → Run workflow** on `main`, with `version` set to the release (for
+example `v0.6.0-beta.6`). The same can be started through the API
+(`POST /repos/6dainas/6DAiNAS-OS/actions/workflows/release.yml/dispatches`).
+
+- A `preflight` job fails within seconds if:
+  - the version is malformed;
+  - `installer/install.sh` and `update.sh` pin another version;
+  - the run was started on anything but `main`;
+  - the version is already tagged.
+- After that the run is the same as a tag push: the full CI gate, then the
+  builds, `checksums.txt` and signing.
+- When it publishes, `gh release create --target <commit>` creates the tag on
+  the commit that was built. A tag that appeared during the build stops the
+  publish instead of being trusted.
+- The tag is created with the workflow's own token, so it does not start a
+  second release run.
+- Pushing a tag works as before.
