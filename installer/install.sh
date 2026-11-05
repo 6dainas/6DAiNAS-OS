@@ -98,7 +98,7 @@ TARGET_ARCH=""
 TMP_ROOT=/tmp/casaos-installer
 REGION="UNKNOWN"
 SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
-SIXDAINAS_VERSION="v0.6.0-beta.5"
+SIXDAINAS_VERSION="v0.6.0-beta.6"
 # Ed25519 key (base64 DER) that signs each release's checksums.txt; see
 # installer/release-signing.pub and scripts/release/set-signing-key.sh.
 # Empty until the project's release key is configured.

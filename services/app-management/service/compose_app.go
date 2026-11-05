@@ -1034,7 +1034,7 @@ func NewComposeAppFromYAML(yaml []byte, skipInterpolation, skipValidation bool) 
 
 			// fix compose app name
 			logger.Info("compose app name is not specified, getting a name from one of our contributors :)")
-			projectName := random.Name(nil)
+			projectName := randomProjectName()
 			logger.Info("compose app name is given", zap.String("name", projectName))
 			o.SetProjectName(projectName, false)
 		},
@@ -1099,4 +1099,11 @@ func (a *ComposeApp) SetUncontrolled(uncontrolled bool) error {
 	}
 
 	return nil
+}
+
+// randomProjectName names a compose app that has no name. random.Name draws
+// from a list that includes names such as "joão" and "kévin", which compose
+// rejects as project names, so the result is reduced to [a-z0-9_-].
+func randomProjectName() string {
+	return loader.NormalizeProjectName(random.Name(nil))
 }
