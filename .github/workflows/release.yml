@@ -264,9 +264,12 @@ jobs:
             # Copy UI (architecture-independent)
             cp /tmp/artifacts/packages-ui/*.tar.gz "/tmp/consolidate-${arch}/" 2>/dev/null || true
 
-            # Create single archive per architecture
-            cd "/tmp/consolidate-${arch}"
-            tar -czf "/tmp/release/6dainas-os-${arch}-${VERSION}.tar.gz" -- *.tar.gz
+            # Create single archive per architecture. In a subshell: the
+            # package.sh call below runs from the repository root.
+            (
+              cd "/tmp/consolidate-${arch}"
+              tar -czf "/tmp/release/6dainas-os-${arch}-${VERSION}.tar.gz" -- *.tar.gz
+            )
 
           done
 
