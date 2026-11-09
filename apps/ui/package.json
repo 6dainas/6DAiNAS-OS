@@ -77,7 +77,7 @@
     "v-viewer": "^1.7.1",
     "validator": "^13.9.0",
     "vee-validate": "^3.4.15",
-    "viewerjs": "^1.11.7",
+    "viewerjs": "^1.15.2",
     "vue": "2.7.16",
     "vue-advanced-cropper": "1.11.6",
     "vue-apexcharts": "^1.7.0",
