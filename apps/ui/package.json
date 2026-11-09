@@ -74,7 +74,7 @@
     "ua-parser-js": "^1.0.35",
     "uuid-validate": "^0.0.3",
     "v-animate-css": "^0.0.6",
-    "v-viewer": "^1.7.1",
+    "v-viewer": "^4.0.0",
     "validator": "^13.9.0",
     "vee-validate": "^3.4.15",
     "viewerjs": "^1.11.7",
