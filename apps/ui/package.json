@@ -22,7 +22,7 @@
     "@mdi/font": "^6.9.96",
     "@tiptap/core": "^2.0.4",
     "@tiptap/extension-highlight": "^2.0.4",
-    "@tiptap/extension-typography": "^2.0.4",
+    "@tiptap/extension-typography": "^2.27.3",
     "@tiptap/pm": "^2.0.4",
     "@tiptap/starter-kit": "^2.0.4",
     "@tiptap/vue-2": "^2.0.4",
