@@ -1,10 +1,15 @@
-go 1.22.5
+go 1.25.0
 
 // Every build of the workspace (CI, releases, deploy/Dockerfile.dev, local
 // builds) uses this toolchain: Go releases older than the two newest stop
 // receiving security fixes. Keep it in step with GO_VERSION in
 // .github/workflows/*.yml and the golang image in deploy/Dockerfile.dev.
-toolchain go1.26.10
+toolchain go1.26.11
+
+// Raising the module go lines to 1.25 (needed by echo v4.16 security fixes)
+// would also switch every daemon to Go 1.25 runtime GODEBUG defaults. Keep
+// the go1.21 defaults until that behaviour change gets its own review.
+godebug default=go1.21
 
 use (
 	./apps/cli
