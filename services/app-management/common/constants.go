@@ -1,6 +1,6 @@
 package common
 
-var AppManagementVersion = "0.6.0-beta.6"
+var AppManagementVersion = "0.6.0-beta.7"
 
 const (
 	AppManagementServiceName = "app-management"
