@@ -31,6 +31,11 @@ module.exports = {
 			sass: {
 				sassOptions: {
 					includePaths: ["./node_modules", "./src/assets"],
+					// Compressed Dart Sass output starts with a UTF-8 BOM whenever a file has
+					// non-ASCII text (icon glyphs, comments). Webpack concatenates modules into
+					// one CSS chunk, so the BOM lands mid-file and the browser drops the next
+					// rule, e.g. the casaos @font-face, which turns every casa-* icon into a box.
+					charset: false,
 				},
 			},
 		},
@@ -68,6 +73,26 @@ module.exports = {
 		});
 		// 添加 NodePolyfillPlugin wbepack5 专用插件
 		config.plugin("node-polyfill").use(NodePolyfillPlugin);
+
+		// Fail the build if any emitted CSS still contains a BOM (see `charset: false` above).
+		config.plugin("no-css-bom").use({
+			apply(compiler) {
+				compiler.hooks.thisCompilation.tap("NoCssBomPlugin", (compilation) => {
+					compilation.hooks.processAssets.tap(
+						{ name: "NoCssBomPlugin", stage: webpack.Compilation.PROCESS_ASSETS_STAGE_ANALYSE },
+						(assets) => {
+							for (const [name, asset] of Object.entries(assets)) {
+								if (name.endsWith(".css") && asset.source().toString().includes("﻿")) {
+									compilation.errors.push(
+										new Error(`${name} contains a UTF-8 BOM; browsers drop the CSS rule after it`)
+									);
+								}
+							}
+						}
+					);
+				});
+			},
+		});
 
 		// Production only
 		if (isProd) {
