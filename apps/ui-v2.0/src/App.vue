@@ -1,42 +1,87 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { RouterView } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import AiCopilotPanel from '@/components/AiCopilotPanel.vue'
 import AppHeader from '@/components/AppHeader.vue'
 import SideNavigation from '@/components/SideNavigation.vue'
 import SystemStatusBar from '@/components/SystemStatusBar.vue'
-import { dashboardService } from '@/services/dashboard'
-import type { DashboardSnapshot } from '@/types/dashboard'
+import { useDashboard } from '@/composables/use-dashboard'
+import { authService } from '@/services/auth'
 
+const route = useRoute()
+const router = useRouter()
 const navigationOpen = ref(false)
+const searchQuery = ref('')
 const copilotOpen = ref(
   typeof window === 'undefined'
   || typeof window.matchMedia !== 'function'
-  || !window.matchMedia('(max-width: 1200px)').matches,
+  || !window.matchMedia('(max-width: 1360px)').matches,
 )
-const snapshot = ref<DashboardSnapshot | null>(null)
+const shellVisible = computed(() => route.meta.shell === true)
+const searchEnabled = computed(() => ['dashboard', 'files', 'apps', 'alerts', 'network', 'security', 'store', 'marketplace', 'connect'].includes(String(route.name)))
+const searchPlaceholder = computed(() => route.name === 'apps'
+  ? 'Filter installed applications...'
+  : route.name === 'files' ? 'Filter files and folders in this directory...'
+  : route.name === 'alerts' ? 'Filter alerts and notifications...'
+    : route.name === 'network' ? 'Filter adapters, services or ports...'
+      : route.name === 'security' ? 'Filter controls, events or services...'
+        : route.name === 'store' ? 'Search registered AI catalogs...'
+          : route.name === 'marketplace' ? 'Search marketplace applications...'
+            : route.name === 'connect' ? 'Filter peers, connections, shares or events...'
+    : route.name === 'dashboard' ? 'Filter running applications...' : 'Search is unavailable on this page')
+const { snapshot, startDashboardPolling, stopDashboardPolling, resetDashboard } = useDashboard()
 
-onMounted(async () => {
-  snapshot.value = await dashboardService.getSnapshot()
+function signOut(): void {
+  authService.logout()
+  resetDashboard()
+  void router.replace({ name: 'login' })
+}
+
+function sessionExpired(): void {
+  resetDashboard()
+  void router.replace({ name: 'login', query: { reason: 'expired' } })
+}
+
+watch(shellVisible, (visible) => {
+  if (visible) startDashboardPolling()
+  else stopDashboardPolling()
+}, { immediate: true })
+
+onMounted(() => window.addEventListener('6dainas:session-expired', sessionExpired))
+onBeforeUnmount(() => {
+  stopDashboardPolling()
+  window.removeEventListener('6dainas:session-expired', sessionExpired)
 })
 </script>
 
 <template>
-  <div class="app-shell" :class="{ 'copilot-collapsed': !copilotOpen }">
+  <div v-if="shellVisible" class="app-shell" :class="{ 'copilot-collapsed': !copilotOpen }">
     <AppHeader
       :copilot-open="copilotOpen"
+      :notification-count="snapshot?.notificationCount ?? 0"
+      :search-enabled="searchEnabled"
+      :search-placeholder="searchPlaceholder"
+      :search-query="searchQuery"
+      :user-name="snapshot?.userName ?? 'Administrator'"
       @toggle-navigation="navigationOpen = !navigationOpen"
       @toggle-copilot="copilotOpen = !copilotOpen"
+      @update:search-query="searchQuery = $event"
+      @logout="signOut"
     />
     <SideNavigation
       v-if="snapshot"
       :open="navigationOpen"
+      :current-path="route.path"
+      :system-health-status="snapshot.health.status"
+      :storage-available="snapshot.storage.available"
       :storage-percent="snapshot.storage.percent"
       :storage-used="snapshot.storage.used"
       :storage-total="snapshot.storage.total"
       @close="navigationOpen = false"
     />
-    <RouterView />
+    <RouterView v-slot="{ Component }">
+      <component :is="Component" v-bind="searchEnabled ? { searchQuery } : {}" />
+    </RouterView>
     <AiCopilotPanel
       v-if="snapshot"
       :open="copilotOpen"
@@ -45,6 +90,14 @@ onMounted(async () => {
       :system-insights="snapshot.systemInsights"
       @close="copilotOpen = false"
     />
-    <SystemStatusBar v-if="snapshot" :uptime="snapshot.uptime" :lan-address="snapshot.lanAddress" />
+    <SystemStatusBar
+      v-if="snapshot"
+      :uptime="snapshot.uptime"
+      :lan-address="snapshot.lanAddress"
+      :version="snapshot.version"
+      :health-status="snapshot.health.status"
+      :health-complete="snapshot.health.complete"
+    />
   </div>
+  <RouterView v-else />
 </template>

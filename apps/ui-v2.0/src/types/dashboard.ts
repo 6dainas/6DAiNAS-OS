@@ -20,7 +20,8 @@ export type IconName =
 export interface NavigationItem {
   label: string
   icon: IconName
-  active?: boolean
+  href?: string
+  disabled?: boolean
 }
 
 export interface Metric {
@@ -28,6 +29,7 @@ export interface Metric {
   label: string
   value: string
   detail: string
+  available: boolean
   icon: IconName
   tone: 'blue' | 'green' | 'amber' | 'violet' | 'cyan'
   trend?: string
@@ -37,6 +39,7 @@ export interface Metric {
 export interface HealthCheck {
   label: string
   healthy: boolean
+  available: boolean
 }
 
 export interface StorageDisk {
@@ -45,7 +48,7 @@ export interface StorageDisk {
   type: string
   capacity: string
   used: string
-  healthy: boolean
+  healthy?: boolean
 }
 
 export interface FavoriteApp {
@@ -54,6 +57,8 @@ export interface FavoriteApp {
   iconUrl?: string
   fallback: string
   color: string
+  status?: string
+  url?: string
 }
 
 export interface Insight {
@@ -78,20 +83,28 @@ export interface SystemInsight {
 }
 
 export interface DashboardSnapshot {
+  source: 'live' | 'mock'
+  refreshedAt: string
+  warnings: string[]
   userName: string
+  notificationCount: number
+  version: string
   metrics: Metric[]
   health: {
     status: string
-    score: number
+    score: number | null
+    complete: boolean
     checks: HealthCheck[]
   }
   storage: {
+    available: boolean
     used: string
     total: string
     percent: number
     poolName: string
     disks: StorageDisk[]
   }
+  favoriteAppsAvailable: boolean
   favoriteApps: FavoriteApp[]
   insights: Insight[]
   quickActions: QuickAction[]

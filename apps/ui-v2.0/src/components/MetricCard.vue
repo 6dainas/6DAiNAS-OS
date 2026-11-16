@@ -21,14 +21,14 @@ const chartPoints = computed(() => {
 </script>
 
 <template>
-  <article class="metric-card" :class="`tone-${metric.tone}`">
+  <article class="metric-card" :class="[`tone-${metric.tone}`, { unavailable: !metric.available }]" :aria-label="`${metric.label}: ${metric.available ? metric.value : 'unavailable'}`">
     <div class="metric-heading">
       <span class="metric-icon"><AppIcon :name="metric.icon" :size="18" /></span>
       <span>{{ metric.label }}</span>
     </div>
     <strong class="metric-value">{{ metric.value }}</strong>
     <p>{{ metric.detail }}</p>
-    <svg v-if="chartPoints" class="metric-chart" viewBox="0 0 120 38" preserveAspectRatio="none" aria-hidden="true">
+    <svg v-if="metric.available && chartPoints" class="metric-chart" viewBox="0 0 120 38" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient :id="`fill-${metric.id}`" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="currentColor" stop-opacity=".3" />

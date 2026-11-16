@@ -1,0 +1,497 @@
+{
+  "route": "connect",
+  "title": "6D AI Connect",
+  "url": "http://10.0.0.6/ui-v2/#/connect",
+  "documentTitle": "6DAiNAS-OS UI 2.0",
+  "viewport": {
+    "width": 1672,
+    "height": 941,
+    "devicePixelRatio": 1,
+    "visualViewportScale": 1
+  },
+  "geometry": {
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "width": 1672,
+      "height": 941,
+      "right": 1672,
+      "bottom": 941
+    },
+    "header": {
+      "x": 8,
+      "y": 0,
+      "width": 1656,
+      "height": 60,
+      "right": 1664,
+      "bottom": 60
+    },
+    "leftNavigation": {
+      "x": 8,
+      "y": 68,
+      "width": 240,
+      "height": 820,
+      "right": 248,
+      "bottom": 888
+    },
+    "mainCanvas": {
+      "x": 262,
+      "y": 60,
+      "width": 1078,
+      "height": 840,
+      "right": 1340,
+      "bottom": 900
+    },
+    "copilot": {
+      "x": 1354,
+      "y": 68,
+      "width": 310,
+      "height": 820,
+      "right": 1664,
+      "bottom": 888
+    },
+    "statusBar": {
+      "x": 0,
+      "y": 900,
+      "width": 1672,
+      "height": 41,
+      "right": 1672,
+      "bottom": 941
+    }
+  },
+  "routeRegions": {
+    "content": {
+      "selector": ".connect-content",
+      "box": {
+        "x": 262,
+        "y": 68,
+        "width": 1078,
+        "height": 1029.42,
+        "right": 1340,
+        "bottom": 1097.42
+      },
+      "clientWidth": 1078,
+      "clientHeight": 1029,
+      "scrollWidth": 1078,
+      "scrollHeight": 1029,
+      "horizontalScroll": false,
+      "verticalScroll": false
+    },
+    "heading": {
+      "selector": ".connect-heading",
+      "box": {
+        "x": 262,
+        "y": 68,
+        "width": 1078,
+        "height": 97.88,
+        "right": 1340,
+        "bottom": 165.88
+      },
+      "clientWidth": 1076,
+      "clientHeight": 96,
+      "scrollWidth": 1076,
+      "scrollHeight": 96,
+      "horizontalScroll": false,
+      "verticalScroll": false
+    },
+    "boundary": {
+      "selector": ".connect-boundary",
+      "box": {
+        "x": 262,
+        "y": 177.88,
+        "width": 1078,
+        "height": 50,
+        "right": 1340,
+        "bottom": 227.88
+      },
+      "clientWidth": 1076,
+      "clientHeight": 48,
+      "scrollWidth": 1076,
+      "scrollHeight": 48,
+      "horizontalScroll": false,
+      "verticalScroll": false
+    },
+    "summaries": {
+      "selector": ".connect-summary-grid",
+      "box": {
+        "x": 262,
+        "y": 239.88,
+        "width": 1078,
+        "height": 103.95,
+        "right": 1340,
+        "bottom": 343.83
+      },
+      "clientWidth": 1078,
+      "clientHeight": 104,
+      "scrollWidth": 1078,
+      "scrollHeight": 104,
+      "horizontalScroll": false,
+      "verticalScroll": false
+    },
+    "main": {
+      "selector": ".connect-main-grid",
+      "box": {
+        "x": 262,
+        "y": 355.83,
+        "width": 1078,
+        "height": 350,
+        "right": 1340,
+        "bottom": 705.83
+      },
+      "clientWidth": 1078,
+      "clientHeight": 350,
+      "scrollWidth": 1078,
+      "scrollHeight": 350,
+      "horizontalScroll": false,
+      "verticalScroll": false
+    },
+    "resources": {
+      "selector": ".connect-resource-grid",
+      "box": {
+        "x": 262,
+        "y": 717.83,
+        "width": 1078,
+        "height": 248,
+        "right": 1340,
+        "bottom": 965.83
+      },
+      "clientWidth": 1078,
+      "clientHeight": 248,
+      "scrollWidth": 1078,
+      "scrollHeight": 248,
+      "horizontalScroll": false,
+      "verticalScroll": false
+    },
+    "topology": {
+      "selector": ".connect-topology-card",
+      "box": {
+        "x": 262,
+        "y": 355.83,
+        "width": 762.84,
+        "height": 350,
+        "right": 1024.84,
+        "bottom": 705.83
+      },
+      "clientWidth": 761,
+      "clientHeight": 348,
+      "scrollWidth": 761,
+      "scrollHeight": 348,
+      "horizontalScroll": false,
+      "verticalScroll": false
+    },
+    "capabilityBoundary": {
+      "selector": ".connect-capability-card",
+      "box": {
+        "x": 1034.84,
+        "y": 355.83,
+        "width": 305.16,
+        "height": 350,
+        "right": 1340,
+        "bottom": 705.83
+      },
+      "clientWidth": 303,
+      "clientHeight": 348,
+      "scrollWidth": 303,
+      "scrollHeight": 360,
+      "horizontalScroll": false,
+      "verticalScroll": true
+    },
+    "operations": {
+      "selector": ".connect-operations-card",
+      "box": {
+        "x": 262,
+        "y": 977.83,
+        "width": 1078,
+        "height": 119.59,
+        "right": 1340,
+        "bottom": 1097.42
+      },
+      "clientWidth": 1076,
+      "clientHeight": 118,
+      "scrollWidth": 1076,
+      "scrollHeight": 118,
+      "horizontalScroll": false,
+      "verticalScroll": false
+    }
+  },
+  "shellAcceptance": {
+    "header": true,
+    "statusBar": true,
+    "leftNavigation": true,
+    "copilot": true,
+    "mainCanvas": true
+  },
+  "visibleText": {
+    "count": 139,
+    "minimumPx": 12,
+    "undersizedCount": 0,
+    "undersized": []
+  },
+  "horizontalOverflow": {
+    "documentPx": 0,
+    "documentScrollWidth": 1672,
+    "mainPx": 0,
+    "mainClientWidth": 1078,
+    "mainScrollWidth": 1078,
+    "overflowingElements": [
+      {
+        "element": "span.sr-only",
+        "clientWidth": 1,
+        "scrollWidth": 172,
+        "overflowX": "hidden",
+        "box": {
+          "x": 289,
+          "y": 29.5,
+          "width": 1,
+          "height": 1,
+          "right": 290,
+          "bottom": 30.5
+        }
+      },
+      {
+        "element": "button.icon-button.notification-button",
+        "clientWidth": 36,
+        "scrollWidth": 38,
+        "overflowX": "visible",
+        "box": {
+          "x": 1431,
+          "y": 12,
+          "width": 36,
+          "height": 36,
+          "right": 1467,
+          "bottom": 48
+        }
+      },
+      {
+        "element": "strong",
+        "clientWidth": 211,
+        "scrollWidth": 263,
+        "overflowX": "hidden",
+        "box": {
+          "x": 327,
+          "y": 466.61,
+          "width": 211.42,
+          "height": 16.19,
+          "right": 538.42,
+          "bottom": 482.8
+        }
+      },
+      {
+        "element": "strong",
+        "clientWidth": 211,
+        "scrollWidth": 372,
+        "overflowX": "hidden",
+        "box": {
+          "x": 775.42,
+          "y": 466.61,
+          "width": 211.42,
+          "height": 16.19,
+          "right": 986.84,
+          "bottom": 482.8
+        }
+      },
+      {
+        "element": "p",
+        "clientWidth": 180,
+        "scrollWidth": 190,
+        "overflowX": "hidden",
+        "box": {
+          "x": 328,
+          "y": 841.42,
+          "width": 179.5,
+          "height": 19.5,
+          "right": 507.5,
+          "bottom": 860.92
+        }
+      },
+      {
+        "element": "p",
+        "clientWidth": 180,
+        "scrollWidth": 366,
+        "overflowX": "hidden",
+        "box": {
+          "x": 328,
+          "y": 908.92,
+          "width": 179.5,
+          "height": 19.5,
+          "right": 507.5,
+          "bottom": 928.42
+        }
+      },
+      {
+        "element": "p",
+        "clientWidth": 203,
+        "scrollWidth": 216,
+        "overflowX": "hidden",
+        "box": {
+          "x": 690.66,
+          "y": 841.42,
+          "width": 203.42,
+          "height": 19.5,
+          "right": 894.08,
+          "bottom": 860.92
+        }
+      },
+      {
+        "element": "p",
+        "clientWidth": 175,
+        "scrollWidth": 219,
+        "overflowX": "hidden",
+        "box": {
+          "x": 690.66,
+          "y": 908.92,
+          "width": 175.14,
+          "height": 19.5,
+          "right": 865.8,
+          "bottom": 928.42
+        }
+      },
+      {
+        "element": "span.sr-only",
+        "clientWidth": 1,
+        "scrollWidth": 223,
+        "overflowX": "hidden",
+        "box": {
+          "x": 1382,
+          "y": 357.78,
+          "width": 1,
+          "height": 1,
+          "right": 1383,
+          "bottom": 358.78
+        }
+      }
+    ]
+  },
+  "iconOnlyControls": {
+    "count": 9,
+    "violationCount": 0,
+    "controls": [
+      {
+        "element": "button.icon-button.optional-action",
+        "accessibleName": "Use light theme",
+        "disabled": true,
+        "box": {
+          "x": 1475,
+          "y": 12,
+          "width": 36,
+          "height": 36,
+          "right": 1511,
+          "bottom": 48
+        },
+        "violation": false
+      },
+      {
+        "element": "button.icon-button.optional-action",
+        "accessibleName": "System activity",
+        "disabled": true,
+        "box": {
+          "x": 1519,
+          "y": 12,
+          "width": 36,
+          "height": 36,
+          "right": 1555,
+          "bottom": 48
+        },
+        "violation": false
+      },
+      {
+        "element": "a.icon-button.settings-link",
+        "accessibleName": "Settings",
+        "disabled": false,
+        "box": {
+          "x": 1563,
+          "y": 12,
+          "width": 36,
+          "height": 36,
+          "right": 1599,
+          "bottom": 48
+        },
+        "violation": false
+      },
+      {
+        "element": "button.icon-button.desktop-collapse",
+        "accessibleName": "Collapse AI Copilot",
+        "disabled": false,
+        "box": {
+          "x": 1611,
+          "y": 85,
+          "width": 36,
+          "height": 36,
+          "right": 1647,
+          "bottom": 121
+        },
+        "violation": false
+      },
+      {
+        "element": "button",
+        "accessibleName": "Send question",
+        "disabled": true,
+        "box": {
+          "x": 1600,
+          "y": 391.78,
+          "width": 36,
+          "height": 36,
+          "right": 1636,
+          "bottom": 427.78
+        },
+        "violation": false
+      },
+      {
+        "element": "button",
+        "accessibleName": "Cloud downloads",
+        "disabled": true,
+        "box": {
+          "x": 1475,
+          "y": 903,
+          "width": 36,
+          "height": 36,
+          "right": 1511,
+          "bottom": 939
+        },
+        "violation": false
+      },
+      {
+        "element": "button",
+        "accessibleName": "Scheduled tasks",
+        "disabled": true,
+        "box": {
+          "x": 1523,
+          "y": 903,
+          "width": 36,
+          "height": 36,
+          "right": 1559,
+          "bottom": 939
+        },
+        "violation": false
+      },
+      {
+        "element": "button",
+        "accessibleName": "USB devices",
+        "disabled": true,
+        "box": {
+          "x": 1571,
+          "y": 903,
+          "width": 36,
+          "height": 36,
+          "right": 1607,
+          "bottom": 939
+        },
+        "violation": false
+      },
+      {
+        "element": "a.status-settings-link",
+        "accessibleName": "Settings",
+        "disabled": false,
+        "box": {
+          "x": 1619,
+          "y": 903,
+          "width": 36,
+          "height": 36,
+          "right": 1655,
+          "bottom": 939
+        },
+        "violation": false
+      }
+    ]
+  }
+}

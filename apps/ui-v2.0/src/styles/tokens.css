@@ -13,7 +13,16 @@
   --radius-md: 12px;
   --radius-lg: 15px;
   --shadow-panel: 0 14px 34px rgba(0, 5, 16, 0.24);
-  --focus-ring: 0 0 0 3px rgba(37, 151, 255, 0.34);
+  --focus-ring: 0 0 0 3px rgba(103, 198, 255, 0.92), 0 0 0 6px rgba(2, 10, 24, 0.88);
+  --font-size-caption: 12px;
+  --font-size-body-small: 13px;
+  --font-size-body: 14px;
+  --font-size-section: 16px;
+  --font-size-page-title: 26px;
+  --line-height-compact: 1.35;
+  --line-height-body: 1.5;
+  --control-height-compact: 36px;
+  --control-height-default: 40px;
   --transition-fast: 140ms ease;
   --transition-normal: 220ms ease;
 }

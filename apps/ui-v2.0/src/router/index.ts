@@ -1,13 +1,105 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHashHistory } from 'vue-router'
+import { tokenStore } from '@/services/token-store'
 import DashboardPage from '@/views/DashboardPage.vue'
 
-export default createRouter({
-  history: createWebHistory('/ui-v2/'),
+const LoginPage = () => import('@/views/LoginPage.vue')
+const SettingsPage = () => import('@/views/SettingsPage.vue')
+const AppsPage = () => import('@/views/AppsPage.vue')
+const AlertsPage = () => import('@/views/AlertsPage.vue')
+const AnalyticsPage = () => import('@/views/AnalyticsPage.vue')
+const NetworkPage = () => import('@/views/NetworkPage.vue')
+const SecurityPage = () => import('@/views/SecurityPage.vue')
+const StorePage = () => import('@/views/StorePage.vue')
+const MarketplacePage = () => import('@/views/MarketplacePage.vue')
+const ConnectPage = () => import('@/views/ConnectPage.vue')
+const FilesPage = () => import('@/views/FilesPage.vue')
+
+const router = createRouter({
+  history: createWebHashHistory('/ui-v2/'),
   routes: [
+    {
+      path: '/login',
+      name: 'login',
+      component: LoginPage,
+      meta: { public: true, shell: false },
+    },
     {
       path: '/',
       name: 'dashboard',
       component: DashboardPage,
+      meta: { requiresAuth: true, shell: true },
     },
+    {
+      path: '/settings',
+      name: 'settings',
+      component: SettingsPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/apps',
+      name: 'apps',
+      component: AppsPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/files',
+      name: 'files',
+      component: FilesPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/alerts',
+      name: 'alerts',
+      component: AlertsPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/analytics',
+      name: 'analytics',
+      component: AnalyticsPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/network',
+      name: 'network',
+      component: NetworkPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/security',
+      name: 'security',
+      component: SecurityPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/store',
+      name: 'store',
+      component: StorePage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/marketplace',
+      name: 'marketplace',
+      component: MarketplacePage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/connect',
+      name: 'connect',
+      component: ConnectPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
+
+router.beforeEach((to) => {
+  const authenticated = tokenStore.hasSession()
+  if (to.meta.requiresAuth && !authenticated) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  if (to.name === 'login' && authenticated) return { name: 'dashboard' }
+  return true
+})
+
+export default router

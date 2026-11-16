@@ -50,13 +50,13 @@ Implemented foundation decisions:
 6. Define the security boundary: provider credentials remain server-side and never enter browser
    persistence, logs, or build-time environment files.
 
-The remaining contract work—live API inventory, browser support policy, and AI hosting/security
-decisions—must be completed before backend integration.
+The core API inventory and authenticated dashboard integration are complete. AI hosting/security,
+browser support policy, and unsupported write contracts remain explicit rollout gates.
 
 ## 4. Milestone 1 — static application shell implemented
 
-The first dashboard implementation now exists in `apps/ui-v2.0` as static, responsive components
-fed by a typed `DashboardService` mock implementation.
+The first dashboard implementation now exists in `apps/ui-v2.0` as responsive components fed by
+typed live service adapters. Fixtures remain test-only and are excluded from the production graph.
 
 ### Foundation
 
@@ -90,10 +90,35 @@ fed by a typed `DashboardService` mock implementation.
 - Builds independently without changing the `apps/ui` production output.
 - Contains no real NAS data, API keys, tokens, passwords, or hard-coded device addresses.
 
+### Implementation versus visual acceptance — 2026-08-13
+
+Implementation status and mockup acceptance are deliberately tracked separately:
+
+| Milestone / route | Implementation | Mockup acceptance |
+| --- | --- | --- |
+| Shared authenticated shell | Implemented | Passed numeric shell guardrails; visual sign-off remains part of each route |
+| Dashboard | Implemented | Partial |
+| Analytics | Implemented | Partial |
+| Alerts & Notifications | Implemented | Partial |
+| 6D AI Store | Implemented with unsupported commercial features gated | Partial |
+| 6D AI Marketplace | Implemented with unsupported commercial features gated | Partial |
+| 6D AI Connect | Interactive read-only observation topology implemented; write capabilities gated | Partial |
+| Apps | Implemented | Partial |
+| 6D AI Security | Authenticated read-only Cyber Attack Map producer and interactive UI implemented; host sensors are separately provisioned | Partial; populated gateway-served evidence captured, but the conceptual mockup still differs and live sensor activation needs administrator provisioning |
+| 6D AI Network | Implemented read-only with mutation capabilities gated | Partial |
+| File Manager | Implemented with hardened `/DATA` operations | Partial |
+
+The dated evidence is under `docs/parity-evidence/2026-08-13`; the post-producer Cyber Attack Map
+capture is under `docs/parity-evidence/2026-08-13-cyber-attack-map`. All ten routes pass the measurable
+shell, readability, icon-target, overflow, degraded-state and responsive guardrails, but none is
+called a visual PASS because the supplied conceptual references contain content and backend
+capabilities that cannot be reproduced truthfully or safely.
+
 ## 5. Follow-on milestones
 
 1. **Core integration:** authentication, session refresh, system metrics, storage, and applications.
-2. **Operational pages:** analytics, alerts, files, settings, updates, and recovery flows.
+2. **Operational pages:** analytics, alerts, the hardened File Manager, and settings are
+   implemented; updates and recovery flows remain follow-on work.
 3. **AI platform:** Copilot, AI Store, AI Marketplace, and AI Connect through server-side APIs.
 4. **Hardening:** error boundaries, offline behavior, audit events, localization, accessibility, and
    performance budgets.

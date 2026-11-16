@@ -14,6 +14,18 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
   },
+  server: {
+    proxy: {
+      '/v1': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://10.0.0.6', changeOrigin: true },
+      '/v2': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://10.0.0.6', changeOrigin: true, ws: true },
+    },
+  },
+  preview: {
+    proxy: {
+      '/v1': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://10.0.0.6', changeOrigin: true },
+      '/v2': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://10.0.0.6', changeOrigin: true, ws: true },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

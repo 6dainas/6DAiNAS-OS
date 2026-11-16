@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
 import AppIcon from './AppIcon.vue'
-import { aiNavigation, primaryNavigation } from '@/data/dashboard.fixture'
+import { aiNavigation, primaryNavigation } from '@/data/navigation'
 
 defineProps<{
   open: boolean
+  currentPath: string
+  systemHealthStatus: string
+  storageAvailable: boolean
   storagePercent: number
   storageUsed: string
   storageTotal: string
@@ -27,25 +30,39 @@ const emit = defineEmits<{
       </div>
 
       <nav>
-        <a
+        <component
           v-for="item in primaryNavigation"
           :key="item.label"
-          href="#"
+          :is="item.disabled ? 'button' : 'a'"
+          :href="item.href"
+          :type="item.disabled ? 'button' : undefined"
           class="navigation-item"
-          :class="{ active: item.active }"
-          :aria-current="item.active ? 'page' : undefined"
-          @click.prevent
+          :class="{ active: item.href?.endsWith(`#${currentPath}`), disabled: item.disabled }"
+          :aria-current="item.href?.endsWith(`#${currentPath}`) ? 'page' : undefined"
+          :aria-disabled="item.disabled || undefined"
+          :title="item.disabled ? `${item.label} is planned for a later milestone` : undefined"
         >
           <AppIcon :name="item.icon" :size="19" />
           <span>{{ item.label }}</span>
-        </a>
+        </component>
 
         <div class="navigation-divider" />
 
-        <a v-for="item in aiNavigation" :key="item.label" href="#" class="navigation-item" @click.prevent>
+        <component
+          v-for="item in aiNavigation"
+          :key="item.label"
+          :is="item.disabled ? 'button' : 'a'"
+          :href="item.href"
+          :type="item.disabled ? 'button' : undefined"
+          class="navigation-item"
+          :class="{ active: item.href?.endsWith(`#${currentPath}`), disabled: item.disabled }"
+          :aria-current="item.href?.endsWith(`#${currentPath}`) ? 'page' : undefined"
+          :aria-disabled="item.disabled || undefined"
+          :title="item.disabled ? `${item.label} requires a configured backend service` : undefined"
+        >
           <AppIcon :name="item.icon" :size="19" />
           <span>{{ item.label }}</span>
-        </a>
+        </component>
       </nav>
 
       <div class="navigation-summary">
@@ -54,18 +71,18 @@ const emit = defineEmits<{
             <span class="summary-icon"><AppIcon name="storage" :size="22" /></span>
             <div>
               <small>Main Storage Pool</small>
-              <strong>{{ storagePercent }}%</strong>
+              <strong>{{ storageAvailable ? `${storagePercent}%` : '—' }}</strong>
             </div>
           </div>
-          <p>Used {{ storageUsed }} / {{ storageTotal }}</p>
-          <div class="progress-track"><span :style="{ width: `${storagePercent}%` }" /></div>
+          <p>{{ storageAvailable ? `Used ${storageUsed} / ${storageTotal}` : 'Capacity unavailable' }}</p>
+          <div class="progress-track" :class="{ unavailable: !storageAvailable }"><span :style="{ width: storageAvailable ? `${storagePercent}%` : '0%' }" /></div>
         </article>
 
-        <article class="mini-status-card operational-summary">
+        <article class="mini-status-card operational-summary" :class="systemHealthStatus.toLowerCase()">
           <span class="status-shield"><AppIcon name="security" :size="19" /></span>
           <div>
             <strong>System Status</strong>
-            <p>All systems operational</p>
+            <p>{{ systemHealthStatus }}</p>
           </div>
         </article>
       </div>

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Grid2X2, LayoutGrid, Pencil, Plus } from '@lucide/vue'
 import type { FavoriteApp } from '@/types/dashboard'
 
 defineProps<{
   apps: FavoriteApp[]
+  filterActive?: boolean
+  available: boolean
 }>()
 </script>
 
@@ -11,24 +12,34 @@ defineProps<{
   <article class="dashboard-card favorite-apps-card">
     <div class="card-heading-row">
       <h2>Favorite Apps</h2>
-      <div class="compact-actions">
-        <button type="button"><Pencil :size="13" /> Edit</button>
-        <button type="button" aria-label="Compact grid"><Grid2X2 :size="16" /></button>
-        <button type="button" aria-label="Comfortable grid"><LayoutGrid :size="16" /></button>
-      </div>
+      <span class="live-app-count">{{ available ? `${apps.length} shown` : 'UNAVAILABLE' }}</span>
     </div>
-    <div class="favorite-app-grid">
-      <button v-for="app in apps" :key="app.id" class="app-tile" type="button">
+    <div v-if="available" class="favorite-app-grid">
+      <a
+        v-for="app in apps"
+        :key="app.id"
+        class="app-tile"
+        :class="{ disabled: !app.url }"
+        :href="app.url"
+        :aria-disabled="!app.url"
+        :tabindex="app.url ? 0 : -1"
+        target="_blank"
+        rel="noopener noreferrer"
+        :title="app.url ? `Open ${app.name}` : `${app.name} has no launch URL`"
+        @click="!app.url && $event.preventDefault()"
+      >
         <span class="app-icon" :style="{ '--app-color': app.color }">
           <img v-if="app.iconUrl" :src="app.iconUrl" alt="">
           <strong v-else>{{ app.fallback }}</strong>
         </span>
         <span>{{ app.name }}</span>
-      </button>
-      <button class="app-tile add-app-tile" type="button">
-        <span class="app-icon"><Plus :size="27" /></span>
-        <span>Add App</span>
-      </button>
+      </a>
+      <p v-if="filterActive && !apps.length" class="empty-app-search">No running applications match this filter.</p>
+      <p v-else-if="!apps.length" class="empty-app-search">No launchable applications are currently reported.</p>
+    </div>
+    <div v-else class="dashboard-widget-unavailable" role="status">
+      <strong>Application inventory unavailable</strong>
+      <span>Favorite applications cannot be shown until the inventory request succeeds.</span>
     </div>
   </article>
 </template>

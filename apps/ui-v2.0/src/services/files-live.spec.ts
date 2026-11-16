@@ -1,0 +1,109 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const apiRequestMock = vi.hoisted(() => vi.fn())
+
+vi.mock('./http', () => ({
+  apiRequest: apiRequestMock,
+  ApiError: class ApiError extends Error {
+    constructor(message: string, public status: number, public payload?: unknown) { super(message) }
+  },
+}))
+
+import { LiveFilesService, assertDataPath, joinDataPath, validEntryName } from './files'
+
+describe('LiveFilesService', () => {
+  beforeEach(() => {
+    apiRequestMock.mockReset()
+    apiRequestMock.mockImplementation((path: string) => {
+      if (path === '/v1/file-manager?path=%2FDATA') return Promise.resolve({ success: 200, data: { content: [
+        { name: 'Documents', path: '/DATA/Documents', is_dir: true, size: 4096, modified: '2026-08-12T10:00:00Z', shared: false },
+        { name: '.temp', path: '/DATA/.temp', is_dir: true, size: 4096, modified: '2026-08-12T10:00:00Z' },
+        { name: 'escape', path: '/etc/passwd', is_dir: false, size: 100, modified: '2026-08-12T10:00:00Z' },
+        { name: 'photo.jpg', path: '/DATA/photo.jpg', is_dir: false, size: 2048, modified: '2026-08-12T10:00:00Z', shared: true, share_id: 4 },
+      ] } })
+      if (path === '/v1/storage?system=show') return Promise.resolve({ data: [{ children: [{ size: '1000', used: '750', avail: '250' }] }] })
+      return Promise.resolve({ success: 200, message: 'ok', data: {} })
+    })
+  })
+
+  it('normalizes only visible entries inside the virtual /DATA boundary', async () => {
+    const snapshot = await new LiveFilesService().getSnapshot('/DATA')
+
+    expect(snapshot.entries).toEqual([
+      expect.objectContaining({ name: 'Documents', kind: 'folder', isDirectory: true }),
+      expect.objectContaining({ name: 'photo.jpg', kind: 'image', shared: true, shareId: 4 }),
+    ])
+    expect(snapshot.storage).toEqual({ used: 750, total: 1000, available: 250, percent: 75 })
+    expect(snapshot.hardenedOperationsAvailable).toBe(true)
+    expect(snapshot.directoryAvailable).toBe(true)
+    expect(JSON.stringify(snapshot)).not.toContain('/etc/passwd')
+    expect(JSON.stringify(snapshot)).not.toContain('.temp')
+  })
+
+  it('does not expose legacy directory data when the hardened core route is absent', async () => {
+    const { ApiError } = await import('./http')
+    apiRequestMock.mockImplementation((path: string) => {
+      if (path.startsWith('/v1/file-manager?')) return Promise.reject(new ApiError('Not found', 404))
+      return Promise.resolve({ data: [] })
+    })
+
+    const snapshot = await new LiveFilesService().getSnapshot('/DATA')
+
+    expect(snapshot.hardenedOperationsAvailable).toBe(false)
+    expect(snapshot.directoryAvailable).toBe(false)
+    expect(snapshot.entries).toEqual([])
+    expect(snapshot.warnings.join(' ')).toContain('Files remain hidden')
+    expect(apiRequestMock.mock.calls.map(([path]) => path).some((path) => String(path).startsWith('/v1/folder?'))).toBe(false)
+  })
+
+  it('preserves an explicit unavailable snapshot when directory telemetry fails', async () => {
+    const { ApiError } = await import('./http')
+    apiRequestMock.mockImplementation((path: string) => path.startsWith('/v1/file-manager?')
+      ? Promise.reject(new ApiError('Core unavailable', 503))
+      : Promise.reject(new ApiError('Storage unavailable', 503)))
+
+    const snapshot = await new LiveFilesService().getSnapshot('/DATA')
+
+    expect(snapshot.directoryAvailable).toBe(false)
+    expect(snapshot.entries).toEqual([])
+    expect(snapshot.storage).toBeUndefined()
+    expect(snapshot.warnings.join(' ')).toContain('No empty-folder claim')
+  })
+
+  it('rejects traversal, hidden names, separators and paths outside /DATA', () => {
+    for (const path of ['/etc', '/DATA/../etc', '/DATA/.temp']) expect(() => assertDataPath(path)).toThrow()
+    for (const name of ['', '.hidden', '../escape', 'nested/name', 'bad\\name']) expect(() => validEntryName(name)).toThrow()
+    expect(joinDataPath('/DATA/Documents', 'Report.pdf')).toBe('/DATA/Documents/Report.pdf')
+  })
+
+  it('uses the hardened non-overwriting endpoints and explicit deletion phrase', async () => {
+    const service = new LiveFilesService()
+    const entry = { name: 'Report.pdf', path: '/DATA/Report.pdf', isDirectory: false, size: 10, modifiedAt: '', kind: 'document' as const, shared: false }
+
+    await service.createFolder('/DATA', 'Projects')
+    await service.rename(entry, 'Annual.pdf')
+    await service.operate('copy', [entry], '/DATA/Documents')
+    await service.deletePermanently([entry])
+
+    expect(apiRequestMock).toHaveBeenCalledWith('/v1/file-manager/folder', expect.objectContaining({ body: JSON.stringify({ parent: '/DATA', name: 'Projects' }) }))
+    expect(apiRequestMock).toHaveBeenCalledWith('/v1/file-manager/name', expect.objectContaining({ body: JSON.stringify({ path: '/DATA/Report.pdf', name: 'Annual.pdf' }) }))
+    expect(apiRequestMock).toHaveBeenCalledWith('/v1/file-manager/operate', expect.objectContaining({ body: JSON.stringify({ type: 'copy', paths: ['/DATA/Report.pdf'], destination: '/DATA/Documents' }) }))
+    expect(apiRequestMock).toHaveBeenCalledWith('/v1/file-manager/permanent-delete', expect.objectContaining({ body: JSON.stringify({ paths: ['/DATA/Report.pdf'], confirmation: 'DELETE PERMANENTLY' }) }))
+  })
+
+  it('uploads multipart without manually setting Content-Type and downloads through an authenticated blob request', async () => {
+    const service = new LiveFilesService()
+    const file = new File(['hello'], 'hello.txt', { type: 'text/plain' })
+    apiRequestMock.mockResolvedValueOnce({ success: 200, data: {} })
+    await service.upload('/DATA', file)
+
+    const uploadOptions = apiRequestMock.mock.calls[0][1]
+    expect(apiRequestMock.mock.calls[0][0]).toBe('/v1/file-manager/upload')
+    expect(uploadOptions.body).toBeInstanceOf(FormData)
+    expect(uploadOptions.headers).toBeUndefined()
+
+    apiRequestMock.mockResolvedValueOnce(new Blob(['hello']))
+    await service.download([{ name: 'hello.txt', path: '/DATA/hello.txt', isDirectory: false, size: 5, modifiedAt: '', kind: 'document', shared: false }])
+    expect(apiRequestMock).toHaveBeenLastCalledWith('/v1/file-manager/download?path=%2FDATA%2Fhello.txt', expect.objectContaining({ responseType: 'blob' }))
+  })
+})
