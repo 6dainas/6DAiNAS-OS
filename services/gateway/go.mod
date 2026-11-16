@@ -5,21 +5,21 @@ go 1.25.0
 toolchain go1.26.11
 
 require (
-	github.com/IceWhaleTech/CasaOS-Common v0.4.11-alpha4
+	github.com/6dainas/6DAiNAS-OS/pkg/platform v0.0.0-20261116074555-ef6b9e083cf6
+	github.com/IceWhaleTech/CasaOS-Common v0.4.22
 	github.com/labstack/echo/v4 v4.16.0
 	github.com/spf13/viper v1.18.2
 	go.uber.org/fx v1.20.1
 	gotest.tools v2.2.0+incompatible
 )
 
+require github.com/orca-zhang/ecache v1.1.3 // indirect
+
 require (
-	github.com/andybalholm/brotli v1.2.7 // indirect
 	github.com/benbjohnson/clock v1.3.1 // indirect
 	github.com/coreos/go-systemd/v22 v22.5.0 // indirect
 	github.com/godbus/dbus/v5 v5.1.0 // indirect
-	github.com/golang-jwt/jwt v3.2.2+incompatible // indirect
 	github.com/golang-jwt/jwt/v5 v5.3.0 // indirect
-	github.com/klauspost/compress v1.20.2 // indirect
 	github.com/labstack/echo-jwt/v4 v4.4.0
 	github.com/labstack/gommon v0.5.0 // indirect
 	github.com/mattn/go-colorable v0.1.15 // indirect
