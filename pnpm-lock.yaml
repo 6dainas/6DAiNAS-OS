@@ -25,6 +25,7 @@ overrides:
   qs@6: ^6.16.1
   socket.io-parser@3: ~3.3.6
   source-map-js@1: ^1.2.2
+  toml@3: ^5.0.1
   ws@7: ^7.5.11
   ws@8: ^8.21.0
 
@@ -8153,8 +8154,9 @@ packages:
     resolution: {integrity: sha512-9mjy3frhioGIVGcwamlVlUyJ9x+WHw/TXiz9R4YOlmsIuBN43r9Dp8HZ35SF9EKjHrn3BUZj04CF+YqZ2oJ+7w==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
-  toml@3.0.0:
-    resolution: {integrity: sha512-y/mWCZinnvxjTKYhJ+pYxwD0mRLVvOtdS2Awbgxln6iEnt4rk0yBxeSBHkGJcPucRiG0e55mwWp+g/05rsrd6w==}
+  toml@5.0.1:
+    resolution: {integrity: sha512-EqYNA/YvUNndrA2B3O2ojzLQoTQrBxeZ9UIjQwk8t10oe6n7dwclBwd9IdZQTOKwe6vWX+AXtl6IntXRbepdxQ==}
+    engines: {node: '>=20'}
 
   totalist@3.0.1:
     resolution: {integrity: sha512-sf4i37nQ2LBx4m3wB74y+ubopq6W/dIzXg0FDGjsYnZHVa1Da8FH853wlL2gtUhg+xJXjfk3kUZS3BRoQeoQBQ==}
@@ -11587,7 +11589,7 @@ snapshots:
       gray-matter: 4.0.3
       hash-sum: 1.0.2
       semver: 6.3.1
-      toml: 3.0.0
+      toml: 5.0.1
       upath: 1.2.0
     transitivePeerDependencies:
       - supports-color
@@ -17743,7 +17745,7 @@ snapshots:
     dependencies:
       eslint-visitor-keys: 3.4.3
 
-  toml@3.0.0: {}
+  toml@5.0.1: {}
 
   totalist@3.0.1: {}
 

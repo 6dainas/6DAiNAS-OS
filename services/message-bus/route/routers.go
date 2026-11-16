@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ecdsa"
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
+	echojwt "github.com/labstack/echo-jwt/v4"
 	"net"
 	"net/http"
 	"net/url"
@@ -34,9 +35,9 @@ func NewAPIRouter(swagger *openapi3.T, services *service.Services) (http.Handler
 	e.Use(echo_middleware.Recover())
 	e.Use(echo_middleware.LoggerWithConfig(echo_middleware.LoggerConfig{Format: accessLogFormat}))
 
-	e.Use(echo_middleware.JWTWithConfig(echo_middleware.JWTConfig{
+	e.Use(echojwt.WithConfig(echojwt.Config{
 		Skipper: authSkipper,
-		ParseTokenFunc: func(token string, c echo.Context) (interface{}, error) {
+		ParseTokenFunc: func(c echo.Context, token string) (interface{}, error) {
 			valid, claims, err := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(config.CommonInfo.RuntimePath) })
 			if err != nil || !valid {
 				return nil, echo.ErrUnauthorized

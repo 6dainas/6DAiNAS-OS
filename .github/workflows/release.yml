@@ -28,7 +28,7 @@ env:
   # manual run. Steps read it from the environment, never via ${{ }}.
   RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
   # Keep GO_VERSION equal to the toolchain line in go.work (checked below).
-  GO_VERSION: "1.26.10"
+  GO_VERSION: "1.26.11"
   NODE_VERSION: "22"
   # pnpm 10 runs dependency install scripts only for the packages listed under
   # allowBuilds in pnpm-workspace.yaml; pnpm 9 ran every package's scripts.

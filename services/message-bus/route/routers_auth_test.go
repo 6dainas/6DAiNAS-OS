@@ -2,6 +2,7 @@ package route
 
 import (
 	"context"
+	echojwt "github.com/labstack/echo-jwt/v4"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -18,9 +19,9 @@ const testGoodToken = "good-token"
 // JWT middleware, with a stand-in token parser, in front of a trivial handler.
 func newAuthTestServer() *echo.Echo {
 	e := echo.New()
-	e.Use(echo_middleware.JWTWithConfig(echo_middleware.JWTConfig{
+	e.Use(echojwt.WithConfig(echojwt.Config{
 		Skipper: authSkipper,
-		ParseTokenFunc: func(token string, c echo.Context) (interface{}, error) {
+		ParseTokenFunc: func(c echo.Context, token string) (interface{}, error) {
 			if token != testGoodToken {
 				return nil, echo.ErrUnauthorized
 			}
