@@ -1,11 +1,14 @@
 name: CI
 
-# Runs on every branch push and every pull request, and is called by the
+# Runs on pushes to main and on every pull request, and is called by the
 # release workflow as its validation gate, so a release can only be built
-# from a commit that passes exactly these checks.
+# from a commit that passes exactly these checks. Pushes to other branches
+# are not built on their own: their pull request already runs CI, and
+# building both doubled the Actions minutes for every PR. Use "Run
+# workflow" (workflow_dispatch) for a branch without a pull request.
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
   workflow_dispatch:
   workflow_call:
