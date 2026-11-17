@@ -1,6 +1,6 @@
 package common
 
-var MessageBusVersion = "0.6.0-beta.6"
+var MessageBusVersion = "0.6.0-beta.7"
 
 const (
 	MessageBusServiceName = "message-bus"
