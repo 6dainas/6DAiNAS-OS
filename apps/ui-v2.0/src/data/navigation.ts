@@ -3,6 +3,7 @@ import type { NavigationItem } from '@/types/dashboard'
 export const primaryNavigation: NavigationItem[] = [
   { label: 'Dashboard', icon: 'dashboard', href: '/ui-v2/#/' },
   { label: 'File Manager', icon: 'files', href: '/ui-v2/#/files' },
+  { label: 'Storage', icon: 'storage', href: '/ui-v2/#/storage' },
   { label: 'Apps', icon: 'apps', href: '/ui-v2/#/apps' },
   { label: 'Analytics', icon: 'analytics', href: '/ui-v2/#/analytics' },
   { label: 'Alerts', icon: 'alert', href: '/ui-v2/#/alerts' },

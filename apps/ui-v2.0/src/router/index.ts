@@ -14,6 +14,7 @@ const MarketplacePage = () => import('@/views/MarketplacePage.vue')
 const ConnectPage = () => import('@/views/ConnectPage.vue')
 const FilesPage = () => import('@/views/FilesPage.vue')
 const SystemPage = () => import('@/views/SystemPage.vue')
+const StoragePage = () => import('@/views/StoragePage.vue')
 
 const router = createRouter({
   history: createWebHashHistory('/ui-v2/'),
@@ -46,6 +47,12 @@ const router = createRouter({
       path: '/files',
       name: 'files',
       component: FilesPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/storage',
+      name: 'storage',
+      component: StoragePage,
       meta: { requiresAuth: true, shell: true },
     },
     {

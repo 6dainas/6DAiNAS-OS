@@ -10,7 +10,7 @@ defineProps<{
 <template>
   <article class="dashboard-card storage-card">
     <div class="card-heading-row">
-      <h2>Storage Overview</h2>
+      <h2><a class="storage-card-link" href="/ui-v2/#/storage" title="Open Storage Manager">Storage Overview</a></h2>
       <span>{{ storage.poolName }}</span>
     </div>
     <div v-if="storage.available" class="storage-total">
