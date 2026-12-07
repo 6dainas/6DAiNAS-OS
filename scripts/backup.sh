@@ -58,6 +58,10 @@ cmd_backup() {
       # and machine-local HMAC identity. Never extend that lifetime through a
       # general system backup or restore it without its corresponding key.
       [[ "$(basename "$db")" == "security.db" ]] && continue
+      # Databases run in WAL mode (#53). Only the .db file is copied: copying
+      # its -wal separately is not atomic and can pair the .db with frames
+      # from a later WAL generation, which corrupts the restored database.
+      # Commits not yet checkpointed into the .db are not in this backup.
       cp -a "$db" "$staging/var/lib/6dainas-os/db/"
     done
     local db_count; db_count=$(find "$staging/var/lib/6dainas-os/db" -name '*.db' 2>/dev/null | wc -l)
@@ -158,6 +162,9 @@ cmd_restore() {
 	  # Never import an old telemetry database whose retention window and
 	  # machine-local HMAC key cannot be verified on this installation.
 	  [[ "$(basename "$db")" == "security.db" ]] && continue
+	  # A -wal/-shm left from the live database belongs to the old file
+	  # and would be replayed onto the restored one (#53).
+	  rm -f -- "$DBDIR/$(basename "$db")-wal" "$DBDIR/$(basename "$db")-shm"
 	  cp -a "$db" "$DBDIR/"
 	done
     ok "Databases restored to $DBDIR"

@@ -29,9 +29,9 @@ type ConnectionsService interface {
 	GetConnectionsList() (connections []model2.ConnectionsDBModel)
 	GetConnectionByHost(host string) (connections []model2.ConnectionsDBModel)
 	GetConnectionByID(id string) (connections model2.ConnectionsDBModel)
-	CreateConnection(connection *model2.ConnectionsDBModel)
-	DeleteConnection(id string)
-	UpdateConnection(connection *model2.ConnectionsDBModel)
+	CreateConnection(connection *model2.ConnectionsDBModel) error
+	DeleteConnection(id string) error
+	UpdateConnection(connection *model2.ConnectionsDBModel) error
 	MountSmaba(username, host, directory, port, mountPoint, password string) error
 	MountShares(connection model2.ConnectionsDBModel, shares []string) []string
 	UnmountSmaba(mountPoint string) error
@@ -56,16 +56,16 @@ func (s *connectionsStruct) GetConnectionsList() (connections []model2.Connectio
 	return
 }
 
-func (s *connectionsStruct) CreateConnection(connection *model2.ConnectionsDBModel) {
-	s.db.Create(connection)
+func (s *connectionsStruct) CreateConnection(connection *model2.ConnectionsDBModel) error {
+	return s.db.Create(connection).Error
 }
 
-func (s *connectionsStruct) UpdateConnection(connection *model2.ConnectionsDBModel) {
-	s.db.Save(connection)
+func (s *connectionsStruct) UpdateConnection(connection *model2.ConnectionsDBModel) error {
+	return s.db.Save(connection).Error
 }
 
-func (s *connectionsStruct) DeleteConnection(id string) {
-	s.db.Where("id= ?", id).Delete(&model.ConnectionsDBModel{})
+func (s *connectionsStruct) DeleteConnection(id string) error {
+	return s.db.Where("id= ?", id).Delete(&model.ConnectionsDBModel{}).Error
 }
 
 // MountSmaba mounts //host/directory at mountPoint, which must be the path

@@ -32,11 +32,11 @@ type SharesService interface {
 	GetSharesList() (shares []model2.SharesDBModel)
 	GetSharesByPath(path string) (shares []model2.SharesDBModel)
 	GetSharesByName(name string) (shares []model2.SharesDBModel)
-	CreateShare(share model2.SharesDBModel)
-	DeleteShare(id string)
+	CreateShare(share model2.SharesDBModel) error
+	DeleteShare(id string) error
 	UpdateConfigFile()
 	InitSambaConfig()
-	DeleteShareByPath(path string)
+	DeleteShareByPath(path string) error
 	// SambaCredentials returns the account clients use to reach the shares,
 	// creating it on first use.
 	SambaCredentials() (sambashare.Credentials, error)
@@ -80,9 +80,12 @@ func (s *sharesStruct) MigrateSambaConfig() {
 	s.UpdateConfigFile()
 }
 
-func (s *sharesStruct) DeleteShareByPath(path string) {
-	s.db.Where("path LIKE ?", path+"%").Delete(&model.SharesDBModel{})
+func (s *sharesStruct) DeleteShareByPath(path string) error {
+	if err := s.db.Where("path LIKE ?", path+"%").Delete(&model.SharesDBModel{}).Error; err != nil {
+		return err
+	}
 	s.UpdateConfigFile()
+	return nil
 }
 
 func (s *sharesStruct) GetSharesByName(name string) (shares []model2.SharesDBModel) {
@@ -101,15 +104,21 @@ func (s *sharesStruct) GetSharesList() (shares []model2.SharesDBModel) {
 	return
 }
 
-func (s *sharesStruct) CreateShare(share model2.SharesDBModel) {
-	s.db.Create(&share)
+func (s *sharesStruct) CreateShare(share model2.SharesDBModel) error {
+	if err := s.db.Create(&share).Error; err != nil {
+		return err
+	}
 	s.InitSambaConfig()
 	s.UpdateConfigFile()
+	return nil
 }
 
-func (s *sharesStruct) DeleteShare(id string) {
-	s.db.Where("id= ?", id).Delete(&model.SharesDBModel{})
+func (s *sharesStruct) DeleteShare(id string) error {
+	if err := s.db.Where("id= ?", id).Delete(&model.SharesDBModel{}).Error; err != nil {
+		return err
+	}
 	s.UpdateConfigFile()
+	return nil
 }
 
 func (s *sharesStruct) UpdateConfigFile() {

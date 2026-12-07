@@ -91,7 +91,9 @@ func InitNetworkMount() {
 		}
 		directories, err := samba.GetSambaSharesList(connection.Host, connection.Port, connection.Username, connection.Password)
 		if err != nil {
-			service.MyService.Connections().DeleteConnection(fmt.Sprint(connection.ID))
+			if err := service.MyService.Connections().DeleteConnection(fmt.Sprint(connection.ID)); err != nil {
+				logger.Error("failed to delete SMB connection", append(service.ConnectionLogFields(connection), zap.Error(err))...)
+			}
 			logger.Error("mount samba err", append(service.ConnectionLogFields(connection), zap.Error(err))...)
 			continue
 		}
@@ -115,7 +117,9 @@ func InitNetworkMount() {
 		}
 		mounted := service.MyService.Connections().MountShares(connection, directories)
 		connection.Directories = strings.Join(mounted, ",")
-		service.MyService.Connections().UpdateConnection(&connection)
+		if err := service.MyService.Connections().UpdateConnection(&connection); err != nil {
+			logger.Error("failed to save SMB connection", append(service.ConnectionLogFields(connection), zap.Error(err))...)
+		}
 	}
 	err := service.MyService.Storage().CheckAndMountAll()
 	if err != nil {

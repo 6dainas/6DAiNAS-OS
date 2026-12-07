@@ -348,6 +348,32 @@ restore_unit_file_states() {
     return "${failed}"
 }
 
+# A daemon that exits during startup (a failed database migration, #53) can
+# still read as active right after `systemctl start`, and Restart=always
+# restarts it at once, so one is-active check can land in an "active" moment
+# of a crash loop. Record each unit's restart count, let them settle, then
+# require every unit to be active with the same restart count.
+verify_services_stay_up() { # <settle seconds> <unit>...
+    local settle="$1" unit now
+    shift
+    local -A restarts_before=()
+    for unit in "$@"; do
+        restarts_before["${unit}"]=$(${sudo_cmd} systemctl show -p NRestarts --value "${unit}" 2>/dev/null || true)
+    done
+    sleep "${settle}"
+    for unit in "$@"; do
+        if ! ${sudo_cmd} systemctl is-active --quiet "${unit}"; then
+            echo "${unit} is not active"
+            return 1
+        fi
+        now=$(${sudo_cmd} systemctl show -p NRestarts --value "${unit}" 2>/dev/null || true)
+        if [[ "${now}" != "${restarts_before[${unit}]}" ]]; then
+            echo "${unit} restarted ${restarts_before[${unit}]:-?} -> ${now:-?} times while settling"
+            return 1
+        fi
+    done
+}
+
 verify_gateway_http_health() {
     local attempts="${1:-10}"
     local configured_port="" attempt port response
@@ -1109,6 +1135,9 @@ DownloadAndInstallCasaOS() {
             Show 1 "Required service ${SERVICE} is not active after update."
         fi
     done
+    settle_report=$(verify_services_stay_up "${UPDATE_SERVICE_SETTLE_SECONDS:-5}" \
+        "${UPDATE_PREVIOUSLY_ACTIVE[@]}") \
+        || Show 1 "A required service did not stay up after the update: ${settle_report}"
     restore_unit_file_states 1 \
         || Show 1 "Failed to restore an administrator-defined unit-file policy."
 

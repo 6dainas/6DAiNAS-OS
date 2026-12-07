@@ -80,7 +80,15 @@ func init() {
 		*dbFlag = config.AppInfo.DBPath
 	}
 
-	sqliteDB := sqlite.GetDb(*dbFlag)
+	// A database that cannot be opened or migrated stops the service:
+	// running on a half-migrated schema would report writes that never
+	// happened (#53).
+	sqliteDB, err := sqlite.GetDb(*dbFlag)
+	if err != nil {
+		logger.Error("failed to open the user database", zap.Error(err))
+		fmt.Fprintln(os.Stderr, "failed to open the user database:", err)
+		os.Exit(1)
+	}
 	service.MyService = service.NewService(sqliteDB, config.CommonInfo.RuntimePath)
 
 	if *resetUserFlag {
@@ -102,7 +110,10 @@ func init() {
 			panic(fmt.Errorf("hash reset password: %w", err))
 		}
 		userData.Password = passwordHash
-		service.MyService.User().UpdateUserPassword(userData)
+		if err := service.MyService.User().UpdateUserPassword(userData); err != nil {
+			fmt.Println("User reset failed:", err)
+			os.Exit(1)
+		}
 		fmt.Println("User reset successful")
 		fmt.Println("UserName:" + userData.Username)
 		fmt.Println("Password:" + password)

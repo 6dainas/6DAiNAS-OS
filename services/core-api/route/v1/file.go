@@ -967,7 +967,9 @@ func ConnectWebSocket(ctx echo.Context) error {
 		peerModel.Browser = name.Browser
 		peerModel.UserAgent = ctx.Request().UserAgent()
 		peerModel.IP = client.IP
-		service.MyService.Peer().CreatePeer(&peerModel)
+		if err := service.MyService.Peer().CreatePeer(&peerModel); err != nil {
+			logger.Error("failed to save peer", zap.Error(err), zap.String("id", peerModel.ID))
+		}
 		list = append(list, peerModel)
 	}
 
@@ -984,7 +986,9 @@ func ConnectWebSocket(ctx echo.Context) error {
 			if _, ok := handler.clients[list[i].ID]; !ok {
 				count--
 				kickoutList = append(kickoutList, Client{ID: list[i].ID, Name: service.GetNameByDB(list[i]), IP: list[i].IP})
-				service.MyService.Peer().DeletePeer(list[i].ID)
+				if err := service.MyService.Peer().DeletePeer(list[i].ID); err != nil {
+					logger.Error("failed to delete peer", zap.Error(err), zap.String("id", list[i].ID))
+				}
 			}
 		}
 		// if len(kickoutList) > 0 {

@@ -24,12 +24,12 @@ import (
 
 type NotifyServer interface {
 	GetLog(id string) model.AppNotify
-	AddLog(log model.AppNotify)
-	UpdateLog(log model.AppNotify)
-	UpdateLogByCustomID(log model.AppNotify)
-	DelLog(id string)
+	AddLog(log model.AppNotify) error
+	UpdateLog(log model.AppNotify) error
+	UpdateLogByCustomID(log model.AppNotify) error
+	DelLog(id string) error
 	GetList(c int) (list []model.AppNotify)
-	MarkRead(id string, state int)
+	MarkRead(id string, state int) error
 	//	SendText(m model.AppNotify)
 	//	SendUninstallAppBySocket(app notifyCommon.Application)
 
@@ -248,19 +248,19 @@ func (i *notifyServer) GetList(c int) (list []model.AppNotify) {
 	return
 }
 
-func (i *notifyServer) AddLog(log model.AppNotify) {
-	i.db.Create(&log)
+func (i *notifyServer) AddLog(log model.AppNotify) error {
+	return i.db.Create(&log).Error
 }
 
-func (i *notifyServer) UpdateLog(log model.AppNotify) {
-	i.db.Save(&log)
+func (i *notifyServer) UpdateLog(log model.AppNotify) error {
+	return i.db.Save(&log).Error
 }
 
-func (i *notifyServer) UpdateLogByCustomID(log model.AppNotify) {
+func (i *notifyServer) UpdateLogByCustomID(log model.AppNotify) error {
 	if len(log.CustomId) == 0 {
-		return
+		return nil
 	}
-	i.db.Model(&model.AppNotify{}).Select("*").Where("custom_id = ? ", log.CustomId).Updates(log)
+	return i.db.Model(&model.AppNotify{}).Select("*").Where("custom_id = ? ", log.CustomId).Updates(log).Error
 }
 
 func (i *notifyServer) GetLog(id string) model.AppNotify {
@@ -269,17 +269,16 @@ func (i *notifyServer) GetLog(id string) model.AppNotify {
 	return log
 }
 
-func (i *notifyServer) MarkRead(id string, state int) {
+func (i *notifyServer) MarkRead(id string, state int) error {
 	if id == "0" {
-		i.db.Model(&model.AppNotify{}).Where("1 = ?", 1).Update("state", state)
-		return
+		return i.db.Model(&model.AppNotify{}).Where("1 = ?", 1).Update("state", state).Error
 	}
-	i.db.Model(&model.AppNotify{}).Where("id = ? ", id).Update("state", state)
+	return i.db.Model(&model.AppNotify{}).Where("id = ? ", id).Update("state", state).Error
 }
 
-func (i *notifyServer) DelLog(id string) {
+func (i *notifyServer) DelLog(id string) error {
 	var log model.AppNotify
-	i.db.Where("custom_id = ?", id).Delete(&log)
+	return i.db.Where("custom_id = ?", id).Delete(&log).Error
 }
 
 func SendMeg() {
@@ -311,7 +310,9 @@ func SendMeg() {
 			}
 			WebSocketConns = temp
 			for _, v := range list {
-				MyService.Notify().MarkRead(v.Id, types.NOTIFY_READ)
+				if err := MyService.Notify().MarkRead(v.Id, types.NOTIFY_READ); err != nil {
+					logger.Error("failed to mark notification as read", zap.Error(err), zap.String("id", v.Id))
+				}
 			}
 		}
 
