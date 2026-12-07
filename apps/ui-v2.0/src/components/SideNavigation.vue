@@ -66,7 +66,7 @@ const emit = defineEmits<{
       </nav>
 
       <div class="navigation-summary">
-        <article class="mini-status-card storage-summary">
+        <a class="mini-status-card storage-summary storage-summary-link" href="/ui-v2/#/storage" title="Open Storage Manager">
           <div class="summary-heading">
             <span class="summary-icon"><AppIcon name="storage" :size="22" /></span>
             <div>
@@ -76,7 +76,7 @@ const emit = defineEmits<{
           </div>
           <p>{{ storageAvailable ? `Used ${storageUsed} / ${storageTotal}` : 'Capacity unavailable' }}</p>
           <div class="progress-track" :class="{ unavailable: !storageAvailable }"><span :style="{ width: storageAvailable ? `${storagePercent}%` : '0%' }" /></div>
-        </article>
+        </a>
 
         <article class="mini-status-card operational-summary" :class="systemHealthStatus.toLowerCase()">
           <span class="status-shield"><AppIcon name="security" :size="19" /></span>
