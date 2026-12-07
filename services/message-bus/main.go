@@ -7,6 +7,7 @@ import (
 	_ "embed"
 	"flag"
 	"fmt"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"net"
 	"net/http"
 	"net/url"
@@ -16,7 +17,6 @@ import (
 	"time"
 
 	"github.com/IceWhaleTech/CasaOS-Common/external"
-	"github.com/IceWhaleTech/CasaOS-Common/model"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/file"
 	util_http "github.com/IceWhaleTech/CasaOS-Common/utils/http"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
@@ -44,8 +44,6 @@ var (
 
 	//go:embed build/sysroot/etc/6dainas-os/message-bus.conf.sample
 	_confSample string
-
-	unixSocketPath = "/tmp/message-bus.sock"
 )
 
 func main() {
@@ -68,6 +66,14 @@ func main() {
 
 	logger.LogInit(config.AppInfo.LogPath, config.AppInfo.LogSaveName, config.AppInfo.LogFileExt)
 
+	// Service-to-service authentication (#4): load or create the per-boot
+	// service token and send it on this service's own calls to other local
+	// services. Loopback requests without it are treated like any other.
+	if _, err := platform.LoadOrCreateServiceToken(); err != nil {
+		logger.Error("failed to load the service token; calls to other services will be rejected", zap.Error(err))
+	}
+	platform.InstallServiceTokenTransport()
+
 	// repository
 	if err := file.IsNotExistMkDir(config.CommonInfo.RuntimePath); err != nil {
 		panic(err)
@@ -84,8 +90,10 @@ func main() {
 	// service
 	services := service.NewServices(&repository)
 
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	// Cancelled on SIGTERM/SIGINT (#33): stops the bus workers and starts
+	// the graceful shutdown below.
+	ctx, stop := platform.SignalContext()
+	defer stop()
 
 	services.Start(&ctx)
 	go services.YSKService.Start(true)
@@ -119,10 +127,11 @@ func main() {
 		panic(err)
 	}
 
-	// remove unix socket file. don't need check whether it exists or not
-	os.Remove(unixSocketPath)
-	// socket listener
-	socketListener, err := net.Listen("unix", unixSocketPath)
+	// socket listener. Connections on it are trusted, so it lives in the
+	// root-owned runtime directory with mode 0660 instead of the fixed,
+	// squattable /tmp/message-bus.sock (#24).
+	unixSocketPath := filepath.Join(config.CommonInfo.RuntimePath, platform.MessageBusSocketName)
+	socketListener, err := platform.ListenUnixSocket(unixSocketPath, 0o660)
 	if err != nil {
 		panic(err)
 	}
@@ -136,21 +145,14 @@ func main() {
 	apiPath := strings.TrimRight(u.Path, "/")
 	apiPaths := []string{apiPath, "/doc" + apiPath}
 
-	gatewayManagement, err := external.NewManagementService(config.CommonInfo.RuntimePath)
-	if err != nil {
-		panic(err)
-	}
-
-	for _, apiPath := range apiPaths {
-		err = gatewayManagement.CreateRoute(&model.Route{
-			Path:   apiPath,
-			Target: "http://" + listener.Addr().String(),
+	// Registered in the background, retrying with backoff for as long as the
+	// service runs and again whenever the gateway or the message bus restarts
+	// on a new address (#34).
+	platform.RegistrationLogger = logRegistration
+	go platform.KeepRegistered(ctx, "gateway routes", filepath.Join(config.CommonInfo.RuntimePath, external.ManagementURLFilename),
+		func(ctx context.Context, gatewayAddress string) error {
+			return platform.RegisterGatewayRoutes(ctx, gatewayAddress, "http://"+listener.Addr().String(), apiPaths...)
 		})
-
-		if err != nil {
-			panic(err)
-		}
-	}
 
 	// write address file
 	addressFilePath, err := writeAddressFile(config.CommonInfo.RuntimePath, external.MessageBusAddressFilename, "http://"+listener.Addr().String())
@@ -178,33 +180,22 @@ func main() {
 	socketServer := &http.Server{
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
+		// Only connections accepted on the unix socket carry this marker; the
+		// auth skipper trusts it instead of the client-supplied Host header.
+		ConnContext: route.WithUnixSocket,
 	}
 
-	httpServerErrChan := make(chan error, 1)
-	socketServerErrChan := make(chan error, 1)
-
-	go func() {
-		err := server.Serve(listener)
-		httpServerErrChan <- err
-	}()
-
-	go func() {
-		err := socketServer.Serve(socketListener)
-		socketServerErrChan <- err
-	}()
-
-	select {
-	case err := <-httpServerErrChan:
-		if err != nil {
-			logger.Info("MessageBus service is stopped", zap.Error(err))
-			panic(err)
-		}
-	case err := <-socketServerErrChan:
-		if err != nil {
-			logger.Info("MessageBus socket service is stopped", zap.Error(err))
-			panic(err)
-		}
+	// Serve both listeners until SIGTERM, then let in-flight requests finish
+	// (bounded) before the deferred repository.Close runs (#33).
+	if err := platform.ServeUntilShutdown(ctx, platform.ShutdownTimeout,
+		platform.Listener{Server: server, Listener: listener},
+		platform.Listener{Server: socketServer, Listener: socketListener},
+	); err != nil {
+		logger.Error("MessageBus service stopped with an error", zap.Error(err))
+		repository.Close()
+		os.Exit(1)
 	}
+	logger.Info("MessageBus service stopped")
 }
 
 func writeAddressFile(runtimePath string, filename string, address string) (string, error) {
@@ -215,4 +206,13 @@ func writeAddressFile(runtimePath string, filename string, address string) (stri
 
 	filepath := filepath.Join(runtimePath, filename)
 	return filepath, os.WriteFile(filepath, []byte(address), 0o600)
+}
+
+// logRegistration routes platform.KeepRegistered's progress to the service log.
+func logRegistration(msg string, err error) {
+	if err != nil {
+		logger.Error(msg, zap.Error(err))
+		return
+	}
+	logger.Info(msg)
 }

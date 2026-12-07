@@ -10,7 +10,7 @@
 #        without CGO in this dev context.
 
 # ── Stage 1: Go build ────────────────────────────────────────────────────────
-FROM golang:1.22-bookworm AS go-builder
+FROM golang:1.26.11-bookworm AS go-builder
 
 WORKDIR /src
 
@@ -75,8 +75,10 @@ RUN mkdir -p /dist/usr/bin && \
 # ── Stage 2: Node / UI build ─────────────────────────────────────────────────
 FROM node:22-bookworm-slim AS ui-builder
 
-# Enable corepack so pnpm@9 (required by apps/ui/package.json) is available
-RUN corepack enable && corepack prepare pnpm@9.0.6 --activate
+# Enable corepack so the pnpm pinned in apps/ui/package.json is available.
+# pnpm 10 runs dependency install scripts only for the packages listed under
+# allowBuilds in pnpm-workspace.yaml.
+RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 
 WORKDIR /src
 

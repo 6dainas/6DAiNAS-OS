@@ -309,7 +309,7 @@ assert_file_contains "/usr/lib/systemd/system/6dainas-message-bus.service" "/var
 # ── UI assets ──────────────────────────────────────────────────────────────
 assert_file_exists "/var/lib/6dainas-os/www/index.html" "UI index.html installed"
 assert_security_release_payload "/"
-assert_ai_release_payload "/"
+assert_ai_release_payload "/" /build/sysroot
 assert_security_live_config "/etc/6dainas-os/casaos.conf"
 WWW_COUNT=$(find /var/lib/6dainas-os/www -type f | wc -l)
 if [[ ${WWW_COUNT} -ge 100 ]]; then

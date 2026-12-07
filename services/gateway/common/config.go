@@ -1,10 +1,12 @@
 package common
 
 import (
+	"errors"
 	"log"
 	"os"
 	"path/filepath"
 
+	"github.com/spf13/afero"
 	"github.com/spf13/viper"
 
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
@@ -15,7 +17,12 @@ const (
 	ConfigKeyLogSaveName = "gateway.LogSaveName"
 	ConfigKeyLogFileExt  = "gateway.LogFileExt"
 	ConfigKeyGatewayPort = "gateway.Port"
-	ConfigKeyRuntimePath = "common.RuntimePath"
+
+	// ConfigKeyAllowedOrigins lists extra browser origins allowed to call
+	// the APIs, e.g. the public URL of a reverse proxy that doesn't pass
+	// the original Host header through.
+	ConfigKeyAllowedOrigins = "gateway.AllowedOrigins"
+	ConfigKeyRuntimePath    = "common.RuntimePath"
 
 	GatewayName       = "gateway"
 	GatewayConfigType = "ini"
@@ -51,4 +58,33 @@ func LoadConfig() (*viper.Viper, error) {
 	}
 
 	return config, nil
+}
+
+// WriteConfigAtomic saves config back to the file it was read from. viper's
+// own WriteConfig truncates the file in place, so a crash or a full disk
+// could leave an empty gateway.ini (#32). viper can only marshal into a
+// file, so the content is rendered on an in-memory filesystem first and then
+// written with platform.WriteFileAtomic.
+func WriteConfigAtomic(config *viper.Viper) error {
+	path := config.ConfigFileUsed()
+	if path == "" {
+		return errors.New("gateway config was not loaded from a file")
+	}
+
+	mem := afero.NewMemMapFs()
+	out := viper.New()
+	out.SetFs(mem)
+	out.SetConfigType(GatewayConfigType)
+	if err := out.MergeConfigMap(config.AllSettings()); err != nil {
+		return err
+	}
+	scratch := "/" + GatewayName + "." + GatewayConfigType
+	if err := out.WriteConfigAs(scratch); err != nil {
+		return err
+	}
+	data, err := afero.ReadFile(mem, scratch)
+	if err != nil {
+		return err
+	}
+	return platform.WriteFileAtomic(path, data, 0o644)
 }

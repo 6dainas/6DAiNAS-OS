@@ -183,7 +183,7 @@ done
 
 # ── UI 2.0 + Cyber Attack Map release payload ──────────────────────────
 assert_security_release_payload "/"
-assert_ai_release_payload "/"
+assert_ai_release_payload "/" /build/sysroot
 
 # ── Banner shown ──────────────────────────────────────────────────────────
 if grep -q "6DAiNAS-OS v.* is running at" /tmp/install.log; then

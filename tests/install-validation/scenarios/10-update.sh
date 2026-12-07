@@ -9,7 +9,7 @@ set -uo pipefail
 # shellcheck source=../lib/ai-release-assertions.sh
 . /test/lib/ai-release-assertions.sh
 
-printf "\n\033[1m═══ Scenario 06 — in-place update payload ═══\033[0m\n"
+printf "\n\033[1m═══ Scenario 10 — in-place update payload ═══\033[0m\n"
 
 UPDATE_SERVICES=(
     6dainas-gateway.service
@@ -390,7 +390,7 @@ assert_file_contains /etc/6dainas-os/casaos.conf 'update-preserved-marker=true' 
     "update preserves the administrator live config"
 assert_file_exists /var/lib/6dainas-os/manifest "update installs an uninstall manifest"
 assert_security_release_payload "/"
-assert_ai_release_payload "/"
+assert_ai_release_payload "/" /build/sysroot
 assert_all_update_services_active
 assert_rclone_unchanged
 assert_no_update_transactions "successful update removes its transaction directory"

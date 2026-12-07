@@ -14,6 +14,9 @@ type APPModel struct {
 
 type ServerModel struct {
 	AppStoreList []string `ini:"appstore,,allowshadow"`
+	// LegacyAppStoresRemoved records that config.RemoveLegacyDefaultAppStores
+	// has run on this installation.
+	LegacyAppStoresRemoved bool `ini:"legacy_appstores_removed"`
 }
 
 type GlobalModel struct {

@@ -1,7 +1,7 @@
 # 6DAiNAS-OS — Phase Tracker
 
 > Tracks high-level phases of the upstream CasaOS rebuild & 6DAiNAS-OS evolution.  
-> Last updated: **2026-05-18 (Phase 4.0.2 — UI/UX analysis report shipped; 12 new widget proposals + 6-month roadmap captured at `docs/UIUX/UIUX-Report.md`)**
+> Last updated: **2026-11-01 (November 2026 repository audit — 63 prioritised tasks queued across Phases 4A–4G and 5 as GitHub issues #1–#63; report at `docs/Audit/2026-11-Repository-Audit.md`)**
 
 ---
 
@@ -20,10 +20,14 @@
 | 4.0 | Platform Path Rename → v0.6.0-beta | ✅ Complete | 2026-05-18 | First behavior-changing release. Sub-phases P4.A→P4.E executed in sequence; full code-base sed sweep (232 files); `pkg/platform` defaults flipped; migration script + rollback bundled. Docker harness: fresh 42/42 + upgrade 36/36 + guards 3/3 all PASS. Tagged [v0.6.0-beta](https://github.com/6dainas/6DAiNAS-OS/releases/tag/v0.6.0-beta) as prerelease. |
 | 4.0.2 | UI/UX Analysis & Roadmap | ✅ Complete | 2026-05-18 | Full audit of the Vue 2.7 + Buefy 0.9 frontend (`apps/ui/`) saved at [`docs/UIUX/UIUX-Report.md`](../UIUX/UIUX-Report.md). 738 lines / 20 sections + 2 appendices. Catalogs every page (4), widget (4 + meta-settings), settings toggle (~11), app-management surface (15 components, ~7000 lines; AppPanel.vue = 2200-line god-component), file browser (50+ components, 7 viewers), i18n (33 locales), telemetry pipeline, and accessibility gaps. Severity-ranks 21 issues (H-1..H-6, M-1..M-10, L-1..L-5). Proposes **12 new dashboard widgets** with ASCII mockups + data sources + effort estimates (Docker/Containers, Quick Actions, Backups, Updates Available, Power & Thermals, LAN Devices, Activity/Audit Log, RAID/Pool Health, Containers Resource Top, System Logs Tail, AI Assistant, Calendar/Tasks). Costed 6-month P0→P3 roadmap: P0 stability + telemetry opt-out + container status dot (2 wks) → P1 dedicated `/settings` page + per-widget settings (4 wks) → P2 file-browser polish + app polish (4 wks) → P3 mobile + WCAG 2.1 AA + Vue 3 migration prep (8 wks). 10 quick-wins (≤2 days each) ready to ship. 7 open product questions surfaced for stakeholder review. |
 | 4.0.1 | Real-Host Install Validation + Hotfix Chain → v0.6.0-beta.{1,2,3} | ✅ Complete | 2026-05-18 | Real-host EC2 install surfaced **5 blockers the hermetic harness couldn't see** (systemctl + docker were mocked). All fixed in sequence: **BUG-007** (Cloudflare Worker filtered prereleases → out-of-tree Worker fix + reference impl at `installer/cloudflare-install-worker.js`); **BUG-008** (install.sh missing `mkdir -p /var/{log,lib,run}/6dainas-os` before service start; tmpfiles.d follow-up flagged for reboot persistence); **BUG-009** → [v0.6.0-beta.1](https://github.com/6dainas/6DAiNAS-OS/releases/tag/v0.6.0-beta.1) (12 Go files still used `constants.Default*Path` from the vendored CasaOS-Common hardcoded to `/etc/casaos` — P2's "main.go untouched" rule accidentally skipped binary init paths; replaced with `platform.*Dir()`); **BUG-010** → [v0.6.0-beta.2](https://github.com/6dainas/6DAiNAS-OS/releases/tag/v0.6.0-beta.2) (`services/core-api/build/scripts/migration/service.d/casaos/` → `service.d/6dainas/` — P4.D.1's sysroot rename missed per-service migration subfolders); **BUG-011** → [v0.6.0-beta.3](https://github.com/6dainas/6DAiNAS-OS/releases/tag/v0.6.0-beta.3) (UI telemetry silent because 5 hardcoded `/var/lib/casaos` + `/var/log/casaos` paths in `apps/ui/src/` kept `Vuex device_id` at the `'xxx'` default → `events/index.js:51` guard skipped every cloud POST → admin.6dainas.cloud showed all devices offline). Fresh-install harness rerun on the beta.3 sysroot → still 42/42 PASS. **First v0.6.0 build that actually runs end-to-end on a real host with cloud telemetry reaching the admin dashboard.** |
-| 4A | Security & Auth Hardening | 🔲 Not Started | — | HTTPS/TLS, rate limiting, JWT hardening |
-| 4B | CI/CD & Testing Automation | 🔲 Not Started | — | GitHub Actions, integration tests |
-| 4C | Monitoring & Observability | 🔲 Not Started | — | Prometheus, Grafana, alerting |
+| 4A | Security & Auth Hardening | 🔲 Not Started — 27 audit tasks (8 P0) | 2026-11-01 | Auth bypasses, Samba root shares, first-admin takeover, shell injection, file confinement, authorization, signed updates, supply chain. [Milestone](https://github.com/6dainas/6DAiNAS-OS/milestone/1) |
+| 4B | CI/CD & Testing Automation | 🔲 Not Started — 5 audit tasks | 2026-11-01 | CI on push/PR, hardened release workflow, Go toolchain, test coverage. [Milestone](https://github.com/6dainas/6DAiNAS-OS/milestone/2) |
+| 4C | Monitoring & Observability | 🔲 Not Started — 2 audit tasks | 2026-11-01 | Prometheus, Grafana, alerting; fix health endpoint; SMART/RAID/backup features. [Milestone](https://github.com/6dainas/6DAiNAS-OS/milestone/6) |
 | 4D | Multi-node & Plugin Architecture | 🔲 Not Started | — | Network service discovery, plugin API |
+| 4E | Install & Upgrade Reliability | 🔲 Not Started — 8 audit tasks (1 P0) | 2026-11-01 | Broken checksum lookup blocks all network installs; transactional upgrades and working rollback; v0.6.0 stable. [Milestone](https://github.com/6dainas/6DAiNAS-OS/milestone/3) |
+| 4F | Production UI Stability & UX | 🔲 Not Started — 7 audit tasks | 2026-11-01 | Production build mode, session refresh, error states, Settings, i18n, accessibility, Vue 2 exit plan. [Milestone](https://github.com/6dainas/6DAiNAS-OS/milestone/4) |
+| 4G | Backend Stability & Data Integrity | 🔲 Not Started — 11 audit tasks (2 P0) | 2026-11-01 | Gateway map race, core-api out-of-bounds read (BUG-003), message-bus deadlock, atomic writes, graceful shutdown. [Milestone](https://github.com/6dainas/6DAiNAS-OS/milestone/7) |
+| 5 | UI 2.0 Integration | 🔲 Not Started — 3 audit tasks | 2026-11-01 | Finish Milestone 0/1 of `apps/ui-v2.0`, serve it from the gateway, then connect live APIs. [Milestone](https://github.com/6dainas/6DAiNAS-OS/milestone/5) |
 
 ---
 
@@ -222,3 +226,127 @@ Not started. Planned sub-phases:
 | 4B | GitHub Actions CI/CD, integration tests, automated builds |
 | 4C | Prometheus metrics, Grafana dashboards, alerting rules |
 | 4D | Network service discovery, multi-node, plugin API |
+| 4E | Install & upgrade reliability (added 2026-11-01) |
+| 4F | Production UI stability & UX (added 2026-11-01) |
+| 4G | Backend stability & data integrity (added 2026-11-01) |
+| 5 | UI 2.0 integration (added 2026-11-01) |
+
+### Phase 4 backlog from the November 2026 audit 🔲 (2026-11-01)
+
+A full-repository audit on 2026-11-01 produced 63 prioritised tasks, tracked as GitHub issues [#1–#63](https://github.com/6dainas/6DAiNAS-OS/issues?q=label%3Aaudit-2026-11) (label `audit-2026-11`) and on the live board at https://claude.ai/artifact/7vx2vRrDjJMkQJMZxD27p6. Full report: [`docs/Audit/2026-11-Repository-Audit.md`](../Audit/2026-11-Repository-Audit.md). Priorities: P0 fix now, P1 next, P2 planned, P3 later; security work comes first within each priority.
+
+Scores: overall readiness **2.9/10** · security 2.7 · stability 3.5 · reliability 2.5 · UX 4.0 · UI 2.0 readiness 2.0.
+
+> ⚠️ Security hardening that MASTER_LOG records as done in May 2026 (JWT skipper removal, rate limiting, CSP, `User=6dainas`, Ed25519 OTA, RBAC) is **not in the shipping tree** — it exists only in the merged-away history `8a52955`. See [#8](https://github.com/6dainas/6DAiNAS-OS/issues/8).
+
+#### Phase 4A — Security & Auth Hardening (27 tasks; P0: 8 · P1: 13 · P2: 6)
+
+GitHub milestone: [Phase 4A — Security & Auth Hardening](https://github.com/6dainas/6DAiNAS-OS/milestone/1)
+
+| ID | Priority | Severity | Task | Issue |
+|----|----------|----------|------|-------|
+| SEC-01 | P0 | High | Message bus accepts unauthenticated requests via spoofed Host or Upgrade headers | [#1](https://github.com/6dainas/6DAiNAS-OS/issues/1) |
+| SEC-02 | P0 | High | Samba shares are guest-writable and force every user to root | [#2](https://github.com/6dainas/6DAiNAS-OS/issues/2) |
+| SEC-03 | P0 | High | Anyone on the LAN can claim the first admin account | [#3](https://github.com/6dainas/6DAiNAS-OS/issues/3) |
+| SEC-04 | P0 | High | Every service skips authentication for loopback callers | [#4](https://github.com/6dainas/6DAiNAS-OS/issues/4) |
+| SEC-05 | P0 | High | Root shell injection in storage mount, including through disk labels | [#5](https://github.com/6dainas/6DAiNAS-OS/issues/5) |
+| SEC-06 | P0 | High | Production UI bundle embeds the build machine's entire environment | [#6](https://github.com/6dainas/6DAiNAS-OS/issues/6) |
+| SEC-07 | P0 | High | Link-triggered XSS through the unauthenticated /launch route | [#7](https://github.com/6dainas/6DAiNAS-OS/issues/7) |
+| SEC-08 | P0 | High | Security fixes recorded in MASTER_LOG are missing from the shipping code | [#8](https://github.com/6dainas/6DAiNAS-OS/issues/8) |
+| SEC-09 | P1 | High | Sign releases and stop running updates through curl \| bash | [#12](https://github.com/6dainas/6DAiNAS-OS/issues/12) |
+| SEC-11 | P1 | High | App stores come from untrusted defaults and are fetched unsafely | [#14](https://github.com/6dainas/6DAiNAS-OS/issues/14) |
+| SEC-12 | P1 | High | Catalog apps ship known default passwords and shared signing secrets | [#15](https://github.com/6dainas/6DAiNAS-OS/issues/15) |
+| SEC-13 | P1 | Medium | Confine the file APIs to data directories | [#16](https://github.com/6dainas/6DAiNAS-OS/issues/16) |
+| SEC-14 | P1 | Medium | Add an authorization model and fix mass assignment in user update | [#17](https://github.com/6dainas/6DAiNAS-OS/issues/17) |
+| SEC-15 | P1 | Medium | Tokens: refresh tokens work as access tokens, no revocation, secrets in URLs | [#18](https://github.com/6dainas/6DAiNAS-OS/issues/18) |
+| SEC-16 | P1 | Medium | Lock down CORS and add browser security headers | [#19](https://github.com/6dainas/6DAiNAS-OS/issues/19) |
+| SEC-17 | P1 | High | Toasts, dialogs and i18n parameters render HTML (stored XSS) | [#20](https://github.com/6dainas/6DAiNAS-OS/issues/20) |
+| SEC-18 | P1 | Medium | Unauthenticated OAuth callback can mount an attacker's cloud drive | [#21](https://github.com/6dainas/6DAiNAS-OS/issues/21) |
+| SEC-19 | P1 | Medium | SMB client mounts over system paths from remote share names and logs passwords | [#22](https://github.com/6dainas/6DAiNAS-OS/issues/22) |
+| SEC-20 | P1 | Medium | Remove or restrict the two server-side request forgery endpoints | [#23](https://github.com/6dainas/6DAiNAS-OS/issues/23) |
+| SEC-21 | P1 | Medium | Run services as non-root with systemd sandboxing; secure rclone and the bus socket | [#24](https://github.com/6dainas/6DAiNAS-OS/issues/24) |
+| SEC-22 | P1 | High | Upgrade vulnerable frontend dependencies (2 critical, 93 high advisories) | [#25](https://github.com/6dainas/6DAiNAS-OS/issues/25) |
+| SEC-23 | P2 | Medium | Per-client login rate limiting; hide the username list | [#35](https://github.com/6dainas/6DAiNAS-OS/issues/35) |
+| SEC-24 | P2 | Medium | Offer HTTPS for the web UI | [#36](https://github.com/6dainas/6DAiNAS-OS/issues/36) |
+| SEC-25 | P2 | Medium | Installer hardening: cwd execution, /tmp races, unverified third-party scripts | [#37](https://github.com/6dainas/6DAiNAS-OS/issues/37) |
+| SEC-26 | P2 | Medium | Gate privileged catalog apps with a policy check and an install warning | [#38](https://github.com/6dainas/6DAiNAS-OS/issues/38) |
+| SEC-27 | P2 | Medium | Fix world-writable state directories and the unauthenticated image endpoint | [#39](https://github.com/6dainas/6DAiNAS-OS/issues/39) |
+| SEC-28 | P2 | Medium | Put unauthenticated info endpoints behind auth | [#40](https://github.com/6dainas/6DAiNAS-OS/issues/40) |
+
+#### Phase 4B — CI/CD & Testing Automation (5 tasks; P1: 2 · P2: 2 · P3: 1)
+
+GitHub milestone: [Phase 4B — CI/CD & Testing Automation](https://github.com/6dainas/6DAiNAS-OS/milestone/2)
+
+| ID | Priority | Severity | Task | Issue |
+|----|----------|----------|------|-------|
+| SEC-10 | P1 | High | Harden the release workflow and update the Go toolchain | [#13](https://github.com/6dainas/6DAiNAS-OS/issues/13) |
+| CI-01 | P1 | High | Run CI on every push and pull request, and protect main | [#28](https://github.com/6dainas/6DAiNAS-OS/issues/28) |
+| REL-04 | P2 | Medium | Release pipeline: fail on missing artifacts, correct prerelease flags, supported architectures | [#42](https://github.com/6dainas/6DAiNAS-OS/issues/42) |
+| CI-02 | P2 | Medium | Raise backend test coverage and separate network-dependent tests | [#56](https://github.com/6dainas/6DAiNAS-OS/issues/56) |
+| CLN-01 | P3 | Low | Remove committed binaries and fix the dev tooling | [#59](https://github.com/6dainas/6DAiNAS-OS/issues/59) |
+
+#### Phase 4C — Monitoring & Observability (2 tasks; P2: 1 · P3: 1)
+
+GitHub milestone: [Phase 4C — Monitoring & Observability](https://github.com/6dainas/6DAiNAS-OS/milestone/6)
+
+| ID | Priority | Severity | Task | Issue |
+|----|----------|----------|------|-------|
+| OBS-01 | P2 | Medium | Fix the health endpoint broken by the rebrand and add /healthz | [#55](https://github.com/6dainas/6DAiNAS-OS/issues/55) |
+| GAP-02 | P3 | Medium | Core NAS features: RAID/pool health, SMART alerts, scheduled backups, metrics, audit log | [#62](https://github.com/6dainas/6DAiNAS-OS/issues/62) |
+
+#### Phase 4E — Install & Upgrade Reliability (8 tasks; P0: 1 · P1: 2 · P2: 4 · P3: 1)
+
+GitHub milestone: [Phase 4E — Install & Upgrade Reliability](https://github.com/6dainas/6DAiNAS-OS/milestone/3)
+
+| ID | Priority | Severity | Task | Issue |
+|----|----------|----------|------|-------|
+| REL-01 | P0 | Critical | Network installs and updates always fail at the checksum check | [#9](https://github.com/6dainas/6DAiNAS-OS/issues/9) |
+| REL-02 | P1 | High | update.sh deletes rclone and then aborts halfway through the upgrade | [#26](https://github.com/6dainas/6DAiNAS-OS/issues/26) |
+| REL-03 | P1 | High | Make upgrades transactional and fix the path-migration rollback | [#27](https://github.com/6dainas/6DAiNAS-OS/issues/27) |
+| REL-05 | P2 | Medium | Fix in-app updates and the non-root install path | [#43](https://github.com/6dainas/6DAiNAS-OS/issues/43) |
+| REL-06 | P2 | Low | systemd units: restart backoff, dependencies, RuntimeDirectory, dead unit | [#44](https://github.com/6dainas/6DAiNAS-OS/issues/44) |
+| REL-07 | P2 | Low | backup.sh: consistent SQLite copies, include apps, private permissions | [#45](https://github.com/6dainas/6DAiNAS-OS/issues/45) |
+| REL-17 | P2 | Medium | Promote v0.6.0 to stable once installs work again | [#58](https://github.com/6dainas/6DAiNAS-OS/issues/58) |
+| CLN-02 | P3 | Low | Cache and rate-limit the install Worker | [#60](https://github.com/6dainas/6DAiNAS-OS/issues/60) |
+
+#### Phase 4F — Production UI Stability & UX (7 tasks; P1: 1 · P2: 5 · P3: 1)
+
+GitHub milestone: [Phase 4F — Production UI Stability & UX](https://github.com/6dainas/6DAiNAS-OS/milestone/4)
+
+| ID | Priority | Severity | Task | Issue |
+|----|----------|----------|------|-------|
+| UI-01 | P1 | High | Production UI build runs in development mode | [#29](https://github.com/6dainas/6DAiNAS-OS/issues/29) |
+| SEC-29 | P2 | Medium | Remove telemetry or make it opt-in | [#41](https://github.com/6dainas/6DAiNAS-OS/issues/41) |
+| UI-02 | P2 | Medium | Fix the session-refresh deadlock and make logout revoke tokens | [#46](https://github.com/6dainas/6DAiNAS-OS/issues/46) |
+| UI-03 | P2 | Medium | Show error states instead of a blank dashboard | [#47](https://github.com/6dainas/6DAiNAS-OS/issues/47) |
+| UI-04 | P2 | Medium | Merge the two Settings controls, finish translations, remove CasaOS strings | [#48](https://github.com/6dainas/6DAiNAS-OS/issues/48) |
+| UI-05 | P2 | Medium | Keyboard and screen-reader accessibility for the production UI | [#49](https://github.com/6dainas/6DAiNAS-OS/issues/49) |
+| UI-06 | P3 | Low | Plan the exit from Vue 2 (end of life since December 2023) | [#61](https://github.com/6dainas/6DAiNAS-OS/issues/61) |
+
+#### Phase 4G — Backend Stability & Data Integrity (11 tasks; P0: 2 · P1: 5 · P2: 3 · P3: 1)
+
+GitHub milestone: [Phase 4G — Backend Stability & Data Integrity](https://github.com/6dainas/6DAiNAS-OS/milestone/7)
+
+| ID | Priority | Severity | Task | Issue |
+|----|----------|----------|------|-------|
+| REL-08 | P0 | Critical | Gateway route table has no lock and can crash the whole UI and API | [#10](https://github.com/6dainas/6DAiNAS-OS/issues/10) |
+| REL-09 | P0 | Critical | core-api reads past the end of a struct every 5 seconds (likely cause of BUG-003 crashes) | [#11](https://github.com/6dainas/6DAiNAS-OS/issues/11) |
+| REL-10 | P1 | High | Message bus: Unsubscribe deadlock, unlocked fan-out and dropped events | [#30](https://github.com/6dainas/6DAiNAS-OS/issues/30) |
+| REL-11 | P1 | High | Storage disk-busy lock is an unlocked map: concurrent formats can hit the same disk | [#31](https://github.com/6dainas/6DAiNAS-OS/issues/31) |
+| REL-12 | P1 | High | Write config files and /etc/fstab atomically | [#32](https://github.com/6dainas/6DAiNAS-OS/issues/32) |
+| REL-13 | P1 | High | Add graceful shutdown to every service | [#33](https://github.com/6dainas/6DAiNAS-OS/issues/33) |
+| REL-14 | P1 | High | Retry and re-register with the gateway and message bus; fix first-boot ordering | [#34](https://github.com/6dainas/6DAiNAS-OS/issues/34) |
+| REL-15 | P2 | Medium | SQLite: check write errors, set busy timeout and WAL, use real migrations | [#53](https://github.com/6dainas/6DAiNAS-OS/issues/53) |
+| REL-16 | P2 | Medium | Fix smaller backend crash and hang bugs | [#54](https://github.com/6dainas/6DAiNAS-OS/issues/54) |
+| GAP-01 | P2 | Medium | Fix go.mod hygiene and plan to own the CasaOS-Common dependency | [#57](https://github.com/6dainas/6DAiNAS-OS/issues/57) |
+| DOC-01 | P3 | Low | Close out open bugs and leftover upstream names | [#63](https://github.com/6dainas/6DAiNAS-OS/issues/63) |
+
+#### Phase 5 — UI 2.0 Integration (3 tasks; P2: 3)
+
+GitHub milestone: [Phase 5 — UI 2.0 Integration](https://github.com/6dainas/6DAiNAS-OS/milestone/5)
+
+| ID | Priority | Severity | Task | Issue |
+|----|----------|----------|------|-------|
+| V2-01 | P2 | Medium | Serve UI 2.0 from the gateway and package it in releases | [#50](https://github.com/6dainas/6DAiNAS-OS/issues/50) |
+| V2-02 | P2 | Medium | Finish UI 2.0 Milestone 1: inert controls, drawer focus, states, visual tests | [#51](https://github.com/6dainas/6DAiNAS-OS/issues/51) |
+| V2-03 | P2 | Medium | Close UI 2.0 Milestone 0 decisions before API integration | [#52](https://github.com/6dainas/6DAiNAS-OS/issues/52) |

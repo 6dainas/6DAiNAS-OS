@@ -35,7 +35,8 @@ export default {
 	data() {
 		return {
 			isLoading: false,
-			wsUrl: `${this.$wsProtocol}//${this.$baseURL}/v1/container/${this.appid}/terminal?token=${this.$store.state.access_token}`,
+			// Authenticated by the session cookie: no token in the URL.
+			wsUrl: `${this.$wsProtocol}//${this.$baseURL}/v1/container/${this.appid}/terminal`,
 			logData: "",
 			timer: "",
 		}

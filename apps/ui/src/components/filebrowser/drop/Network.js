@@ -65,9 +65,6 @@ export class ServerConnection {
 
 	deleteSelf(peers) {
 
-		peers.forEach(element => {
-			// element.rtcSupported = true
-		});
 		return peers;
 	}
 
@@ -298,7 +295,7 @@ class RTCPeer extends Peer {
 		this._conn.oniceconnectionstatechange = e => this._onIceConnectionStateChange(e);
 	}
 
-	_closeConnection(e) {
+	_closeConnection() {
 		if (!this._conn) return;
 		this._conn.close();
 		this._conn = null;

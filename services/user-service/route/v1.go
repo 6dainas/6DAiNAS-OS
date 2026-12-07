@@ -2,6 +2,8 @@ package route
 
 import (
 	"crypto/ecdsa"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
+	echojwt "github.com/labstack/echo-jwt/v4"
 	"net/http"
 	"strconv"
 
@@ -15,18 +17,13 @@ import (
 func InitRouter() http.Handler {
 	e := echo.New()
 
-	e.Use((echo_middleware.CORSWithConfig(echo_middleware.CORSConfig{
-		AllowOrigins:     []string{}, // APIs are served through the same-origin gateway.
-		AllowMethods:     []string{echo.POST, echo.GET, echo.OPTIONS, echo.PUT, echo.DELETE},
-		AllowHeaders:     []string{echo.HeaderAuthorization, echo.HeaderContentLength, echo.HeaderXCSRFToken, echo.HeaderContentType, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders, echo.HeaderAccessControlAllowMethods, echo.HeaderConnection, echo.HeaderOrigin, echo.HeaderXRequestedWith},
-		ExposeHeaders:    []string{echo.HeaderContentLength, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders},
-		MaxAge:           172800,
-		AllowCredentials: false,
-	})))
+	// No CORS middleware: browsers reach this API only through the gateway,
+	// which serves the UI from the same origin and refuses other origins (#19).
 
 	e.Use(echo_middleware.Gzip())
 
-	e.Use(echo_middleware.Logger())
+	// Path only: query strings never reach the logs (#18).
+	e.Use(echo_middleware.LoggerWithConfig(echo_middleware.LoggerConfig{Format: platform.AccessLogFormat}))
 
 	e.POST("/v1/users/register", v1.PostUserRegister)
 	e.POST("/v1/users/login", v1.PostUserLogin)
@@ -40,11 +37,11 @@ func InitRouter() http.Handler {
 	v1Group := e.Group("/v1")
 
 	v1UsersGroup := v1Group.Group("/users")
-	v1UsersGroup.Use(echo_middleware.JWTWithConfig(echo_middleware.JWTConfig{
+	v1UsersGroup.Use(echojwt.WithConfig(echojwt.Config{
 		Skipper: func(c echo.Context) bool {
-			return c.RealIP() == "::1" || c.RealIP() == "127.0.0.1"
+			return platform.IsTrustedServiceRequest(c.Request().Header.Get(platform.ServiceTokenHeader), c.RealIP())
 		},
-		ParseTokenFunc: func(token string, c echo.Context) (interface{}, error) {
+		ParseTokenFunc: func(c echo.Context, token string) (interface{}, error) {
 			valid, claims, err := jwt.Validate(
 				token,
 				func() (*ecdsa.PublicKey, error) {
@@ -54,6 +51,11 @@ func InitRouter() http.Handler {
 			if err != nil || !valid {
 				return nil, echo.ErrUnauthorized
 			}
+			// Access tokens only (refresh tokens used to work here too),
+			// and not revoked (#18).
+			if platform.CheckToken(claims.Issuer, platform.ExpectedIssuer(c.Get(platform.TokenSourceKey)), claims.ID, claims.RegisteredClaims.ID) != nil {
+				return nil, echo.ErrUnauthorized
+			}
 
 			c.Request().Header.Set("user_id", strconv.Itoa(claims.ID))
 
@@ -61,12 +63,22 @@ func InitRouter() http.Handler {
 		},
 		TokenLookupFuncs: []echo_middleware.ValuesExtractor{
 			func(c echo.Context) ([]string, error) {
-				return []string{c.Request().Header.Get(echo.HeaderAuthorization)}, nil
+				if h := c.Request().Header.Get(echo.HeaderAuthorization); h != "" {
+					return []string{h}, nil
+				}
+				// The avatar is an <img>: it uses the session cookie.
+				if tok := platform.BrowserCookieToken(c.Request()); tok != "" {
+					c.Set(platform.TokenSourceKey, platform.IssuerBrowser)
+					return []string{tok}, nil
+				}
+				return []string{""}, nil
 			},
 		},
 	}))
 	{
 		v1UsersGroup.Use()
+		v1UsersGroup.POST("/logout", v1.PostUserLogout)
+		v1UsersGroup.POST("/current/session", v1.PostUserSession)
 		v1UsersGroup.GET("/current", v1.GetUserInfo)
 		v1UsersGroup.PUT("/current", v1.PutUserInfo)
 		v1UsersGroup.PUT("/current/password", v1.PutUserPassword)
@@ -83,9 +95,11 @@ func InitRouter() http.Handler {
 		v1UsersGroup.PUT("/avatar", v1.PutUserAvatar)
 		v1UsersGroup.GET("/avatar", v1.GetUserAvatar)
 
-		v1UsersGroup.DELETE("/:id", v1.DeleteUser)
+		// Managing accounts needs the admin role (#17). DELETE /v1/users,
+		// which removed every account and reopened first-run setup to
+		// anyone on the network, is gone; nothing used it.
+		v1UsersGroup.DELETE("/:id", v1.DeleteUser, v1.RequireAdmin)
 		v1UsersGroup.GET("/:username", v1.GetUserInfoByUsername)
-		v1UsersGroup.DELETE("", v1.DeleteUserAll)
 	}
 
 	return e

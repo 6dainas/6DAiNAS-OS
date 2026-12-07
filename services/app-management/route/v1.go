@@ -2,6 +2,8 @@ package route
 
 import (
 	"crypto/ecdsa"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
+	echojwt "github.com/labstack/echo-jwt/v4"
 	"net/http"
 	"strconv"
 
@@ -20,28 +22,28 @@ const (
 
 func InitV1Router() http.Handler {
 	e := echo.New()
-	e.Use((echo_middleware.CORSWithConfig(echo_middleware.CORSConfig{
-		AllowOrigins:     []string{}, // APIs are served through the same-origin gateway.
-		AllowMethods:     []string{echo.POST, echo.GET, echo.OPTIONS, echo.PUT, echo.DELETE},
-		AllowHeaders:     []string{echo.HeaderAuthorization, echo.HeaderContentLength, echo.HeaderXCSRFToken, echo.HeaderContentType, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders, echo.HeaderAccessControlAllowMethods, echo.HeaderConnection, echo.HeaderOrigin, echo.HeaderXRequestedWith},
-		ExposeHeaders:    []string{echo.HeaderContentLength, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders},
-		MaxAge:           172800,
-		AllowCredentials: false,
-	})))
+	// No CORS middleware: browsers reach this API only through the gateway,
+	// which serves the UI from the same origin and refuses other origins (#19).
 
 	e.Use(echo_middleware.Gzip())
 	e.Use(echo_middleware.Recover())
-	e.Use(echo_middleware.Logger())
+	// Path only: query strings never reach the logs (#18).
+	e.Use(echo_middleware.LoggerWithConfig(echo_middleware.LoggerConfig{Format: platform.AccessLogFormat}))
 
 	v1Group := e.Group("/v1")
 
-	v1Group.Use(echo_middleware.JWTWithConfig(echo_middleware.JWTConfig{
+	v1Group.Use(echojwt.WithConfig(echojwt.Config{
 		Skipper: func(c echo.Context) bool {
-			return c.RealIP() == "::1" || c.RealIP() == "127.0.0.1"
+			return platform.IsTrustedServiceRequest(c.Request().Header.Get(platform.ServiceTokenHeader), c.RealIP())
 		},
-		ParseTokenFunc: func(token string, c echo.Context) (interface{}, error) {
+		ParseTokenFunc: func(c echo.Context, token string) (interface{}, error) {
 			valid, claims, err := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(config.CommonInfo.RuntimePath) })
 			if err != nil || !valid {
+				return nil, echo.ErrUnauthorized
+			}
+			// Access tokens (or the session cookie's token on the routes
+			// that accept it) only, and not revoked (#18).
+			if platform.CheckToken(claims.Issuer, platform.ExpectedIssuer(c.Get(platform.TokenSourceKey)), claims.ID, claims.RegisteredClaims.ID) != nil {
 				return nil, echo.ErrUnauthorized
 			}
 
@@ -51,7 +53,15 @@ func InitV1Router() http.Handler {
 		},
 		TokenLookupFuncs: []echo_middleware.ValuesExtractor{
 			func(c echo.Context) ([]string, error) {
-				return []string{c.Request().Header.Get(echo.HeaderAuthorization)}, nil
+				if h := c.Request().Header.Get(echo.HeaderAuthorization); h != "" {
+					return []string{h}, nil
+				}
+				// The container terminal is a websocket: session cookie.
+				if tok := platform.BrowserCookieToken(c.Request()); tok != "" {
+					c.Set(platform.TokenSourceKey, platform.IssuerBrowser)
+					return []string{tok}, nil
+				}
+				return []string{""}, nil
 			},
 		},
 	}))

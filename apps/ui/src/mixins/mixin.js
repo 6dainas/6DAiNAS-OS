@@ -2,7 +2,6 @@ import qs from 'qs'
 import has from 'lodash/has'
 import union from 'lodash/union'
 import copy from 'clipboard-copy'
-import dayjs from 'dayjs'
 import { renderSize } from './file_utils'
 
 const typeMap = {
@@ -164,12 +163,12 @@ export const mixin = {
 		},
 
 		// Get File Download URL
+		// Downloads, previews and thumbnails are authenticated by the HttpOnly
+		// session cookie; the access token no longer goes in the URL.
 		getFileUrl(items) {
 			let apiUrl = ""
 			let path = ""
-			let parameters = {
-				token: this.$store.state.access_token
-			}
+			let parameters = {}
 			if (items.constructor === Object) {
 				if (items.is_dir) {
 					apiUrl = `${this.baseUrl}batch`;
@@ -208,7 +207,6 @@ export const mixin = {
 			let apiUrl = `${this.baseUrl}image?`;
 			let parameters = {
 				path: item.path,
-				token: this.$store.state.access_token,
 				type: "thumbnail"
 			}
 			return apiUrl + qs.stringify(parameters)

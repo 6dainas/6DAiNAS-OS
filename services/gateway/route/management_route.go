@@ -2,6 +2,8 @@ package route
 
 import (
 	"crypto/ecdsa"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
+	echojwt "github.com/labstack/echo-jwt/v4"
 	"net/http"
 	"strconv"
 
@@ -27,14 +29,8 @@ func NewManagementRoute(management *service.Management) *ManagementRoute {
 func (m *ManagementRoute) GetRoute() http.Handler {
 	e := echo.New()
 
-	e.Use((echo_middleware.CORSWithConfig(echo_middleware.CORSConfig{
-		AllowOrigins:     []string{}, // APIs are served through the same-origin gateway.
-		AllowMethods:     []string{echo.POST, echo.GET, echo.OPTIONS, echo.PUT, echo.DELETE},
-		AllowHeaders:     []string{echo.HeaderAuthorization, echo.HeaderContentLength, echo.HeaderXCSRFToken, echo.HeaderContentType, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders, echo.HeaderAccessControlAllowMethods, echo.HeaderConnection, echo.HeaderOrigin, echo.HeaderXRequestedWith},
-		ExposeHeaders:    []string{echo.HeaderContentLength, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders},
-		MaxAge:           172800,
-		AllowCredentials: false,
-	})))
+	// No CORS middleware: browsers reach this API only through the gateway,
+	// which serves the UI from the same origin and refuses other origins (#19).
 
 	e.Use(echo_middleware.Gzip())
 
@@ -87,14 +83,17 @@ func (m *ManagementRoute) buildV1RouteGroup(v1Group *echo.Group) {
 
 				return ctx.NoContent(http.StatusCreated)
 			},
-			echo_middleware.JWTWithConfig(echo_middleware.JWTConfig{
+			echojwt.WithConfig(echojwt.Config{
 				Skipper: func(c echo.Context) bool {
-					return c.RealIP() == "::1" || c.RealIP() == "127.0.0.1"
+					return platform.IsTrustedServiceRequest(c.Request().Header.Get(platform.ServiceTokenHeader), c.RealIP())
 					// return true
 				},
-				ParseTokenFunc: func(token string, c echo.Context) (interface{}, error) {
+				ParseTokenFunc: func(c echo.Context, token string) (interface{}, error) {
 					valid, claims, err := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(m.management.State.GetRuntimePath()) })
 					if err != nil || !valid {
+						return nil, echo.ErrUnauthorized
+					}
+					if platform.CheckToken(claims.Issuer, platform.IssuerAccess, claims.ID, claims.RegisteredClaims.ID) != nil {
 						return nil, echo.ErrUnauthorized
 					}
 					c.Request().Header.Set("user_id", strconv.Itoa(claims.ID))
@@ -139,14 +138,17 @@ func (m *ManagementRoute) buildV1RouteGroup(v1Group *echo.Group) {
 					Message: common_err.GetMsg(common_err.SUCCESS),
 				})
 			},
-			echo_middleware.JWTWithConfig(echo_middleware.JWTConfig{
+			echojwt.WithConfig(echojwt.Config{
 				Skipper: func(c echo.Context) bool {
-					return c.RealIP() == "::1" || c.RealIP() == "127.0.0.1"
+					return platform.IsTrustedServiceRequest(c.Request().Header.Get(platform.ServiceTokenHeader), c.RealIP())
 					// return true
 				},
-				ParseTokenFunc: func(token string, c echo.Context) (interface{}, error) {
+				ParseTokenFunc: func(c echo.Context, token string) (interface{}, error) {
 					valid, claims, err := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(m.management.State.GetRuntimePath()) })
 					if err != nil || !valid {
+						return nil, echo.ErrUnauthorized
+					}
+					if platform.CheckToken(claims.Issuer, platform.IssuerAccess, claims.ID, claims.RegisteredClaims.ID) != nil {
 						return nil, echo.ErrUnauthorized
 					}
 					c.Request().Header.Set("user_id", strconv.Itoa(claims.ID))

@@ -158,14 +158,13 @@ func PostAddStorage(ctx echo.Context) error {
 	if len(path) == 0 {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 	}
-	if _, ok := diskMap[path]; ok {
+	unlock, ok := diskLocks.tryLock(path)
+	if !ok {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.DISK_BUSYING, Message: common_err.GetMsg(common_err.DISK_BUSYING)})
 	}
-
-	diskMap[path] = "busying"
+	defer unlock()
 
 	defer service.MyService.Disk().RemoveLSBLKCache()
-	defer delete(diskMap, path)
 	currentDisk := service.MyService.Disk().GetDiskInfo(path)
 	if format {
 
@@ -315,21 +314,19 @@ func PutFormatStorage(ctx echo.Context) error {
 		return ctx.JSON(http.StatusBadRequest, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 	}
 
-	if _, ok := diskMap[path]; ok {
+	unlock, ok := diskLocks.tryLock(path)
+	if !ok {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.DISK_BUSYING, Message: common_err.GetMsg(common_err.DISK_BUSYING)})
 	}
-
-	diskMap[path] = "busying"
+	defer unlock()
 
 	defer service.MyService.Disk().RemoveLSBLKCache()
-	defer delete(diskMap, path)
 	diskInfo := service.MyService.Disk().GetDiskInfo(path)
 	if err := service.MyService.Disk().UmountPointAndRemoveDir(diskInfo); err != nil {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.REMOVE_MOUNT_POINT_ERROR, Message: err.Error()})
 	}
 
 	if err := service.MyService.Disk().FormatDisk(path); err != nil {
-		delete(diskMap, path)
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.FORMAT_ERROR, Message: common_err.GetMsg(common_err.FORMAT_ERROR)})
 	}
 	currentDisk := service.MyService.Disk().GetDiskInfo(path)
@@ -377,9 +374,12 @@ func DeleteStorage(ctx echo.Context) error {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 	}
 
-	if _, ok := diskMap[path]; ok {
+	unlock, ok := diskLocks.tryLock(path)
+	if !ok {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.DISK_BUSYING, Message: common_err.GetMsg(common_err.DISK_BUSYING)})
 	}
+	defer unlock()
+
 	diskInfo := service.MyService.Disk().GetDiskInfo(path)
 	if err := service.MyService.Disk().UmountPointAndRemoveDir(diskInfo); err != nil {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.REMOVE_MOUNT_POINT_ERROR, Message: err.Error()})

@@ -2,6 +2,7 @@ package config
 
 import (
 	"bufio"
+	"bytes"
 	"fmt"
 	"log"
 	"os"
@@ -58,19 +59,11 @@ func InitSetup(config string, sample string) {
 		ConfigFilePath = config
 	}
 
-	// create default config file if not exist
+	// create default config file if not exist. Written atomically (#32): a
+	// crash mid-write must not leave an empty config behind.
 	if _, err := os.Stat(ConfigFilePath); os.IsNotExist(err) {
 		fmt.Println("config file not exist, create it")
-		// create config file
-		file, err := os.Create(ConfigFilePath)
-		if err != nil {
-			panic(err)
-		}
-		defer file.Close()
-
-		// write default config
-		_, err = file.WriteString(sample)
-		if err != nil {
+		if err := platform.WriteFileAtomic(ConfigFilePath, []byte(sample), 0o644); err != nil {
 			panic(err)
 		}
 	}
@@ -85,14 +78,26 @@ func InitSetup(config string, sample string) {
 	mapTo("common", CommonInfo)
 	mapTo("app", AppInfo)
 	mapTo("server", ServerInfo)
+
+	if removed, err := RemoveLegacyDefaultAppStores(); err != nil {
+		fmt.Println("failed to remove the app stores earlier releases configured by default:", err)
+	} else if len(removed) > 0 {
+		fmt.Println("removed app stores that earlier releases configured by default:", strings.Join(removed, ", "))
+	}
 }
 
 func SaveSetup() error {
 	reflectFrom("common", CommonInfo)
 	reflectFrom("app", AppInfo)
+	// ReflectFrom adds values but never deletes a key, so a store removed from
+	// the list would come back from the file on the next load. Rebuild it.
+	Cfg.Section("server").DeleteKey("appstore")
 	reflectFrom("server", ServerInfo)
+	if len(ServerInfo.AppStoreList) == 0 {
+		Cfg.Section("server").DeleteKey("appstore")
+	}
 
-	return Cfg.SaveTo(ConfigFilePath)
+	return platform.WriteToFileAtomic(ConfigFilePath, 0o644, Cfg)
 }
 
 func InitGlobal(config string) {
@@ -130,20 +135,13 @@ func InitGlobal(config string) {
 func SaveGlobal() error {
 	// file content like this:
 	// OPENAI_API_KEY=123456
-	file, err := os.Create(AppManagementGlobalEnvFilePath)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-
-	writer := bufio.NewWriter(file)
-
+	var buf bytes.Buffer
 	for key, value := range Global {
-		fmt.Fprintf(writer, "%s=%s\n", key, value)
+		fmt.Fprintf(&buf, "%s=%s\n", key, value)
 	}
 
-	writer.Flush()
-	return err
+	// The global env can hold API keys: create it readable by root only.
+	return platform.WriteFileAtomic(AppManagementGlobalEnvFilePath, buf.Bytes(), 0o600)
 }
 
 func mapTo(section string, v interface{}) {

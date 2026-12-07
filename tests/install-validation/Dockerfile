@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         tar gzip sed grep \
         python3 \
         curl \
+        openssl \
         sudo \
         procps \
         ncurses-bin \
@@ -36,9 +37,11 @@ RUN chmod +x /usr/local/libexec/mock-ai-host-resource \
 # useradd / netstat / smartctl / udevil / parted / mount.cifs / smbd —
 # install.sh's Install_Depends + Configuration_Addons probe for these.
 # We provide trivial stubs so the dependency checks pass.
+# update.sh additionally probes for wget, samba, mount.mergerfs, unzip and
+# apparmor_status.
 RUN for bin in useradd usermod systemctl-user devmon@devmon \
-               smartctl parted netstat udevil smbd samba mount.cifs ntfs-3g \
-               wget mount.mergerfs unzip apparmor_status ; do \
+               smartctl parted netstat udevil smbd mount.cifs ntfs-3g \
+               wget samba mount.mergerfs unzip apparmor_status ; do \
         echo '#!/bin/sh' > "/usr/local/bin/$(basename $bin)" ; \
         echo 'exit 0'    >> "/usr/local/bin/$(basename $bin)" ; \
         chmod +x         "/usr/local/bin/$(basename $bin)" ; \
@@ -53,7 +56,7 @@ COPY tests/install-validation/lib/ai-release-assertions.sh /test/lib/ai-release-
 
 # Install scripts under test (live)
 COPY installer/install.sh /test/installer/install.sh
-COPY installer/update.sh /test/installer/update.sh
+COPY installer/update.sh  /test/installer/update.sh
 RUN chmod +x /test/installer/install.sh /test/installer/update.sh
 
 # Scenarios

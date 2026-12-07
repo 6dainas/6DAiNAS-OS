@@ -129,7 +129,8 @@ export default {
     },
     createWS(domain) {
       let socket
-      // reference:
+      // The message bus authenticates websockets with the HttpOnly session
+      // cookie; tokens no longer go in URLs.
       socket = new WebSocket(`${this.$wsProtocol}//${this.$baseURL}/v2/message_bus/event/${domain}`)
       socket.onopen = () => {
         console.log('socket open')
@@ -179,7 +180,6 @@ export default {
     },
     initMessageBus() {
       // config files
-      const subscriptionMessageSourse = ['local-storage']
       const WSHub = Object.create(null)
       // subscriptionMessageSourse.forEach((item) => {
       // 	WSHub[item] = this.createWS(item)

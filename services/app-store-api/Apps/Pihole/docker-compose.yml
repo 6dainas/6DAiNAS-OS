@@ -3,7 +3,7 @@ services:
   pihole:
     environment:
       TZ: $TZ
-      FTLCONF_webserver_api_password: casaos
+      FTLCONF_webserver_api_password: ${AppSecret_ftlconf_webserver_api_password}
       FTLCONF_dns_listeningMode: all
     image: pihole/pihole:2025.11.1
     deploy:
@@ -499,35 +499,35 @@ x-casaos:
   tips:
     before_install:
       en_US: |
-        Default password: `casaos`
+        Default password: `${AppSecret_ftlconf_webserver_api_password}`
       en_GB: |
-        Default password: `casaos`
+        Default password: `${AppSecret_ftlconf_webserver_api_password}`
       it_IT: |
-        Password predefinita: `casaos`
+        Password predefinita: `${AppSecret_ftlconf_webserver_api_password}`
       nb_NO: |
-        Standard passord: `casaos`
+        Standard passord: `${AppSecret_ftlconf_webserver_api_password}`
       zh_CN: |
-        默认密码：`casaos`
+        默认密码：`${AppSecret_ftlconf_webserver_api_password}`
       ja_JP: |
-        デフォルトパスワード：`casaos`
+        デフォルトパスワード：`${AppSecret_ftlconf_webserver_api_password}`
       ko_KR: |
-        기본 비밀번호: `casaos`
+        기본 비밀번호: `${AppSecret_ftlconf_webserver_api_password}`
       fr_FR: |
-        Mot de passe par défaut : `casaos`
+        Mot de passe par défaut : `${AppSecret_ftlconf_webserver_api_password}`
       de_DE: |
-        Standard-Passwort: `casaos`
+        Standard-Passwort: `${AppSecret_ftlconf_webserver_api_password}`
       sv_SE: |
-        Standardlösenord: `casaos`
+        Standardlösenord: `${AppSecret_ftlconf_webserver_api_password}`
       el_GR: |
-        Προεπιλεγμένος κωδικός: `casaos`
+        Προεπιλεγμένος κωδικός: `${AppSecret_ftlconf_webserver_api_password}`
       hr_HR: |
-        Zadana lozinka: `casaos`
+        Zadana lozinka: `${AppSecret_ftlconf_webserver_api_password}`
       pt_PT: |
-        Palavra-passe padrão: `casaos`
+        Palavra-passe padrão: `${AppSecret_ftlconf_webserver_api_password}`
       ru_RU: |
-        Пароль по умолчанию: `casaos`
+        Пароль по умолчанию: `${AppSecret_ftlconf_webserver_api_password}`
       tr_TR: |
-        Varsayılan şifre: `casaos`
+        Varsayılan şifre: `${AppSecret_ftlconf_webserver_api_password}`
   title:
     en_US: Pi-hole
   index: /admin

@@ -59,7 +59,7 @@ readonly COLOUR_RESET='\e[0m'
 TARGET_ARCH=""
 TMP_ROOT=/tmp/casaos-installer
 SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
-readonly DEFAULT_SIXDAINAS_VERSION="v0.6.0-beta.5"
+readonly DEFAULT_SIXDAINAS_VERSION="v0.6.0-beta.7"
 SIXDAINAS_VERSION="${SIXDAINAS_VERSION:-${DEFAULT_SIXDAINAS_VERSION}}"
 UPDATE_RECOVERY_ARMED=0
 UPDATE_PREVIOUSLY_ACTIVE=()
@@ -70,6 +70,12 @@ UPDATE_TRANSACTION_DIR=""
 UPDATE_LOCK_FILE=/run/lock/6dainas-update.lock
 UPDATE_LOCK_HELD=0
 PENDING_MANIFEST_PATH=""
+# Ed25519 key (base64 DER) that signs each release's checksums.txt; see
+# installer/release-signing.pub and scripts/release/set-signing-key.sh.
+# Empty until the project's release key is configured.
+RELEASE_SIGNING_PUBKEY=""
+# rclone.service runs this binary; the release ships a pinned rclone for it.
+RCLONE_BIN="/usr/bin/rclone"
 
 
 # Required 6DAiNAS-OS services whose running state is preserved across an
@@ -568,6 +574,29 @@ remove_obsolete_release_files() {
     done < "${UPDATE_TRANSACTION_DIR}/obsolete-files.list"
 }
 
+remove_files_created_during_update() {
+    local existing="${UPDATE_TRANSACTION_DIR}/existing-files.list"
+    local current="${UPDATE_TRANSACTION_DIR}/live-after-update.list"
+    local created="${UPDATE_TRANSACTION_DIR}/created-during-update.list"
+    local dir path target
+
+    [[ -f "${existing}" ]] || return 1
+    : > "${current}"
+    for dir in etc/6dainas-os var/lib/6dainas-os/db; do
+        [[ -d "/${dir}" && ! -L "/${dir}" ]] || continue
+        find "/${dir}" \( -type f -o -type l \) -printf "${dir}/%P\n" >> "${current}" || return 1
+    done
+    comm -23 <(LC_ALL=C sort -u "${current}") <(LC_ALL=C sort -u "${existing}") > "${created}" || return 1
+
+    while IFS= read -r path; do
+        [[ -z "${path}" ]] && continue
+        validate_release_path "${path}" || return 1
+        target="/${path}"
+        [[ -d "${target}" && ! -L "${target}" ]] && return 1
+        rm -f -- "${target}" || return 1
+    done < "${created}"
+}
+
 rollback_release_payload() {
     local path target
     [[ -n "${UPDATE_TRANSACTION_DIR}" && -d "${UPDATE_TRANSACTION_DIR}" ]] || return 1
@@ -586,6 +615,12 @@ rollback_release_payload() {
         fi
         rm -f -- "${target}" || return 1
     done < "${UPDATE_TRANSACTION_DIR}/affected-files.list"
+
+    # Migration and setup scripts may create live configuration or database
+    # files that did not exist when the snapshot was taken. The managed
+    # services are stopped for the whole transaction, so anything new in these
+    # two directories came from this update and is removed with it.
+    remove_files_created_during_update || return 1
 
     tar -xpf "${UPDATE_TRANSACTION_DIR}/payload-backup.tar" -C / || return 1
     set_transaction_phase ROLLED_BACK || return 1
@@ -764,8 +799,103 @@ Check_Arch() {
         "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-app-management-${SIXDAINAS_VERSION}.tar.gz"
         "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-core-api-${SIXDAINAS_VERSION}.tar.gz"
         "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-cli-${SIXDAINAS_VERSION}.tar.gz"
+        "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-${TARGET_ARCH}-6dainas-rclone-${SIXDAINAS_VERSION}.tar.gz"
         "${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/linux-all-6dainas-${SIXDAINAS_VERSION}.tar.gz"
     )
+}
+
+# Prints "<sha256>  <name>" for one package from a sha256sum manifest. Entries
+# may be written as "name", "./name", "*name" (binary mode) or "dir/name";
+# only the file name is compared and only a 64-hex-digit hash is accepted.
+checksum_line_for() {
+    local manifest="$1" name="$2" hash file
+    while read -r hash file; do
+        file="${file#\*}"
+        file="${file##*/}"
+        if [[ "${file}" == "${name}" && "${hash}" =~ ^[0-9a-f]{64}$ ]]; then
+            printf '%s  %s\n' "${hash}" "${name}"
+            return 0
+        fi
+    done < "${manifest}"
+    return 1
+}
+
+# Verifies <signature file> (base64 Ed25519 signature, as published next to
+# checksums.txt) over <file> with RELEASE_SIGNING_PUBKEY. Needs OpenSSL 3
+# (pkeyutl -rawin).
+verify_release_signature() { # <file> <signature file>
+    local dir rc=1
+    dir="$(mktemp -d)"
+    printf -- '-----BEGIN PUBLIC KEY-----\n%s\n-----END PUBLIC KEY-----\n' "${RELEASE_SIGNING_PUBKEY}" > "${dir}/key.pem"
+    if base64 -d < "$2" > "${dir}/sig.bin" 2>/dev/null; then
+        openssl pkeyutl -verify -pubin -inkey "${dir}/key.pem" -rawin \
+            -in "$1" -sigfile "${dir}/sig.bin" >/dev/null 2>&1 && rc=0
+    fi
+    rm -rf "${dir}"
+    return "${rc}"
+}
+
+# True when rclone version $1 is at least $2 ("v1.75.2"; a "-beta..." suffix
+# on $1 is ignored). False when $1 is not a version at all.
+rclone_version_at_least() {
+    local have="${1#v}" want="${2#v}"
+    have="${have%%-*}"
+    [[ "${have}" =~ ^[0-9]+(\.[0-9]+)*$ && "${want}" =~ ^[0-9]+(\.[0-9]+)*$ ]] || return 1
+    [[ "$(printf '%s\n%s\n' "${want}" "${have}" | sort -V | head -n 1)" == "${want}" ]]
+}
+
+# Installs the rclone bundled with the release (build/rclone) as ${RCLONE_BIN}.
+# It runs before anything else on the system changes, so a bad package stops
+# the install with nothing modified. An rclone at ${RCLONE_BIN} that is at
+# least as new is kept, and rclone binaries elsewhere are never touched. The
+# new binary is staged next to the old one and renamed over it, so there is
+# never a moment without a working rclone.
+Install_Rclone() {
+    local bundled="${BUILD_DIR}/rclone/rclone" bundled_version="" current_version="" staged
+    if [[ ! -e "${BUILD_DIR}/rclone" ]]; then
+        Show 3 "This build has no bundled rclone; leaving ${RCLONE_BIN} as it is."
+        return 0
+    fi
+    bundled_version="$(head -n 1 "${BUILD_DIR}/rclone/VERSION" 2>/dev/null || true)"
+    if [[ ! -f "${bundled}" || ! "${bundled_version}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        Show 1 "The bundled rclone package is incomplete; nothing has been changed."
+    fi
+    if [[ -x "${RCLONE_BIN}" ]]; then
+        current_version="$(timeout 20 "${RCLONE_BIN}" version 2>/dev/null | awk 'NR == 1 {print $2}' || true)"
+        if rclone_version_at_least "${current_version}" "${bundled_version}"; then
+            Show 0 "rclone ${current_version} is already installed (bundled: ${bundled_version}); keeping it."
+            return 0
+        fi
+    fi
+    Show 2 "Installing rclone ${bundled_version} as ${RCLONE_BIN}${current_version:+ (replacing ${current_version})}..."
+    staged="$(dirname "${RCLONE_BIN}")/.rclone.new.$$"
+    ${sudo_cmd} install -m 0755 "${bundled}" "${staged}" \
+        || Show 1 "Failed to stage rclone; nothing has been changed."
+    if ! ${sudo_cmd} mv -f "${staged}" "${RCLONE_BIN}"; then
+        ${sudo_cmd} rm -f "${staged}"
+        Show 1 "Failed to install rclone; ${RCLONE_BIN} is unchanged."
+    fi
+    Show 0 "rclone ${bundled_version} installed."
+}
+
+# With a release signing key built in, checksums.txt must carry a valid
+# signature (checksums.txt.sig) or nothing is installed. Without one (until
+# the project's key is configured) only the checksums are checked.
+verify_release_checksums() { # <checksums file> <signature url>
+    if [[ -z "${RELEASE_SIGNING_PUBKEY}" ]]; then
+        Show 3 "This installer has no release signing key yet; package checksums are verified, the release signature is not."
+        return 0
+    fi
+    command -v openssl >/dev/null 2>&1 \
+        || Show 1 "openssl is needed to verify the release signature; nothing has been changed."
+    openssl pkeyutl -help 2>&1 | grep -q -- '-rawin' \
+        || Show 1 "OpenSSL 3 or newer is needed to verify the release signature; nothing has been changed."
+    ${sudo_cmd} curl --fail --silent --show-error --location --retry 3 \
+        --proto '=https' --tlsv1.2 -o "$1.sig" "$2" \
+        || Show 1 "This release has no signature ($2); refusing to install it."
+    verify_release_signature "$1" "$1.sig" \
+        || Show 1 "The release signature does not match checksums.txt; refusing to install it."
+    Show 0 "Release signature verified."
 }
 
 download_and_verify_packages() {
@@ -777,6 +907,8 @@ download_and_verify_packages() {
     ${sudo_cmd} curl --fail --silent --show-error --location --retry 3 \
         --proto '=https' --tlsv1.2 -o "${checksum_file}" "${checksum_url}" \
         || Show 1 "Failed to download release checksum manifest"
+    verify_release_checksums "${checksum_file}" "${checksum_url}.sig"
+    CHECKSUM_FILE="$(realpath "${checksum_file}")"
 
     for package in "${SIXDAINAS_PACKAGES[@]}"; do
         package_name="${package##*/}"
@@ -785,7 +917,7 @@ download_and_verify_packages() {
             --proto '=https' --tlsv1.2 -o "${package_name}" "${package}" \
             || Show 1 "Failed to download ${package_name}"
 
-        checksum_line=$(grep -F -- "  ${package_name}" "${checksum_file}" || true)
+        checksum_line=$(checksum_line_for "${checksum_file}" "${package_name}" || true)
         [[ -n "${checksum_line}" ]] || Show 1 "No checksum published for ${package_name}"
         printf '%s\n' "${checksum_line}" | sha256sum --check --status \
             || Show 1 "Checksum verification failed for ${package_name}"
@@ -886,6 +1018,11 @@ DownloadAndInstallCasaOS() {
 
     # Capture the pre-update state before stopping anything. Arm recovery
     # first so a stop failure or interruption cannot strand a partial set.
+    # The pinned rclone (#26) is staged and renamed into place before any
+    # service stops. It is never downgraded, and the OS rollback does not
+    # touch it: rclone stays a separately managed component.
+    Install_Rclone
+
     capture_service_states
     initialize_release_transaction
     UPDATE_RECOVERY_ARMED=1
@@ -954,6 +1091,9 @@ DownloadAndInstallCasaOS() {
         ${sudo_cmd} chmod +x $UI_EVENTS_REG_SCRIPT
     fi
     
+    # The app store list in app-management.conf belongs to the user and is
+    # left alone. The release's own catalog is installed as the default store
+    # by 99-setup-appstore.sh.
     # Download into a unique temporary file and install atomically. This path
     # is part of the payload snapshot, so a later failure restores the old one.
     # Rclone is an optional separately managed component. An OS update must

@@ -26,6 +26,7 @@ type UserService interface {
 	UpLoadFile(file multipart.File, name string) error
 	CreateUser(m model.UserDBModel) model.UserDBModel
 	GetUserCount() (userCount int64)
+	GetAdminCount() (adminCount int64)
 	UpdateUser(m model.UserDBModel)
 	UpdateUserPassword(m model.UserDBModel)
 	GetUserInfoById(id string) (m model.UserDBModel)
@@ -38,8 +39,6 @@ type UserService interface {
 
 	GetKeyPair() (*ecdsa.PrivateKey, *ecdsa.PublicKey)
 }
-
-var UserRegisterHash = make(map[string]string)
 
 type userService struct {
 	privateKey *ecdsa.PrivateKey // keep this private - NEVER expose it!!!
@@ -68,6 +67,12 @@ func (u *userService) CreateUser(m model.UserDBModel) model.UserDBModel {
 
 func (u *userService) GetUserCount() (userCount int64) {
 	u.db.Find(&model.UserDBModel{}).Count(&userCount)
+	return
+}
+
+// GetAdminCount returns the number of accounts with the admin role.
+func (u *userService) GetAdminCount() (adminCount int64) {
+	u.db.Model(&model.UserDBModel{}).Where("role = ?", "admin").Count(&adminCount)
 	return
 }
 

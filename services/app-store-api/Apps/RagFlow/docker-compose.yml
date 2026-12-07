@@ -343,6 +343,7 @@ services:
     image: elasticsearch:8.11.3
     ports:
       - target: 9200
+        host_ip: 127.0.0.1
         published: "9200"
         protocol: tcp
     restart: unless-stopped
@@ -492,12 +493,15 @@ services:
     image: icewhaletech/ragflow-infinity:v0.6.1
     ports:
       - target: 23817
+        host_ip: 127.0.0.1
         published: "23817"
         protocol: tcp
       - target: 23820
+        host_ip: 127.0.0.1
         published: "23820"
         protocol: tcp
       - target: 5432
+        host_ip: 127.0.0.1
         published: "15432"
         protocol: tcp
     restart: unless-stopped
@@ -633,9 +637,11 @@ services:
     image: quay.io/minio/minio:RELEASE.2025-06-13T11-33-47Z
     ports:
       - target: 9000
+        host_ip: 127.0.0.1
         published: "9000"
         protocol: tcp
       - target: 9001
+        host_ip: 127.0.0.1
         published: "9001"
         protocol: tcp
     restart: unless-stopped
@@ -784,6 +790,7 @@ services:
     image: icewhaletech/ragflow-mysql:8.0.39
     ports:
       - target: 3306
+        host_ip: 127.0.0.1
         published: "5455"
         protocol: tcp
     restart: unless-stopped
@@ -914,6 +921,7 @@ services:
     image: opensearchproject/opensearch:2.19.1
     ports:
       - target: 9201
+        host_ip: 127.0.0.1
         published: "9201"
         protocol: tcp
     restart: unless-stopped
@@ -1110,6 +1118,7 @@ services:
     image: valkey/valkey:8
     ports:
       - target: 6379
+        host_ip: 127.0.0.1
         published: "6379"
         protocol: tcp
     restart: unless-stopped
@@ -1185,6 +1194,7 @@ services:
     image: infiniflow/sandbox-executor-manager:latest
     ports:
       - target: 9385
+        host_ip: 127.0.0.1
         published: "9385"
         protocol: tcp
     privileged: true

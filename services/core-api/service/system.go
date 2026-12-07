@@ -1,12 +1,12 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	net2 "net"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -77,7 +77,10 @@ type systemService struct{}
 var ErrSystemUpdateAlreadyRunning = errors.New("a 6DAiNAS-OS update is already running")
 
 const systemUpdateUnitName = "6dainas-update.service"
-const systemUpgradeLogPath = "/var/log/6dainas-os/upgrade.log"
+
+// systemUpgradeLogPath is the one log file the file API allows reading
+// (route/v1/file_access.go), so the UI can show update progress.
+var systemUpgradeLogPath = filepath.Join(platform.LogDir(), "upgrade.log")
 
 func (c *systemService) GetDeviceInfo() model.DeviceInfo {
 	m := model.DeviceInfo{}
@@ -382,21 +385,31 @@ func (c *systemService) GetNet(physics bool) []string {
 }
 
 func (s *systemService) UpdateSystemVersion(version string) error {
-	updateURL := strings.TrimSpace(config.ServerInfo.UpdateUrl)
-	if updateURL == "" {
-		updateURL = "https://install.6dainas.cloud/update"
+	// No `curl | bash` (#12): fetch the release's update.sh and check it
+	// against the release checksums (and their signature once a key is built
+	// in) before anything runs. config.ServerInfo.UpdateUrl is no longer used.
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	script, err := fetchVerifiedUpdateScript(ctx, ReleaseBaseURL, version, releaseSigningKey())
+	if err != nil {
+		logger.Error("refusing to run the update", zap.Error(err), zap.String("version", version))
+		return fmt.Errorf("verify 6DAiNAS-OS update %s: %w", version, err)
 	}
+
 	// The updater stops 6dainas.service while replacing binaries. Launch it in
 	// a transient unit so systemd does not kill the updater with the core
 	// service's control group. The stable unit name makes systemd the atomic
 	// single-flight arbiter: only one update unit can exist at a time. A short
-	// delay lets this API response complete.
-	cmd, err := newSystemUpdateCommand(version, updateURL)
+	// delay lets this API response complete. The unit removes the verified
+	// script when it finishes.
+	cmd, err := newSystemUpdateCommand(version, script)
 	if err != nil {
+		_ = os.Remove(script)
 		return err
 	}
 	output, err := cmd.CombinedOutput()
 	if err := systemUpdateCommandError(err, output); err != nil {
+		_ = os.Remove(script)
 		return err
 	}
 
@@ -407,12 +420,16 @@ func (s *systemService) UpdateSystemVersion(version string) error {
 		// The transient job is still in its deliberate startup delay. Cancel it
 		// rather than run an update whose progress cannot be reported to the UI.
 		_ = exec.Command("systemctl", "stop", systemUpdateUnitName).Run()
+		_ = os.Remove(script)
 		return fmt.Errorf("prepare system update log: %w", err)
 	}
 	keyName := "casa_version"
 	Cache.Delete(keyName)
 	return nil
 }
+
+// fetchVerifiedUpdateScript is a seam for tests.
+var fetchVerifiedUpdateScript = FetchVerifiedUpdateScript
 
 func resetSystemUpgradeLog() error {
 	if err := os.MkdirAll(filepath.Dir(systemUpgradeLogPath), 0o750); err != nil {
@@ -425,19 +442,23 @@ func resetSystemUpgradeLog() error {
 	return logFile.Close()
 }
 
-func newSystemUpdateCommand(version, updateURL string) (*exec.Cmd, error) {
-	parsed, err := url.ParseRequestURI(updateURL)
-	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil {
-		return nil, errors.New("the configured update URL must be an HTTPS URL without credentials")
+// newSystemUpdateCommand runs an update script that FetchVerifiedUpdateScript
+// has already checked. It never downloads or pipes anything itself.
+func newSystemUpdateCommand(version, scriptPath string) (*exec.Cmd, error) {
+	if !filepath.IsAbs(scriptPath) || filepath.Clean(scriptPath) != scriptPath {
+		return nil, errors.New("the verified update script must be an absolute, clean path")
 	}
-	script := `set -uo pipefail; /bin/sleep 2; if /usr/bin/curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 "$SIXDAINAS_UPDATE_URL" | /bin/bash; then exit 0; else status=$?; printf '%s\n' '- FAILED CasaOS upgrade failed' >> "$SIXDAINAS_UPGRADE_LOG" 2>/dev/null || true; exit "$status"; fi`
+	if info, err := os.Lstat(scriptPath); err != nil || !info.Mode().IsRegular() {
+		return nil, errors.New("the verified update script is missing or not a regular file")
+	}
+	script := `set -uo pipefail; /bin/sleep 2; /bin/bash "$SIXDAINAS_UPDATE_SCRIPT" >> "$SIXDAINAS_UPGRADE_LOG" 2>&1; status=$?; /bin/rm -f "$SIXDAINAS_UPDATE_SCRIPT"; if [ "$status" -ne 0 ]; then printf '%s\n' '- FAILED CasaOS upgrade failed' >> "$SIXDAINAS_UPGRADE_LOG" 2>/dev/null || true; fi; exit "$status"`
 	cmd := exec.Command("systemd-run",
 		"--unit="+systemUpdateUnitName,
 		"--description=6DAiNAS-OS update to "+version,
 		"--collect",
 		"--no-block",
 		"--property=Type=exec",
-		"--setenv=SIXDAINAS_UPDATE_URL="+updateURL,
+		"--setenv=SIXDAINAS_UPDATE_SCRIPT="+scriptPath,
 		"--setenv=SIXDAINAS_UPGRADE_LOG="+systemUpgradeLogPath,
 		"/bin/bash", "-c", script,
 	)
@@ -496,7 +517,9 @@ func (s *systemService) UpSystemPort(port string) {
 		config.Cfg.Section("server").Key("HttpPort").SetValue(port)
 		config.ServerInfo.HttpPort = port
 	}
-	config.Cfg.SaveTo(config.SystemConfigInfo.ConfigPath)
+	if err := platform.WriteToFileAtomic(config.SystemConfigInfo.ConfigPath, 0o644, config.Cfg); err != nil {
+		logger.Error("error when saving the system port", zap.Error(err))
+	}
 }
 
 func (s *systemService) GetCasaOSLogs(lineNumber int) string {

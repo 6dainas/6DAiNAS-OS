@@ -1,6 +1,6 @@
 package common
 
-var AppManagementVersion = "0.6.0-beta.3"
+var AppManagementVersion = "0.6.0-beta.7"
 
 const (
 	AppManagementServiceName = "app-management"
@@ -20,10 +20,13 @@ const (
 
 	DefaultCategoryFont = "grid"
 	DefaultLanguage     = "en_us"
-	DefaultPassword     = "casaos"
-	DefaultPGID         = "1000"
-	DefaultPUID         = "1000"
-	DefaultUserName     = "admin"
+	// DefaultPassword backs $DefaultPassword for third-party stores' compose
+	// files: it is the same on every NAS. The project catalog must use
+	// ${AppSecret_<name>} instead (scripts/validate-catalog.mjs, #15).
+	DefaultPassword = "casaos"
+	DefaultPGID     = "1000"
+	DefaultPUID     = "1000"
+	DefaultUserName = "admin"
 
 	Localhost           = "127.0.0.1"
 	MIMEApplicationYAML = "application/yaml"

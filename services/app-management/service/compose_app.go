@@ -906,6 +906,19 @@ func LoadComposeAppFromConfigFile(appID string, configFile string) (*ComposeApp,
 		env = append(env, fmt.Sprintf("%s=%s", k, v))
 	}
 
+	// ${AppSecret_*} left in the file (compose files saved without
+	// interpolation) get their per-installation value here. An unresolved
+	// one would become an empty password, so this fails instead.
+	composeYAML, err := os.ReadFile(configFile)
+	if err != nil {
+		return nil, err
+	}
+	secrets, err := appSecretEnvironment(appID, composeYAML)
+	if err != nil {
+		return nil, fmt.Errorf("resolving app secrets for %s: %w", appID, err)
+	}
+	env = append(env, secrets...)
+
 	// load project
 	project, err := options.ToProject(
 		nil,
@@ -983,6 +996,21 @@ func NewComposeAppFromYAML(yaml []byte, skipInterpolation, skipValidation bool) 
 					return strconv.Itoa(port), true
 				}
 
+				// Credentials generated for this NAS (#15): resolved when the
+				// app is installed, so its settings show the real value.
+				// Without an app name it stays a variable and is resolved by
+				// LoadComposeAppFromConfigFile under the final name.
+				if IsAppSecretVariable(key) {
+					if appName := getNameFrom(yaml); appName != "" {
+						value, err := AppSecretValue(appName, key)
+						if err == nil {
+							return value, true
+						}
+						logger.Error("failed to derive app secret", zap.Error(err), zap.String("app", appName), zap.String("variable", key))
+					}
+					return fmt.Sprintf("${%s}", key), true
+				}
+
 				for k := range baseInterpolationMap() {
 					if k == key {
 						// example:  TZ => $TZ
@@ -1006,7 +1034,7 @@ func NewComposeAppFromYAML(yaml []byte, skipInterpolation, skipValidation bool) 
 
 			// fix compose app name
 			logger.Info("compose app name is not specified, getting a name from one of our contributors :)")
-			projectName := random.Name(nil)
+			projectName := randomProjectName()
 			logger.Info("compose app name is given", zap.String("name", projectName))
 			o.SetProjectName(projectName, false)
 		},
@@ -1071,4 +1099,11 @@ func (a *ComposeApp) SetUncontrolled(uncontrolled bool) error {
 	}
 
 	return nil
+}
+
+// randomProjectName names a compose app that has no name. random.Name draws
+// from a list that includes names such as "joão" and "kévin", which compose
+// rejects as project names, so the result is reduced to [a-z0-9_-].
+func randomProjectName() string {
+	return loader.NormalizeProjectName(random.Name(nil))
 }

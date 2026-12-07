@@ -54,9 +54,14 @@ assert_ai_provisioner_invoked_once() {
     assert_eq "${count}" 1 "AI provisioner invoked exactly once in ${expected_mode} mode"
 }
 
+# assert_ai_release_payload <installed prefix> [<unmodified release sysroot>]
+# The scenarios replace provision-ollama-cpu.sh with a mock before installing,
+# so its source contract is checked in the unmodified release payload.
 assert_ai_release_payload() {
     local prefix=${1%/}
     local ai_root=${prefix}/usr/share/6dainas-os/ai
+    local ai_impl_root=${2:-${prefix}}
+    ai_impl_root=${ai_impl_root%/}/usr/share/6dainas-os/ai
     local file
 
     for file in provision-ollama.sh provision-ollama-cpu.sh run-ollama-cpu.sh; do
@@ -90,23 +95,23 @@ assert_ai_release_payload() {
     _ai_assert_literal "${ai_root}/run-ollama-cpu.sh" \
         '--network "${SIXDAINAS_OLLAMA_NETWORK}"' \
         "AI runtime joins only the managed bridge"
-    _ai_assert_literal "${ai_root}/provision-ollama-cpu.sh" \
+    _ai_assert_literal "${ai_impl_root}/provision-ollama-cpu.sh" \
         'com.docker.network.bridge.enable_icc=false' \
         "AI provisioner disables inter-container communication"
-    _ai_assert_literal "${ai_root}/provision-ollama-cpu.sh" \
+    _ai_assert_literal "${ai_impl_root}/provision-ollama-cpu.sh" \
         "'{{.HostConfig.NetworkMode}}'" \
         "AI boundary check validates exact Docker network mode"
-    _ai_assert_literal "${ai_root}/provision-ollama-cpu.sh" \
+    _ai_assert_literal "${ai_impl_root}/provision-ollama-cpu.sh" \
         'readonly phase_timeout_seconds=900' \
         "AI provisioning has a bounded whole-phase deadline"
-    _ai_assert_literal "${ai_root}/provision-ollama-cpu.sh" \
+    _ai_assert_literal "${ai_impl_root}/provision-ollama-cpu.sh" \
         'OLLAMA_MODEL_DIR=' \
         "AI runtime uses transactionally selected model generations"
     assert_file_not_contains "${ai_root}/run-ollama-cpu.sh" 'OLLAMA_LLM_LIBRARY' \
         "AI runtime retains optimized CPU runner selection"
-    _ai_assert_literal "${ai_root}/provision-ollama-cpu.sh" '\"num_gpu\":0' \
+    _ai_assert_literal "${ai_impl_root}/provision-ollama-cpu.sh" '\"num_gpu\":0' \
         "AI self-test explicitly disables GPU offload"
-    _ai_assert_literal "${ai_root}/provision-ollama-cpu.sh" '\"think\":false' \
+    _ai_assert_literal "${ai_impl_root}/provision-ollama-cpu.sh" '\"think\":false' \
         "AI self-test disables reasoning-only output"
 
     _ai_assert_literal "${prefix}/etc/6dainas-os/casaos.conf.sample" '[copilot]' \

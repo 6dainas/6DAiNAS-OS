@@ -4,7 +4,8 @@
 // Cloudflare account; this file documents the contract and provides a
 // working replacement that does NOT filter out prereleases.
 //
-// Routes:
+// Routes (scripts come from the latest published release tag, not from a
+// branch):
 //   GET /                              → installer/install.sh
 //   GET /install.sh                    → installer/install.sh
 //   GET /uninstall.sh                  → installer/6dainas-uninstall.sh
@@ -55,7 +56,7 @@ export default {
     const url = new URL(request.url);
 
     if (Object.prototype.hasOwnProperty.call(SCRIPT_ROUTES, url.pathname)) {
-      return serveRepoFile(env, owner, repo, SCRIPT_ROUTES[url.pathname]);
+      return serveRepoFile(env, owner, repo, SCRIPT_ROUTES[url.pathname], { allowPrerelease });
     }
 
     if (url.pathname.startsWith(RELEASES_PREFIX)) {
@@ -71,8 +72,32 @@ export default {
   },
 };
 
-async function serveRepoFile(env, owner, repo, path) {
-  const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=main`;
+// The newest published (non-draft) release; prereleases count unless
+// ALLOW_PRERELEASE is "false". GitHub lists releases newest first.
+export async function latestReleaseTag(env, owner, repo, { allowPrerelease }) {
+  const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/releases?per_page=30`, {
+    headers: githubHeaders(env, 'application/vnd.github+json'),
+  });
+  if (!res.ok) {
+    return null;
+  }
+  const releases = await res.json();
+  const release = (Array.isArray(releases) ? releases : []).find(
+    (r) => r && !r.draft && (allowPrerelease || !r.prerelease) && typeof r.tag_name === 'string',
+  );
+  return release ? release.tag_name : null;
+}
+
+// Scripts are served as they are in the latest release tag, never from a
+// branch (#12): a push to main does not reach installers until it is
+// released, and the release's installer verifies the packages of that same
+// release against its (signed) checksums.txt.
+async function serveRepoFile(env, owner, repo, path, { allowPrerelease }) {
+  const tag = await latestReleaseTag(env, owner, repo, { allowPrerelease });
+  if (!tag) {
+    return new Response('No published release', { status: 503 });
+  }
+  const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${encodeURIComponent(tag)}`;
   const res = await fetch(apiUrl, {
     headers: githubHeaders(env, 'application/vnd.github.raw'),
   });
@@ -87,6 +112,7 @@ async function serveRepoFile(env, owner, repo, path) {
     headers: {
       'content-type': 'text/x-shellscript; charset=utf-8',
       'cache-control': 'public, max-age=300',
+      'x-6dainas-release': tag,
     },
   });
 }

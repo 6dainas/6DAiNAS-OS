@@ -2,6 +2,9 @@ package route
 
 import (
 	"crypto/ecdsa"
+	"encoding/json"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
+	echojwt "github.com/labstack/echo-jwt/v4"
 	"log"
 	"net/http"
 	"net/url"
@@ -12,6 +15,7 @@ import (
 
 	"github.com/IceWhaleTech/CasaOS/codegen"
 	"github.com/IceWhaleTech/CasaOS/pkg/config"
+	"github.com/IceWhaleTech/CasaOS/pkg/fileaccess"
 	"github.com/IceWhaleTech/CasaOS/pkg/utils/file"
 
 	"github.com/IceWhaleTech/CasaOS-Common/external"
@@ -55,27 +59,26 @@ func InitV2Router() http.Handler {
 
 	e := echo.New()
 
-	e.Use((echo_middleware.CORSWithConfig(echo_middleware.CORSConfig{
-		AllowOrigins:     []string{}, // APIs are served through the same-origin gateway.
-		AllowMethods:     []string{echo.POST, echo.GET, echo.OPTIONS, echo.PUT, echo.DELETE},
-		AllowHeaders:     []string{echo.HeaderAuthorization, echo.HeaderContentLength, echo.HeaderXCSRFToken, echo.HeaderContentType, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders, echo.HeaderAccessControlAllowMethods, echo.HeaderConnection, echo.HeaderOrigin, echo.HeaderXRequestedWith},
-		ExposeHeaders:    []string{echo.HeaderContentLength, echo.HeaderAccessControlAllowOrigin, echo.HeaderAccessControlAllowHeaders},
-		MaxAge:           172800,
-		AllowCredentials: false,
-	})))
+	// No CORS middleware: browsers reach this API only through the gateway,
+	// which serves the UI from the same origin and refuses other origins (#19).
 
+	e.Use(echo_middleware.BodyLimit(fileaccess.MaxRequestBody))
 	e.Use(echo_middleware.Gzip())
 
-	e.Use(echo_middleware.Logger())
+	// Path only: query strings never reach the logs (#18).
+	e.Use(echo_middleware.LoggerWithConfig(echo_middleware.LoggerConfig{Format: platform.AccessLogFormat}))
 
-	e.Use(echo_middleware.JWTWithConfig(echo_middleware.JWTConfig{
+	e.Use(echojwt.WithConfig(echojwt.Config{
 		Skipper: func(c echo.Context) bool {
-			return c.RealIP() == "::1" || c.RealIP() == "127.0.0.1"
+			return platform.IsTrustedServiceRequest(c.Request().Header.Get(platform.ServiceTokenHeader), c.RealIP())
 			// return true
 		},
-		ParseTokenFunc: func(token string, c echo.Context) (interface{}, error) {
+		ParseTokenFunc: func(c echo.Context, token string) (interface{}, error) {
 			valid, claims, err := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(config.CommonInfo.RuntimePath) })
 			if err != nil || !valid {
+				return nil, echo.ErrUnauthorized
+			}
+			if platform.CheckToken(claims.Issuer, platform.ExpectedIssuer(c.Get(platform.TokenSourceKey)), claims.ID, claims.RegisteredClaims.ID) != nil {
 				return nil, echo.ErrUnauthorized
 			}
 			c.Request().Header.Set("user_id", strconv.Itoa(claims.ID))
@@ -87,7 +90,13 @@ func InitV2Router() http.Handler {
 				if len(ctx.Request().Header.Get(echo.HeaderAuthorization)) > 0 {
 					return []string{ctx.Request().Header.Get(echo.HeaderAuthorization)}, nil
 				}
-				return []string{ctx.QueryParam("token")}, nil
+				// The log download uses the session cookie; the access
+				// token is no longer taken from the URL (#18).
+				if tok := platform.BrowserCookieToken(ctx.Request()); tok != "" {
+					ctx.Set(platform.TokenSourceKey, platform.IssuerBrowser)
+					return []string{tok}, nil
+				}
+				return []string{""}, nil
 			},
 		},
 	}))
@@ -147,25 +156,51 @@ func InitV2DocRouter(docHTML string, docYAML string) http.Handler {
 	})
 }
 
+// refuseFilePath answers a /v3 request whose path is outside the data
+// folders (#16).
+func refuseFilePath(w http.ResponseWriter, err error) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusForbidden)
+	_ = json.NewEncoder(w).Encode(map[string]string{"message": err.Error()})
+}
+
+// fileRequestAuthorized checks a /v3 request: an access token in the
+// Authorization header, or the session cookie, which is what a browser
+// sends for downloads and media. The access token used to travel in the
+// URL (`?token=`), where it ended up in logs and history (#18).
+func fileRequestAuthorized(w http.ResponseWriter, r *http.Request) bool {
+	token, want := r.Header.Get("Authorization"), platform.IssuerAccess
+	if token == "" {
+		token, want = platform.BrowserCookieToken(r), platform.IssuerBrowser
+	}
+	if token == "" {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"message": "token not found"}`))
+		return false
+	}
+	valid, claims, err := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(config.CommonInfo.RuntimePath) })
+	if err != nil || !valid || platform.CheckToken(claims.Issuer, want, claims.ID, claims.RegisteredClaims.ID) != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"message": "validation failure"}`))
+		return false
+	}
+	return true
+}
+
 func InitFile() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := r.URL.Query().Get("token")
-		if len(token) == 0 {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			w.Write([]byte(`{"message": "token not found"}`))
+		if !fileRequestAuthorized(w, r) {
 			return
 		}
-
-		valid, _, errs := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(config.CommonInfo.RuntimePath) })
-		if errs != nil || !valid {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			w.Write([]byte(`{"message": "validation failure"}`))
+		requested := r.URL.Query().Get("path")
+		filePath, err := fileaccess.Path(requested)
+		if err != nil {
+			refuseFilePath(w, err)
 			return
 		}
-		filePath := r.URL.Query().Get("path")
-		fileName := path.Base(filePath)
+		fileName := path.Base(requested)
 		w.Header().Add("Content-Disposition", "attachment; filename*=utf-8''"+url.PathEscape(fileName))
 		http.ServeFile(w, r, filePath)
 		// http.ServeFile(w, r, filePath)
@@ -174,19 +209,7 @@ func InitFile() http.Handler {
 
 func InitDir() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := r.URL.Query().Get("token")
-		if len(token) == 0 {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			w.Write([]byte(`{"message": "token not found"}`))
-			return
-		}
-
-		valid, _, errs := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(config.CommonInfo.RuntimePath) })
-		if errs != nil || !valid {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			w.Write([]byte(`{"message": "validation failure"}`))
+		if !fileRequestAuthorized(w, r) {
 			return
 		}
 		t := r.URL.Query().Get("format")
@@ -199,7 +222,11 @@ func InitDir() http.Handler {
 			// })
 			return
 		}
-		list := strings.Split(files, ",")
+		list, err := fileaccess.Paths(strings.Split(files, ","))
+		if err != nil {
+			refuseFilePath(w, err)
+			return
+		}
 		for _, v := range list {
 			if !file.Exists(v) {
 				// return ctx.JSON(common_err.SERVICE_ERROR, model.Result{

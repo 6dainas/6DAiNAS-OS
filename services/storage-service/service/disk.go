@@ -418,6 +418,11 @@ func (d *diskService) GetDiskInfo(path string) model.LSBLKModel {
 func (d *diskService) MountDisk(path, mountPoint string) (string, error) {
 	logger.Info("trying to mount...", zap.String("path", path), zap.String("mountPoint", mountPoint))
 
+	if err := ValidateMountArgs(path, mountPoint); err != nil {
+		logger.Error("refusing to mount", zap.Error(err), zap.String("path", path), zap.String("mount point", mountPoint))
+		return "", err
+	}
+
 	// check if path is already mounted at mountPoint
 	if mountInfoList, err := mountinfo.GetMounts(func(i *mountinfo.Info) (skip bool, stop bool) {
 		if i.Source == path && i.Mountpoint == mountPoint {
@@ -437,9 +442,10 @@ func (d *diskService) MountDisk(path, mountPoint string) (string, error) {
 		return "", err
 	}
 
-	if out, err := command2.OnlyExec("source " + config.AppInfo.ShellPath + "/local-storage-helper.sh ;do_mount " + path + " " + mountPoint); err != nil {
+	cmd := mountCommand(filepath.Join(config.AppInfo.ShellPath, "local-storage-helper.sh"), path, mountPoint)
+	if out, err := cmd.CombinedOutput(); err != nil {
 		logger.Error("error when mounting", zap.Error(err), zap.String("path", path), zap.String("mount point", mountPoint), zap.String("output", string(out)))
-		return out, err
+		return string(out), err
 	}
 
 	// return "", partition.ProbePartition(path)

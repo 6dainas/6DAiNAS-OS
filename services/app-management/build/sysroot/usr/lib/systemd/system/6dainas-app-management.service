@@ -10,5 +10,13 @@ PIDFile=/var/run/6dainas-os/app-management.pid
 Restart=always
 Type=notify
 
+# Sandboxing (#24), deliberately minimal: this service mounts disks, manages
+# Samba or drives Docker as root. Anything that gives it a private mount
+# namespace (PrivateTmp, ProtectSystem, ProtectHome, PrivateDevices,
+# ReadWritePaths, ...) would hide the mounts it makes from the rest of the
+# system, so only directives without that side effect are used here.
+LockPersonality=yes
+RestrictRealtime=yes
+
 [Install]
 WantedBy=multi-user.target

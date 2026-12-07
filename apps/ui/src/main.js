@@ -13,6 +13,7 @@ import VueSocialSharing from 'vue-social-sharing'
 import VueSocketIOExt from 'vue-socket.io-extended';
 import messageBus from '@/events/index.js'
 import VueDOMPurifyHTML from 'vue-dompurify-html'
+import SafeMessages from '@/plugins/safe-messages'
 
 
 // Import Styles
@@ -30,14 +31,27 @@ const localhost = document.location.host
 const localhostName = document.location.hostname
 const baseIp = isDev ? `${devIp}` : `${localhostName}`
 const baseURL = isDev ? `${devIp}:${devPort}` : `${localhost}`
-const wsURL = `${wsProtocol}//${baseURL}`
 
+// The message bus authenticates websockets and socket.io with the HttpOnly
+// session cookie that login and token refresh set (browsers can't send an
+// Authorization header there, and tokens no longer go in URLs). A UI that
+// was signed in before the cookie existed asks for one first.
 const socket = io( {
 	transports: ['websocket', 'polling'],
 	path: '/v2/message_bus/socket.io/',
+	autoConnect: false,
 });
+const connectSocket = () => socket.connect();
+if (localStorage.getItem("access_token")) {
+	api.users.createBrowserSession().catch(() => {}).finally(connectSocket);
+} else {
+	connectSocket();
+}
 
 Vue.use(Buefy)
+// Toast, snackbar, notification, dialog and modal messages render as text
+// unless marked with trustedHtml() (Buefy itself renders them with v-html).
+Vue.use(SafeMessages)
 Vue.use(VueFullscreen)
 Vue.use(VAnimateCss, { animateCSSPath: '/css/animate.min.css' });
 Vue.use(Vue2TouchEvents)

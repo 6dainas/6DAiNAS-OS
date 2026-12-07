@@ -1,22 +1,33 @@
 package route
 
 import (
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
+	"net"
 	"net/http"
 	"strings"
 
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+	"github.com/IceWhaleTech/CasaOS-Gateway/common"
 	"github.com/IceWhaleTech/CasaOS-Gateway/service"
 	"go.uber.org/zap"
 )
 
 type GatewayRoute struct {
 	management *service.Management
+
+	// allowedOrigins are extra browser origins, besides the gateway's own,
+	// that may call the APIs (gateway.ini [gateway] AllowedOrigins).
+	allowedOrigins []string
 }
 
 func NewGatewayRoute(management *service.Management) *GatewayRoute {
-	return &GatewayRoute{
+	route := &GatewayRoute{
 		management: management,
 	}
+	if config, err := common.LoadConfig(); err == nil {
+		route.allowedOrigins = parseAllowedOrigins(config.GetString(common.ConfigKeyAllowedOrigins))
+	}
+	return route
 }
 
 // the function is to ensure the request source IP is correct.
@@ -47,10 +58,19 @@ func rewriteRequestSourceIP(r *http.Request) {
 	r.Header.Del("X-Forwarded-For")
 	r.Header.Del("X-Real-IP")
 
+	// Only local callers may present a service token (#4); never forward one
+	// that arrived from the network.
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err != nil || !isLoopbackIP(host) {
+		r.Header.Del(platform.ServiceTokenHeader)
+	}
+
 	// Note: the X-Forwarded-For depend the correct config from reverse proxy.
 	// otherwise the X-Forwarded-For may be empty.
-	remoteIP := r.RemoteAddr[:strings.LastIndex(r.RemoteAddr, ":")]
-	if len(ipList) > 0 && (remoteIP == "127.0.0.1" || remoteIP == "::1") {
+	remoteIP, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		remoteIP = ""
+	}
+	if len(ipList) > 0 && isLoopbackIP(remoteIP) {
 		// to process the request from reverse proxy
 
 		// in reverse proxy, X-Forwarded-For will container multiple IPs.
@@ -65,7 +85,14 @@ func rewriteRequestSourceIP(r *http.Request) {
 
 func (g *GatewayRoute) GetRoute() *http.ServeMux {
 	gatewayMux := http.NewServeMux()
-	gatewayMux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	gatewayMux.HandleFunc("/", func(rw http.ResponseWriter, r *http.Request) {
+		w := &securityHeaderWriter{ResponseWriter: rw}
+
+		if !isAllowedOrigin(r, g.allowedOrigins) {
+			http.Error(w, "cross-origin request refused", http.StatusForbidden)
+			return
+		}
+
 		if r.URL.Path == "/ping" {
 			w.WriteHeader(http.StatusOK)
 			if _, err := w.Write([]byte("pong from gateway service")); err != nil {
@@ -89,4 +116,9 @@ func (g *GatewayRoute) GetRoute() *http.ServeMux {
 	})
 
 	return gatewayMux
+}
+
+func isLoopbackIP(host string) bool {
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }

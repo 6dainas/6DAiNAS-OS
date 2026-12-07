@@ -1,14 +1,23 @@
 package service
 
 import (
+	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 )
 
 func TestNewSystemUpdateCommandUsesStableDetachedTransientUnit(t *testing.T) {
-	cmd, err := newSystemUpdateCommand("0.6.0-beta.5", "https://install.6dainas.cloud/update")
+	scriptPath := filepath.Join(t.TempDir(), "update.sh")
+	if err := os.WriteFile(scriptPath, []byte("#!/bin/bash\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cmd, err := newSystemUpdateCommand("0.6.0-beta.8", scriptPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -17,7 +26,7 @@ func TestNewSystemUpdateCommandUsesStableDetachedTransientUnit(t *testing.T) {
 		"--collect",
 		"--no-block",
 		"--property=Type=exec",
-		"--setenv=SIXDAINAS_UPDATE_URL=https://install.6dainas.cloud/update",
+		"--setenv=SIXDAINAS_UPDATE_SCRIPT=" + scriptPath,
 		"--setenv=SIXDAINAS_UPGRADE_LOG=/var/log/6dainas-os/upgrade.log",
 	} {
 		if !slices.Contains(cmd.Args, required) {
@@ -34,17 +43,37 @@ func TestNewSystemUpdateCommandUsesStableDetachedTransientUnit(t *testing.T) {
 	if !strings.Contains(script, "CasaOS upgrade failed") || !strings.Contains(script, "SIXDAINAS_UPGRADE_LOG") {
 		t.Fatalf("update wrapper does not publish a legacy-compatible failure marker: %q", script)
 	}
+	// #12: the unit only runs the already verified file; it never downloads.
+	for _, forbidden := range []string{"curl", "wget", "| /bin/bash", "|bash"} {
+		if strings.Contains(script, forbidden) {
+			t.Fatalf("update wrapper must not fetch or pipe a script (%q): %q", forbidden, script)
+		}
+	}
 }
 
-func TestNewSystemUpdateCommandRejectsUnsafeURL(t *testing.T) {
-	for _, rawURL := range []string{
-		"http://install.6dainas.cloud/update",
-		"https://user:password@install.6dainas.cloud/update",
-		"not-a-url",
-	} {
-		if _, err := newSystemUpdateCommand("0.6.0-beta.5", rawURL); err == nil {
-			t.Fatalf("unsafe update URL was accepted: %q", rawURL)
+func TestNewSystemUpdateCommandRejectsUnsafeScriptPath(t *testing.T) {
+	dir := t.TempDir()
+	link := filepath.Join(dir, "link.sh")
+	if err := os.Symlink("/etc/passwd", link); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"relative/update.sh", filepath.Join(dir, "missing.sh"), dir + "/../x/update.sh", link, dir} {
+		if _, err := newSystemUpdateCommand("0.6.0-beta.8", path); err == nil {
+			t.Fatalf("unsafe update script path was accepted: %q", path)
 		}
+	}
+}
+
+func TestUpdateSystemVersionRefusesUnverifiedRelease(t *testing.T) {
+	logger.LogInitConsoleOnly()
+	original := fetchVerifiedUpdateScript
+	t.Cleanup(func() { fetchVerifiedUpdateScript = original })
+	fetchVerifiedUpdateScript = func(context.Context, string, string, string) (string, error) {
+		return "", ErrReleaseNotSigned
+	}
+	err := (&systemService{}).UpdateSystemVersion("0.6.0-beta.8")
+	if !errors.Is(err, ErrReleaseNotSigned) {
+		t.Fatalf("an unverified release must not be scheduled, got %v", err)
 	}
 }
 

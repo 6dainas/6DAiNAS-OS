@@ -3,3 +3,7 @@ runtimepath=/var/run/6dainas-os
 
 [gateway]
 port=
+; Browsers may only call the APIs from the address the UI is served on.
+; Behind a reverse proxy that doesn't forward the original Host header, list
+; its public origin here (comma-separated), e.g. https://nas.example.com
+AllowedOrigins=

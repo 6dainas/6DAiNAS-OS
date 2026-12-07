@@ -9,6 +9,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/labstack/echo/v4"
 
@@ -18,8 +19,9 @@ import (
 )
 
 var (
-	_router http.Handler
-	_state  *service.State
+	_router       http.Handler
+	_state        *service.State
+	_serviceToken string
 )
 
 func init() {
@@ -33,6 +35,14 @@ func setup(t *testing.T) func(t *testing.T) {
 	if err := _state.SetRuntimePath(tmpdir); err != nil {
 		t.Fatal(err)
 	}
+
+	// Local services authenticate with the per-boot service token (#4).
+	t.Setenv(platform.EnvRuntimeDir, tmpdir)
+	tok, err := platform.LoadOrCreateServiceToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_serviceToken = tok
 
 	management := service.NewManagementService(_state)
 	managementRoute := NewManagementRoute(management)
@@ -70,6 +80,7 @@ func TestCreateRoute(t *testing.T) {
 
 	req, _ := http.NewRequest(http.MethodPost, "/v1/gateway/routes", bytes.NewReader(body))
 	req.RemoteAddr = "127.0.0.1:0"
+	req.Header.Set(platform.ServiceTokenHeader, _serviceToken)
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 
 	w := httptest.NewRecorder()
@@ -114,6 +125,7 @@ func TestChangePort(t *testing.T) {
 
 	req, _ := http.NewRequest(http.MethodPut, "/v1/gateway/port", bytes.NewReader(body))
 	req.RemoteAddr = "127.0.0.1:0"
+	req.Header.Set(platform.ServiceTokenHeader, _serviceToken)
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 
 	w := httptest.NewRecorder()
@@ -153,6 +165,7 @@ func TestChangePortNegative(t *testing.T) {
 
 	req, _ := http.NewRequest(http.MethodPut, "/v1/gateway/port", bytes.NewReader(body))
 	req.RemoteAddr = "127.0.0.1:0"
+	req.Header.Set(platform.ServiceTokenHeader, _serviceToken)
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 
 	w := httptest.NewRecorder()
@@ -190,6 +203,7 @@ func TestChangePortNegative(t *testing.T) {
 
 	req, _ = http.NewRequest(http.MethodPut, "/v1/gateway/port", bytes.NewReader(body))
 	req.RemoteAddr = "127.0.0.1:0"
+	req.Header.Set(platform.ServiceTokenHeader, _serviceToken)
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 
 	w = httptest.NewRecorder()
@@ -211,4 +225,26 @@ func TestChangePortNegative(t *testing.T) {
 	err = decoder.Decode(&result)
 	assert.NilError(t, err)
 	assert.Equal(t, expectedPort, result.Data)
+}
+
+// TestLoopbackWithoutServiceTokenIsRejected covers #4: a process on the NAS
+// (or a host-network container) that isn't a 6DAiNAS-OS service must not be
+// able to register gateway routes, e.g. to hijack /v1/users/login.
+func TestLoopbackWithoutServiceTokenIsRejected(t *testing.T) {
+	defer setup(t)(t)
+
+	body, err := json.Marshal(&model.Route{Path: "/v1/users/login", Target: "http://127.0.0.1:9999"})
+	assert.NilError(t, err)
+
+	for name, token := range map[string]string{"no token": "", "wrong token": "not-the-service-token"} {
+		req, _ := http.NewRequest(http.MethodPost, "/v1/gateway/routes", bytes.NewReader(body))
+		req.RemoteAddr = "127.0.0.1:0"
+		req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+		if token != "" {
+			req.Header.Set(platform.ServiceTokenHeader, token)
+		}
+		w := httptest.NewRecorder()
+		_router.ServeHTTP(w, req)
+		assert.Equal(t, http.StatusUnauthorized, w.Code, name)
+	}
 }

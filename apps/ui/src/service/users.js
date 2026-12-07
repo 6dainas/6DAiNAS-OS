@@ -112,6 +112,17 @@ const users = {
 		});
 	},
 
+	// Revoke this device's session on the server and clear its cookie.
+	logout() {
+		return api.post(`${PREFIX}/logout`);
+	},
+
+	// (Re)set the HttpOnly session cookie that downloads, media and
+	// websockets authenticate with, for the current session.
+	createBrowserSession() {
+		return api.post(`${PREFIX}/current/session`);
+	},
+
 	// get shutcut [OK]
 	getShutcutDetail() {
 		return api.get(`${PREFIX}/current/custom/shortcut`);

@@ -1,0 +1,56 @@
+version: 2
+
+updates:
+  # Every entry waits a week before proposing a newly published version, so a
+  # compromised release has time to be noticed and pulled first.
+
+  # Workflow actions are pinned by commit SHA; Dependabot keeps the SHA and the
+  # version comment next to it up to date.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # The Go modules are built together through go.work. Each module is listed
+  # so Dependabot raises security and version updates for all of them.
+  - package-ecosystem: gomod
+    directories:
+      - /apps/cli
+      - /pkg/platform
+      - /services/app-management
+      - /services/core-api
+      - /services/gateway
+      - /services/message-bus
+      - /services/storage-service
+      - /services/user-service
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    groups:
+      golang-x:
+        patterns: ["golang.org/x/*"]
+
+  - package-ecosystem: npm
+    directory: /apps/ui
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+
+  - package-ecosystem: docker
+    directories:
+      - /deploy
+      - /tests/migration
+      - /tests/install-validation
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7

@@ -346,7 +346,10 @@ for command_name in awk curl date df docker flock free grep install mktemp mv se
 done
 
 install -d -m 0700 "${state_dir}" "${models_dir}"
-install -d -m 0755 "${lock_file%/*}"
+# Create the lock directory only when it is missing. `install -d` would also
+# reset the mode of an existing one, and /run/lock is world-writable with the
+# sticky bit (1777) on Debian and Ubuntu.
+[[ -d "${lock_file%/*}" ]] || install -d -m 0755 "${lock_file%/*}"
 exec 9>"${lock_file}"
 if ! flock --nonblock 9; then
     printf 'Another 6DAiNAS AI provisioning operation is already running.\n' >&2

@@ -4,13 +4,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
 	commonjwt "github.com/IceWhaleTech/CasaOS-Common/utils/jwt"
-	"github.com/IceWhaleTech/CasaOS/pkg/config"
 )
 
 func TestCopilotRequiresJWTForLoopbackRequests(t *testing.T) {
@@ -34,24 +31,10 @@ func TestCopilotRequiresJWTForLoopbackRequests(t *testing.T) {
 }
 
 func TestCopilotAcceptsAccessTokenAndRejectsRefreshToken(t *testing.T) {
-	privateKey, publicKey, err := commonjwt.GenerateKeyPair()
-	if err != nil {
-		t.Fatal(err)
-	}
-	jwks, err := commonjwt.GenerateJwksJSON(publicKey)
-	if err != nil {
-		t.Fatal(err)
-	}
-	server := httptest.NewServer(commonjwt.JWKSHandler(jwks))
-	defer server.Close()
-
-	runtimePath := t.TempDir()
-	if err := os.WriteFile(filepath.Join(runtimePath, "user-service.url"), []byte(server.URL), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	previousRuntimePath := config.CommonInfo.RuntimePath
-	config.CommonInfo.RuntimePath = runtimePath
-	t.Cleanup(func() { config.CommonInfo.RuntimePath = previousRuntimePath })
+	// Share the package's test key: core-api caches the first public key it
+	// fetches, so a second key pair here would break other tests.
+	privateKey := testSigningKey(t)
+	isolateTokenState(t)
 
 	accessToken, err := commonjwt.GenerateToken("tester", privateKey, 42, "casaos", time.Hour)
 	if err != nil {

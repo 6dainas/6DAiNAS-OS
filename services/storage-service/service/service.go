@@ -27,11 +27,6 @@ type Services interface {
 }
 
 func NewService(db *gorm.DB) Services {
-	gatewayManagement, err := external.NewManagementService(config.CommonInfo.RuntimePath)
-	if err != nil {
-		panic(err)
-	}
-
 	notifySystem := external.NewNotifyService(config.CommonInfo.RuntimePath)
 	sharesService := external.NewShareService(config.CommonInfo.RuntimePath)
 
@@ -39,7 +34,7 @@ func NewService(db *gorm.DB) Services {
 		usb:          NewUSBService(),
 		disk:         NewDiskService(db),
 		localStorage: v2.NewLocalStorageService(db, wrapper.NewMountInfo()),
-		gateway:      gatewayManagement,
+		gateway:      lazyGateway{runtimePath: config.CommonInfo.RuntimePath},
 		notify:       NewNotifyService(),
 		notifySystem: notifySystem,
 		shares:       sharesService,
