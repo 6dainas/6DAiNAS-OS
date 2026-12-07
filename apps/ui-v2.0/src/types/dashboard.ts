@@ -15,6 +15,7 @@ export type IconName =
   | 'network'
   | 'security'
   | 'storage'
+  | 'terminal'
   | 'time'
 
 export interface NavigationItem {

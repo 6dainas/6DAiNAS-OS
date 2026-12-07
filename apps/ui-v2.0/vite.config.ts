@@ -16,13 +16,13 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/v1': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://10.0.0.6', changeOrigin: true },
+      '/v1': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://10.0.0.6', changeOrigin: true, ws: true },
       '/v2': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://10.0.0.6', changeOrigin: true, ws: true },
     },
   },
   preview: {
     proxy: {
-      '/v1': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://10.0.0.6', changeOrigin: true },
+      '/v1': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://10.0.0.6', changeOrigin: true, ws: true },
       '/v2': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://10.0.0.6', changeOrigin: true, ws: true },
     },
   },

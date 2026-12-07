@@ -6,6 +6,7 @@ export const primaryNavigation: NavigationItem[] = [
   { label: 'Apps', icon: 'apps', href: '/ui-v2/#/apps' },
   { label: 'Analytics', icon: 'analytics', href: '/ui-v2/#/analytics' },
   { label: 'Alerts', icon: 'alert', href: '/ui-v2/#/alerts' },
+  { label: 'Terminal & Logs', icon: 'terminal', href: '/ui-v2/#/system' },
 ]
 
 export const aiNavigation: NavigationItem[] = [

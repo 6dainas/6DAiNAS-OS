@@ -13,6 +13,7 @@ const StorePage = () => import('@/views/StorePage.vue')
 const MarketplacePage = () => import('@/views/MarketplacePage.vue')
 const ConnectPage = () => import('@/views/ConnectPage.vue')
 const FilesPage = () => import('@/views/FilesPage.vue')
+const SystemPage = () => import('@/views/SystemPage.vue')
 
 const router = createRouter({
   history: createWebHashHistory('/ui-v2/'),
@@ -87,6 +88,12 @@ const router = createRouter({
       path: '/connect',
       name: 'connect',
       component: ConnectPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/system',
+      name: 'system',
+      component: SystemPage,
       meta: { requiresAuth: true, shell: true },
     },
     { path: '/:pathMatch(.*)*', redirect: '/' },

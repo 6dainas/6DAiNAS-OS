@@ -4,7 +4,8 @@ import AppsPage from './AppsPage.vue'
 
 const lifecycleMock = vi.hoisted(() => vi.fn())
 
-vi.mock('@/services/apps', () => ({
+vi.mock('@/services/apps', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/services/apps')>(),
   appsService: {
     setLifecycle: lifecycleMock,
     updateApp: vi.fn(),
@@ -116,6 +117,22 @@ describe('AppsPage', () => {
     await flushPromises()
     expect(wrapper.find('.app-logs-modal').exists()).toBe(false)
     expect(document.activeElement).toBe(logsButton.element)
+    wrapper.unmount()
+  })
+
+  it('opens the custom app install dialog from + Add App and focuses the YAML editor', async () => {
+    const wrapper = mount(AppsPage, { attachTo: document.body })
+    const addButton = wrapper.get('.apps-add-button')
+    expect(addButton.attributes('disabled')).toBeUndefined()
+
+    await addButton.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('.custom-install-modal').attributes('role')).toBe('dialog')
+    expect(document.activeElement).toBe(wrapper.get('#custom-install-yaml').element)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flushPromises()
+    expect(wrapper.find('.custom-install-modal').exists()).toBe(false)
     wrapper.unmount()
   })
 })

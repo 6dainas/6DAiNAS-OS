@@ -19,6 +19,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShoppingBag,
+  SquareTerminal,
   Timer,
 } from '@lucide/vue'
 import type { Component } from 'vue'
@@ -47,6 +48,7 @@ const icons: Record<IconName, Component> = {
   network: Network,
   security: ShieldCheck,
   storage: HardDrive,
+  terminal: SquareTerminal,
   time: Timer,
 }
 </script>

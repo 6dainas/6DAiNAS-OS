@@ -1,0 +1,138 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import CustomAppInstallDialog from './CustomAppInstallDialog.vue'
+import { ComposeValidationError } from '@/services/apps'
+
+const service = vi.hoisted(() => ({
+  validateCompose: vi.fn(),
+  installCompose: vi.fn(),
+}))
+
+const appsState = vi.hoisted(() => ({
+  refreshApps: vi.fn(),
+  snapshot: null as unknown as { value: { apps: { id: string; name: string; status: string }[] } | null },
+}))
+
+vi.mock('@/services/apps', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/services/apps')>(),
+  appsService: service,
+}))
+
+vi.mock('@/composables/use-apps', async () => {
+  const { ref } = await import('vue')
+  appsState.snapshot = ref<{ apps: { id: string; name: string; status: string }[] } | null>({ apps: [] })
+  return {
+    useApps: () => ({ snapshot: appsState.snapshot, refreshApps: appsState.refreshApps }),
+  }
+})
+
+const YAML = [
+  'name: whoami',
+  'services:',
+  '  whoami:',
+  '    image: traefik/whoami',
+  '    ports:',
+  '      - "8085:80"',
+  'x-casaos:',
+  '  title:',
+  '    en_us: Who Am I',
+].join('\n')
+
+describe('CustomAppInstallDialog', () => {
+  beforeEach(() => {
+    service.validateCompose.mockReset()
+    service.installCompose.mockReset()
+    appsState.refreshApps.mockReset().mockResolvedValue(undefined)
+    appsState.snapshot.value = { apps: [] }
+  })
+
+  it('validates with a dry run before enabling install, then tracks the app until it appears', async () => {
+    service.validateCompose.mockResolvedValue('only validation has been done')
+    service.installCompose.mockResolvedValue('installing')
+    appsState.refreshApps.mockImplementation(async () => {
+      appsState.snapshot.value = { apps: [{ id: 'whoami', name: 'Who Am I', status: 'running' }] }
+    })
+    const wrapper = mount(CustomAppInstallDialog, { props: { open: false } })
+    await wrapper.setProps({ open: true })
+
+    const install = () => wrapper.get('.custom-install-submit')
+    expect(install().attributes('disabled')).toBeDefined()
+
+    await wrapper.get('textarea').setValue(YAML)
+    expect(wrapper.text()).toContain('app whoami')
+    expect(wrapper.text()).toContain('ports 8085')
+
+    await wrapper.get('.custom-install-validate').trigger('click')
+    await flushPromises()
+
+    expect(service.validateCompose).toHaveBeenCalledWith(YAML)
+    expect(wrapper.text()).toContain('Validation passed')
+    expect(install().attributes('disabled')).toBeUndefined()
+
+    await install().trigger('click')
+    await flushPromises()
+
+    expect(service.installCompose).toHaveBeenCalledWith(YAML)
+    expect(wrapper.emitted('installed')).toEqual([['whoami']])
+    expect(appsState.refreshApps).toHaveBeenCalled()
+    expect(wrapper.get('[role="status"]').text()).toContain('Who Am I is installed')
+  })
+
+  it('requires a fresh validation when the YAML changes', async () => {
+    service.validateCompose.mockResolvedValue('')
+    const wrapper = mount(CustomAppInstallDialog, { props: { open: false } })
+    await wrapper.setProps({ open: true })
+    await wrapper.get('textarea').setValue(YAML)
+    await wrapper.get('.custom-install-validate').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.custom-install-submit').attributes('disabled')).toBeUndefined()
+
+    await wrapper.get('textarea').setValue(`${YAML}\n# edited`)
+
+    expect(wrapper.get('.custom-install-submit').attributes('disabled')).toBeDefined()
+  })
+
+  it('shows port conflicts returned by the backend validation', async () => {
+    service.validateCompose.mockRejectedValue(new ComposeValidationError('there are ports in use', 400, {
+      portsInUse: { tcp: ['8085'], udp: [] },
+      portsOutOfRange: ['70000'],
+    }))
+    const wrapper = mount(CustomAppInstallDialog, { props: { open: false } })
+    await wrapper.setProps({ open: true })
+    await wrapper.get('textarea').setValue(YAML)
+    await wrapper.get('.custom-install-validate').trigger('click')
+    await flushPromises()
+
+    const alert = wrapper.get('.custom-install-error')
+    expect(alert.attributes('role')).toBe('alert')
+    expect(alert.text()).toContain('there are ports in use')
+    expect(alert.text()).toContain('TCP ports already in use: 8085')
+    expect(alert.text()).toContain('Ports out of range: 70000')
+    expect(wrapper.get('.custom-install-submit').attributes('disabled')).toBeDefined()
+  })
+
+  it('flags files without services and keeps Validate disabled', async () => {
+    const wrapper = mount(CustomAppInstallDialog, { props: { open: false } })
+    await wrapper.setProps({ open: true })
+    await wrapper.get('textarea').setValue('name: broken\nimage: nginx\n')
+
+    expect(wrapper.text()).toContain('no top-level `services:` section')
+    expect(wrapper.get('.custom-install-validate').attributes('disabled')).toBeDefined()
+  })
+
+  it('surfaces install failures and returns to editing', async () => {
+    service.validateCompose.mockResolvedValue('')
+    service.installCompose.mockRejectedValue(new Error('compose app `whoami` is already being installed'))
+    const wrapper = mount(CustomAppInstallDialog, { props: { open: false } })
+    await wrapper.setProps({ open: true })
+    await wrapper.get('textarea').setValue(YAML)
+    await wrapper.get('.custom-install-validate').trigger('click')
+    await flushPromises()
+    await wrapper.get('.custom-install-submit').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('.custom-install-error').text()).toContain('already being installed')
+    expect(wrapper.emitted('installed')).toBeUndefined()
+    expect(wrapper.get('.custom-install-submit').attributes('disabled')).toBeDefined()
+  })
+})

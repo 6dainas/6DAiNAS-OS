@@ -62,6 +62,46 @@ export interface AppsService {
   updateApp(id: string): Promise<void>
   getLogs(id: string, lines?: number): Promise<string>
   checkHealth(id: string): Promise<boolean>
+  validateCompose(yaml: string): Promise<string>
+  installCompose(yaml: string): Promise<string>
+}
+
+/** Client-side ceiling for pasted/uploaded compose files; the backend reads the body unbounded. */
+export const MAX_COMPOSE_BYTES = 512 * 1024
+
+export interface ComposeValidationIssues {
+  portsInUse: { tcp: string[]; udp: string[] }
+  portsOutOfRange: string[]
+}
+
+/** A 400 from POST /v2/app_management/compose, with the OpenAPI `ComposeAppValidationErrors` decoded. */
+export class ComposeValidationError extends ApiError {
+  constructor(message: string, status: number, public readonly issues: ComposeValidationIssues) {
+    super(message, status)
+    this.name = 'ComposeValidationError'
+  }
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item) => typeof item === 'string' || typeof item === 'number').map(String) : []
+}
+
+function composeIssues(payload: unknown): ComposeValidationIssues {
+  const data = payload && typeof payload === 'object' && 'data' in payload
+    ? (payload as { data?: unknown }).data
+    : undefined
+  const record = data && typeof data === 'object' ? data as Record<string, unknown> : {}
+  const inUse = record.ports_in_use && typeof record.ports_in_use === 'object'
+    ? record.ports_in_use as Record<string, unknown>
+    : {}
+  return {
+    portsInUse: { tcp: stringList(inUse.TCP), udp: stringList(inUse.UDP) },
+    portsOutOfRange: stringList(record.ports_out_of_range),
+  }
+}
+
+function composeBytes(yaml: string): number {
+  return new TextEncoder().encode(yaml).length
 }
 
 function numeric(value: unknown): number {
@@ -218,6 +258,37 @@ export class LiveAppsService implements AppsService {
       return true
     } catch (error) {
       if (error instanceof ApiError && error.status === 503) return false
+      throw error
+    }
+  }
+
+  validateCompose(yaml: string): Promise<string> {
+    return this.postCompose(yaml, true)
+  }
+
+  installCompose(yaml: string): Promise<string> {
+    return this.postCompose(yaml, false)
+  }
+
+  /** POST /v2/app_management/compose (services/app-management/api/app_management/openapi.yaml: installComposeApp). */
+  private async postCompose(yaml: string, dryRun: boolean): Promise<string> {
+    if (!yaml.trim()) throw new ApiError('Paste or upload a Docker Compose file first.', 400)
+    if (composeBytes(yaml) > MAX_COMPOSE_BYTES) {
+      throw new ApiError(`The compose file is larger than ${MAX_COMPOSE_BYTES / 1024} KiB.`, 413)
+    }
+    const query = new URLSearchParams({ dry_run: String(dryRun), check_port_conflict: 'true' })
+    try {
+      const response = await apiRequest<{ message?: unknown }>(`/v2/app_management/compose?${query.toString()}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/yaml' },
+        body: yaml,
+        timeoutMs: dryRun ? 30_000 : 60_000,
+      })
+      return response && typeof response.message === 'string' ? response.message : ''
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 400) {
+        throw new ComposeValidationError(error.message, error.status, composeIssues(error.payload))
+      }
       throw error
     }
   }
