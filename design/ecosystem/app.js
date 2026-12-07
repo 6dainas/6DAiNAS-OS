@@ -320,7 +320,7 @@ function spec() {
   if (S.ver === 'u2') {
     const s = US[S.us], d = u2Dev(s), links = [...new Set(Object.values(s.dev).flatMap(v => v.hs.map(x => x[4])))];
     const li = l => `<ul style="margin:0;padding-left:18px">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
-    return `<h3>${esc(s.t)}</h3><p class="note">UI 2.0 as built · branch ui-v2.0 (${U2.commit}) · ${esc(s.g)} · not in a release yet${d !== S.dev ? ` · no ${S.dev} capture, ${d} shown` : ''}</p>
+    return `<h3>${esc(s.t)}</h3><p class="note">UI 2.0 as built · branch ui-v2.0 (${U2.commit}, PR #125) · ${esc(s.g)} · not in a release yet${d !== S.dev ? ` · no ${S.dev} capture, ${d} shown` : ''}</p>
       <dl><dt>Route</dt><dd><code>${s.route.startsWith('#') ? '/ui-v2/' : ''}${esc(s.route)}</code></dd><dt>On screen</dt><dd>${li(s.el)}</dd><dt>Actions</dt><dd>${li(s.act)}</dd>
       ${s.api.length ? `<dt>API calls</dt><dd><ul class="api">${s.api.map(([m, p]) => `<li><span class="m">${m}</span><code>${esc(p)}</code></li>`).join('')}</ul></dd>` : ''}
       <dt>Source</dt><dd><code>apps/ui-v2.0/src/${esc(s.src)}</code></dd>${s.note ? `<dt>Note</dt><dd>${esc(s.note)}</dd>` : ''}
@@ -540,11 +540,11 @@ function drawSitemap() {
     entry = [['Find your NAS','v2:pair'],['Sign in','v2:login'],['Accept invitation','v2:accept']]; shell = ['App shell','sidebar · rail · tab bar'];
   } else if (S.nav === 'u2') {
     const L = (id, sub) => ({ t: US[id].t, sub: sub || '/ui-v2/' + US[id].route, open: 'u2:' + id });
-    groups = [{ t:'Main', leaves:['dashboard','files','apps','analytics','alerts'].map(i => L(i)) },
+    groups = [{ t:'Main', leaves:['dashboard','files','storage','apps','analytics','alerts','system'].map(i => L(i)) },
       { t:'6D AI', leaves:['security','network','store','marketplace','connect'].map(i => L(i)) },
-      { t:'Header & shell', leaves:[L('settings','gear in header and status bar'),L('copilot','right column · header button on phone'),L('nav','☰ on phone'),{ t:'Sign out', sub:'avatar button' },{ t:'Notifications, theme, activity', sub:'disabled (planned)' }] },
-      { t:'Dialogs', leaves:[L('apps-confirm','Apps › Restart / Stop'),L('apps-logs','Apps › Logs'),L('store-detail','Store › Review Install'),L('alerts-dismiss','Alerts › dismiss'),L('files-newfolder','Files › New Folder')] }];
-    entry = [['Sign in','u2:login']]; shell = ['App shell','header · sidebar · Copilot · status bar'];
+      { t:'Header & shell', leaves:[L('settings','gear in header and status bar'),L('account','avatar menu'),L('copilot','right column · header button on phone'),L('nav','More in the phone tab bar'),{ t:'Notifications, theme, activity', sub:'disabled (planned)' }] },
+      { t:'Tabs & dialogs', leaves:[L('storage-drives','Storage › Drives'),L('storage-create','Storage › Create Storage'),L('system-logs','Terminal & Logs › Logs'),L('apps-install','Apps › + Add App'),L('apps-confirm','Apps › Restart / Stop'),L('apps-logs','Apps › Logs'),L('store-detail','Store › Review Install'),L('alerts-dismiss','Alerts › dismiss'),L('files-newfolder','Files › New Folder'),L('profile','Account › Edit profile')] }];
+    entry = [['First-run setup','u2:welcome'],['Sign in','u2:login']]; shell = ['App shell','header · sidebar · Copilot · status bar'];
   } else {
     const L = (id, sub) => ({ t: RS[id].t, sub: sub || RS[id].route, open: 'rel:' + id });
     groups = [{ t:'Top bar', leaves:[L('account','popover'),L('dashsettings','popover (sliders icon)'),L('wallpaper','from Settings popover'),L('terminal','modal'),L('logs','modal tab'),L('settings')] },

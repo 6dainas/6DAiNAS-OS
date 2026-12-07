@@ -138,12 +138,12 @@ compare: [
   ['Apps','Cards with ⋮ menu: Open, Tips, Settings, Check then update, Uninstall, restart, power','Apps page with status, logs and compose editor','Keep drag-to-sort and external links'],
   ['App Store','Modal with Featured carousel, filters, Custom Install','Store page plus Marketplace','Custom Install must stay'],
   ['Files','Full-screen panel: sidebar, Location, Shared, viewers','Files page with per-user shares','Port the viewers'],
-  ['Storage','Storage Manager: Storage and Drive tabs, create, format, remove, merge','Overview card only','Gap: build a V2 storage manager'],
-  ['Terminal & Logs','Modal: SSH terminal and system log','Not present','Gap: add to V2 Apps or Settings'],
+  ['Storage','Storage Manager: Storage and Drive tabs, create, format, remove, merge','Storage page with the same features','Built in UI 2.0 (PR #125)'],
+  ['Terminal & Logs','Modal: SSH terminal and system log','Terminal & Logs page','Built in UI 2.0 (PR #125); no credentials in URLs'],
   ['Settings','Popover (search bar, language, port, wallpaper, news, recommended apps, USB automount, update, restart, shutdown) and #/settings (reset password, four planned)','One Settings page with all sections','Merge both into one place'],
-  ['Account','Popover: name, password, avatar, logout','Profile in Settings plus Admin console','New'],
+  ['Account','Popover: name, password, avatar, logout','Account menu and profile dialog, plus Admin console','Profile built (PR #125); admin console #122'],
   ['Users and admin','None','Users, Invitations, Roles, Audit log, Sessions','New'],
   ['Security, Network, Connect, Analytics, Alerts, AI','None','Pages for each','New in V2'],
-  ['Phone and tablet','Same web page, widgets behind ☰ on phone','Native apps with rail and tab bar','New']
+  ['Phone and tablet','Same web page, widgets behind ☰ on phone','Tab bar on phone and rail on tablet (built), then native apps','Web layout built (PR #125); native apps new']
 ]
 };
