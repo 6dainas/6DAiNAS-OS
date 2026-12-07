@@ -4,3 +4,4 @@
 # into installer/install.sh and installer/update.sh (RELEASE_SIGNING_PUBKEY)
 # and is built into core-api. Once a key is here, installers, updates and
 # releases refuse anything without a valid signature.
+MCowBQYDK2VwAyEAhV7D776xAhVaaK9HzX8UDeBGWH6hIklGEFYnmGxoPMk=
