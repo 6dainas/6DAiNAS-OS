@@ -325,6 +325,7 @@ function spec() {
       ${s.api.length ? `<dt>API calls</dt><dd><ul class="api">${s.api.map(([m, p]) => `<li><span class="m">${m}</span><code>${esc(p)}</code></li>`).join('')}</ul></dd>` : ''}
       <dt>Source</dt><dd><code>apps/ui-v2.0/src/${esc(s.src)}</code></dd>${s.note ? `<dt>Note</dt><dd>${esc(s.note)}</dd>` : ''}
       <dt>Captured on</dt><dd>${Object.keys(s.dev).join(', ')}</dd>
+      <dt>In the proposed design</dt><dd class="chips">${SC[s.id] ? `<button class="chip" data-act="tov2" data-arg="${s.id}">See proposed ${esc(SC[s.id].t)}</button>` : 'Covered by the proposed shell'}</dd>
       <dt>Click areas lead to</dt><dd class="chips">${links.map(i => `<button class="chip" data-us="${i}">${esc(US[i].t)}</button>`).join('')}</dd></dl>`;
   }
   if (S.ver === 'rel') {
@@ -339,7 +340,7 @@ function spec() {
   }
   const s = cur();
   return `<h3>${esc(s.t)}</h3><p class="note">${E.groups[s.g]} · ${s.role ? 'needs ' + ROLE[s.role] + ' role' : s.g === 'entry' ? 'public' : 'any signed-in user, scoped by role'}</p>
-    <dl><dt>Route</dt><dd><code>${esc(s.r)}</code></dd><dt>In release v0.6.0-beta.7</dt><dd><code>${esc(s.v1)}</code></dd><dt>Purpose</dt><dd>${esc(s.p)}</dd>
+    <dl><dt>Route</dt><dd><code>${esc(s.r)}</code></dd><dt>In release v0.6.0-beta.7</dt><dd><code>${esc(s.v1)}</code></dd><dt>UI 2.0 as built</dt><dd class="chips">${US[s.id] ? `<button class="chip" data-act="tou2" data-arg="${s.id}">See ${esc(US[s.id].t)} as built</button>` : 'Not built yet'}</dd><dt>Purpose</dt><dd>${esc(s.p)}</dd>
     ${s.api.length ? `<dt>Data and actions</dt><dd><ul class="api">${s.api.map(([m, p, t]) => `<li><span class="m">${m}</span><code>${esc(p)}</code><span class="tag t-${t}">${t === 'live' ? 'Live' : t === 'new' ? 'New' : 'Native'}</span></li>`).join('')}</ul></dd>` : ''}
     ${s.st.length ? `<dt>States to design</dt><dd><ul style="margin:0;padding-left:18px">${s.st.map(x => `<li>${esc(x)}</li>`).join('')}</ul></dd>` : ''}
     <dt>Links to</dt><dd class="chips">${s.ln.filter(i => avail().some(a => a.id === i)).map(i => `<button class="chip" data-go="${i}">${esc(SC[i].t)}</button>`).join('')}</dd>
@@ -420,7 +421,8 @@ const ACT = {
   install: a => toast(`${a}: dry run passed, compose up started`),
   astep: a => { S.step = +a; renderBench(); },
   adone: () => { S.step = 0; S.scr = 'dashboard'; renderBench(); },
-  tov2: a => { S.ver = 'v2'; S.plat = 'web'; S.scr = a; renderBench(); }
+  tov2: a => { S.ver = 'v2'; S.plat = 'web'; S.scr = a; renderBench(); },
+  tou2: a => { S.ver = 'u2'; S.plat = 'web'; S.us = a; if (!US[a].dev[S.dev]) S.dev = Object.keys(US[a].dev)[0]; renderBench(); }
 };
 
 document.addEventListener('click', e => {
@@ -599,6 +601,7 @@ function ui2Section() {
   $('#u2gallery').innerHTML = U2.screens.map(s => { const d = Object.keys(s.dev)[0], v = s.dev[d]; return `<figure class="gal"><button type="button" class="galimg" data-us="${s.id}" aria-label="Open ${esc(s.t)} on the bench"><img loading="lazy" src="ui2/${v.img}.webp" alt="${esc(s.t)}" width="${v.w}" height="${v.h}"></button>
     <figcaption><h3>${esc(s.t)}</h3><p class="note"><code>${esc(s.route)}</code> · ${esc(s.g)} · captured on ${Object.keys(s.dev).join(', ')}</p><ul>${s.el.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${s.note ? `<p class="note"><b>Limit:</b> ${esc(s.note)}</p>` : ''}${s.api.length ? `<p class="note">API: ${s.api.map(x => `<code>${x[0]} ${esc(x[1])}</code>`).join(', ')}</p>` : ''}</figcaption></figure>`; }).join('');
   $('#u2cmp').innerHTML = `<thead><tr><th>Area</th><th>Release ${RL.version}</th><th>UI 2.0 as built</th><th>My earlier proposal adds</th></tr></thead><tbody>${window.U2CMP.map(r => `<tr>${r.map((c, i) => `<td data-l="${['Area','Release','UI 2.0','Proposal adds'][i]}">${i ? esc(c) : `<b>${esc(c)}</b>`}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('#u2diff').innerHTML = window.U2DIFF.map(([t, d, id]) => `<li><b>${esc(t)}.</b> ${esc(d)}${id ? ` <button class="chip" data-us="${id}">See as built</button>` : ''}${id && SC[id] ? ` <button class="chip" data-jump="${id}">See proposed</button>` : ''}</li>`).join('');
   $('#u2gaps').innerHTML = window.U2GAPS.map(([t, d, id]) => `<li><b>${esc(t)}.</b> ${esc(d)}${id ? ` <button class="chip" data-us="${id}">See ${esc(US[id].t)}</button>` : ''}</li>`).join('');
 }
 function releaseSection() {

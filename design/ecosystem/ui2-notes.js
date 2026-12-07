@@ -26,3 +26,11 @@ window.U2GAPS = [
   ['Many controls are visible but disabled', 'Notifications, theme, activity, cloud downloads, scheduled tasks, USB, file sharing and cloud, alert acknowledge, all Security / Network / Connect write actions, all Marketplace commercial features, SMTP, Domain and Cloudflare.', 'security'],
   ['Not shipped', 'UI 2.0 is version 2.0.0-alpha.1 on branch ui-v2.0. No GitHub release includes it, and the gateway does not serve it yet (issue #50).', null]
 ];
+window.U2DIFF = [
+  ['Phone navigation', 'UI 2.0 uses a ☰ drawer; the proposal uses a bottom tab bar (Home, Files, Apps, Alerts, More) and a rail on tablet.', 'nav'],
+  ['Sidebar', 'UI 2.0 has two groups (main pages and 6D AI) and opens Settings from the header gear; the proposal adds a System group with Settings and the Admin console.', 'dashboard'],
+  ['Dashboard', 'UI 2.0 shows five metric cards (with Containers), a health ring and System Insights; the proposal shows four metrics with 7-day trends, per-service health and AI insights that link to Alerts and Users.', 'dashboard'],
+  ['Header', 'UI 2.0 has search, notifications (disabled), theme and activity (disabled), settings, Copilot and a sign-out avatar; the proposal adds an invitations badge and an account menu.', 'dashboard'],
+  ['Analytics', 'UI 2.0 keeps samples only for the open session; the proposal adds a 1H–30D range, which needs a metrics history store.', 'analytics'],
+  ['Admin', 'UI 2.0 has no Users, Invitations, Roles, Audit log or Sessions pages; these exist only in the proposal.', null]
+];
