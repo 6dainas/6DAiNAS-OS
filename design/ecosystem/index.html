@@ -12,16 +12,16 @@
 <header class="top"><div class="in">
   <div class="brand"><i></i>6DAiNAS-OS</div>
   <nav class="scroll" id="secnav" aria-label="Sections">
-    <a href="#ecosystem">Ecosystem</a><a href="#release">Latest release</a><a href="#bench">Screens</a><a href="#admin">Admin &amp; invites</a>
+    <a href="#ecosystem">Ecosystem</a><a href="#release">Latest release</a><a href="#ui2sec">UI 2.0</a><a href="#bench">Screens</a><a href="#admin">Admin &amp; invites</a>
     <a href="#architecture">Architecture</a><a href="#platforms">Platforms</a><a href="#flows">Flows</a>
-    <a href="#navigation">Navigation map</a><a href="#v1v2">V1 vs V2</a><a href="#roadmap">Roadmap</a>
+    <a href="#navigation">Navigation map</a><a href="#v1v2">Inventory</a><a href="#roadmap">Roadmap</a>
   </nav>
 </div></header>
 
 <section class="band" id="ecosystem"><div class="wrap hero">
   <div>
     <h1>One NAS, seven clients, one shared core</h1>
-    <p class="lede">The design for taking 6DAiNAS-OS from a web dashboard to native apps on Windows, Linux, Android phone and tablet, iPhone and iPad, plus the missing admin console for users, roles and invitations.</p>
+    <p class="lede">Three generations side by side. The latest release, <b>v0.6.0-beta.7</b> (17 Nov 2026), ships only the old Vue 2 interface. <b>UI 2.0</b> (Vue 3, <code>apps/ui-v2.0</code>) is built on branch <code>ui-v2.0</code> but not released yet. Both are shown here as real screenshots. The <b>proposed design</b> adds native apps and an admin console for users and invitations.</p>
     <p class="lede">The latest release, <b>v0.6.0-beta.7</b> (17 Nov 2026), ships only the Vue 2 interface in <code>apps/ui</code>. Every one of its screens is shown below exactly as released, beside the proposed V2 in <code>apps/ui-v2.0</code>, which is not released yet.</p>
     <div class="facts" id="facts"></div>
   </div>
@@ -42,8 +42,19 @@
   <p class="note">Apps, files, disks and numbers come from the sample data used for the capture, not from a real NAS.</p>
 </div></section>
 
-<section class="band" id="bench"><div class="wrap">
-  <div class="sec-head"><div><h2>Screen bench</h2><p>Released: the real v0.6.0-beta.7 screens, with click areas that follow the release&rsquo;s own navigation. Proposed V2: clickable wireframes on every platform, including the admin console.</p></div></div>
+<section class="band" id="ui2sec"><div class="wrap">
+  <div class="sec-head"><div><h2>UI 2.0 as it is built today</h2><p>The real <code>apps/ui-v2.0</code> interface from branch <code>ui-v2.0</code> (commit 4fbd980c4, version 2.0.0-alpha.1): production build served at <code>/ui-v2/</code> with the project&rsquo;s own read-only parity test data, captured at 1440, 820 and 390 px. It is not in any GitHub release yet. Click any screenshot to open it on the bench, where every click area is a real control from the page.</p></div></div>
+  <h3 style="margin-bottom:10px">Release, UI 2.0 and the earlier proposal side by side</h3>
+  <div class="tw"><table class="stack" id="u2cmp"></table></div>
+  <h3 style="margin:26px 0 10px">What UI 2.0 still lacks</h3>
+  <ol class="steps" id="u2gaps" style="font-size:15px"></ol>
+  <h3 style="margin:26px 0 10px">Every UI 2.0 screen</h3>
+  <div class="gallery" id="u2gallery"></div>
+  <p class="note">Names (Alex), apps, files, disks, alerts and numbers come from the parity test data in <code>apps/ui-v2.0/scripts/parity-fixtures.mjs</code>, not from a real NAS. The version shown in the status bar is also test data.</p>
+</div></section>
+
+<section class="band alt" id="bench"><div class="wrap">
+  <div class="sec-head"><div><h2>Screen bench</h2><p>Three modes. <b>Released v0.6.0-beta.7</b> and <b>UI 2.0 as built</b> are real screenshots whose click areas follow each interface&rsquo;s own navigation. <b>Proposed design</b> is my clickable wireframe set for every platform, including the admin console, which neither build has yet.</p></div></div>
   <div class="ctrls">
     <div class="seg" id="c-ver" role="group" aria-label="UI version"></div>
     <div class="seg" id="c-plat" role="group" aria-label="Platform"></div>
@@ -58,7 +69,7 @@
   <p class="note">Names, emails, apps and numbers are sample data in both modes. Admin changes you make in V2 are kept only in this page.</p>
 </div></section>
 
-<section class="band alt" id="admin"><div class="wrap">
+<section class="band" id="admin"><div class="wrap">
   <div class="sec-head"><div><h2>Admin, users and invitations</h2><p>Today user-service stores one <code>role</code> string per user and only registers the owner at first run. This adds four roles, scoped invitations, sessions and an audit trail.</p></div>
   <div class="chips"><button class="chip" data-jump="users">Open Users</button><button class="chip" data-jump="invites">Open Invitations</button><button class="chip" data-jump="accept">Invitee view</button></div></div>
   <div class="grid2">
@@ -79,7 +90,7 @@
   <div class="grid3" id="model"></div>
 </div></section>
 
-<section class="band" id="architecture"><div class="wrap">
+<section class="band alt" id="architecture"><div class="wrap">
   <div class="sec-head"><div><h2>Working architecture</h2><p>Clients share one TypeScript core; everything goes through the gateway; the message bus pushes state back to every open client.</p></div></div>
   <div class="diag"><div id="arch"></div></div>
   <div class="grid3" style="margin-top:16px">
@@ -106,30 +117,30 @@ services/*         Go services</pre></div>
   </div>
 </div></section>
 
-<section class="band alt" id="platforms"><div class="wrap">
+<section class="band" id="platforms"><div class="wrap">
   <div class="sec-head"><div><h2>Platform feature pack</h2><p>What each build ships. Partial means a reduced form that fits the device.</p></div></div>
   <div class="tw"><table id="feattab"></table></div>
   <h3 style="margin:26px 0 10px">Builds and distribution</h3>
   <div class="tw"><table class="stack" id="packtab"></table></div>
 </div></section>
 
-<section class="band" id="flows"><div class="wrap">
+<section class="band alt" id="flows"><div class="wrap">
   <div class="sec-head"><div><h2>Flowcharts</h2><p>The five journeys that cross platform and service boundaries.</p></div><div class="seg" id="c-flow" role="group" aria-label="Flow"></div></div>
   <div class="diag" id="flowfig"></div>
   <ol class="steps" id="flowsteps" style="columns:2 320px;column-gap:32px;margin-top:14px"></ol>
 </div></section>
 
-<section class="band alt" id="navigation"><div class="wrap">
+<section class="band" id="navigation"><div class="wrap">
   <div class="sec-head"><div><h2>Navigation map</h2><p>Every page and how it is reached. Click a page to open it on the bench.</p></div><div class="seg" id="c-nav" role="group" aria-label="Map version"></div></div>
   <div class="diag"><div id="sitemap"></div></div>
 </div></section>
 
-<section class="band" id="v1v2"><div class="wrap">
+<section class="band alt" id="v1v2"><div class="wrap">
   <div class="sec-head"><div><h2>Release to V2 inventory</h2><p>Components in the release (<code>apps/ui</code> at tag v0.6.0-beta.7) against <code>apps/ui-v2.0/src</code> on branch ui-v2.0.</p></div></div>
   <div class="tw"><table class="stack" id="invtab"></table></div>
 </div></section>
 
-<section class="band alt" id="roadmap"><div class="wrap">
+<section class="band" id="roadmap"><div class="wrap">
   <div class="sec-head"><div><h2>Delivery plan, 16 weeks</h2><p>Backend and admin first, so every native app launches with multi-user support.</p></div></div>
   <div class="rm" id="rm"></div>
 </div></section>
@@ -138,6 +149,8 @@ services/*         Go services</pre></div>
 
 <script src="data.js"></script>
 <script src="release.js"></script>
+<script src="ui2.js"></script>
+<script src="ui2-notes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

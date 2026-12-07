@@ -40,7 +40,8 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem('eco-bench') || '{}') || {}; } catch (e) { saved = {}; }
 if (saved.ver === 'v1') saved.ver = 'rel';
 const RL = window.REL, RS = Object.fromEntries(RL.screens.map(s => [s.id, s]));
-const S = Object.assign({ ver:'rel', plat:'web', dev:'desktop', scr:'dashboard', rs:'home', flow:'invite', nav:'rel', hs:true }, saved, {
+const U2 = window.UI2, US = Object.fromEntries(U2.screens.map(s => [s.id, s]));
+const S = Object.assign({ ver:'rel', plat:'web', dev:'desktop', scr:'dashboard', rs:'home', us:'dashboard', flow:'invite', nav:'rel', hs:true }, saved, {
   users:clone(E.users), invites:clone(E.invites), audit:clone(E.audit), sessions:clone(E.sessions), perms:clone(E.perms),
   dirty:false, q:'', rf:'all', sf:'all', af:'all', itab:'pending', modal:null, drawer:null, toast:'', step:0, form:{}, req:true, v1tab:'users', v1err:''
 });
@@ -52,9 +53,10 @@ const avail = () => E.screens.filter(s => (!s.only || s.only.includes(S.plat)) &
 const cur = () => SC[S.scr];
 function normalize() {
   if (!PL[S.plat]) S.plat = 'windows';
-  if (S.ver === 'rel') S.plat = 'web';
+  if (S.ver === 'rel' || S.ver === 'u2') S.plat = 'web';
+  if (!US[S.us]) S.us = 'dashboard';
   if (!RS[S.rs] || (RS[S.rs].only && RS[S.rs].only !== S.dev)) S.rs = 'home';
-  if (S.nav !== 'v2') S.nav = 'rel';
+  if (!['v2','u2'].includes(S.nav)) S.nav = 'rel';
   if (!devsFor(S.plat).includes(S.dev)) S.dev = devsFor(S.plat)[0];
   if (!avail().some(s => s.id === S.scr)) S.scr = 'dashboard';
 }
@@ -274,12 +276,19 @@ function rel() {
   const hs = (s.hs[d] || []).map(([x, y, ww, hh, to, l]) => `<button type="button" class="hs" data-rs="${to}" title="${esc(l)}" aria-label="${esc(l)}" style="left:${x / w * 100}%;top:${y / h * 100}%;width:${ww / w * 100}%;height:${hh / h * 100}%"><span>${esc(l)}</span></button>`).join('');
   return `<div class="shot ${S.hs ? 'show' : ''}"><div class="pic" style="aspect-ratio:${w}/${h}"><img src="release/${relImg(s, d)}.webp" alt="${esc(s.t)} in release ${RL.version}" width="${w}" height="${h}">${hs}</div></div>`;
 }
+/* ---------- UI 2.0 as built (apps/ui-v2.0): real screenshots with click areas ---------- */
+const u2Dev = s => s.dev[S.dev] ? S.dev : Object.keys(s.dev)[0];
+function u2() {
+  const s = US[S.us], d = u2Dev(s), v = s.dev[d];
+  const hs = v.hs.map(([x, y, ww, hh, to, l]) => `<button type="button" class="hs" data-us="${to}" title="${esc(l)}" aria-label="${esc(l)}" style="left:${x / v.w * 100}%;top:${y / v.h * 100}%;width:${ww / v.w * 100}%;height:${hh / v.h * 100}%"><span>${esc(l)}</span></button>`).join('');
+  return `<div class="shot ${S.hs ? 'show' : ''}"><div class="pic" style="aspect-ratio:${v.w}/${v.h}"><img src="ui2/${v.img}.webp" alt="${esc(s.t)} in UI 2.0" width="${v.w}" height="${v.h}">${hs}</div></div>`;
+}
 /* ---------- frame + bench ---------- */
 const sig = '<svg width="44" height="11" viewBox="0 0 44 11" aria-hidden="true"><rect x="0" y="7" width="3" height="4" fill="#f2f7ff"/><rect x="5" y="5" width="3" height="6" fill="#f2f7ff"/><rect x="10" y="2" width="3" height="9" fill="#f2f7ff"/><rect x="20" y="1" width="20" height="9" rx="2.5" fill="none" stroke="#f2f7ff"/><rect x="22" y="3" width="13" height="5" rx="1" fill="#f2f7ff"/></svg>';
-function url() { return S.ver === 'rel' ? '6dainas.local/' + (RS[S.rs].route.startsWith('#') ? RS[S.rs].route.split(' ')[0] : '#/') : `6dainas.local/ui-v2/${SC[S.scr].r.startsWith('#') ? SC[S.scr].r : '#/'}`; }
-const ed = () => S.ver === 'rel' ? relDev(RS[S.rs]) : S.dev;
+function url() { return S.ver === 'u2' ? '6dainas.local/ui-v2/' + (US[S.us].route.startsWith('#') ? US[S.us].route.split(' ')[0] : '#/') : S.ver === 'rel' ? '6dainas.local/' + (RS[S.rs].route.startsWith('#') ? RS[S.rs].route.split(' ')[0] : '#/') : `6dainas.local/ui-v2/${SC[S.scr].r.startsWith('#') ? SC[S.scr].r : '#/'}`; }
+const ed = () => S.ver === 'rel' ? relDev(RS[S.rs]) : S.ver === 'u2' ? u2Dev(US[S.us]) : S.dev;
 function frame() {
-  const D = ed(), [w, h] = SZ[D], inner = S.ver === 'rel' ? rel() : v2();
+  const D = ed(), [w, h] = SZ[D], inner = S.ver === 'rel' ? rel() : S.ver === 'u2' ? u2() : v2();
   if (D === 'desktop') {
     const top = S.plat === 'web' ? `<div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">${esc(url())}</div></div>`
       : S.plat === 'windows' ? '<div class="chrome win"><span>6DAiNAS</span><div class="wc"><span>–</span><span>□</span><span>×</span></div></div>'
@@ -308,6 +317,16 @@ const PNOTE = {
   'ios-tablet':'iPadOS: icon rail, Stage Manager friendly, pointer and keyboard shortcuts, drag files from Files.'
 };
 function spec() {
+  if (S.ver === 'u2') {
+    const s = US[S.us], d = u2Dev(s), links = [...new Set(Object.values(s.dev).flatMap(v => v.hs.map(x => x[4])))];
+    const li = l => `<ul style="margin:0;padding-left:18px">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+    return `<h3>${esc(s.t)}</h3><p class="note">UI 2.0 as built · branch ui-v2.0 (${U2.commit}) · ${esc(s.g)} · not in a release yet${d !== S.dev ? ` · no ${S.dev} capture, ${d} shown` : ''}</p>
+      <dl><dt>Route</dt><dd><code>${s.route.startsWith('#') ? '/ui-v2/' : ''}${esc(s.route)}</code></dd><dt>On screen</dt><dd>${li(s.el)}</dd><dt>Actions</dt><dd>${li(s.act)}</dd>
+      ${s.api.length ? `<dt>API calls</dt><dd><ul class="api">${s.api.map(([m, p]) => `<li><span class="m">${m}</span><code>${esc(p)}</code></li>`).join('')}</ul></dd>` : ''}
+      <dt>Source</dt><dd><code>apps/ui-v2.0/src/${esc(s.src)}</code></dd>${s.note ? `<dt>Note</dt><dd>${esc(s.note)}</dd>` : ''}
+      <dt>Captured on</dt><dd>${Object.keys(s.dev).join(', ')}</dd>
+      <dt>Click areas lead to</dt><dd class="chips">${links.map(i => `<button class="chip" data-us="${i}">${esc(US[i].t)}</button>`).join('')}</dd></dl>`;
+  }
   if (S.ver === 'rel') {
     const s = RS[S.rs], d = relDev(s), links = [...new Set(Object.values(s.hs).flat().map(x => x[4]))];
     const li = l => `<ul style="margin:0;padding-left:18px">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
@@ -328,17 +347,18 @@ function spec() {
 }
 function renderBench() {
   normalize();
-  seg($('#c-ver'), [['rel','Released ' + RL.version],['v2','Proposed V2']], S.ver, 'ver');
-  $('#c-hs').hidden = S.ver !== 'rel'; $('#c-hs input').checked = S.hs;
-  seg($('#c-plat'), E.platforms.map(p => [p.id, p.name, S.ver === 'rel' && p.id !== 'web' ? 'The release is web-only; native apps are proposed' : '']), S.plat, 'plat');
+  seg($('#c-ver'), [['rel','Released ' + RL.version],['u2','UI 2.0 as built'],['v2','Proposed design']], S.ver, 'ver');
+  $('#c-hs').hidden = S.ver === 'v2'; $('#c-hs input').checked = S.hs;
+  seg($('#c-plat'), E.platforms.map(p => [p.id, p.name, S.ver !== 'v2' && p.id !== 'web' ? 'Web only today; native apps are proposed' : '']), S.plat, 'plat');
   seg($('#c-dev'), devsFor(S.plat).map(d => [d, d[0].toUpperCase() + d.slice(1)]), S.dev, 'dev');
   const sel = $('#c-scr');
-  if (S.ver === 'rel') sel.innerHTML = [...new Set(RL.screens.map(s => s.g))].map(g => `<optgroup label="${g}">${RL.screens.filter(s => s.g === g && (!s.only || s.only === S.dev)).map(s => `<option value="${s.id}" ${s.id === S.rs ? 'selected' : ''}>${esc(s.t)}</option>`).join('')}</optgroup>`).join('');
+  if (S.ver === 'u2') sel.innerHTML = [...new Set(U2.screens.map(s => s.g))].map(g => `<optgroup label="${g}">${U2.screens.filter(s => s.g === g && s.dev[S.dev]).map(s => `<option value="${s.id}" ${s.id === S.us ? 'selected' : ''}>${esc(s.t)}</option>`).join('')}</optgroup>`).join('');
+  else if (S.ver === 'rel') sel.innerHTML = [...new Set(RL.screens.map(s => s.g))].map(g => `<optgroup label="${g}">${RL.screens.filter(s => s.g === g && (!s.only || s.only === S.dev)).map(s => `<option value="${s.id}" ${s.id === S.rs ? 'selected' : ''}>${esc(s.t)}</option>`).join('')}</optgroup>`).join('');
   else sel.innerHTML = Object.keys(E.groups).map(g => { const l = avail().filter(s => s.g === g); return l.length ? `<optgroup label="${E.groups[g]}">${l.map(s => `<option value="${s.id}" ${s.id === S.scr ? 'selected' : ''}>${esc(s.t)}</option>`).join('')}</optgroup>` : ''; }).join('');
   $('#holder').innerHTML = frame();
   $('#spec').innerHTML = spec();
   fit();
-  try { localStorage.setItem('eco-bench', JSON.stringify({ ver:S.ver, plat:S.plat, dev:S.dev, scr:S.scr, rs:S.rs, hs:S.hs, flow:S.flow, nav:S.nav })); } catch (e) {}
+  try { localStorage.setItem('eco-bench', JSON.stringify({ ver:S.ver, plat:S.plat, dev:S.dev, scr:S.scr, rs:S.rs, us:S.us, hs:S.hs, flow:S.flow, nav:S.nav })); } catch (e) {}
 }
 function go(id) {
   if (!SC[id]) return;
@@ -346,7 +366,7 @@ function go(id) {
   S.scr = id; S.modal = null; S.drawer = null; S.confirm = null; if (id !== 'accept') S.step = S.step; renderBench();
 }
 function openOnBench(ver, id) {
-  S.ver = ver; if (ver === 'rel') { S.rs = id; S.plat = 'web'; if (RS[id].only) S.dev = RS[id].only; } else { S.scr = id; if (!avail().some(s => s.id === id)) S.plat = SC[id].only ? SC[id].only[0] : S.plat; }
+  S.ver = ver; if (ver === 'u2') { S.us = id; S.plat = 'web'; if (!US[id].dev[S.dev]) S.dev = Object.keys(US[id].dev)[0]; } else if (ver === 'rel') { S.rs = id; S.plat = 'web'; if (RS[id].only) S.dev = RS[id].only; } else { S.scr = id; if (!avail().some(s => s.id === id)) S.plat = SC[id].only ? SC[id].only[0] : S.plat; }
   S.modal = null; S.drawer = null; renderBench(); $('#bench').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
@@ -404,11 +424,12 @@ const ACT = {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-k],[data-go],[data-act],[data-rs],[data-jump],[data-open],[data-flow],[data-nav]');
+  const t = e.target.closest('[data-k],[data-go],[data-act],[data-rs],[data-us],[data-jump],[data-open],[data-flow],[data-nav]');
   if (!t || t.disabled) return;
   if (t.matches('tr,.li') && e.target.closest('select,input,textarea,button:not(.li)') && e.target.closest('select,input,textarea,button') !== t) return;
   if (t.dataset.k) { S[t.dataset.k] = t.dataset.v; S.modal = null; S.drawer = null; renderBench(); return; }
   if (t.dataset.go) return go(t.dataset.go);
+  if (t.dataset.us) { if (t.closest('#ui2sec')) return openOnBench('u2', t.dataset.us); S.us = t.dataset.us; if (!US[S.us].dev[S.dev]) S.dev = Object.keys(US[S.us].dev)[0]; renderBench(); return; }
   if (t.dataset.rs) { if (t.closest('#release')) return openOnBench('rel', t.dataset.rs); S.rs = t.dataset.rs; renderBench(); return; }
   if (t.dataset.act && ACT[t.dataset.act]) return ACT[t.dataset.act](t.dataset.arg);
   if (t.dataset.jump) return openOnBench('v2', t.dataset.jump);
@@ -423,7 +444,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'c-hsin') { S.hs = t.checked; renderBench(); return; }
-  if (t.id === 'c-scr') { if (S.ver === 'rel') S.rs = t.value; else S.scr = t.value; S.modal = null; S.drawer = null; renderBench(); return; }
+  if (t.id === 'c-scr') { if (S.ver === 'u2') S.us = t.value; else if (S.ver === 'rel') S.rs = t.value; else S.scr = t.value; S.modal = null; S.drawer = null; renderBench(); return; }
   const k = t.dataset.chg; if (!k) return;
   if (k === 'role') { const u = S.users.find(x => x.id === +t.dataset.id); if (u) { const was = u.r; u.r = t.value; log('user.role', `${u.n} ${ROLE[was]} → ${ROLE[u.r]}`); toast(`${u.n} is now ${ROLE[u.r]}`); } return; }
   S[k] = t.value; renderBench();
@@ -508,13 +529,20 @@ function drawFlow() {
   $('#flowsteps').innerHTML = F.s.map(s => `<li>${esc(s)}</li>`).join('');
 }
 function drawSitemap() {
-  seg($('#c-nav'), [['rel','Released ' + RL.version],['v2','Proposed V2 + native']], S.nav, 'x');
+  seg($('#c-nav'), [['rel','Released ' + RL.version],['u2','UI 2.0 as built'],['v2','Proposed design + native']], S.nav, 'x');
   $('#c-nav').querySelectorAll('button').forEach(b => { b.removeAttribute('data-k'); b.dataset.nav = b.dataset.v; });
   let groups, entry, shell;
   if (S.nav === 'v2') {
     const gl = ['core','ai','system','admin','native'];
     groups = gl.map(g => ({ t: E.groups[g], leaves: E.screens.filter(s => s.g === g && !s.hidden).map(s => ({ t: s.t, sub: s.r + (s.only ? '  (' + s.only.map(p => PL[p].name.split(' ')[0]).join(', ') + ')' : ''), open: 'v2:' + s.id })) }));
     entry = [['Find your NAS','v2:pair'],['Sign in','v2:login'],['Accept invitation','v2:accept']]; shell = ['App shell','sidebar · rail · tab bar'];
+  } else if (S.nav === 'u2') {
+    const L = (id, sub) => ({ t: US[id].t, sub: sub || '/ui-v2/' + US[id].route, open: 'u2:' + id });
+    groups = [{ t:'Main', leaves:['dashboard','files','apps','analytics','alerts'].map(i => L(i)) },
+      { t:'6D AI', leaves:['security','network','store','marketplace','connect'].map(i => L(i)) },
+      { t:'Header & shell', leaves:[L('settings','gear in header and status bar'),L('copilot','right column · header button on phone'),L('nav','☰ on phone'),{ t:'Sign out', sub:'avatar button' },{ t:'Notifications, theme, activity', sub:'disabled (planned)' }] },
+      { t:'Dialogs', leaves:[L('apps-confirm','Apps › Restart / Stop'),L('apps-logs','Apps › Logs'),L('store-detail','Store › Review Install'),L('alerts-dismiss','Alerts › dismiss'),L('files-newfolder','Files › New Folder')] }];
+    entry = [['Sign in','u2:login']]; shell = ['App shell','header · sidebar · Copilot · status bar'];
   } else {
     const L = (id, sub) => ({ t: RS[id].t, sub: sub || RS[id].route, open: 'rel:' + id });
     groups = [{ t:'Top bar', leaves:[L('account','popover'),L('dashsettings','popover (sliders icon)'),L('wallpaper','from Settings popover'),L('terminal','modal'),L('logs','modal tab'),L('settings')] },
@@ -532,7 +560,7 @@ function drawSitemap() {
   entry.forEach(([t, op], i) => { const ey = midY + (i - (entry.length - 1) / 2) * 44; o += curve(X[0] + NWs[0], ey, X[1], midY) + node(X[0], ey, NWs[0], t, op, 'f-accs s-acc', 600); });
   o += node(X[1], midY, NWs[1], shell[0], '', 'f-acc s-acc', 700).replace('t-ink', 't-w') + T(X[1] + 10, midY + 26, shell[1], 't-mute', 11);
   groups.forEach(g => { o += curve(X[1] + NWs[1], midY, X[2], g.y) + node(X[2], g.y, NWs[2], g.t, '', 'f-panel s-acc', 650); g.leaves.forEach(l => { o += curve(X[2] + NWs[2], g.y, X[3], l.y) + node(X[3], l.y, NWs[3], l.t, l.open, l.open ? 'f-p2 s-line' : 'f-panel s-line') + T(X[3] + NWs[3] + 10, l.y + 4, l.sub, 't-mute', 11); }); });
-  $('#sitemap').innerHTML = svgEl(1160, H, (S.nav === 'v2' ? 'Proposed V2' : 'Release ' + RL.version) + ' navigation map', o, 900);
+  $('#sitemap').innerHTML = svgEl(1160, H, (S.nav === 'v2' ? 'Proposed design' : S.nav === 'u2' ? 'UI 2.0 as built' : 'Release ' + RL.version) + ' navigation map', o, 900);
 }
 function invstate() {
   let o = '';
@@ -564,18 +592,24 @@ function tables() {
   $('#rm').innerHTML = `<div class="wk"><span></span>${Array.from({ length: 16 }, (_, i) => `<span>${i + 1}</span>`).join('')}</div>` + E.roadmap.map(([t, d, s, l, c]) => `<div class="row"><div class="lbl"><b>${t}</b><span>Weeks ${s + 1}–${s + l}</span></div><div class="track"><div class="bar" style="left:${s / 16 * 100}%;width:${l / 16 * 100}%;background:${c};color:${c === '#f2a52a' || c === '#27dd8b' || c === '#8fa7c3' ? '#031225' : '#fff'}" title="${esc(d)}">${esc(d)}</div></div></div>`).join('');
   const live = new Set(), nw = new Set();
   E.screens.forEach(s => s.api.forEach(([m, p, t]) => (t === 'live' ? live : t === 'new' ? nw : new Set()).add(m + p)));
-  $('#facts').innerHTML = [[RL.screens.length,'screens in release ' + RL.version + ', captured'],[E.screens.filter(s => !s.hidden).length,'screens in the proposed V2'],[live.size,'live endpoints already used'],[nw.size,'new endpoints proposed']].map(([b, s]) => `<div class="fact"><b>${b}</b><span>${s}</span></div>`).join('');
+  $('#facts').innerHTML = [[RL.screens.length,'screens in release ' + RL.version + ', captured'],[U2.screens.length,'UI 2.0 screens as built, captured'],[E.screens.filter(s => !s.hidden).length,'screens in the proposed design'],[nw.size,'new endpoints proposed']].map(([b, s]) => `<div class="fact"><b>${b}</b><span>${s}</span></div>`).join('');
 }
 
+function ui2Section() {
+  $('#u2gallery').innerHTML = U2.screens.map(s => { const d = Object.keys(s.dev)[0], v = s.dev[d]; return `<figure class="gal"><button type="button" class="galimg" data-us="${s.id}" aria-label="Open ${esc(s.t)} on the bench"><img loading="lazy" src="ui2/${v.img}.webp" alt="${esc(s.t)}" width="${v.w}" height="${v.h}"></button>
+    <figcaption><h3>${esc(s.t)}</h3><p class="note"><code>${esc(s.route)}</code> · ${esc(s.g)} · captured on ${Object.keys(s.dev).join(', ')}</p><ul>${s.el.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${s.note ? `<p class="note"><b>Limit:</b> ${esc(s.note)}</p>` : ''}${s.api.length ? `<p class="note">API: ${s.api.map(x => `<code>${x[0]} ${esc(x[1])}</code>`).join(', ')}</p>` : ''}</figcaption></figure>`; }).join('');
+  $('#u2cmp').innerHTML = `<thead><tr><th>Area</th><th>Release ${RL.version}</th><th>UI 2.0 as built</th><th>My earlier proposal adds</th></tr></thead><tbody>${window.U2CMP.map(r => `<tr>${r.map((c, i) => `<td data-l="${['Area','Release','UI 2.0','Proposal adds'][i]}">${i ? esc(c) : `<b>${esc(c)}</b>`}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('#u2gaps').innerHTML = window.U2GAPS.map(([t, d, id]) => `<li><b>${esc(t)}.</b> ${esc(d)}${id ? ` <button class="chip" data-us="${id}">See ${esc(US[id].t)}</button>` : ''}</li>`).join('');
+}
 function releaseSection() {
-  $('#cmptab').innerHTML = `<thead><tr><th>Area</th><th>Release ${RL.version} today</th><th>Proposed V2</th><th>What changes</th></tr></thead><tbody>${RL.compare.map(r => `<tr>${r.map((c, i) => `<td data-l="${['Area','Release','Proposed V2','Change'][i]}">${i ? esc(c) : `<b>${esc(c)}</b>`}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('#cmptab').innerHTML = `<thead><tr><th>Area</th><th>Release ${RL.version} today</th><th>Proposed design</th><th>What changes</th></tr></thead><tbody>${RL.compare.map(r => `<tr>${r.map((c, i) => `<td data-l="${['Area','Release','Proposed design','Change'][i]}">${i ? esc(c) : `<b>${esc(c)}</b>`}</td>`).join('')}</tr>`).join('')}</tbody>`;
   $('#findings').innerHTML = RL.findings.map(([t, d, id]) => `<li><b>${esc(t)}.</b> ${esc(d)} <button class="chip" data-rs="${id}">See ${esc(RS[id].t)}</button></li>`).join('');
   $('#gallery').innerHTML = RL.screens.map(s => { const d = s.only || 'desktop'; return `<figure class="gal"><button type="button" class="galimg" data-rs="${s.id}" aria-label="Open ${esc(s.t)} on the bench"><img loading="lazy" src="release/${relImg(s, d)}.webp" alt="${esc(s.t)}" width="${RL.dims[d][0]}" height="${RL.dims[d][1]}"></button>
     <figcaption><h3>${esc(s.t)}</h3><p class="note"><code>${esc(s.route)}</code> · ${esc(s.open)}</p><ul>${s.el.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${s.api.length ? `<p class="note">API: ${s.api.map(x => `<code>${x[0]} ${esc(x[1])}</code>`).join(', ')}</p>` : ''}${s.tablet || s.phone ? `<p class="note">Also captured on ${[s.tablet && 'tablet', s.phone && 'phone'].filter(Boolean).join(' and ')}.</p>` : ''}</figcaption></figure>`; }).join('');
 }
 
 /* ---------- boot ---------- */
-releaseSection(); tables(); ecomap(); arch(); invstate(); drawFlow(); drawSitemap(); renderBench();
+releaseSection(); ui2Section(); tables(); ecomap(); arch(); invstate(); drawFlow(); drawSitemap(); renderBench();
 const ro = new ResizeObserver(fit); ro.observe($('#stage'));
 const links = [...document.querySelectorAll('#secnav a')];
 const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
