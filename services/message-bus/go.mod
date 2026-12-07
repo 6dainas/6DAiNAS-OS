@@ -10,7 +10,7 @@ require (
 	github.com/glebarez/sqlite v1.8.0
 	github.com/gobwas/ws v1.5.0
 	github.com/json-iterator/go v1.1.12
-	github.com/samber/lo v1.46.0
+	github.com/samber/lo v1.53.0
 	go.uber.org/goleak v1.3.0
 	gorm.io/gorm v1.25.0
 	gotest.tools v2.2.0+incompatible
@@ -90,7 +90,7 @@ require (
 	golang.org/x/net v0.56.0 // indirect
 	golang.org/x/sys v0.46.0 // indirect
 	golang.org/x/text v0.40.0 // indirect
-	gopkg.in/ini.v1 v1.67.0
+	gopkg.in/ini.v1 v1.67.3
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
