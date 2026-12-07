@@ -1,6 +1,6 @@
 <script>
-import VMdEditor from '@kangc/v-md-editor'
-import { Swiper, SwiperSlide } from 'vue-awesome-swiper'
+import MarkdownView from '@/components/basicComponents/MarkdownView.vue'
+import { Swiper, SwiperSlide } from '@/components/basicComponents/Swiper'
 import YAML from 'yaml'
 import business_OpenThirdApp from '@/mixins/app/Business_OpenThirdApp'
 import business_ShowNewAppTag from '@/mixins/app/Business_ShowNewAppTag'
@@ -9,7 +9,7 @@ import app from '@/App.vue'
 
 export default {
   name: 'AppDetailInfo',
-  components: { VMdEditor, Swiper, SwiperSlide },
+  components: { MarkdownView, Swiper, SwiperSlide },
   mixins: [business_ShowNewAppTag, business_OpenThirdApp, commonI18n],
   props: {
     appDetailData: {
@@ -70,8 +70,8 @@ export default {
           },
         },
         on: {
-          breakpoint: (swiper) => {
-            this.slidesPerView = swiper.slidesPerView
+          breakpoint: (swiper, breakpointParams) => {
+            this.slidesPerView = breakpointParams.slidesPerView
           },
         },
       },
@@ -300,7 +300,7 @@ export default {
 
       <!-- App Info  Start -->
       <div class="app-desc mt-4 mb-6 is-size-14px">
-        <VMdEditor :value="i18n(appDetailData.description)" mode="preview" left-toolbar right-toolbar />
+        <MarkdownView :value="i18n(appDetailData.description)" />
       </div>
       <!-- App Info  End -->
     </section>

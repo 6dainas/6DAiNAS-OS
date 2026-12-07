@@ -1,5 +1,5 @@
 <script>
-import { Swiper, SwiperSlide } from 'vue-awesome-swiper'
+import { Swiper, SwiperSlide } from '@/components/basicComponents/Swiper'
 import sortBy from 'lodash/sortBy'
 import noticeBlock from '@/components/noticBlock/noticeBlock'
 import { mixin } from '@/mixins/mixin'
@@ -39,6 +39,8 @@ export default {
           nextEl: '.swiper-button-next',
           prevEl: '.swiper-button-prev',
           disabledClass: 'swiper-button-disabled',
+          // The buttons are <img> arrows, so Swiper must not insert its own SVG icon.
+          addIcons: false,
         },
         observer: true,
         on: {
