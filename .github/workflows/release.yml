@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, e.g. v0.6.0-beta.6. Must equal SIXDAINAS_VERSION in installer/install.sh and must not be tagged yet."
+        description: "Version to release, e.g. v0.6.0-beta.6. Must equal DEFAULT_SIXDAINAS_VERSION in installer/install.sh and must not be tagged yet."
         required: true
         type: string
 
@@ -60,9 +60,9 @@ jobs:
             exit 1
           fi
           for script in installer/install.sh installer/update.sh; do
-            have="$(sed -n 's/^SIXDAINAS_VERSION="\(.*\)"$/\1/p' "${script}")"
+            have="$(sed -n 's/^readonly DEFAULT_SIXDAINAS_VERSION="\(.*\)"$/\1/p' "${script}")"
             if [ "${have}" != "${RELEASE_VERSION}" ]; then
-              echo "::error::${script} installs ${have}, not ${RELEASE_VERSION}; bump SIXDAINAS_VERSION first"
+              echo "::error::${script} installs ${have}, not ${RELEASE_VERSION}; bump DEFAULT_SIXDAINAS_VERSION first"
               exit 1
             fi
           done
@@ -195,6 +195,10 @@ jobs:
           cd apps/ui
           pnpm install --frozen-lockfile
           pnpm run build
+          # UI 2.0 has its own lockfile and is served additively at /ui-v2/.
+          cd ../ui-v2.0
+          pnpm install --frozen-lockfile --ignore-workspace
+          pnpm run build:sysroot
 
       - name: Package UI
         env:
@@ -235,9 +239,9 @@ jobs:
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
           for script in installer/install.sh installer/update.sh; do
-            have="$(sed -n 's/^SIXDAINAS_VERSION="\(.*\)"$/\1/p' "${script}")"
+            have="$(sed -n 's/^readonly DEFAULT_SIXDAINAS_VERSION="\(.*\)"$/\1/p' "${script}")"
             if [ "${have}" != "${VERSION}" ]; then
-              echo "::error::${script} installs ${have}, not ${VERSION}; bump SIXDAINAS_VERSION before tagging"
+              echo "::error::${script} installs ${have}, not ${VERSION}; bump DEFAULT_SIXDAINAS_VERSION before tagging"
               exit 1
             fi
           done

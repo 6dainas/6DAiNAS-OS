@@ -5,8 +5,8 @@
 #   scripts/release/package.sh services <version> <arch> <bindir> <outdir>
 #       one linux-<arch>-6dainas-<service>-<version>.tar.gz per service
 #   scripts/release/package.sh ui <version> <outdir>
-#       linux-all-6dainas-<version>.tar.gz from apps/ui/build (run the UI
-#       build first)
+#       linux-all-6dainas-<version>.tar.gz from apps/ui/build and
+#       apps/ui-v2.0/build (run both UI builds first)
 #   scripts/release/package.sh rclone <version> <arch> <outdir>
 #       linux-<arch>-6dainas-rclone-<version>.tar.gz with the rclone pinned in
 #       scripts/release/rclone.lock
@@ -37,6 +37,26 @@ add_default_appstore() { # <stage dir>
         "$1/build/scripts/setup/script.d/99-setup-appstore.sh"
 }
 
+# core-api ships the local security sensors and AI (Copilot) runtime
+# provisioners, the AI retry entry point and the packaged uninstaller. The
+# installers' release preflight refuses a core package without them.
+add_core_runtime_files() { # <stage dir>
+    local f
+    for f in provision-security.sh provision-security-sensors.sh; do
+        bash -n "installer/security/${f}"
+        install -Dm755 "installer/security/${f}" "$1/build/sysroot/usr/share/6dainas-os/security/${f}"
+    done
+    for f in provision-ollama.sh provision-ollama-cpu.sh run-ollama-cpu.sh; do
+        bash -n "installer/ai/${f}"
+        install -Dm755 "installer/ai/${f}" "$1/build/sysroot/usr/share/6dainas-os/ai/${f}"
+    done
+    install -Dm644 installer/ai/ollama-pins.env "$1/build/sysroot/usr/share/6dainas-os/ai/ollama-pins.env"
+    install -Dm755 installer/ai/6dainas-ai-retry "$1/build/sysroot/usr/bin/6dainas-ai-retry"
+    bash -n installer/6dainas-uninstall.sh
+    install -Dm755 installer/6dainas-uninstall.sh "$1/build/sysroot/usr/bin/6dainas-uninstall"
+    chmod 0644 "$1/build/sysroot/usr/lib/systemd/system/6dainas-ollama.service"
+}
+
 package_services() {
     local version="$1" arch="$2" bindir="$3" outdir="$4"
     local work svc dir binary stage
@@ -60,6 +80,9 @@ package_services() {
         if [[ "${svc}" == app-management ]]; then
             add_default_appstore "${stage}"
         fi
+        if [[ "${svc}" == core-api ]]; then
+            add_core_runtime_files "${stage}"
+        fi
         tar -czf "${outdir}/linux-${arch}-6dainas-${svc}-${version}.tar.gz" -C "${stage}" .
         echo "Packaged: linux-${arch}-6dainas-${svc}-${version}.tar.gz"
     done <<'EOF'
@@ -81,6 +104,8 @@ package_ui() {
              "${stage}/build/scripts/migration/script.d" \
              "${stage}/build/scripts/setup/script.d"
     cp -r apps/ui/build/sysroot/* "${stage}/build/sysroot/"
+    # UI 2.0 (pnpm run build:sysroot in apps/ui-v2.0), served at /ui-v2/.
+    cp -r apps/ui-v2.0/build/sysroot/* "${stage}/build/sysroot/"
     add_migration_scripts "${stage}"
     tar -czf "${outdir}/linux-all-6dainas-${version}.tar.gz" -C "${stage}" .
     echo "Packaged: linux-all-6dainas-${version}.tar.gz"

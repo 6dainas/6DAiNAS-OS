@@ -85,6 +85,11 @@ jobs:
             (cd "$module" && go test -timeout 120s -skip "$SKIP_TESTS" ./...)
           done
 
+      - name: Security telemetry runtime tests
+        run: |
+          bash tests/security-telemetry/runtime-bootstrap.sh
+          bash tests/security-telemetry/backup-retention.sh
+
       - name: Check Go dependencies for known vulnerabilities
         run: |
           python3 scripts/ci/test_govulncheck_gate.py
@@ -167,11 +172,27 @@ jobs:
           cd apps/ui
           pnpm run build
 
+      - name: Type-check, test and build UI 2.0
+        # UI 2.0 has its own lockfile and is served additively at /ui-v2/.
+        run: |
+          cd apps/ui-v2.0
+          pnpm install --frozen-lockfile --ignore-workspace
+          pnpm typecheck
+          pnpm exec vitest run --maxWorkers=2
+          pnpm run build:sysroot
+
       - name: Upload the UI build for the install test
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ui-sysroot
           path: apps/ui/build/sysroot/
+          retention-days: 1
+
+      - name: Upload the UI 2.0 build for the install test
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ui-v2-sysroot
+          path: apps/ui-v2.0/build/sysroot/
           retention-days: 1
 
 
@@ -213,10 +234,16 @@ jobs:
           name: ui-sysroot
           path: apps/ui/build/sysroot
 
+      - name: Download the UI 2.0 build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ui-v2-sysroot
+          path: apps/ui-v2.0/build/sysroot
+
       - name: Package a release the way the release workflow does
         run: |
           # File names must carry the version install.sh downloads.
-          version="$(sed -n 's/^SIXDAINAS_VERSION="\(.*\)"$/\1/p' installer/install.sh)"
+          version="$(sed -n 's/^readonly DEFAULT_SIXDAINAS_VERSION="\(.*\)"$/\1/p' installer/install.sh)"
           bash scripts/release/build-binaries.sh "${version}" amd64 "" /tmp/bin
           bash scripts/release/package.sh services "${version}" amd64 /tmp/bin /tmp/release
           bash scripts/release/package.sh rclone "${version}" amd64 /tmp/release

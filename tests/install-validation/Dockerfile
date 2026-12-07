@@ -26,7 +26,14 @@ ENV TERM=xterm-256color
 COPY tests/migration/lib/mock-systemctl.sh           /usr/local/bin/systemctl
 COPY tests/migration/lib/mock-docker.sh              /usr/local/bin/docker
 COPY tests/install-validation/lib/mock-curl.sh       /usr/local/bin/curl
+COPY tests/install-validation/lib/mock-security-provisioner.sh /test/lib/mock-security-provisioner.sh
+COPY tests/install-validation/lib/mock-ai-provisioner.sh /test/lib/mock-ai-provisioner.sh
+COPY tests/install-validation/lib/mock-ai-host-resource.sh /usr/local/libexec/mock-ai-host-resource
 RUN chmod +x /usr/local/bin/systemctl /usr/local/bin/docker /usr/local/bin/curl
+RUN chmod +x /test/lib/mock-security-provisioner.sh /test/lib/mock-ai-provisioner.sh
+RUN chmod +x /usr/local/libexec/mock-ai-host-resource \
+    && ln -s /usr/local/libexec/mock-ai-host-resource /usr/local/bin/free \
+    && ln -s /usr/local/libexec/mock-ai-host-resource /usr/local/bin/df
 # useradd / netstat / smartctl / udevil / parted / mount.cifs / smbd —
 # install.sh's Install_Depends + Configuration_Addons probe for these.
 # We provide trivial stubs so the dependency checks pass.
@@ -39,9 +46,13 @@ RUN for bin in useradd usermod systemctl-user devmon@devmon \
         echo 'exit 0'    >> "/usr/local/bin/$(basename $bin)" ; \
         chmod +x         "/usr/local/bin/$(basename $bin)" ; \
     done
+RUN printf '#!/bin/sh\nprintf "rclone v1.61.1\\n"\n' > /usr/local/bin/rclone \
+    && chmod +x /usr/local/bin/rclone
 
 # Test assertion lib
 COPY tests/migration/lib/assert.sh /test/lib/assert.sh
+COPY tests/install-validation/lib/security-release-assertions.sh /test/lib/security-release-assertions.sh
+COPY tests/install-validation/lib/ai-release-assertions.sh /test/lib/ai-release-assertions.sh
 
 # Install scripts under test (live)
 COPY installer/install.sh /test/installer/install.sh

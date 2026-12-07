@@ -10,6 +10,75 @@ set -e
 
 action="${1:-}"
 
+if [[ "${SIXDAINAS_AI_RUNTIME_TEST:-0}" == 1 ]]; then
+    image_state=/tmp/mock-ai-docker-image
+    container_state=/tmp/mock-ai-docker-container
+    owner_state=/tmp/mock-ai-docker-owner
+    network_state=/tmp/mock-ai-docker-network
+    network_owner_state=/tmp/mock-ai-docker-network-owner
+    ai_log=/tmp/mock-ai-docker.log
+    printf '%s\n' "$*" >> "${ai_log}"
+
+    case "${action}:${2:-}" in
+        info:*)
+            printf '/tmp\n'
+            exit 0
+            ;;
+        image:inspect)
+            [[ -f "${image_state}" ]]
+            exit $?
+            ;;
+        image:pull)
+            printf '%s\n' "${3:-}" > "${image_state}"
+            exit 0
+            ;;
+        container:inspect)
+            [[ -f "${container_state}" ]] || exit 1
+            case "$*" in
+                *io.6dainas.component*)
+                    if [[ -s "${owner_state}" ]]; then cat "${owner_state}"; else printf 'ollama-cpu\n'; fi
+                    ;;
+                *HostConfig.Devices*) printf '0\n' ;;
+                *HostConfig.DeviceRequests*) printf '0\n' ;;
+                *'{{.HostConfig.NetworkMode}}'*) printf '6dainas-ai-net\n' ;;
+                *'{{len .NetworkSettings.Networks}}'*) printf '1\n' ;;
+                *'{{if index .NetworkSettings.Networks '* ) printf 'yes\n' ;;
+                *'{{.Image}}'*) printf 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n' ;;
+            esac
+            exit 0
+            ;;
+        container:port)
+            [[ -f "${container_state}" ]] || exit 1
+            printf '127.0.0.1:11435\n'
+            exit 0
+            ;;
+        container:rm|container:stop)
+            rm -f "${container_state}"
+            exit 0
+            ;;
+        network:inspect)
+            [[ -f "${network_state}" ]] || exit 1
+            case "$*" in
+                *io.6dainas.component*)
+                    if [[ -s "${network_owner_state}" ]]; then cat "${network_owner_state}"; else printf 'ollama-cpu-network\n'; fi
+                    ;;
+                *'{{.Driver}}'*) printf 'bridge\n' ;;
+                *com.docker.network.bridge.enable_icc*) printf 'false\n' ;;
+            esac
+            exit 0
+            ;;
+        network:create)
+            : > "${network_state}"
+            printf 'mock-ai-network-id\n'
+            exit 0
+            ;;
+        network:rm)
+            rm -f "${network_state}"
+            exit 0
+            ;;
+    esac
+fi
+
 case "${action}" in
     info)
         if [[ "${MOCK_DOCKER_FAIL:-}" == "info" ]]; then

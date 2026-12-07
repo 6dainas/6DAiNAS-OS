@@ -1,0 +1,3 @@
+# Generated visual-parity screenshots (~190 MB); regenerate with `pnpm parity:capture`.
+# Keep only the README/manifest/measurement text in git.
+docs/parity-evidence/**/*.png

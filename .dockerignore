@@ -1,0 +1,7 @@
+.git
+.github
+**/node_modules
+apps/ui/build
+apps/ui-v2.0/build
+apps/ui-v2.0/dist
+backups

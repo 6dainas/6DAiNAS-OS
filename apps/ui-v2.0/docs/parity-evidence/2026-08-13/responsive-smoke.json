@@ -1,0 +1,3202 @@
+{
+  "capturedAt": "2026-08-13T17:45:00.737Z",
+  "baseUrl": "http://10.0.0.6/ui-v2/",
+  "gatewayEntryAsset": "/ui-v2/assets/index-CfQOrd2x.js",
+  "fixtureMode": "representative",
+  "viewports": [
+    {
+      "label": "1440x900",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "label": "1280x800",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "label": "1024x768",
+      "width": 1024,
+      "height": 768
+    },
+    {
+      "label": "390x844",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "200%-reflow-equivalent",
+      "width": 836,
+      "height": 471,
+      "note": "1672x941 CSS viewport reflowed to half width and height"
+    }
+  ],
+  "routeCount": 10,
+  "sampleCount": 50,
+  "acceptance": {
+    "minimumTextPx": 12,
+    "minimumIconOnlyTargetPx": 36,
+    "horizontalOverflowPx": 0
+  },
+  "requestAudit": {
+    "total": 510,
+    "fixture": 510,
+    "blockedExternal": 0,
+    "blockedWrite": 0,
+    "blockedUnknown": 0
+  },
+  "failureCount": 0,
+  "failures": [],
+  "results": [
+    {
+      "viewportLabel": "1440x900",
+      "route": "dashboard",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": "not-applicable"
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1424,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 779
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 904,
+          "height": 799
+        },
+        "copilot": {
+          "x": 1147,
+          "y": 68,
+          "width": 285,
+          "height": 779
+        },
+        "status": {
+          "x": 0,
+          "y": 859,
+          "width": 1440,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1440x900",
+      "route": "analytics",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": "not-applicable"
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1424,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 779
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 904,
+          "height": 799
+        },
+        "copilot": {
+          "x": 1147,
+          "y": 68,
+          "width": 285,
+          "height": 779
+        },
+        "status": {
+          "x": 0,
+          "y": 859,
+          "width": 1440,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1440x900",
+      "route": "alerts",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": "not-applicable"
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1424,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 779
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 904,
+          "height": 799
+        },
+        "copilot": {
+          "x": 1147,
+          "y": 68,
+          "width": 285,
+          "height": 779
+        },
+        "status": {
+          "x": 0,
+          "y": 859,
+          "width": 1440,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1440x900",
+      "route": "store",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": "not-applicable"
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1424,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 779
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 904,
+          "height": 799
+        },
+        "copilot": {
+          "x": 1147,
+          "y": 68,
+          "width": 285,
+          "height": 779
+        },
+        "status": {
+          "x": 0,
+          "y": 859,
+          "width": 1440,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1440x900",
+      "route": "marketplace",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": "not-applicable"
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1424,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 779
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 904,
+          "height": 799
+        },
+        "copilot": {
+          "x": 1147,
+          "y": 68,
+          "width": 285,
+          "height": 779
+        },
+        "status": {
+          "x": 0,
+          "y": 859,
+          "width": 1440,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1440x900",
+      "route": "connect",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": "not-applicable"
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1424,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 779
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 904,
+          "height": 799
+        },
+        "copilot": {
+          "x": 1147,
+          "y": 68,
+          "width": 285,
+          "height": 779
+        },
+        "status": {
+          "x": 0,
+          "y": 859,
+          "width": 1440,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1440x900",
+      "route": "apps",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": "not-applicable"
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1424,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 779
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 904,
+          "height": 799
+        },
+        "copilot": {
+          "x": 1147,
+          "y": 68,
+          "width": 285,
+          "height": 779
+        },
+        "status": {
+          "x": 0,
+          "y": 859,
+          "width": 1440,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1440x900",
+      "route": "security",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": "not-applicable"
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1424,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 779
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 904,
+          "height": 799
+        },
+        "copilot": {
+          "x": 1147,
+          "y": 68,
+          "width": 285,
+          "height": 779
+        },
+        "status": {
+          "x": 0,
+          "y": 859,
+          "width": 1440,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1440x900",
+      "route": "network",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": "not-applicable"
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1424,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 779
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 904,
+          "height": 799
+        },
+        "copilot": {
+          "x": 1147,
+          "y": 68,
+          "width": 285,
+          "height": 779
+        },
+        "status": {
+          "x": 0,
+          "y": 859,
+          "width": 1440,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1440x900",
+      "route": "files",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": "not-applicable"
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1424,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 779
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 904,
+          "height": 799
+        },
+        "copilot": {
+          "x": 1147,
+          "y": 68,
+          "width": 285,
+          "height": 779
+        },
+        "status": {
+          "x": 0,
+          "y": 859,
+          "width": 1440,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1280x800",
+      "route": "dashboard",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1264,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 679
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 1039,
+          "height": 699
+        },
+        "copilot": {
+          "x": 1290,
+          "y": 60,
+          "width": 330,
+          "height": 699
+        },
+        "status": {
+          "x": 0,
+          "y": 759,
+          "width": 1280,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1280x800",
+      "route": "analytics",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1264,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 679
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 1039,
+          "height": 699
+        },
+        "copilot": {
+          "x": 1290,
+          "y": 60,
+          "width": 330,
+          "height": 699
+        },
+        "status": {
+          "x": 0,
+          "y": 759,
+          "width": 1280,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1280x800",
+      "route": "alerts",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1264,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 679
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 1039,
+          "height": 699
+        },
+        "copilot": {
+          "x": 1290,
+          "y": 60,
+          "width": 330,
+          "height": 699
+        },
+        "status": {
+          "x": 0,
+          "y": 759,
+          "width": 1280,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1280x800",
+      "route": "store",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1264,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 679
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 1039,
+          "height": 699
+        },
+        "copilot": {
+          "x": 1290,
+          "y": 60,
+          "width": 330,
+          "height": 699
+        },
+        "status": {
+          "x": 0,
+          "y": 759,
+          "width": 1280,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1280x800",
+      "route": "marketplace",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1264,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 679
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 1039,
+          "height": 699
+        },
+        "copilot": {
+          "x": 1290,
+          "y": 60,
+          "width": 330,
+          "height": 699
+        },
+        "status": {
+          "x": 0,
+          "y": 759,
+          "width": 1280,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1280x800",
+      "route": "connect",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1264,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 679
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 1039,
+          "height": 699
+        },
+        "copilot": {
+          "x": 1290,
+          "y": 60,
+          "width": 330,
+          "height": 699
+        },
+        "status": {
+          "x": 0,
+          "y": 759,
+          "width": 1280,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1280x800",
+      "route": "apps",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1264,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 679
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 1039,
+          "height": 699
+        },
+        "copilot": {
+          "x": 1290,
+          "y": 60,
+          "width": 330,
+          "height": 699
+        },
+        "status": {
+          "x": 0,
+          "y": 759,
+          "width": 1280,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1280x800",
+      "route": "security",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1264,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 679
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 1039,
+          "height": 699
+        },
+        "copilot": {
+          "x": 1290,
+          "y": 60,
+          "width": 330,
+          "height": 699
+        },
+        "status": {
+          "x": 0,
+          "y": 759,
+          "width": 1280,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1280x800",
+      "route": "network",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1264,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 679
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 1039,
+          "height": 699
+        },
+        "copilot": {
+          "x": 1290,
+          "y": 60,
+          "width": 330,
+          "height": 699
+        },
+        "status": {
+          "x": 0,
+          "y": 759,
+          "width": 1280,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1280x800",
+      "route": "files",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1264,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 679
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 1039,
+          "height": 699
+        },
+        "copilot": {
+          "x": 1290,
+          "y": 60,
+          "width": 330,
+          "height": 699
+        },
+        "status": {
+          "x": 0,
+          "y": 759,
+          "width": 1280,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1024x768",
+      "route": "dashboard",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1008,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 647
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 783,
+          "height": 667
+        },
+        "copilot": {
+          "x": 1034,
+          "y": 60,
+          "width": 330,
+          "height": 667
+        },
+        "status": {
+          "x": 0,
+          "y": 727,
+          "width": 1024,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1024x768",
+      "route": "analytics",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1008,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 647
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 783,
+          "height": 667
+        },
+        "copilot": {
+          "x": 1034,
+          "y": 60,
+          "width": 330,
+          "height": 667
+        },
+        "status": {
+          "x": 0,
+          "y": 727,
+          "width": 1024,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1024x768",
+      "route": "alerts",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1008,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 647
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 783,
+          "height": 667
+        },
+        "copilot": {
+          "x": 1034,
+          "y": 60,
+          "width": 330,
+          "height": 667
+        },
+        "status": {
+          "x": 0,
+          "y": 727,
+          "width": 1024,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1024x768",
+      "route": "store",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1008,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 647
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 783,
+          "height": 667
+        },
+        "copilot": {
+          "x": 1034,
+          "y": 60,
+          "width": 330,
+          "height": 667
+        },
+        "status": {
+          "x": 0,
+          "y": 727,
+          "width": 1024,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1024x768",
+      "route": "marketplace",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1008,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 647
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 783,
+          "height": 667
+        },
+        "copilot": {
+          "x": 1034,
+          "y": 60,
+          "width": 330,
+          "height": 667
+        },
+        "status": {
+          "x": 0,
+          "y": 727,
+          "width": 1024,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1024x768",
+      "route": "connect",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1008,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 647
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 783,
+          "height": 667
+        },
+        "copilot": {
+          "x": 1034,
+          "y": 60,
+          "width": 330,
+          "height": 667
+        },
+        "status": {
+          "x": 0,
+          "y": 727,
+          "width": 1024,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1024x768",
+      "route": "apps",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1008,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 647
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 783,
+          "height": 667
+        },
+        "copilot": {
+          "x": 1034,
+          "y": 60,
+          "width": 330,
+          "height": 667
+        },
+        "status": {
+          "x": 0,
+          "y": 727,
+          "width": 1024,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1024x768",
+      "route": "security",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1008,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 647
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 783,
+          "height": 667
+        },
+        "copilot": {
+          "x": 1034,
+          "y": 60,
+          "width": 330,
+          "height": 667
+        },
+        "status": {
+          "x": 0,
+          "y": 727,
+          "width": 1024,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1024x768",
+      "route": "network",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1008,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 647
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 783,
+          "height": 667
+        },
+        "copilot": {
+          "x": 1034,
+          "y": 60,
+          "width": 330,
+          "height": 667
+        },
+        "status": {
+          "x": 0,
+          "y": 727,
+          "width": 1024,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "1024x768",
+      "route": "files",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": "not-applicable",
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 1024,
+        "height": 768,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 8,
+          "y": 0,
+          "width": 1008,
+          "height": 60
+        },
+        "navigation": {
+          "x": 8,
+          "y": 68,
+          "width": 215,
+          "height": 647
+        },
+        "main": {
+          "x": 233,
+          "y": 60,
+          "width": 783,
+          "height": 667
+        },
+        "copilot": {
+          "x": 1034,
+          "y": 60,
+          "width": 330,
+          "height": 667
+        },
+        "status": {
+          "x": 0,
+          "y": 727,
+          "width": 1024,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "390x844",
+      "route": "dashboard",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 7,
+          "y": 0,
+          "width": 376,
+          "height": 62
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 828
+        },
+        "main": {
+          "x": 7,
+          "y": 62,
+          "width": 376,
+          "height": 744
+        },
+        "copilot": {
+          "x": 401,
+          "y": 62,
+          "width": 330,
+          "height": 744
+        },
+        "status": {
+          "x": 0,
+          "y": 806,
+          "width": 390,
+          "height": 38
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "390x844",
+      "route": "analytics",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 7,
+          "y": 0,
+          "width": 376,
+          "height": 62
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 828
+        },
+        "main": {
+          "x": 7,
+          "y": 62,
+          "width": 376,
+          "height": 744
+        },
+        "copilot": {
+          "x": 401,
+          "y": 62,
+          "width": 330,
+          "height": 744
+        },
+        "status": {
+          "x": 0,
+          "y": 806,
+          "width": 390,
+          "height": 38
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "390x844",
+      "route": "alerts",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 7,
+          "y": 0,
+          "width": 376,
+          "height": 62
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 828
+        },
+        "main": {
+          "x": 7,
+          "y": 62,
+          "width": 376,
+          "height": 744
+        },
+        "copilot": {
+          "x": 401,
+          "y": 62,
+          "width": 330,
+          "height": 744
+        },
+        "status": {
+          "x": 0,
+          "y": 806,
+          "width": 390,
+          "height": 38
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "390x844",
+      "route": "store",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 7,
+          "y": 0,
+          "width": 376,
+          "height": 62
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 828
+        },
+        "main": {
+          "x": 7,
+          "y": 62,
+          "width": 376,
+          "height": 744
+        },
+        "copilot": {
+          "x": 401,
+          "y": 62,
+          "width": 330,
+          "height": 744
+        },
+        "status": {
+          "x": 0,
+          "y": 806,
+          "width": 390,
+          "height": 38
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "390x844",
+      "route": "marketplace",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 7,
+          "y": 0,
+          "width": 376,
+          "height": 62
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 828
+        },
+        "main": {
+          "x": 7,
+          "y": 62,
+          "width": 376,
+          "height": 744
+        },
+        "copilot": {
+          "x": 401,
+          "y": 62,
+          "width": 330,
+          "height": 744
+        },
+        "status": {
+          "x": 0,
+          "y": 806,
+          "width": 390,
+          "height": 38
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "390x844",
+      "route": "connect",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 7,
+          "y": 0,
+          "width": 376,
+          "height": 62
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 828
+        },
+        "main": {
+          "x": 7,
+          "y": 62,
+          "width": 376,
+          "height": 744
+        },
+        "copilot": {
+          "x": 401,
+          "y": 62,
+          "width": 330,
+          "height": 744
+        },
+        "status": {
+          "x": 0,
+          "y": 806,
+          "width": 390,
+          "height": 38
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "390x844",
+      "route": "apps",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 7,
+          "y": 0,
+          "width": 376,
+          "height": 62
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 828
+        },
+        "main": {
+          "x": 7,
+          "y": 62,
+          "width": 376,
+          "height": 744
+        },
+        "copilot": {
+          "x": 401,
+          "y": 62,
+          "width": 330,
+          "height": 744
+        },
+        "status": {
+          "x": 0,
+          "y": 806,
+          "width": 390,
+          "height": 38
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "390x844",
+      "route": "security",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 7,
+          "y": 0,
+          "width": 376,
+          "height": 62
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 828
+        },
+        "main": {
+          "x": 7,
+          "y": 62,
+          "width": 376,
+          "height": 744
+        },
+        "copilot": {
+          "x": 401,
+          "y": 62,
+          "width": 330,
+          "height": 744
+        },
+        "status": {
+          "x": 0,
+          "y": 806,
+          "width": 390,
+          "height": 38
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "390x844",
+      "route": "network",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 7,
+          "y": 0,
+          "width": 376,
+          "height": 62
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 828
+        },
+        "main": {
+          "x": 7,
+          "y": 62,
+          "width": 376,
+          "height": 744
+        },
+        "copilot": {
+          "x": 401,
+          "y": 62,
+          "width": 330,
+          "height": 744
+        },
+        "status": {
+          "x": 0,
+          "y": 806,
+          "width": 390,
+          "height": 38
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "390x844",
+      "route": "files",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 7,
+          "y": 0,
+          "width": 376,
+          "height": 62
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 828
+        },
+        "main": {
+          "x": 7,
+          "y": 62,
+          "width": 376,
+          "height": 744
+        },
+        "copilot": {
+          "x": 401,
+          "y": 62,
+          "width": 330,
+          "height": 744
+        },
+        "status": {
+          "x": 0,
+          "y": 806,
+          "width": 390,
+          "height": 38
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "200%-reflow-equivalent",
+      "route": "dashboard",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 836,
+        "height": 471,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 10,
+          "y": 0,
+          "width": 816,
+          "height": 60
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 455
+        },
+        "main": {
+          "x": 10,
+          "y": 60,
+          "width": 816,
+          "height": 370
+        },
+        "copilot": {
+          "x": 846,
+          "y": 60,
+          "width": 330,
+          "height": 370
+        },
+        "status": {
+          "x": 2,
+          "y": 430,
+          "width": 832,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "200%-reflow-equivalent",
+      "route": "analytics",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 836,
+        "height": 471,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 10,
+          "y": 0,
+          "width": 816,
+          "height": 60
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 455
+        },
+        "main": {
+          "x": 10,
+          "y": 60,
+          "width": 816,
+          "height": 370
+        },
+        "copilot": {
+          "x": 846,
+          "y": 60,
+          "width": 330,
+          "height": 370
+        },
+        "status": {
+          "x": 2,
+          "y": 430,
+          "width": 832,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "200%-reflow-equivalent",
+      "route": "alerts",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 836,
+        "height": 471,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 10,
+          "y": 0,
+          "width": 816,
+          "height": 60
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 455
+        },
+        "main": {
+          "x": 10,
+          "y": 60,
+          "width": 816,
+          "height": 370
+        },
+        "copilot": {
+          "x": 846,
+          "y": 60,
+          "width": 330,
+          "height": 370
+        },
+        "status": {
+          "x": 2,
+          "y": 430,
+          "width": 832,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "200%-reflow-equivalent",
+      "route": "store",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 836,
+        "height": 471,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 10,
+          "y": 0,
+          "width": 816,
+          "height": 60
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 455
+        },
+        "main": {
+          "x": 10,
+          "y": 60,
+          "width": 816,
+          "height": 370
+        },
+        "copilot": {
+          "x": 846,
+          "y": 60,
+          "width": 330,
+          "height": 370
+        },
+        "status": {
+          "x": 2,
+          "y": 430,
+          "width": 832,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "200%-reflow-equivalent",
+      "route": "marketplace",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 836,
+        "height": 471,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 10,
+          "y": 0,
+          "width": 816,
+          "height": 60
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 455
+        },
+        "main": {
+          "x": 10,
+          "y": 60,
+          "width": 816,
+          "height": 370
+        },
+        "copilot": {
+          "x": 846,
+          "y": 60,
+          "width": 330,
+          "height": 370
+        },
+        "status": {
+          "x": 2,
+          "y": 430,
+          "width": 832,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "200%-reflow-equivalent",
+      "route": "connect",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 836,
+        "height": 471,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 10,
+          "y": 0,
+          "width": 816,
+          "height": 60
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 455
+        },
+        "main": {
+          "x": 10,
+          "y": 60,
+          "width": 816,
+          "height": 370
+        },
+        "copilot": {
+          "x": 846,
+          "y": 60,
+          "width": 330,
+          "height": 370
+        },
+        "status": {
+          "x": 2,
+          "y": 430,
+          "width": 832,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "200%-reflow-equivalent",
+      "route": "apps",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 836,
+        "height": 471,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 10,
+          "y": 0,
+          "width": 816,
+          "height": 60
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 455
+        },
+        "main": {
+          "x": 10,
+          "y": 60,
+          "width": 816,
+          "height": 370
+        },
+        "copilot": {
+          "x": 846,
+          "y": 60,
+          "width": 330,
+          "height": 370
+        },
+        "status": {
+          "x": 2,
+          "y": 430,
+          "width": 832,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "200%-reflow-equivalent",
+      "route": "security",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 836,
+        "height": 471,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 10,
+          "y": 0,
+          "width": 816,
+          "height": 60
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 455
+        },
+        "main": {
+          "x": 10,
+          "y": 60,
+          "width": 816,
+          "height": 370
+        },
+        "copilot": {
+          "x": 846,
+          "y": 60,
+          "width": 330,
+          "height": 370
+        },
+        "status": {
+          "x": 2,
+          "y": 430,
+          "width": 832,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "200%-reflow-equivalent",
+      "route": "network",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 836,
+        "height": 471,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 10,
+          "y": 0,
+          "width": 816,
+          "height": 60
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 455
+        },
+        "main": {
+          "x": 10,
+          "y": 60,
+          "width": 816,
+          "height": 370
+        },
+        "copilot": {
+          "x": 846,
+          "y": 60,
+          "width": 330,
+          "height": 370
+        },
+        "status": {
+          "x": 2,
+          "y": 430,
+          "width": 832,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    },
+    {
+      "viewportLabel": "200%-reflow-equivalent",
+      "route": "files",
+      "httpStatus": 200,
+      "drawers": {
+        "navigation": true,
+        "copilot": true
+      },
+      "focus": {
+        "element": "a.brand-lockup",
+        "visible": true,
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "none 3px"
+      },
+      "viewport": {
+        "width": 836,
+        "height": 471,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "geometry": {
+        "header": {
+          "x": 10,
+          "y": 0,
+          "width": 816,
+          "height": 60
+        },
+        "navigation": {
+          "x": -290,
+          "y": 8,
+          "width": 280,
+          "height": 455
+        },
+        "main": {
+          "x": 10,
+          "y": 60,
+          "width": 816,
+          "height": 370
+        },
+        "copilot": {
+          "x": 846,
+          "y": 60,
+          "width": 330,
+          "height": 370
+        },
+        "status": {
+          "x": 2,
+          "y": 430,
+          "width": 832,
+          "height": 41
+        }
+      },
+      "text": {
+        "minimumPx": 12,
+        "undersized": []
+      },
+      "overflow": {
+        "documentX": 0,
+        "mainX": 0,
+        "mainVerticalScrollAvailable": true
+      },
+      "iconTargetViolations": []
+    }
+  ]
+}

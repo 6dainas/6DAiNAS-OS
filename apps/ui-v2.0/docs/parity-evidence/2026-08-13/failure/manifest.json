@@ -1,0 +1,5361 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-08-13T17:46:24.923Z",
+  "fixedBrowserTime": "2026-08-13T07:45:00.000Z",
+  "baseUrl": "http://10.0.0.6/ui-v2/",
+  "productionGatewayTarget": true,
+  "fixtureMode": "failure",
+  "viewport": {
+    "width": 1672,
+    "height": 941
+  },
+  "deviceScaleFactor": 1,
+  "reducedMotion": "reduce",
+  "outputDir": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure",
+  "repositoryRoot": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS",
+  "commit": "a42d2118ee0ea6ab6200cdac02a2a2b1f4469f7c",
+  "worktreeDirty": true,
+  "browser": {
+    "version": "151.0.7922.108",
+    "headless": true
+  },
+  "runtime": {
+    "node": "v22.23.2",
+    "platform": "linux-x64",
+    "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5+esm10 Copyright (c) 2000-2023 the FFmpeg developers"
+  },
+  "gatewayEntryAsset": "/ui-v2/assets/index-CfQOrd2x.js",
+  "routes": [
+    {
+      "slug": "dashboard",
+      "title": "Dashboard",
+      "hash": "/",
+      "navigation": {
+        "status": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "referenceSource": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/docs/6DAINAS-Assets/ui-v2.0 MockUp/ChatGPT Image Aug 12, 2026, 10_19_52 AM.png",
+      "artifacts": {
+        "candidate": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/candidates/dashboard.png",
+        "reference": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/references/dashboard.png",
+        "overlay": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/overlays/dashboard.png",
+        "diff": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/diffs/dashboard.png",
+        "measurements": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/measurements/dashboard.json"
+      },
+      "hashes": {
+        "candidate": "8512a5d7cccf1666d4dd0a66f1c07c600cc8f3faf23f92695bc24ddfa0ea22fb",
+        "reference": "42f0d44ea347b60d28c4238b70495026730f92a22f467519459a007b4e31f636"
+      },
+      "comparisons": {
+        "overlay": true,
+        "diff": true,
+        "errors": []
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "measurements": {
+        "route": "dashboard",
+        "title": "Dashboard",
+        "url": "http://10.0.0.6/ui-v2/#/",
+        "documentTitle": "6DAiNAS-OS UI 2.0",
+        "viewport": {
+          "width": 1672,
+          "height": 941,
+          "devicePixelRatio": 1,
+          "visualViewportScale": 1
+        },
+        "geometry": {
+          "shell": {
+            "x": 0,
+            "y": 0,
+            "width": 1672,
+            "height": 941,
+            "right": 1672,
+            "bottom": 941
+          },
+          "header": {
+            "x": 8,
+            "y": 0,
+            "width": 1656,
+            "height": 60,
+            "right": 1664,
+            "bottom": 60
+          },
+          "leftNavigation": {
+            "x": 8,
+            "y": 68,
+            "width": 240,
+            "height": 820,
+            "right": 248,
+            "bottom": 888
+          },
+          "mainCanvas": {
+            "x": 262,
+            "y": 60,
+            "width": 1078,
+            "height": 840,
+            "right": 1340,
+            "bottom": 900
+          },
+          "copilot": {
+            "x": 1354,
+            "y": 68,
+            "width": 310,
+            "height": 820,
+            "right": 1664,
+            "bottom": 888
+          },
+          "statusBar": {
+            "x": 0,
+            "y": 900,
+            "width": 1672,
+            "height": 41,
+            "right": 1672,
+            "bottom": 941
+          }
+        },
+        "routeRegions": {
+          "content": {
+            "selector": ".dashboard-content",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 816,
+              "right": 1340,
+              "bottom": 884
+            },
+            "clientWidth": 1078,
+            "clientHeight": 816,
+            "scrollWidth": 1078,
+            "scrollHeight": 816,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "hero": {
+            "selector": ".dashboard-hero",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 243,
+              "right": 1340,
+              "bottom": 311
+            },
+            "clientWidth": 1076,
+            "clientHeight": 241,
+            "scrollWidth": 1076,
+            "scrollHeight": 241,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "summaries": {
+            "selector": ".metric-grid",
+            "box": {
+              "x": 284,
+              "y": 154.09,
+              "width": 1034,
+              "height": 140,
+              "right": 1318,
+              "bottom": 294.09
+            },
+            "clientWidth": 1034,
+            "clientHeight": 140,
+            "scrollWidth": 1034,
+            "scrollHeight": 140,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "primaryRow": {
+            "selector": ".dashboard-grid-top",
+            "box": {
+              "x": 262,
+              "y": 325,
+              "width": 1078,
+              "height": 283,
+              "right": 1340,
+              "bottom": 608
+            },
+            "clientWidth": 1078,
+            "clientHeight": 283,
+            "scrollWidth": 1078,
+            "scrollHeight": 283,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "secondaryRow": {
+            "selector": ".dashboard-grid-bottom",
+            "box": {
+              "x": 262,
+              "y": 622,
+              "width": 1078,
+              "height": 262,
+              "right": 1340,
+              "bottom": 884
+            },
+            "clientWidth": 1078,
+            "clientHeight": 262,
+            "scrollWidth": 1078,
+            "scrollHeight": 262,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          }
+        },
+        "shellAcceptance": {
+          "header": true,
+          "statusBar": true,
+          "leftNavigation": true,
+          "copilot": true,
+          "mainCanvas": true
+        },
+        "visibleText": {
+          "count": 81,
+          "minimumPx": 12,
+          "undersizedCount": 0,
+          "undersized": []
+        },
+        "horizontalOverflow": {
+          "documentPx": 0,
+          "documentScrollWidth": 1672,
+          "mainPx": 0,
+          "mainClientWidth": 1078,
+          "mainScrollWidth": 1078,
+          "overflowingElements": [
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 172,
+              "overflowX": "hidden",
+              "box": {
+                "x": 289,
+                "y": 29.5,
+                "width": 1,
+                "height": 1,
+                "right": 290,
+                "bottom": 30.5
+              }
+            },
+            {
+              "element": "p",
+              "clientWidth": 124,
+              "scrollWidth": 134,
+              "overflowX": "visible",
+              "box": {
+                "x": 342,
+                "y": 243.09,
+                "width": 124.19,
+                "height": 18,
+                "right": 466.19,
+                "bottom": 261.09
+              }
+            },
+            {
+              "element": "p",
+              "clientWidth": 124,
+              "scrollWidth": 134,
+              "overflowX": "visible",
+              "box": {
+                "x": 551.19,
+                "y": 243.09,
+                "width": 124.2,
+                "height": 18,
+                "right": 675.39,
+                "bottom": 261.09
+              }
+            },
+            {
+              "element": "p",
+              "clientWidth": 124,
+              "scrollWidth": 129,
+              "overflowX": "visible",
+              "box": {
+                "x": 969.59,
+                "y": 243.09,
+                "width": 124.2,
+                "height": 18,
+                "right": 1093.8,
+                "bottom": 261.09
+              }
+            },
+            {
+              "element": "p",
+              "clientWidth": 124,
+              "scrollWidth": 132,
+              "overflowX": "visible",
+              "box": {
+                "x": 1178.8,
+                "y": 243.09,
+                "width": 124.19,
+                "height": 18,
+                "right": 1302.98,
+                "bottom": 261.09
+              }
+            },
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 223,
+              "overflowX": "hidden",
+              "box": {
+                "x": 1382,
+                "y": 334.78,
+                "width": 1,
+                "height": 1,
+                "right": 1383,
+                "bottom": 335.78
+              }
+            }
+          ]
+        },
+        "iconOnlyControls": {
+          "count": 10,
+          "violationCount": 0,
+          "controls": [
+            {
+              "element": "button.icon-button.notification-button",
+              "accessibleName": "Notifications",
+              "disabled": true,
+              "box": {
+                "x": 1431,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1467,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "Use light theme",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "System activity",
+              "disabled": true,
+              "box": {
+                "x": 1519,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1555,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "a.icon-button.settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1563,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1599,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.desktop-collapse",
+              "accessibleName": "Collapse AI Copilot",
+              "disabled": false,
+              "box": {
+                "x": 1611,
+                "y": 85,
+                "width": 36,
+                "height": 36,
+                "right": 1647,
+                "bottom": 121
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Send question",
+              "disabled": true,
+              "box": {
+                "x": 1600,
+                "y": 368.78,
+                "width": 36,
+                "height": 36,
+                "right": 1636,
+                "bottom": 404.78
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Cloud downloads",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Scheduled tasks",
+              "disabled": true,
+              "box": {
+                "x": 1523,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1559,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "USB devices",
+              "disabled": true,
+              "box": {
+                "x": 1571,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1607,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "a.status-settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1619,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1655,
+                "bottom": 939
+              },
+              "violation": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "slug": "analytics",
+      "title": "Analytics",
+      "hash": "/analytics",
+      "navigation": {
+        "status": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "referenceSource": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/docs/6DAINAS-Assets/ui-v2.0 MockUp/ChatGPT Image Aug 12, 2026, 12_42_28 PM.png",
+      "artifacts": {
+        "candidate": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/candidates/analytics.png",
+        "reference": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/references/analytics.png",
+        "overlay": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/overlays/analytics.png",
+        "diff": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/diffs/analytics.png",
+        "measurements": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/measurements/analytics.json"
+      },
+      "hashes": {
+        "candidate": "823daac261fe2126e86508d7642bbd128bb2da35953884f141a5e08f83ba82c2",
+        "reference": "eb2b6dcf159ff561f8d7986c9dec19b48d149db8bc81e37cedcb5419c99894e9"
+      },
+      "comparisons": {
+        "overlay": true,
+        "diff": true,
+        "errors": []
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "measurements": {
+        "route": "analytics",
+        "title": "Analytics",
+        "url": "http://10.0.0.6/ui-v2/#/analytics",
+        "documentTitle": "6DAiNAS-OS UI 2.0",
+        "viewport": {
+          "width": 1672,
+          "height": 941,
+          "devicePixelRatio": 1,
+          "visualViewportScale": 1
+        },
+        "geometry": {
+          "shell": {
+            "x": 0,
+            "y": 0,
+            "width": 1672,
+            "height": 941,
+            "right": 1672,
+            "bottom": 941
+          },
+          "header": {
+            "x": 8,
+            "y": 0,
+            "width": 1656,
+            "height": 60,
+            "right": 1664,
+            "bottom": 60
+          },
+          "leftNavigation": {
+            "x": 8,
+            "y": 68,
+            "width": 240,
+            "height": 820,
+            "right": 248,
+            "bottom": 888
+          },
+          "mainCanvas": {
+            "x": 262,
+            "y": 60,
+            "width": 1078,
+            "height": 840,
+            "right": 1340,
+            "bottom": 900
+          },
+          "copilot": {
+            "x": 1354,
+            "y": 68,
+            "width": 310,
+            "height": 820,
+            "right": 1664,
+            "bottom": 888
+          },
+          "statusBar": {
+            "x": 0,
+            "y": 900,
+            "width": 1672,
+            "height": 41,
+            "right": 1672,
+            "bottom": 941
+          }
+        },
+        "routeRegions": {
+          "content": {
+            "selector": ".analytics-content",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 699,
+              "right": 1340,
+              "bottom": 767
+            },
+            "clientWidth": 1078,
+            "clientHeight": 699,
+            "scrollWidth": 1078,
+            "scrollHeight": 699,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "heading": {
+            "selector": ".analytics-heading",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 60,
+              "right": 1340,
+              "bottom": 128
+            },
+            "clientWidth": 1076,
+            "clientHeight": 58,
+            "scrollWidth": 1076,
+            "scrollHeight": 58,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "summaries": {
+            "selector": ".analytics-summary-grid",
+            "box": {
+              "x": 262,
+              "y": 194,
+              "width": 1078,
+              "height": 128,
+              "right": 1340,
+              "bottom": 322
+            },
+            "clientWidth": 1078,
+            "clientHeight": 128,
+            "scrollWidth": 1078,
+            "scrollHeight": 128,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "performance": {
+            "selector": ".performance-panel",
+            "box": {
+              "x": 262,
+              "y": 334,
+              "width": 1078,
+              "height": 203,
+              "right": 1340,
+              "bottom": 537
+            },
+            "clientWidth": 1076,
+            "clientHeight": 201,
+            "scrollWidth": 1076,
+            "scrollHeight": 204,
+            "horizontalScroll": false,
+            "verticalScroll": true
+          },
+          "details": {
+            "selector": ".analytics-detail-grid",
+            "box": {
+              "x": 262,
+              "y": 549,
+              "width": 1078,
+              "height": 218,
+              "right": 1340,
+              "bottom": 767
+            },
+            "clientWidth": 1078,
+            "clientHeight": 218,
+            "scrollWidth": 1078,
+            "scrollHeight": 218,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          }
+        },
+        "shellAcceptance": {
+          "header": true,
+          "statusBar": true,
+          "leftNavigation": true,
+          "copilot": true,
+          "mainCanvas": true
+        },
+        "visibleText": {
+          "count": 85,
+          "minimumPx": 12,
+          "undersizedCount": 0,
+          "undersized": []
+        },
+        "horizontalOverflow": {
+          "documentPx": 0,
+          "documentScrollWidth": 1672,
+          "mainPx": 0,
+          "mainClientWidth": 1078,
+          "mainScrollWidth": 1078,
+          "overflowingElements": [
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 172,
+              "overflowX": "hidden",
+              "box": {
+                "x": 289,
+                "y": 29.5,
+                "width": 1,
+                "height": 1,
+                "right": 290,
+                "bottom": 30.5
+              }
+            },
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 223,
+              "overflowX": "hidden",
+              "box": {
+                "x": 1382,
+                "y": 334.78,
+                "width": 1,
+                "height": 1,
+                "right": 1383,
+                "bottom": 335.78
+              }
+            }
+          ]
+        },
+        "iconOnlyControls": {
+          "count": 10,
+          "violationCount": 0,
+          "controls": [
+            {
+              "element": "button.icon-button.notification-button",
+              "accessibleName": "Notifications",
+              "disabled": true,
+              "box": {
+                "x": 1431,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1467,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "Use light theme",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "System activity",
+              "disabled": true,
+              "box": {
+                "x": 1519,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1555,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "a.icon-button.settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1563,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1599,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.desktop-collapse",
+              "accessibleName": "Collapse AI Copilot",
+              "disabled": false,
+              "box": {
+                "x": 1611,
+                "y": 85,
+                "width": 36,
+                "height": 36,
+                "right": 1647,
+                "bottom": 121
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Send question",
+              "disabled": true,
+              "box": {
+                "x": 1600,
+                "y": 368.78,
+                "width": 36,
+                "height": 36,
+                "right": 1636,
+                "bottom": 404.78
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Cloud downloads",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Scheduled tasks",
+              "disabled": true,
+              "box": {
+                "x": 1523,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1559,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "USB devices",
+              "disabled": true,
+              "box": {
+                "x": 1571,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1607,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "a.status-settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1619,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1655,
+                "bottom": 939
+              },
+              "violation": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "slug": "alerts",
+      "title": "Alerts & Notifications",
+      "hash": "/alerts",
+      "navigation": {
+        "status": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "referenceSource": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/docs/6DAINAS-Assets/ui-v2.0 MockUp/ChatGPT Image Aug 12, 2026, 12_42_39 PM.png",
+      "artifacts": {
+        "candidate": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/candidates/alerts.png",
+        "reference": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/references/alerts.png",
+        "overlay": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/overlays/alerts.png",
+        "diff": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/diffs/alerts.png",
+        "measurements": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/measurements/alerts.json"
+      },
+      "hashes": {
+        "candidate": "0414a141f7be2156ad705128b49275482f276a2623d35f464ff16caffa0572c8",
+        "reference": "b0a93fd8ae635a93f84028ce91c5d525fe8cb423efdd6a19598c47306d179968"
+      },
+      "comparisons": {
+        "overlay": true,
+        "diff": true,
+        "errors": []
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "measurements": {
+        "route": "alerts",
+        "title": "Alerts & Notifications",
+        "url": "http://10.0.0.6/ui-v2/#/alerts",
+        "documentTitle": "6DAiNAS-OS UI 2.0",
+        "viewport": {
+          "width": 1672,
+          "height": 941,
+          "devicePixelRatio": 1,
+          "visualViewportScale": 1
+        },
+        "geometry": {
+          "shell": {
+            "x": 0,
+            "y": 0,
+            "width": 1672,
+            "height": 941,
+            "right": 1672,
+            "bottom": 941
+          },
+          "header": {
+            "x": 8,
+            "y": 0,
+            "width": 1656,
+            "height": 60,
+            "right": 1664,
+            "bottom": 60
+          },
+          "leftNavigation": {
+            "x": 8,
+            "y": 68,
+            "width": 240,
+            "height": 820,
+            "right": 248,
+            "bottom": 888
+          },
+          "mainCanvas": {
+            "x": 262,
+            "y": 60,
+            "width": 1078,
+            "height": 840,
+            "right": 1340,
+            "bottom": 900
+          },
+          "copilot": {
+            "x": 1354,
+            "y": 68,
+            "width": 310,
+            "height": 820,
+            "right": 1664,
+            "bottom": 888
+          },
+          "statusBar": {
+            "x": 0,
+            "y": 900,
+            "width": 1672,
+            "height": 41,
+            "right": 1672,
+            "bottom": 941
+          }
+        },
+        "routeRegions": {
+          "content": {
+            "selector": ".alerts-content",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 885,
+              "right": 1340,
+              "bottom": 953
+            },
+            "clientWidth": 1078,
+            "clientHeight": 885,
+            "scrollWidth": 1078,
+            "scrollHeight": 885,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "heading": {
+            "selector": ".alerts-heading",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 73,
+              "right": 1340,
+              "bottom": 141
+            },
+            "clientWidth": 1076,
+            "clientHeight": 71,
+            "scrollWidth": 1076,
+            "scrollHeight": 71,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "summaries": {
+            "selector": ".alert-summary-grid",
+            "box": {
+              "x": 262,
+              "y": 221,
+              "width": 1078,
+              "height": 103,
+              "right": 1340,
+              "bottom": 324
+            },
+            "clientWidth": 1078,
+            "clientHeight": 103,
+            "scrollWidth": 1078,
+            "scrollHeight": 103,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "main": {
+            "selector": ".alerts-main-grid",
+            "box": {
+              "x": 262,
+              "y": 336,
+              "width": 1078,
+              "height": 617,
+              "right": 1340,
+              "bottom": 953
+            },
+            "clientWidth": 1078,
+            "clientHeight": 617,
+            "scrollWidth": 1078,
+            "scrollHeight": 617,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "toolbar": {
+            "selector": ".alerts-toolbar",
+            "box": {
+              "x": 275,
+              "y": 349,
+              "width": 698,
+              "height": 54,
+              "right": 973,
+              "bottom": 403
+            },
+            "clientWidth": 698,
+            "clientHeight": 54,
+            "scrollWidth": 698,
+            "scrollHeight": 54,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "list": {
+            "selector": ".alert-list",
+            "box": {
+              "x": 275,
+              "y": 444,
+              "width": 698,
+              "height": 496,
+              "right": 973,
+              "bottom": 940
+            },
+            "clientWidth": 698,
+            "clientHeight": 496,
+            "scrollWidth": 698,
+            "scrollHeight": 496,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "support": {
+            "selector": ".alerts-sidebar",
+            "box": {
+              "x": 996,
+              "y": 336,
+              "width": 344,
+              "height": 617,
+              "right": 1340,
+              "bottom": 953
+            },
+            "clientWidth": 344,
+            "clientHeight": 617,
+            "scrollWidth": 344,
+            "scrollHeight": 617,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          }
+        },
+        "shellAcceptance": {
+          "header": true,
+          "statusBar": true,
+          "leftNavigation": true,
+          "copilot": true,
+          "mainCanvas": true
+        },
+        "visibleText": {
+          "count": 76,
+          "minimumPx": 12,
+          "undersizedCount": 0,
+          "undersized": []
+        },
+        "horizontalOverflow": {
+          "documentPx": 0,
+          "documentScrollWidth": 1672,
+          "mainPx": 0,
+          "mainClientWidth": 1078,
+          "mainScrollWidth": 1078,
+          "overflowingElements": [
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 172,
+              "overflowX": "hidden",
+              "box": {
+                "x": 289,
+                "y": 29.5,
+                "width": 1,
+                "height": 1,
+                "right": 290,
+                "bottom": 30.5
+              }
+            },
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 79,
+              "overflowX": "hidden",
+              "box": {
+                "x": 274,
+                "y": 370.5,
+                "width": 1,
+                "height": 1,
+                "right": 275,
+                "bottom": 371.5
+              }
+            },
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 223,
+              "overflowX": "hidden",
+              "box": {
+                "x": 1382,
+                "y": 334.78,
+                "width": 1,
+                "height": 1,
+                "right": 1383,
+                "bottom": 335.78
+              }
+            }
+          ]
+        },
+        "iconOnlyControls": {
+          "count": 10,
+          "violationCount": 0,
+          "controls": [
+            {
+              "element": "button.icon-button.notification-button",
+              "accessibleName": "Notifications",
+              "disabled": true,
+              "box": {
+                "x": 1431,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1467,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "Use light theme",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "System activity",
+              "disabled": true,
+              "box": {
+                "x": 1519,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1555,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "a.icon-button.settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1563,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1599,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.desktop-collapse",
+              "accessibleName": "Collapse AI Copilot",
+              "disabled": false,
+              "box": {
+                "x": 1611,
+                "y": 85,
+                "width": 36,
+                "height": 36,
+                "right": 1647,
+                "bottom": 121
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Send question",
+              "disabled": true,
+              "box": {
+                "x": 1600,
+                "y": 368.78,
+                "width": 36,
+                "height": 36,
+                "right": 1636,
+                "bottom": 404.78
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Cloud downloads",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Scheduled tasks",
+              "disabled": true,
+              "box": {
+                "x": 1523,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1559,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "USB devices",
+              "disabled": true,
+              "box": {
+                "x": 1571,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1607,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "a.status-settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1619,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1655,
+                "bottom": 939
+              },
+              "violation": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "slug": "store",
+      "title": "6D AI Store",
+      "hash": "/store",
+      "navigation": {
+        "status": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "referenceSource": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/docs/6DAINAS-Assets/ui-v2.0 MockUp/ChatGPT Image Aug 12, 2026, 12_42_48 PM.png",
+      "artifacts": {
+        "candidate": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/candidates/store.png",
+        "reference": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/references/store.png",
+        "overlay": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/overlays/store.png",
+        "diff": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/diffs/store.png",
+        "measurements": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/measurements/store.json"
+      },
+      "hashes": {
+        "candidate": "ad29479c6d258020af41467e8dd442b969f4ae04bc92f53ba229e6cdb96e925f",
+        "reference": "1b9893b61f9aea13e87166c9f990356ad783be71fba5e5d2730218ab8291319d"
+      },
+      "comparisons": {
+        "overlay": true,
+        "diff": true,
+        "errors": []
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "measurements": {
+        "route": "store",
+        "title": "6D AI Store",
+        "url": "http://10.0.0.6/ui-v2/#/store",
+        "documentTitle": "6DAiNAS-OS UI 2.0",
+        "viewport": {
+          "width": 1672,
+          "height": 941,
+          "devicePixelRatio": 1,
+          "visualViewportScale": 1
+        },
+        "geometry": {
+          "shell": {
+            "x": 0,
+            "y": 0,
+            "width": 1672,
+            "height": 941,
+            "right": 1672,
+            "bottom": 941
+          },
+          "header": {
+            "x": 8,
+            "y": 0,
+            "width": 1656,
+            "height": 60,
+            "right": 1664,
+            "bottom": 60
+          },
+          "leftNavigation": {
+            "x": 8,
+            "y": 68,
+            "width": 240,
+            "height": 820,
+            "right": 248,
+            "bottom": 888
+          },
+          "mainCanvas": {
+            "x": 262,
+            "y": 60,
+            "width": 1078,
+            "height": 840,
+            "right": 1340,
+            "bottom": 900
+          },
+          "copilot": {
+            "x": 1354,
+            "y": 68,
+            "width": 310,
+            "height": 820,
+            "right": 1664,
+            "bottom": 888
+          },
+          "statusBar": {
+            "x": 0,
+            "y": 900,
+            "width": 1672,
+            "height": 41,
+            "right": 1672,
+            "bottom": 941
+          }
+        },
+        "routeRegions": {
+          "content": {
+            "selector": ".store-content",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 931.83,
+              "right": 1340,
+              "bottom": 999.83
+            },
+            "clientWidth": 1078,
+            "clientHeight": 932,
+            "scrollWidth": 1078,
+            "scrollHeight": 932,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "heading": {
+            "selector": ".store-heading",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 97.88,
+              "right": 1340,
+              "bottom": 165.88
+            },
+            "clientWidth": 1076,
+            "clientHeight": 96,
+            "scrollWidth": 1076,
+            "scrollHeight": 96,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "boundary": {
+            "selector": ".store-boundary",
+            "box": {
+              "x": 262,
+              "y": 177.88,
+              "width": 1078,
+              "height": 50,
+              "right": 1340,
+              "bottom": 227.88
+            },
+            "clientWidth": 1076,
+            "clientHeight": 48,
+            "scrollWidth": 1076,
+            "scrollHeight": 48,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "summaries": {
+            "selector": ".store-summary-grid",
+            "box": {
+              "x": 262,
+              "y": 307.88,
+              "width": 1078,
+              "height": 103.95,
+              "right": 1340,
+              "bottom": 411.83
+            },
+            "clientWidth": 1078,
+            "clientHeight": 104,
+            "scrollWidth": 1078,
+            "scrollHeight": 104,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "toolbar": {
+            "selector": ".store-toolbar",
+            "box": {
+              "x": 262,
+              "y": 423.83,
+              "width": 1078,
+              "height": 54,
+              "right": 1340,
+              "bottom": 477.83
+            },
+            "clientWidth": 1076,
+            "clientHeight": 52,
+            "scrollWidth": 1076,
+            "scrollHeight": 52,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "main": {
+            "selector": ".store-main-grid",
+            "box": {
+              "x": 262,
+              "y": 489.83,
+              "width": 1078,
+              "height": 510,
+              "right": 1340,
+              "bottom": 999.83
+            },
+            "clientWidth": 1078,
+            "clientHeight": 510,
+            "scrollWidth": 1078,
+            "scrollHeight": 510,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "catalog": {
+            "selector": ".store-catalog-panel",
+            "box": {
+              "x": 262,
+              "y": 489.83,
+              "width": 788,
+              "height": 510,
+              "right": 1050,
+              "bottom": 999.83
+            },
+            "clientWidth": 788,
+            "clientHeight": 510,
+            "scrollWidth": 788,
+            "scrollHeight": 510,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "appGrid": {
+            "selector": ".store-app-grid",
+            "box": {
+              "x": 262,
+              "y": 544.92,
+              "width": 788,
+              "height": 0,
+              "right": 1050,
+              "bottom": 544.92
+            },
+            "clientWidth": 788,
+            "clientHeight": 0,
+            "scrollWidth": 788,
+            "scrollHeight": 0,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "support": {
+            "selector": ".store-sidebar",
+            "box": {
+              "x": 1060,
+              "y": 489.83,
+              "width": 280,
+              "height": 510,
+              "right": 1340,
+              "bottom": 999.83
+            },
+            "clientWidth": 280,
+            "clientHeight": 510,
+            "scrollWidth": 280,
+            "scrollHeight": 533,
+            "horizontalScroll": false,
+            "verticalScroll": true
+          }
+        },
+        "shellAcceptance": {
+          "header": true,
+          "statusBar": true,
+          "leftNavigation": true,
+          "copilot": true,
+          "mainCanvas": true
+        },
+        "visibleText": {
+          "count": 81,
+          "minimumPx": 12,
+          "undersizedCount": 0,
+          "undersized": []
+        },
+        "horizontalOverflow": {
+          "documentPx": 0,
+          "documentScrollWidth": 1672,
+          "mainPx": 0,
+          "mainClientWidth": 1078,
+          "mainScrollWidth": 1078,
+          "overflowingElements": [
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 172,
+              "overflowX": "hidden",
+              "box": {
+                "x": 289,
+                "y": 29.5,
+                "width": 1,
+                "height": 1,
+                "right": 290,
+                "bottom": 30.5
+              }
+            },
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 184,
+              "overflowX": "hidden",
+              "box": {
+                "x": 285,
+                "y": 450.33,
+                "width": 1,
+                "height": 1,
+                "right": 286,
+                "bottom": 451.33
+              }
+            },
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 223,
+              "overflowX": "hidden",
+              "box": {
+                "x": 1382,
+                "y": 334.78,
+                "width": 1,
+                "height": 1,
+                "right": 1383,
+                "bottom": 335.78
+              }
+            }
+          ]
+        },
+        "iconOnlyControls": {
+          "count": 10,
+          "violationCount": 0,
+          "controls": [
+            {
+              "element": "button.icon-button.notification-button",
+              "accessibleName": "Notifications",
+              "disabled": true,
+              "box": {
+                "x": 1431,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1467,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "Use light theme",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "System activity",
+              "disabled": true,
+              "box": {
+                "x": 1519,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1555,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "a.icon-button.settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1563,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1599,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.desktop-collapse",
+              "accessibleName": "Collapse AI Copilot",
+              "disabled": false,
+              "box": {
+                "x": 1611,
+                "y": 85,
+                "width": 36,
+                "height": 36,
+                "right": 1647,
+                "bottom": 121
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Send question",
+              "disabled": true,
+              "box": {
+                "x": 1600,
+                "y": 368.78,
+                "width": 36,
+                "height": 36,
+                "right": 1636,
+                "bottom": 404.78
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Cloud downloads",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Scheduled tasks",
+              "disabled": true,
+              "box": {
+                "x": 1523,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1559,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "USB devices",
+              "disabled": true,
+              "box": {
+                "x": 1571,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1607,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "a.status-settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1619,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1655,
+                "bottom": 939
+              },
+              "violation": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "slug": "marketplace",
+      "title": "6D AI Marketplace",
+      "hash": "/marketplace",
+      "navigation": {
+        "status": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "referenceSource": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/docs/6DAINAS-Assets/ui-v2.0 MockUp/ChatGPT Image Aug 12, 2026, 12_42_55 PM.png",
+      "artifacts": {
+        "candidate": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/candidates/marketplace.png",
+        "reference": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/references/marketplace.png",
+        "overlay": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/overlays/marketplace.png",
+        "diff": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/diffs/marketplace.png",
+        "measurements": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/measurements/marketplace.json"
+      },
+      "hashes": {
+        "candidate": "4a8169fd0fa6c85e6fa7c384fc7841d5e34e52c143a16caf9a817f85f1983acd",
+        "reference": "f6730425af46aa3b09b311734d9b285ebfc647324bbd9418c67d35a9abc775ff"
+      },
+      "comparisons": {
+        "overlay": true,
+        "diff": true,
+        "errors": []
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "measurements": {
+        "route": "marketplace",
+        "title": "6D AI Marketplace",
+        "url": "http://10.0.0.6/ui-v2/#/marketplace",
+        "documentTitle": "6DAiNAS-OS UI 2.0",
+        "viewport": {
+          "width": 1672,
+          "height": 941,
+          "devicePixelRatio": 1,
+          "visualViewportScale": 1
+        },
+        "geometry": {
+          "shell": {
+            "x": 0,
+            "y": 0,
+            "width": 1672,
+            "height": 941,
+            "right": 1672,
+            "bottom": 941
+          },
+          "header": {
+            "x": 8,
+            "y": 0,
+            "width": 1656,
+            "height": 60,
+            "right": 1664,
+            "bottom": 60
+          },
+          "leftNavigation": {
+            "x": 8,
+            "y": 68,
+            "width": 240,
+            "height": 820,
+            "right": 248,
+            "bottom": 888
+          },
+          "mainCanvas": {
+            "x": 262,
+            "y": 60,
+            "width": 1078,
+            "height": 840,
+            "right": 1340,
+            "bottom": 900
+          },
+          "copilot": {
+            "x": 1354,
+            "y": 68,
+            "width": 310,
+            "height": 820,
+            "right": 1664,
+            "bottom": 888
+          },
+          "statusBar": {
+            "x": 0,
+            "y": 900,
+            "width": 1672,
+            "height": 41,
+            "right": 1672,
+            "bottom": 941
+          }
+        },
+        "routeRegions": {
+          "content": {
+            "selector": ".marketplace-content",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 1167.61,
+              "right": 1340,
+              "bottom": 1235.61
+            },
+            "clientWidth": 1078,
+            "clientHeight": 1168,
+            "scrollWidth": 1078,
+            "scrollHeight": 1168,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "heading": {
+            "selector": ".marketplace-heading",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 97.88,
+              "right": 1340,
+              "bottom": 165.88
+            },
+            "clientWidth": 1076,
+            "clientHeight": 96,
+            "scrollWidth": 1076,
+            "scrollHeight": 96,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "boundary": {
+            "selector": ".marketplace-boundary",
+            "box": {
+              "x": 262,
+              "y": 177.88,
+              "width": 1078,
+              "height": 50,
+              "right": 1340,
+              "bottom": 227.88
+            },
+            "clientWidth": 1076,
+            "clientHeight": 48,
+            "scrollWidth": 1076,
+            "scrollHeight": 48,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "summaries": {
+            "selector": ".marketplace-summary-grid",
+            "box": {
+              "x": 262,
+              "y": 307.88,
+              "width": 1078,
+              "height": 103.95,
+              "right": 1340,
+              "bottom": 411.83
+            },
+            "clientWidth": 1078,
+            "clientHeight": 104,
+            "scrollWidth": 1078,
+            "scrollHeight": 104,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "categories": {
+            "selector": ".marketplace-category-strip",
+            "box": {
+              "x": 262,
+              "y": 423.83,
+              "width": 1078,
+              "height": 213,
+              "right": 1340,
+              "bottom": 636.83
+            },
+            "clientWidth": 1076,
+            "clientHeight": 211,
+            "scrollWidth": 1076,
+            "scrollHeight": 211,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "toolbar": {
+            "selector": ".marketplace-toolbar",
+            "box": {
+              "x": 262,
+              "y": 648.83,
+              "width": 1078,
+              "height": 54,
+              "right": 1340,
+              "bottom": 702.83
+            },
+            "clientWidth": 1076,
+            "clientHeight": 52,
+            "scrollWidth": 1076,
+            "scrollHeight": 52,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "main": {
+            "selector": ".marketplace-body-grid",
+            "box": {
+              "x": 262,
+              "y": 714.83,
+              "width": 1078,
+              "height": 520.78,
+              "right": 1340,
+              "bottom": 1235.61
+            },
+            "clientWidth": 1078,
+            "clientHeight": 521,
+            "scrollWidth": 1078,
+            "scrollHeight": 521,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "catalog": {
+            "selector": ".marketplace-catalog",
+            "box": {
+              "x": 262,
+              "y": 714.83,
+              "width": 808,
+              "height": 520.78,
+              "right": 1070,
+              "bottom": 1235.61
+            },
+            "clientWidth": 808,
+            "clientHeight": 521,
+            "scrollWidth": 808,
+            "scrollHeight": 521,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "appGrid": {
+            "selector": ".marketplace-app-grid",
+            "box": {
+              "x": 262,
+              "y": 769.92,
+              "width": 808,
+              "height": 0,
+              "right": 1070,
+              "bottom": 769.92
+            },
+            "clientWidth": 808,
+            "clientHeight": 0,
+            "scrollWidth": 808,
+            "scrollHeight": 0,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "support": {
+            "selector": ".marketplace-sidebar",
+            "box": {
+              "x": 1080,
+              "y": 714.83,
+              "width": 260,
+              "height": 520.78,
+              "right": 1340,
+              "bottom": 1235.61
+            },
+            "clientWidth": 260,
+            "clientHeight": 521,
+            "scrollWidth": 260,
+            "scrollHeight": 521,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          }
+        },
+        "shellAcceptance": {
+          "header": true,
+          "statusBar": true,
+          "leftNavigation": true,
+          "copilot": true,
+          "mainCanvas": true
+        },
+        "visibleText": {
+          "count": 72,
+          "minimumPx": 12,
+          "undersizedCount": 0,
+          "undersized": []
+        },
+        "horizontalOverflow": {
+          "documentPx": 0,
+          "documentScrollWidth": 1672,
+          "mainPx": 0,
+          "mainClientWidth": 1078,
+          "mainScrollWidth": 1078,
+          "overflowingElements": [
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 172,
+              "overflowX": "hidden",
+              "box": {
+                "x": 289,
+                "y": 29.5,
+                "width": 1,
+                "height": 1,
+                "right": 290,
+                "bottom": 30.5
+              }
+            },
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 198,
+              "overflowX": "hidden",
+              "box": {
+                "x": 273,
+                "y": 675.33,
+                "width": 1,
+                "height": 1,
+                "right": 274,
+                "bottom": 676.33
+              }
+            },
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 223,
+              "overflowX": "hidden",
+              "box": {
+                "x": 1382,
+                "y": 334.78,
+                "width": 1,
+                "height": 1,
+                "right": 1383,
+                "bottom": 335.78
+              }
+            }
+          ]
+        },
+        "iconOnlyControls": {
+          "count": 10,
+          "violationCount": 0,
+          "controls": [
+            {
+              "element": "button.icon-button.notification-button",
+              "accessibleName": "Notifications",
+              "disabled": true,
+              "box": {
+                "x": 1431,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1467,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "Use light theme",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "System activity",
+              "disabled": true,
+              "box": {
+                "x": 1519,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1555,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "a.icon-button.settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1563,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1599,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.desktop-collapse",
+              "accessibleName": "Collapse AI Copilot",
+              "disabled": false,
+              "box": {
+                "x": 1611,
+                "y": 85,
+                "width": 36,
+                "height": 36,
+                "right": 1647,
+                "bottom": 121
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Send question",
+              "disabled": true,
+              "box": {
+                "x": 1600,
+                "y": 368.78,
+                "width": 36,
+                "height": 36,
+                "right": 1636,
+                "bottom": 404.78
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Cloud downloads",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Scheduled tasks",
+              "disabled": true,
+              "box": {
+                "x": 1523,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1559,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "USB devices",
+              "disabled": true,
+              "box": {
+                "x": 1571,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1607,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "a.status-settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1619,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1655,
+                "bottom": 939
+              },
+              "violation": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "slug": "connect",
+      "title": "6D AI Connect",
+      "hash": "/connect",
+      "navigation": {
+        "status": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "referenceSource": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/docs/6DAINAS-Assets/ui-v2.0 MockUp/ChatGPT Image Aug 12, 2026, 12_43_02 PM.png",
+      "artifacts": {
+        "candidate": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/candidates/connect.png",
+        "reference": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/references/connect.png",
+        "overlay": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/overlays/connect.png",
+        "diff": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/diffs/connect.png",
+        "measurements": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/measurements/connect.json"
+      },
+      "hashes": {
+        "candidate": "89b3f72e05a652668584e6d6031326d6e36312ec5eb5d40382092697457bae2d",
+        "reference": "3b89c6bed90396d1f472d51c330687971ebbc371e44705ca60e6b78a9d38b58d"
+      },
+      "comparisons": {
+        "overlay": true,
+        "diff": true,
+        "errors": []
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "measurements": {
+        "route": "connect",
+        "title": "6D AI Connect",
+        "url": "http://10.0.0.6/ui-v2/#/connect",
+        "documentTitle": "6DAiNAS-OS UI 2.0",
+        "viewport": {
+          "width": 1672,
+          "height": 941,
+          "devicePixelRatio": 1,
+          "visualViewportScale": 1
+        },
+        "geometry": {
+          "shell": {
+            "x": 0,
+            "y": 0,
+            "width": 1672,
+            "height": 941,
+            "right": 1672,
+            "bottom": 941
+          },
+          "header": {
+            "x": 8,
+            "y": 0,
+            "width": 1656,
+            "height": 60,
+            "right": 1664,
+            "bottom": 60
+          },
+          "leftNavigation": {
+            "x": 8,
+            "y": 68,
+            "width": 240,
+            "height": 820,
+            "right": 248,
+            "bottom": 888
+          },
+          "mainCanvas": {
+            "x": 262,
+            "y": 60,
+            "width": 1078,
+            "height": 840,
+            "right": 1340,
+            "bottom": 900
+          },
+          "copilot": {
+            "x": 1354,
+            "y": 68,
+            "width": 310,
+            "height": 820,
+            "right": 1664,
+            "bottom": 888
+          },
+          "statusBar": {
+            "x": 0,
+            "y": 900,
+            "width": 1672,
+            "height": 41,
+            "right": 1672,
+            "bottom": 941
+          }
+        },
+        "routeRegions": {
+          "content": {
+            "selector": ".connect-content",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 1097.42,
+              "right": 1340,
+              "bottom": 1165.42
+            },
+            "clientWidth": 1078,
+            "clientHeight": 1097,
+            "scrollWidth": 1078,
+            "scrollHeight": 1097,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "heading": {
+            "selector": ".connect-heading",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 97.88,
+              "right": 1340,
+              "bottom": 165.88
+            },
+            "clientWidth": 1076,
+            "clientHeight": 96,
+            "scrollWidth": 1076,
+            "scrollHeight": 96,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "boundary": {
+            "selector": ".connect-boundary",
+            "box": {
+              "x": 262,
+              "y": 177.88,
+              "width": 1078,
+              "height": 50,
+              "right": 1340,
+              "bottom": 227.88
+            },
+            "clientWidth": 1076,
+            "clientHeight": 48,
+            "scrollWidth": 1076,
+            "scrollHeight": 48,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "summaries": {
+            "selector": ".connect-summary-grid",
+            "box": {
+              "x": 262,
+              "y": 307.88,
+              "width": 1078,
+              "height": 103.95,
+              "right": 1340,
+              "bottom": 411.83
+            },
+            "clientWidth": 1078,
+            "clientHeight": 104,
+            "scrollWidth": 1078,
+            "scrollHeight": 104,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "main": {
+            "selector": ".connect-main-grid",
+            "box": {
+              "x": 262,
+              "y": 423.83,
+              "width": 1078,
+              "height": 350,
+              "right": 1340,
+              "bottom": 773.83
+            },
+            "clientWidth": 1078,
+            "clientHeight": 350,
+            "scrollWidth": 1078,
+            "scrollHeight": 350,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "resources": {
+            "selector": ".connect-resource-grid",
+            "box": {
+              "x": 262,
+              "y": 785.83,
+              "width": 1078,
+              "height": 248,
+              "right": 1340,
+              "bottom": 1033.83
+            },
+            "clientWidth": 1078,
+            "clientHeight": 248,
+            "scrollWidth": 1078,
+            "scrollHeight": 248,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "topology": {
+            "selector": ".connect-topology-card",
+            "box": {
+              "x": 262,
+              "y": 423.83,
+              "width": 762.84,
+              "height": 350,
+              "right": 1024.84,
+              "bottom": 773.83
+            },
+            "clientWidth": 761,
+            "clientHeight": 348,
+            "scrollWidth": 761,
+            "scrollHeight": 348,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "capabilityBoundary": {
+            "selector": ".connect-capability-card",
+            "box": {
+              "x": 1034.84,
+              "y": 423.83,
+              "width": 305.16,
+              "height": 350,
+              "right": 1340,
+              "bottom": 773.83
+            },
+            "clientWidth": 303,
+            "clientHeight": 348,
+            "scrollWidth": 303,
+            "scrollHeight": 360,
+            "horizontalScroll": false,
+            "verticalScroll": true
+          },
+          "operations": {
+            "selector": ".connect-operations-card",
+            "box": {
+              "x": 262,
+              "y": 1045.83,
+              "width": 1078,
+              "height": 119.59,
+              "right": 1340,
+              "bottom": 1165.42
+            },
+            "clientWidth": 1076,
+            "clientHeight": 118,
+            "scrollWidth": 1076,
+            "scrollHeight": 118,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          }
+        },
+        "shellAcceptance": {
+          "header": true,
+          "statusBar": true,
+          "leftNavigation": true,
+          "copilot": true,
+          "mainCanvas": true
+        },
+        "visibleText": {
+          "count": 105,
+          "minimumPx": 12,
+          "undersizedCount": 0,
+          "undersized": []
+        },
+        "horizontalOverflow": {
+          "documentPx": 0,
+          "documentScrollWidth": 1672,
+          "mainPx": 0,
+          "mainClientWidth": 1078,
+          "mainScrollWidth": 1078,
+          "overflowingElements": [
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 172,
+              "overflowX": "hidden",
+              "box": {
+                "x": 289,
+                "y": 29.5,
+                "width": 1,
+                "height": 1,
+                "right": 290,
+                "bottom": 30.5
+              }
+            },
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 223,
+              "overflowX": "hidden",
+              "box": {
+                "x": 1382,
+                "y": 334.78,
+                "width": 1,
+                "height": 1,
+                "right": 1383,
+                "bottom": 335.78
+              }
+            }
+          ]
+        },
+        "iconOnlyControls": {
+          "count": 10,
+          "violationCount": 0,
+          "controls": [
+            {
+              "element": "button.icon-button.notification-button",
+              "accessibleName": "Notifications",
+              "disabled": true,
+              "box": {
+                "x": 1431,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1467,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "Use light theme",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "System activity",
+              "disabled": true,
+              "box": {
+                "x": 1519,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1555,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "a.icon-button.settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1563,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1599,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.desktop-collapse",
+              "accessibleName": "Collapse AI Copilot",
+              "disabled": false,
+              "box": {
+                "x": 1611,
+                "y": 85,
+                "width": 36,
+                "height": 36,
+                "right": 1647,
+                "bottom": 121
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Send question",
+              "disabled": true,
+              "box": {
+                "x": 1600,
+                "y": 368.78,
+                "width": 36,
+                "height": 36,
+                "right": 1636,
+                "bottom": 404.78
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Cloud downloads",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Scheduled tasks",
+              "disabled": true,
+              "box": {
+                "x": 1523,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1559,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "USB devices",
+              "disabled": true,
+              "box": {
+                "x": 1571,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1607,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "a.status-settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1619,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1655,
+                "bottom": 939
+              },
+              "violation": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "slug": "apps",
+      "title": "Apps",
+      "hash": "/apps",
+      "navigation": {
+        "status": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "referenceSource": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/docs/6DAINAS-Assets/ui-v2.0 MockUp/ChatGPT Image Aug 12, 2026, 12_43_15 PM.png",
+      "artifacts": {
+        "candidate": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/candidates/apps.png",
+        "reference": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/references/apps.png",
+        "overlay": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/overlays/apps.png",
+        "diff": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/diffs/apps.png",
+        "measurements": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/measurements/apps.json"
+      },
+      "hashes": {
+        "candidate": "e901964755aff8c2fb14450e648c3055319d607d8c99b315cd86649086d259c4",
+        "reference": "dd5c43473456cb79f1da8ceea0008950184443ab4750db37af2d6e4de55082d7"
+      },
+      "comparisons": {
+        "overlay": true,
+        "diff": true,
+        "errors": []
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "measurements": {
+        "route": "apps",
+        "title": "Apps",
+        "url": "http://10.0.0.6/ui-v2/#/apps",
+        "documentTitle": "6DAiNAS-OS UI 2.0",
+        "viewport": {
+          "width": 1672,
+          "height": 941,
+          "devicePixelRatio": 1,
+          "visualViewportScale": 1
+        },
+        "geometry": {
+          "shell": {
+            "x": 0,
+            "y": 0,
+            "width": 1672,
+            "height": 941,
+            "right": 1672,
+            "bottom": 941
+          },
+          "header": {
+            "x": 8,
+            "y": 0,
+            "width": 1656,
+            "height": 60,
+            "right": 1664,
+            "bottom": 60
+          },
+          "leftNavigation": {
+            "x": 8,
+            "y": 68,
+            "width": 240,
+            "height": 820,
+            "right": 248,
+            "bottom": 888
+          },
+          "mainCanvas": {
+            "x": 262,
+            "y": 60,
+            "width": 1078,
+            "height": 840,
+            "right": 1340,
+            "bottom": 900
+          },
+          "copilot": {
+            "x": 1354,
+            "y": 68,
+            "width": 310,
+            "height": 820,
+            "right": 1664,
+            "bottom": 888
+          },
+          "statusBar": {
+            "x": 0,
+            "y": 900,
+            "width": 1672,
+            "height": 41,
+            "right": 1672,
+            "bottom": 941
+          }
+        },
+        "routeRegions": {
+          "content": {
+            "selector": ".apps-content",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 749.42,
+              "right": 1340,
+              "bottom": 817.42
+            },
+            "clientWidth": 1078,
+            "clientHeight": 749,
+            "scrollWidth": 1078,
+            "scrollHeight": 749,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "heading": {
+            "selector": ".apps-page-heading",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 103.88,
+              "right": 1340,
+              "bottom": 171.88
+            },
+            "clientWidth": 1076,
+            "clientHeight": 102,
+            "scrollWidth": 1076,
+            "scrollHeight": 102,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "summaries": {
+            "selector": ".app-summary-grid",
+            "box": {
+              "x": 262,
+              "y": 233.88,
+              "width": 1078,
+              "height": 104.95,
+              "right": 1340,
+              "bottom": 338.83
+            },
+            "clientWidth": 1078,
+            "clientHeight": 105,
+            "scrollWidth": 1078,
+            "scrollHeight": 105,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "toolbar": {
+            "selector": ".apps-toolbar",
+            "box": {
+              "x": 275,
+              "y": 361.83,
+              "width": 1052,
+              "height": 36,
+              "right": 1327,
+              "bottom": 397.83
+            },
+            "clientWidth": 1052,
+            "clientHeight": 36,
+            "scrollWidth": 1052,
+            "scrollHeight": 36,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "installed": {
+            "selector": ".installed-apps-panel",
+            "box": {
+              "x": 262,
+              "y": 348.83,
+              "width": 1078,
+              "height": 262,
+              "right": 1340,
+              "bottom": 610.83
+            },
+            "clientWidth": 1076,
+            "clientHeight": 260,
+            "scrollWidth": 1076,
+            "scrollHeight": 260,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "appGrid": null,
+          "details": {
+            "selector": ".apps-detail-grid",
+            "box": {
+              "x": 262,
+              "y": 620.83,
+              "width": 1078,
+              "height": 196.59,
+              "right": 1340,
+              "bottom": 817.42
+            },
+            "clientWidth": 1078,
+            "clientHeight": 197,
+            "scrollWidth": 1078,
+            "scrollHeight": 197,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          }
+        },
+        "shellAcceptance": {
+          "header": true,
+          "statusBar": true,
+          "leftNavigation": true,
+          "copilot": true,
+          "mainCanvas": true
+        },
+        "visibleText": {
+          "count": 76,
+          "minimumPx": 12,
+          "undersizedCount": 0,
+          "undersized": []
+        },
+        "horizontalOverflow": {
+          "documentPx": 0,
+          "documentScrollWidth": 1672,
+          "mainPx": 0,
+          "mainClientWidth": 1078,
+          "mainScrollWidth": 1078,
+          "overflowingElements": [
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 172,
+              "overflowX": "hidden",
+              "box": {
+                "x": 289,
+                "y": 29.5,
+                "width": 1,
+                "height": 1,
+                "right": 290,
+                "bottom": 30.5
+              }
+            },
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 187,
+              "overflowX": "hidden",
+              "box": {
+                "x": 285,
+                "y": 379.33,
+                "width": 1,
+                "height": 1,
+                "right": 286,
+                "bottom": 380.33
+              }
+            },
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 223,
+              "overflowX": "hidden",
+              "box": {
+                "x": 1382,
+                "y": 334.78,
+                "width": 1,
+                "height": 1,
+                "right": 1383,
+                "bottom": 335.78
+              }
+            }
+          ]
+        },
+        "iconOnlyControls": {
+          "count": 12,
+          "violationCount": 0,
+          "controls": [
+            {
+              "element": "button.icon-button.notification-button",
+              "accessibleName": "Notifications",
+              "disabled": true,
+              "box": {
+                "x": 1431,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1467,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "Use light theme",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "System activity",
+              "disabled": true,
+              "box": {
+                "x": 1519,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1555,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "a.icon-button.settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1563,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1599,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Grid view",
+              "disabled": true,
+              "box": {
+                "x": 1165.03,
+                "y": 361.83,
+                "width": 36,
+                "height": 36,
+                "right": 1201.03,
+                "bottom": 397.83
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "List view",
+              "disabled": true,
+              "box": {
+                "x": 1205.03,
+                "y": 361.83,
+                "width": 36,
+                "height": 36,
+                "right": 1241.03,
+                "bottom": 397.83
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.desktop-collapse",
+              "accessibleName": "Collapse AI Copilot",
+              "disabled": false,
+              "box": {
+                "x": 1611,
+                "y": 85,
+                "width": 36,
+                "height": 36,
+                "right": 1647,
+                "bottom": 121
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Send question",
+              "disabled": true,
+              "box": {
+                "x": 1600,
+                "y": 368.78,
+                "width": 36,
+                "height": 36,
+                "right": 1636,
+                "bottom": 404.78
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Cloud downloads",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Scheduled tasks",
+              "disabled": true,
+              "box": {
+                "x": 1523,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1559,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "USB devices",
+              "disabled": true,
+              "box": {
+                "x": 1571,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1607,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "a.status-settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1619,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1655,
+                "bottom": 939
+              },
+              "violation": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "slug": "security",
+      "title": "6D AI Security",
+      "hash": "/security",
+      "navigation": {
+        "status": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "referenceSource": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/docs/6DAINAS-Assets/ui-v2.0 MockUp/ChatGPT Image Aug 12, 2026, 12_43_32 PM.png",
+      "artifacts": {
+        "candidate": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/candidates/security.png",
+        "reference": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/references/security.png",
+        "overlay": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/overlays/security.png",
+        "diff": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/diffs/security.png",
+        "measurements": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/measurements/security.json"
+      },
+      "hashes": {
+        "candidate": "e37305d7bc9272307c044b9cb41ee3beb3e5e10084b045efd73a30a4d3b2cf91",
+        "reference": "8053055556fc50797c55eed7928328cdc4aa001fab5618935f44bbe8f8d94a60"
+      },
+      "comparisons": {
+        "overlay": true,
+        "diff": true,
+        "errors": []
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "measurements": {
+        "route": "security",
+        "title": "6D AI Security",
+        "url": "http://10.0.0.6/ui-v2/#/security",
+        "documentTitle": "6DAiNAS-OS UI 2.0",
+        "viewport": {
+          "width": 1672,
+          "height": 941,
+          "devicePixelRatio": 1,
+          "visualViewportScale": 1
+        },
+        "geometry": {
+          "shell": {
+            "x": 0,
+            "y": 0,
+            "width": 1672,
+            "height": 941,
+            "right": 1672,
+            "bottom": 941
+          },
+          "header": {
+            "x": 8,
+            "y": 0,
+            "width": 1656,
+            "height": 60,
+            "right": 1664,
+            "bottom": 60
+          },
+          "leftNavigation": {
+            "x": 8,
+            "y": 68,
+            "width": 240,
+            "height": 820,
+            "right": 248,
+            "bottom": 888
+          },
+          "mainCanvas": {
+            "x": 262,
+            "y": 60,
+            "width": 1078,
+            "height": 840,
+            "right": 1340,
+            "bottom": 900
+          },
+          "copilot": {
+            "x": 1354,
+            "y": 68,
+            "width": 310,
+            "height": 820,
+            "right": 1664,
+            "bottom": 888
+          },
+          "statusBar": {
+            "x": 0,
+            "y": 900,
+            "width": 1672,
+            "height": 41,
+            "right": 1672,
+            "bottom": 941
+          }
+        },
+        "routeRegions": {
+          "content": {
+            "selector": ".security-content",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 1524.42,
+              "right": 1340,
+              "bottom": 1592.42
+            },
+            "clientWidth": 1078,
+            "clientHeight": 1524,
+            "scrollWidth": 1078,
+            "scrollHeight": 1524,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "heading": {
+            "selector": ".security-heading",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 97.88,
+              "right": 1340,
+              "bottom": 165.88
+            },
+            "clientWidth": 1076,
+            "clientHeight": 96,
+            "scrollWidth": 1076,
+            "scrollHeight": 96,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "boundary": {
+            "selector": ".security-boundary",
+            "box": {
+              "x": 262,
+              "y": 177.88,
+              "width": 1078,
+              "height": 50,
+              "right": 1340,
+              "bottom": 227.88
+            },
+            "clientWidth": 1076,
+            "clientHeight": 48,
+            "scrollWidth": 1076,
+            "scrollHeight": 48,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "summaries": {
+            "selector": ".security-summary-grid",
+            "box": {
+              "x": 262,
+              "y": 325.88,
+              "width": 1078,
+              "height": 88,
+              "right": 1340,
+              "bottom": 413.88
+            },
+            "clientWidth": 1078,
+            "clientHeight": 88,
+            "scrollWidth": 1078,
+            "scrollHeight": 88,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "attackMap": {
+            "selector": ".cyber-attack-map-card",
+            "box": {
+              "x": 262,
+              "y": 425.88,
+              "width": 1078,
+              "height": 482.55,
+              "right": 1340,
+              "bottom": 908.42
+            },
+            "clientWidth": 1076,
+            "clientHeight": 481,
+            "scrollWidth": 1076,
+            "scrollHeight": 481,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "top": {
+            "selector": ".security-top-grid",
+            "box": {
+              "x": 262,
+              "y": 920.42,
+              "width": 1078,
+              "height": 360,
+              "right": 1340,
+              "bottom": 1280.42
+            },
+            "clientWidth": 1078,
+            "clientHeight": 360,
+            "scrollWidth": 1078,
+            "scrollHeight": 360,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "controls": {
+            "selector": ".security-controls-card",
+            "box": {
+              "x": 518.86,
+              "y": 920.42,
+              "width": 493.73,
+              "height": 360,
+              "right": 1012.59,
+              "bottom": 1280.42
+            },
+            "clientWidth": 492,
+            "clientHeight": 358,
+            "scrollWidth": 492,
+            "scrollHeight": 380,
+            "horizontalScroll": false,
+            "verticalScroll": true
+          },
+          "events": {
+            "selector": ".security-events-card",
+            "box": {
+              "x": 1022.59,
+              "y": 920.42,
+              "width": 317.39,
+              "height": 360,
+              "right": 1339.98,
+              "bottom": 1280.42
+            },
+            "clientWidth": 315,
+            "clientHeight": 358,
+            "scrollWidth": 315,
+            "scrollHeight": 358,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "lower": {
+            "selector": ".security-lower-grid",
+            "box": {
+              "x": 262,
+              "y": 1292.42,
+              "width": 1078,
+              "height": 300,
+              "right": 1340,
+              "bottom": 1592.42
+            },
+            "clientWidth": 1078,
+            "clientHeight": 300,
+            "scrollWidth": 1078,
+            "scrollHeight": 300,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "actions": {
+            "selector": ".security-action-grid",
+            "box": {
+              "x": 1006.23,
+              "y": 1292.42,
+              "width": 333.75,
+              "height": 300,
+              "right": 1339.98,
+              "bottom": 1592.42
+            },
+            "clientWidth": 334,
+            "clientHeight": 300,
+            "scrollWidth": 334,
+            "scrollHeight": 300,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          }
+        },
+        "shellAcceptance": {
+          "header": true,
+          "statusBar": true,
+          "leftNavigation": true,
+          "copilot": true,
+          "mainCanvas": true
+        },
+        "visibleText": {
+          "count": 75,
+          "minimumPx": 12,
+          "undersizedCount": 0,
+          "undersized": []
+        },
+        "horizontalOverflow": {
+          "documentPx": 0,
+          "documentScrollWidth": 1672,
+          "mainPx": 0,
+          "mainClientWidth": 1078,
+          "mainScrollWidth": 1078,
+          "overflowingElements": [
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 172,
+              "overflowX": "hidden",
+              "box": {
+                "x": 289,
+                "y": 29.5,
+                "width": 1,
+                "height": 1,
+                "right": 290,
+                "bottom": 30.5
+              }
+            },
+            {
+              "element": "p",
+              "clientWidth": 133,
+              "scrollWidth": 172,
+              "overflowX": "hidden",
+              "box": {
+                "x": 323,
+                "y": 385.56,
+                "width": 133,
+                "height": 16.19,
+                "right": 456,
+                "bottom": 401.75
+              }
+            },
+            {
+              "element": "p",
+              "clientWidth": 133,
+              "scrollWidth": 200,
+              "overflowX": "hidden",
+              "box": {
+                "x": 759,
+                "y": 385.56,
+                "width": 133,
+                "height": 16.19,
+                "right": 892,
+                "bottom": 401.75
+              }
+            },
+            {
+              "element": "p",
+              "clientWidth": 133,
+              "scrollWidth": 164,
+              "overflowX": "hidden",
+              "box": {
+                "x": 977,
+                "y": 385.56,
+                "width": 133,
+                "height": 16.19,
+                "right": 1110,
+                "bottom": 401.75
+              }
+            },
+            {
+              "element": "p",
+              "clientWidth": 133,
+              "scrollWidth": 152,
+              "overflowX": "hidden",
+              "box": {
+                "x": 1195,
+                "y": 385.56,
+                "width": 133,
+                "height": 16.19,
+                "right": 1328,
+                "bottom": 401.75
+              }
+            },
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 223,
+              "overflowX": "hidden",
+              "box": {
+                "x": 1382,
+                "y": 334.78,
+                "width": 1,
+                "height": 1,
+                "right": 1383,
+                "bottom": 335.78
+              }
+            }
+          ]
+        },
+        "iconOnlyControls": {
+          "count": 10,
+          "violationCount": 0,
+          "controls": [
+            {
+              "element": "button.icon-button.notification-button",
+              "accessibleName": "Notifications",
+              "disabled": true,
+              "box": {
+                "x": 1431,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1467,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "Use light theme",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "System activity",
+              "disabled": true,
+              "box": {
+                "x": 1519,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1555,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "a.icon-button.settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1563,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1599,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.desktop-collapse",
+              "accessibleName": "Collapse AI Copilot",
+              "disabled": false,
+              "box": {
+                "x": 1611,
+                "y": 85,
+                "width": 36,
+                "height": 36,
+                "right": 1647,
+                "bottom": 121
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Send question",
+              "disabled": true,
+              "box": {
+                "x": 1600,
+                "y": 368.78,
+                "width": 36,
+                "height": 36,
+                "right": 1636,
+                "bottom": 404.78
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Cloud downloads",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Scheduled tasks",
+              "disabled": true,
+              "box": {
+                "x": 1523,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1559,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "USB devices",
+              "disabled": true,
+              "box": {
+                "x": 1571,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1607,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "a.status-settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1619,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1655,
+                "bottom": 939
+              },
+              "violation": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "slug": "network",
+      "title": "6D AI Network",
+      "hash": "/network",
+      "navigation": {
+        "status": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "referenceSource": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/docs/6DAINAS-Assets/ui-v2.0 MockUp/ChatGPT Image Aug 12, 2026, 12_43_43 PM.png",
+      "artifacts": {
+        "candidate": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/candidates/network.png",
+        "reference": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/references/network.png",
+        "overlay": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/overlays/network.png",
+        "diff": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/diffs/network.png",
+        "measurements": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/measurements/network.json"
+      },
+      "hashes": {
+        "candidate": "d12eb292b6ea49d9cbc63f2ca451b4a75219fd8dbff657f92f2e1f62f3e46ebc",
+        "reference": "2d3c990001ca776c474de1ba10dd51d7b881ec5fab166f66669c021465f336b1"
+      },
+      "comparisons": {
+        "overlay": true,
+        "diff": true,
+        "errors": []
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "measurements": {
+        "route": "network",
+        "title": "6D AI Network",
+        "url": "http://10.0.0.6/ui-v2/#/network",
+        "documentTitle": "6DAiNAS-OS UI 2.0",
+        "viewport": {
+          "width": 1672,
+          "height": 941,
+          "devicePixelRatio": 1,
+          "visualViewportScale": 1
+        },
+        "geometry": {
+          "shell": {
+            "x": 0,
+            "y": 0,
+            "width": 1672,
+            "height": 941,
+            "right": 1672,
+            "bottom": 941
+          },
+          "header": {
+            "x": 8,
+            "y": 0,
+            "width": 1656,
+            "height": 60,
+            "right": 1664,
+            "bottom": 60
+          },
+          "leftNavigation": {
+            "x": 8,
+            "y": 68,
+            "width": 240,
+            "height": 820,
+            "right": 248,
+            "bottom": 888
+          },
+          "mainCanvas": {
+            "x": 262,
+            "y": 60,
+            "width": 1078,
+            "height": 840,
+            "right": 1340,
+            "bottom": 900
+          },
+          "copilot": {
+            "x": 1354,
+            "y": 68,
+            "width": 310,
+            "height": 820,
+            "right": 1664,
+            "bottom": 888
+          },
+          "statusBar": {
+            "x": 0,
+            "y": 900,
+            "width": 1672,
+            "height": 41,
+            "right": 1672,
+            "bottom": 941
+          }
+        },
+        "routeRegions": {
+          "content": {
+            "selector": ".network-content",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 955.88,
+              "right": 1340,
+              "bottom": 1023.88
+            },
+            "clientWidth": 1078,
+            "clientHeight": 956,
+            "scrollWidth": 1078,
+            "scrollHeight": 956,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "heading": {
+            "selector": ".network-heading",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 97.88,
+              "right": 1340,
+              "bottom": 165.88
+            },
+            "clientWidth": 1076,
+            "clientHeight": 96,
+            "scrollWidth": 1076,
+            "scrollHeight": 96,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "boundary": {
+            "selector": ".network-boundary",
+            "box": {
+              "x": 262,
+              "y": 177.88,
+              "width": 1078,
+              "height": 50,
+              "right": 1340,
+              "bottom": 227.88
+            },
+            "clientWidth": 1076,
+            "clientHeight": 48,
+            "scrollWidth": 1076,
+            "scrollHeight": 48,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "summaries": {
+            "selector": ".network-summary-grid",
+            "box": {
+              "x": 262,
+              "y": 293.88,
+              "width": 1078,
+              "height": 88,
+              "right": 1340,
+              "bottom": 381.88
+            },
+            "clientWidth": 1078,
+            "clientHeight": 88,
+            "scrollWidth": 1078,
+            "scrollHeight": 88,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "main": {
+            "selector": ".network-main-grid",
+            "box": {
+              "x": 262,
+              "y": 393.88,
+              "width": 1078,
+              "height": 300,
+              "right": 1340,
+              "bottom": 693.88
+            },
+            "clientWidth": 1078,
+            "clientHeight": 300,
+            "scrollWidth": 1078,
+            "scrollHeight": 300,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "adapters": {
+            "selector": ".network-table-card",
+            "box": {
+              "x": 262,
+              "y": 393.88,
+              "width": 739.38,
+              "height": 300,
+              "right": 1001.38,
+              "bottom": 693.88
+            },
+            "clientWidth": 737,
+            "clientHeight": 298,
+            "scrollWidth": 737,
+            "scrollHeight": 298,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "traffic": {
+            "selector": ".network-traffic-card",
+            "box": {
+              "x": 1011.38,
+              "y": 393.88,
+              "width": 328.63,
+              "height": 300,
+              "right": 1340,
+              "bottom": 693.88
+            },
+            "clientWidth": 327,
+            "clientHeight": 298,
+            "scrollWidth": 327,
+            "scrollHeight": 322,
+            "horizontalScroll": false,
+            "verticalScroll": true
+          },
+          "lower": {
+            "selector": ".network-lower-grid",
+            "box": {
+              "x": 262,
+              "y": 705.88,
+              "width": 1078,
+              "height": 318,
+              "right": 1340,
+              "bottom": 1023.88
+            },
+            "clientWidth": 1078,
+            "clientHeight": 318,
+            "scrollWidth": 1078,
+            "scrollHeight": 318,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "capabilities": {
+            "selector": ".network-capability-grid",
+            "box": {
+              "x": 998.23,
+              "y": 705.88,
+              "width": 341.77,
+              "height": 318,
+              "right": 1340,
+              "bottom": 1023.88
+            },
+            "clientWidth": 342,
+            "clientHeight": 318,
+            "scrollWidth": 342,
+            "scrollHeight": 318,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          }
+        },
+        "shellAcceptance": {
+          "header": true,
+          "statusBar": true,
+          "leftNavigation": true,
+          "copilot": true,
+          "mainCanvas": true
+        },
+        "visibleText": {
+          "count": 97,
+          "minimumPx": 12,
+          "undersizedCount": 0,
+          "undersized": []
+        },
+        "horizontalOverflow": {
+          "documentPx": 0,
+          "documentScrollWidth": 1672,
+          "mainPx": 0,
+          "mainClientWidth": 1078,
+          "mainScrollWidth": 1078,
+          "overflowingElements": [
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 172,
+              "overflowX": "hidden",
+              "box": {
+                "x": 289,
+                "y": 29.5,
+                "width": 1,
+                "height": 1,
+                "right": 290,
+                "bottom": 30.5
+              }
+            },
+            {
+              "element": "p",
+              "clientWidth": 133,
+              "scrollWidth": 164,
+              "overflowX": "hidden",
+              "box": {
+                "x": 541,
+                "y": 353.56,
+                "width": 133,
+                "height": 16.19,
+                "right": 674,
+                "bottom": 369.75
+              }
+            },
+            {
+              "element": "p",
+              "clientWidth": 133,
+              "scrollWidth": 174,
+              "overflowX": "hidden",
+              "box": {
+                "x": 977,
+                "y": 353.56,
+                "width": 133,
+                "height": 16.19,
+                "right": 1110,
+                "bottom": 369.75
+              }
+            },
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 223,
+              "overflowX": "hidden",
+              "box": {
+                "x": 1382,
+                "y": 334.78,
+                "width": 1,
+                "height": 1,
+                "right": 1383,
+                "bottom": 335.78
+              }
+            }
+          ]
+        },
+        "iconOnlyControls": {
+          "count": 10,
+          "violationCount": 0,
+          "controls": [
+            {
+              "element": "button.icon-button.notification-button",
+              "accessibleName": "Notifications",
+              "disabled": true,
+              "box": {
+                "x": 1431,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1467,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "Use light theme",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "System activity",
+              "disabled": true,
+              "box": {
+                "x": 1519,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1555,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "a.icon-button.settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1563,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1599,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.desktop-collapse",
+              "accessibleName": "Collapse AI Copilot",
+              "disabled": false,
+              "box": {
+                "x": 1611,
+                "y": 85,
+                "width": 36,
+                "height": 36,
+                "right": 1647,
+                "bottom": 121
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Send question",
+              "disabled": true,
+              "box": {
+                "x": 1600,
+                "y": 368.78,
+                "width": 36,
+                "height": 36,
+                "right": 1636,
+                "bottom": 404.78
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Cloud downloads",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Scheduled tasks",
+              "disabled": true,
+              "box": {
+                "x": 1523,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1559,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "USB devices",
+              "disabled": true,
+              "box": {
+                "x": 1571,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1607,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "a.status-settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1619,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1655,
+                "bottom": 939
+              },
+              "violation": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "slug": "files",
+      "title": "File Manager",
+      "hash": "/files",
+      "navigation": {
+        "status": 200,
+        "contentType": "text/html; charset=utf-8"
+      },
+      "referenceSource": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/docs/6DAINAS-Assets/ui-v2.0 MockUp/ChatGPT Image Aug 12, 2026, 04_42_58 PM.png",
+      "artifacts": {
+        "candidate": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/candidates/files.png",
+        "reference": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/references/files.png",
+        "overlay": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/overlays/files.png",
+        "diff": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/diffs/files.png",
+        "measurements": "/DATA/Storage/Developer-FastSSD/6DAiNAS India Products/6DAiNAS-OS/apps/ui-v2.0/docs/parity-evidence/2026-08-13/failure/measurements/files.json"
+      },
+      "hashes": {
+        "candidate": "92b7862f0b23e087904a80b0510ab2eaa930ea3b3be87c9145d11fb06f1ee92e",
+        "reference": "038ac5f5b5b50bd70ff6f274f21bba11e4f8bd051e3e62340bbac983926be7bb"
+      },
+      "comparisons": {
+        "overlay": true,
+        "diff": true,
+        "errors": []
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "measurements": {
+        "route": "files",
+        "title": "File Manager",
+        "url": "http://10.0.0.6/ui-v2/#/files",
+        "documentTitle": "6DAiNAS-OS UI 2.0",
+        "viewport": {
+          "width": 1672,
+          "height": 941,
+          "devicePixelRatio": 1,
+          "visualViewportScale": 1
+        },
+        "geometry": {
+          "shell": {
+            "x": 0,
+            "y": 0,
+            "width": 1672,
+            "height": 941,
+            "right": 1672,
+            "bottom": 941
+          },
+          "header": {
+            "x": 8,
+            "y": 0,
+            "width": 1656,
+            "height": 60,
+            "right": 1664,
+            "bottom": 60
+          },
+          "leftNavigation": {
+            "x": 8,
+            "y": 68,
+            "width": 240,
+            "height": 820,
+            "right": 248,
+            "bottom": 888
+          },
+          "mainCanvas": {
+            "x": 262,
+            "y": 60,
+            "width": 1078,
+            "height": 840,
+            "right": 1340,
+            "bottom": 900
+          },
+          "copilot": {
+            "x": 1354,
+            "y": 68,
+            "width": 310,
+            "height": 820,
+            "right": 1664,
+            "bottom": 888
+          },
+          "statusBar": {
+            "x": 0,
+            "y": 900,
+            "width": 1672,
+            "height": 41,
+            "right": 1672,
+            "bottom": 941
+          }
+        },
+        "routeRegions": {
+          "content": {
+            "selector": ".files-content",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 991.64,
+              "right": 1340,
+              "bottom": 1059.64
+            },
+            "clientWidth": 1078,
+            "clientHeight": 992,
+            "scrollWidth": 1078,
+            "scrollHeight": 992,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "heading": {
+            "selector": ".files-heading",
+            "box": {
+              "x": 262,
+              "y": 68,
+              "width": 1078,
+              "height": 92.88,
+              "right": 1340,
+              "bottom": 160.88
+            },
+            "clientWidth": 1076,
+            "clientHeight": 91,
+            "scrollWidth": 1076,
+            "scrollHeight": 91,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "boundary": {
+            "selector": ".files-boundary",
+            "box": {
+              "x": 262,
+              "y": 168.88,
+              "width": 1078,
+              "height": 34,
+              "right": 1340,
+              "bottom": 202.88
+            },
+            "clientWidth": 1076,
+            "clientHeight": 32,
+            "scrollWidth": 1076,
+            "scrollHeight": 32,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "summaries": {
+            "selector": ".files-summary-grid",
+            "box": {
+              "x": 262,
+              "y": 274.88,
+              "width": 1078,
+              "height": 86.77,
+              "right": 1340,
+              "bottom": 361.64
+            },
+            "clientWidth": 1078,
+            "clientHeight": 87,
+            "scrollWidth": 1078,
+            "scrollHeight": 87,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "toolbar": {
+            "selector": ".files-toolbar",
+            "box": {
+              "x": 262,
+              "y": 369.64,
+              "width": 1078,
+              "height": 46,
+              "right": 1340,
+              "bottom": 415.64
+            },
+            "clientWidth": 1076,
+            "clientHeight": 44,
+            "scrollWidth": 1076,
+            "scrollHeight": 44,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "pathbar": {
+            "selector": ".files-pathbar",
+            "box": {
+              "x": 262,
+              "y": 423.64,
+              "width": 1078,
+              "height": 46,
+              "right": 1340,
+              "bottom": 469.64
+            },
+            "clientWidth": 1076,
+            "clientHeight": 44,
+            "scrollWidth": 1076,
+            "scrollHeight": 44,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "browser": {
+            "selector": ".files-browser-grid",
+            "box": {
+              "x": 262,
+              "y": 477.64,
+              "width": 1078,
+              "height": 446,
+              "right": 1340,
+              "bottom": 923.64
+            },
+            "clientWidth": 1078,
+            "clientHeight": 446,
+            "scrollWidth": 1078,
+            "scrollHeight": 446,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "locations": {
+            "selector": ".files-sidebar",
+            "box": {
+              "x": 262,
+              "y": 477.64,
+              "width": 185,
+              "height": 446,
+              "right": 447,
+              "bottom": 923.64
+            },
+            "clientWidth": 183,
+            "clientHeight": 444,
+            "scrollWidth": 183,
+            "scrollHeight": 444,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "list": {
+            "selector": ".files-list-panel",
+            "box": {
+              "x": 459,
+              "y": 477.64,
+              "width": 624,
+              "height": 446,
+              "right": 1083,
+              "bottom": 923.64
+            },
+            "clientWidth": 622,
+            "clientHeight": 444,
+            "scrollWidth": 622,
+            "scrollHeight": 444,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "details": {
+            "selector": ".files-details-panel",
+            "box": {
+              "x": 1095,
+              "y": 477.64,
+              "width": 245,
+              "height": 446,
+              "right": 1340,
+              "bottom": 923.64
+            },
+            "clientWidth": 243,
+            "clientHeight": 444,
+            "scrollWidth": 243,
+            "scrollHeight": 444,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          },
+          "capabilityGates": {
+            "selector": ".files-capability-grid",
+            "box": {
+              "x": 262,
+              "y": 931.64,
+              "width": 1078,
+              "height": 128,
+              "right": 1340,
+              "bottom": 1059.64
+            },
+            "clientWidth": 1078,
+            "clientHeight": 128,
+            "scrollWidth": 1078,
+            "scrollHeight": 128,
+            "horizontalScroll": false,
+            "verticalScroll": false
+          }
+        },
+        "shellAcceptance": {
+          "header": true,
+          "statusBar": true,
+          "leftNavigation": true,
+          "copilot": true,
+          "mainCanvas": true
+        },
+        "visibleText": {
+          "count": 86,
+          "minimumPx": 12,
+          "undersizedCount": 0,
+          "undersized": []
+        },
+        "horizontalOverflow": {
+          "documentPx": 0,
+          "documentScrollWidth": 1672,
+          "mainPx": 0,
+          "mainClientWidth": 1078,
+          "mainScrollWidth": 1078,
+          "overflowingElements": [
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 172,
+              "overflowX": "hidden",
+              "box": {
+                "x": 289,
+                "y": 29.5,
+                "width": 1,
+                "height": 1,
+                "right": 290,
+                "bottom": 30.5
+              }
+            },
+            {
+              "element": "p",
+              "clientWidth": 137,
+              "scrollWidth": 146,
+              "overflowX": "hidden",
+              "box": {
+                "x": 1191,
+                "y": 333.45,
+                "width": 137,
+                "height": 16.19,
+                "right": 1328,
+                "bottom": 349.64
+              }
+            },
+            {
+              "element": "input.visually-hidden",
+              "clientWidth": 1,
+              "scrollWidth": 195,
+              "overflowX": "clip",
+              "box": {
+                "x": 271,
+                "y": 392.14,
+                "width": 1,
+                "height": 1,
+                "right": 272,
+                "bottom": 393.14
+              }
+            },
+            {
+              "element": "span.sr-only",
+              "clientWidth": 1,
+              "scrollWidth": 223,
+              "overflowX": "hidden",
+              "box": {
+                "x": 1382,
+                "y": 334.78,
+                "width": 1,
+                "height": 1,
+                "right": 1383,
+                "bottom": 335.78
+              }
+            }
+          ]
+        },
+        "iconOnlyControls": {
+          "count": 16,
+          "violationCount": 0,
+          "controls": [
+            {
+              "element": "button.icon-button.notification-button",
+              "accessibleName": "Notifications",
+              "disabled": true,
+              "box": {
+                "x": 1431,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1467,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "Use light theme",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.optional-action",
+              "accessibleName": "System activity",
+              "disabled": true,
+              "box": {
+                "x": 1519,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1555,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "a.icon-button.settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1563,
+                "y": 12,
+                "width": 36,
+                "height": 36,
+                "right": 1599,
+                "bottom": 48
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Back",
+              "disabled": true,
+              "box": {
+                "x": 271,
+                "y": 428.64,
+                "width": 36,
+                "height": 36,
+                "right": 307,
+                "bottom": 464.64
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Forward",
+              "disabled": true,
+              "box": {
+                "x": 310,
+                "y": 428.64,
+                "width": 36,
+                "height": 36,
+                "right": 346,
+                "bottom": 464.64
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Parent folder",
+              "disabled": true,
+              "box": {
+                "x": 349,
+                "y": 428.64,
+                "width": 36,
+                "height": 36,
+                "right": 385,
+                "bottom": 464.64
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Grid view",
+              "disabled": false,
+              "box": {
+                "x": 1213,
+                "y": 428.64,
+                "width": 36,
+                "height": 36,
+                "right": 1249,
+                "bottom": 464.64
+              },
+              "violation": false
+            },
+            {
+              "element": "button.active",
+              "accessibleName": "List view",
+              "disabled": false,
+              "box": {
+                "x": 1252,
+                "y": 428.64,
+                "width": 36,
+                "height": 36,
+                "right": 1288,
+                "bottom": 464.64
+              },
+              "violation": false
+            },
+            {
+              "element": "button.files-refresh",
+              "accessibleName": "Refresh directory",
+              "disabled": false,
+              "box": {
+                "x": 1295,
+                "y": 428.64,
+                "width": 36,
+                "height": 36,
+                "right": 1331,
+                "bottom": 464.64
+              },
+              "violation": false
+            },
+            {
+              "element": "button.icon-button.desktop-collapse",
+              "accessibleName": "Collapse AI Copilot",
+              "disabled": false,
+              "box": {
+                "x": 1611,
+                "y": 85,
+                "width": 36,
+                "height": 36,
+                "right": 1647,
+                "bottom": 121
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Send question",
+              "disabled": true,
+              "box": {
+                "x": 1600,
+                "y": 368.78,
+                "width": 36,
+                "height": 36,
+                "right": 1636,
+                "bottom": 404.78
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Cloud downloads",
+              "disabled": true,
+              "box": {
+                "x": 1475,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1511,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "Scheduled tasks",
+              "disabled": true,
+              "box": {
+                "x": 1523,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1559,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "button",
+              "accessibleName": "USB devices",
+              "disabled": true,
+              "box": {
+                "x": 1571,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1607,
+                "bottom": 939
+              },
+              "violation": false
+            },
+            {
+              "element": "a.status-settings-link",
+              "accessibleName": "Settings",
+              "disabled": false,
+              "box": {
+                "x": 1619,
+                "y": 903,
+                "width": 36,
+                "height": 36,
+                "right": 1655,
+                "bottom": 939
+              },
+              "violation": false
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "requestLog": [
+    {
+      "route": "dashboard",
+      "method": "GET",
+      "path": "/v1/users/current",
+      "result": "fixture-503"
+    },
+    {
+      "route": "dashboard",
+      "method": "GET",
+      "path": "/v1/sys/utilization",
+      "result": "fixture-503"
+    },
+    {
+      "route": "dashboard",
+      "method": "GET",
+      "path": "/v1/storage?system=show",
+      "result": "fixture-503"
+    },
+    {
+      "route": "dashboard",
+      "method": "GET",
+      "path": "/v2/app_management/web/appgrid",
+      "result": "fixture-503"
+    },
+    {
+      "route": "dashboard",
+      "method": "GET",
+      "path": "/v1/sys/version",
+      "result": "fixture-503"
+    },
+    {
+      "route": "dashboard",
+      "method": "GET",
+      "path": "/v2/users/events",
+      "result": "fixture-503"
+    },
+    {
+      "route": "analytics",
+      "method": "GET",
+      "path": "/v1/users/current",
+      "result": "fixture-503"
+    },
+    {
+      "route": "analytics",
+      "method": "GET",
+      "path": "/v1/sys/utilization",
+      "result": "fixture-503"
+    },
+    {
+      "route": "analytics",
+      "method": "GET",
+      "path": "/v1/storage?system=show",
+      "result": "fixture-503"
+    },
+    {
+      "route": "analytics",
+      "method": "GET",
+      "path": "/v2/app_management/web/appgrid",
+      "result": "fixture-503"
+    },
+    {
+      "route": "analytics",
+      "method": "GET",
+      "path": "/v1/sys/version",
+      "result": "fixture-503"
+    },
+    {
+      "route": "analytics",
+      "method": "GET",
+      "path": "/v2/users/events",
+      "result": "fixture-503"
+    },
+    {
+      "route": "analytics",
+      "method": "GET",
+      "path": "/v1/sys/utilization",
+      "result": "fixture-503"
+    },
+    {
+      "route": "analytics",
+      "method": "GET",
+      "path": "/v1/storage?system=show",
+      "result": "fixture-503"
+    },
+    {
+      "route": "analytics",
+      "method": "GET",
+      "path": "/v2/app_management/web/appgrid",
+      "result": "fixture-503"
+    },
+    {
+      "route": "analytics",
+      "method": "GET",
+      "path": "/v1/container/usage",
+      "result": "fixture-503"
+    },
+    {
+      "route": "analytics",
+      "method": "GET",
+      "path": "/v2/app_management/apps/upgradable",
+      "result": "fixture-503"
+    },
+    {
+      "route": "alerts",
+      "method": "GET",
+      "path": "/v1/users/current",
+      "result": "fixture-503"
+    },
+    {
+      "route": "alerts",
+      "method": "GET",
+      "path": "/v1/sys/utilization",
+      "result": "fixture-503"
+    },
+    {
+      "route": "alerts",
+      "method": "GET",
+      "path": "/v1/storage?system=show",
+      "result": "fixture-503"
+    },
+    {
+      "route": "alerts",
+      "method": "GET",
+      "path": "/v2/app_management/web/appgrid",
+      "result": "fixture-503"
+    },
+    {
+      "route": "alerts",
+      "method": "GET",
+      "path": "/v1/sys/version",
+      "result": "fixture-503"
+    },
+    {
+      "route": "alerts",
+      "method": "GET",
+      "path": "/v2/users/events",
+      "result": "fixture-503"
+    },
+    {
+      "route": "alerts",
+      "method": "GET",
+      "path": "/v2/users/events",
+      "result": "fixture-503"
+    },
+    {
+      "route": "alerts",
+      "method": "GET",
+      "path": "/v1/sys/utilization",
+      "result": "fixture-503"
+    },
+    {
+      "route": "alerts",
+      "method": "GET",
+      "path": "/v1/storage?system=show",
+      "result": "fixture-503"
+    },
+    {
+      "route": "alerts",
+      "method": "GET",
+      "path": "/v2/app_management/web/appgrid",
+      "result": "fixture-503"
+    },
+    {
+      "route": "alerts",
+      "method": "GET",
+      "path": "/v2/app_management/apps/upgradable",
+      "result": "fixture-503"
+    },
+    {
+      "route": "store",
+      "method": "GET",
+      "path": "/v1/users/current",
+      "result": "fixture-503"
+    },
+    {
+      "route": "store",
+      "method": "GET",
+      "path": "/v1/sys/utilization",
+      "result": "fixture-503"
+    },
+    {
+      "route": "store",
+      "method": "GET",
+      "path": "/v1/storage?system=show",
+      "result": "fixture-503"
+    },
+    {
+      "route": "store",
+      "method": "GET",
+      "path": "/v2/app_management/web/appgrid",
+      "result": "fixture-503"
+    },
+    {
+      "route": "store",
+      "method": "GET",
+      "path": "/v1/sys/version",
+      "result": "fixture-503"
+    },
+    {
+      "route": "store",
+      "method": "GET",
+      "path": "/v2/users/events",
+      "result": "fixture-503"
+    },
+    {
+      "route": "store",
+      "method": "GET",
+      "path": "/v2/app_management/categories",
+      "result": "fixture-503"
+    },
+    {
+      "route": "store",
+      "method": "GET",
+      "path": "/v2/app_management/apps?category=AI",
+      "result": "fixture-503"
+    },
+    {
+      "route": "store",
+      "method": "GET",
+      "path": "/v2/app_management/appstore",
+      "result": "fixture-503"
+    },
+    {
+      "route": "store",
+      "method": "GET",
+      "path": "/v1/sys/hardware",
+      "result": "fixture-503"
+    },
+    {
+      "route": "marketplace",
+      "method": "GET",
+      "path": "/v1/users/current",
+      "result": "fixture-503"
+    },
+    {
+      "route": "marketplace",
+      "method": "GET",
+      "path": "/v1/sys/utilization",
+      "result": "fixture-503"
+    },
+    {
+      "route": "marketplace",
+      "method": "GET",
+      "path": "/v1/storage?system=show",
+      "result": "fixture-503"
+    },
+    {
+      "route": "marketplace",
+      "method": "GET",
+      "path": "/v2/app_management/web/appgrid",
+      "result": "fixture-503"
+    },
+    {
+      "route": "marketplace",
+      "method": "GET",
+      "path": "/v1/sys/version",
+      "result": "fixture-503"
+    },
+    {
+      "route": "marketplace",
+      "method": "GET",
+      "path": "/v2/users/events",
+      "result": "fixture-503"
+    },
+    {
+      "route": "marketplace",
+      "method": "GET",
+      "path": "/v2/app_management/categories",
+      "result": "fixture-503"
+    },
+    {
+      "route": "marketplace",
+      "method": "GET",
+      "path": "/v2/app_management/apps",
+      "result": "fixture-503"
+    },
+    {
+      "route": "marketplace",
+      "method": "GET",
+      "path": "/v2/app_management/appstore",
+      "result": "fixture-503"
+    },
+    {
+      "route": "marketplace",
+      "method": "GET",
+      "path": "/v1/sys/hardware",
+      "result": "fixture-503"
+    },
+    {
+      "route": "connect",
+      "method": "GET",
+      "path": "/v1/users/current",
+      "result": "fixture-503"
+    },
+    {
+      "route": "connect",
+      "method": "GET",
+      "path": "/v1/sys/utilization",
+      "result": "fixture-503"
+    },
+    {
+      "route": "connect",
+      "method": "GET",
+      "path": "/v1/storage?system=show",
+      "result": "fixture-503"
+    },
+    {
+      "route": "connect",
+      "method": "GET",
+      "path": "/v2/app_management/web/appgrid",
+      "result": "fixture-503"
+    },
+    {
+      "route": "connect",
+      "method": "GET",
+      "path": "/v1/sys/version",
+      "result": "fixture-503"
+    },
+    {
+      "route": "connect",
+      "method": "GET",
+      "path": "/v2/users/events",
+      "result": "fixture-503"
+    },
+    {
+      "route": "connect",
+      "method": "GET",
+      "path": "/v1/users/current",
+      "result": "fixture-503"
+    },
+    {
+      "route": "connect",
+      "method": "GET",
+      "path": "/v1/file/peers",
+      "result": "fixture-503"
+    },
+    {
+      "route": "connect",
+      "method": "GET",
+      "path": "/v1/samba/connections",
+      "result": "fixture-503"
+    },
+    {
+      "route": "connect",
+      "method": "GET",
+      "path": "/v1/samba/shares",
+      "result": "fixture-503"
+    },
+    {
+      "route": "connect",
+      "method": "GET",
+      "path": "/v1/samba/shares/status",
+      "result": "fixture-503"
+    },
+    {
+      "route": "connect",
+      "method": "GET",
+      "path": "/v2/users/events",
+      "result": "fixture-503"
+    },
+    {
+      "route": "connect",
+      "method": "GET",
+      "path": "/v1/sys/utilization",
+      "result": "fixture-503"
+    },
+    {
+      "route": "apps",
+      "method": "GET",
+      "path": "/v1/users/current",
+      "result": "fixture-503"
+    },
+    {
+      "route": "apps",
+      "method": "GET",
+      "path": "/v1/sys/utilization",
+      "result": "fixture-503"
+    },
+    {
+      "route": "apps",
+      "method": "GET",
+      "path": "/v1/storage?system=show",
+      "result": "fixture-503"
+    },
+    {
+      "route": "apps",
+      "method": "GET",
+      "path": "/v2/app_management/web/appgrid",
+      "result": "fixture-503"
+    },
+    {
+      "route": "apps",
+      "method": "GET",
+      "path": "/v1/sys/version",
+      "result": "fixture-503"
+    },
+    {
+      "route": "apps",
+      "method": "GET",
+      "path": "/v2/users/events",
+      "result": "fixture-503"
+    },
+    {
+      "route": "apps",
+      "method": "GET",
+      "path": "/v2/app_management/web/appgrid",
+      "result": "fixture-503"
+    },
+    {
+      "route": "apps",
+      "method": "GET",
+      "path": "/v1/container/usage",
+      "result": "fixture-503"
+    },
+    {
+      "route": "apps",
+      "method": "GET",
+      "path": "/v2/app_management/apps/upgradable",
+      "result": "fixture-503"
+    },
+    {
+      "route": "security",
+      "method": "GET",
+      "path": "/v1/users/current",
+      "result": "fixture-503"
+    },
+    {
+      "route": "security",
+      "method": "GET",
+      "path": "/v1/sys/utilization",
+      "result": "fixture-503"
+    },
+    {
+      "route": "security",
+      "method": "GET",
+      "path": "/v1/storage?system=show",
+      "result": "fixture-503"
+    },
+    {
+      "route": "security",
+      "method": "GET",
+      "path": "/v2/app_management/web/appgrid",
+      "result": "fixture-503"
+    },
+    {
+      "route": "security",
+      "method": "GET",
+      "path": "/v1/sys/version",
+      "result": "fixture-503"
+    },
+    {
+      "route": "security",
+      "method": "GET",
+      "path": "/v2/users/events",
+      "result": "fixture-503"
+    },
+    {
+      "route": "security",
+      "method": "GET",
+      "path": "/v1/users/current",
+      "result": "fixture-503"
+    },
+    {
+      "route": "security",
+      "method": "GET",
+      "path": "/v1/sys/version",
+      "result": "fixture-503"
+    },
+    {
+      "route": "security",
+      "method": "GET",
+      "path": "/v1/sys/hardware",
+      "result": "fixture-503"
+    },
+    {
+      "route": "security",
+      "method": "GET",
+      "path": "/v1/sys/utilization",
+      "result": "fixture-503"
+    },
+    {
+      "route": "security",
+      "method": "GET",
+      "path": "/v2/users/events",
+      "result": "fixture-503"
+    },
+    {
+      "route": "security",
+      "method": "GET",
+      "path": "/v1/samba/shares",
+      "result": "fixture-503"
+    },
+    {
+      "route": "security",
+      "method": "GET",
+      "path": "/v1/samba/shares/status",
+      "result": "fixture-503"
+    },
+    {
+      "route": "security",
+      "method": "GET",
+      "path": "/v1/gateway/port",
+      "result": "fixture-503"
+    },
+    {
+      "route": "security",
+      "method": "GET",
+      "path": "/v2/app_management/web/appgrid",
+      "result": "fixture-503"
+    },
+    {
+      "route": "network",
+      "method": "GET",
+      "path": "/v1/users/current",
+      "result": "fixture-503"
+    },
+    {
+      "route": "network",
+      "method": "GET",
+      "path": "/v1/sys/utilization",
+      "result": "fixture-503"
+    },
+    {
+      "route": "network",
+      "method": "GET",
+      "path": "/v1/storage?system=show",
+      "result": "fixture-503"
+    },
+    {
+      "route": "network",
+      "method": "GET",
+      "path": "/v2/app_management/web/appgrid",
+      "result": "fixture-503"
+    },
+    {
+      "route": "network",
+      "method": "GET",
+      "path": "/v1/sys/version",
+      "result": "fixture-503"
+    },
+    {
+      "route": "network",
+      "method": "GET",
+      "path": "/v2/users/events",
+      "result": "fixture-503"
+    },
+    {
+      "route": "network",
+      "method": "GET",
+      "path": "/v1/sys/utilization",
+      "result": "fixture-503"
+    },
+    {
+      "route": "network",
+      "method": "GET",
+      "path": "/v1/gateway/port",
+      "result": "fixture-503"
+    },
+    {
+      "route": "network",
+      "method": "GET",
+      "path": "/v2/app_management/web/appgrid",
+      "result": "fixture-503"
+    },
+    {
+      "route": "files",
+      "method": "GET",
+      "path": "/v1/users/current",
+      "result": "fixture-503"
+    },
+    {
+      "route": "files",
+      "method": "GET",
+      "path": "/v1/sys/utilization",
+      "result": "fixture-503"
+    },
+    {
+      "route": "files",
+      "method": "GET",
+      "path": "/v1/storage?system=show",
+      "result": "fixture-503"
+    },
+    {
+      "route": "files",
+      "method": "GET",
+      "path": "/v2/app_management/web/appgrid",
+      "result": "fixture-503"
+    },
+    {
+      "route": "files",
+      "method": "GET",
+      "path": "/v1/sys/version",
+      "result": "fixture-503"
+    },
+    {
+      "route": "files",
+      "method": "GET",
+      "path": "/v2/users/events",
+      "result": "fixture-503"
+    },
+    {
+      "route": "files",
+      "method": "GET",
+      "path": "/v1/file-manager?path=%2FDATA",
+      "result": "fixture-503"
+    },
+    {
+      "route": "files",
+      "method": "GET",
+      "path": "/v1/storage?system=show",
+      "result": "fixture-503"
+    }
+  ],
+  "comparisonErrors": []
+}
