@@ -73,7 +73,7 @@ PENDING_MANIFEST_PATH=""
 # Ed25519 key (base64 DER) that signs each release's checksums.txt; see
 # installer/release-signing.pub and scripts/release/set-signing-key.sh.
 # Empty until the project's release key is configured.
-RELEASE_SIGNING_PUBKEY="MCowBQYDK2VwAyEAhV7D776xAhVaaK9HzX8UDeBGWH6hIklGEFYnmGxoPMk="
+RELEASE_SIGNING_PUBKEY="MCowBQYDK2VwAyEASrrlgdobeW5f8ms7EtUPPVRrQ4Z9p6WbdBjf1QJSR4Q="
 # rclone.service runs this binary; the release ships a pinned rclone for it.
 RCLONE_BIN="/usr/bin/rclone"
 
