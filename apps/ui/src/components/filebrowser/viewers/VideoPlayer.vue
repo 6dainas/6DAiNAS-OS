@@ -49,7 +49,7 @@
 import { mixin } from "@/mixins/mixin";
 import Aplayer from 'vue-aplayer'
 import Artplayer from 'artplayer';
-import * as mm from 'music-metadata-browser';
+import { parseWebStream } from 'music-metadata';
 Aplayer.disableVersionBadge = true
 export default {
 	mixins: [mixin],
@@ -105,7 +105,14 @@ export default {
 			if (this.isAudio) {
 				(async () => {
 					const fileUrl = this.getFileUrl(this.item);
-					const metadata = await mm.fetchFromUrl(fileUrl);
+					// Stream the file and read only its tags (music-metadata stops reading once it has them).
+					const response = await fetch(fileUrl);
+					if (!response.ok || !response.body) {
+						throw new Error(`HTTP ${response.status} ${response.statusText}`);
+					}
+					const size = Number(response.headers.get('Content-Length')) || undefined;
+					const mimeType = response.headers.get('Content-Type') || undefined;
+					const metadata = await parseWebStream(response.body, { mimeType, size });
 					if (metadata.common.picture) {
 						const blob = new Blob([metadata.common.picture[0].data], { type: metadata.common.picture[0].format });
 						const url = URL.createObjectURL(blob);
@@ -119,7 +126,10 @@ export default {
 
 					this.audioTitle = metadata.common.title;
 					this.audioArtist = metadata.common.artist;
-				})();
+				})().catch((e) => {
+					// The player still plays the file, just without cover art and tags.
+					console.warn('Could not read the audio file tags:', e);
+				});
 			} else {
 				this.instance = new Artplayer({
 					url: this.getFileUrl(this.item),
