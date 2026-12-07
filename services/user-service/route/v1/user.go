@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"bytes"
 	"context"
 	"crypto/ecdsa"
 	"encoding/base64"
@@ -8,7 +9,6 @@ import (
 	"image"
 	"image/png"
 	"io"
-	"log"
 	"net/http"
 	url2 "net/url"
 	"os"
@@ -184,6 +184,11 @@ func PostUserLogin(ctx echo.Context) error {
 // @Security ApiKeyAuth
 // @Success 200 {string} string "ok"
 // @Router /users/avatar [put]
+const (
+	maxAvatarDataURLBytes = 4 << 20 // base64 data URL
+	maxAvatarSide         = 2048
+)
+
 func PutUserAvatar(ctx echo.Context) error {
 	id := ctx.Request().Header.Get("user_id")
 	user := service.MyService.User().GetUserInfoById(id)
@@ -195,16 +200,26 @@ func PutUserAvatar(ctx echo.Context) error {
 	ctx.Bind(&json)
 
 	data := json["file"]
+	// A base64 PNG avatar; the UI sends at most a 256x256 image.
+	if len(data) > maxAvatarDataURLBytes {
+		return ctx.JSON(http.StatusRequestEntityTooLarge, model.Result{Success: common_err.CLIENT_ERROR, Message: "avatar image is too large"})
+	}
 	imgBase64 := strings.Replace(data, "data:image/png;base64,", "", 1)
 	decodeData, err := base64.StdEncoding.DecodeString(string(imgBase64))
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
+		return ctx.JSON(http.StatusBadRequest, model.Result{Success: common_err.CLIENT_ERROR, Message: "avatar must be a base64 PNG image"})
 	}
 
-	// 将字节数组转为图片
-	img, _, err := image.Decode(strings.NewReader(string(decodeData)))
+	// Check the dimensions before decoding, so a small compressed file can't
+	// expand into a huge image. A bad image used to stop the service
+	// (log.Fatal).
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(decodeData))
+	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > maxAvatarSide || cfg.Height > maxAvatarSide {
+		return ctx.JSON(http.StatusBadRequest, model.Result{Success: common_err.CLIENT_ERROR, Message: "avatar must be a PNG image of at most 2048x2048 pixels"})
+	}
+	img, _, err := image.Decode(bytes.NewReader(decodeData))
 	if err != nil {
-		log.Fatal(err)
+		return ctx.JSON(http.StatusBadRequest, model.Result{Success: common_err.CLIENT_ERROR, Message: "avatar must be a PNG image"})
 	}
 
 	ext := ".png"
@@ -213,12 +228,13 @@ func PutUserAvatar(ctx echo.Context) error {
 	outFile, err := os.Create(avatarPath)
 	if err != nil {
 		logger.Error("create file error", zap.Error(err))
+		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: "could not save the avatar"})
 	}
 	defer outFile.Close()
 
-	err = png.Encode(outFile, img)
-	if err != nil {
+	if err := png.Encode(outFile, img); err != nil {
 		logger.Error("encode error", zap.Error(err))
+		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: "could not save the avatar"})
 	}
 	user.Avatar = avatarPath
 	service.MyService.User().UpdateUser(user)
