@@ -20,11 +20,14 @@ import (
 	util_http "github.com/IceWhaleTech/CasaOS-Common/utils/http"
 
 	"github.com/IceWhaleTech/CasaOS/common"
+	"github.com/IceWhaleTech/CasaOS/copilot"
 	"github.com/IceWhaleTech/CasaOS/pkg/cache"
 	"github.com/IceWhaleTech/CasaOS/pkg/config"
 	"github.com/IceWhaleTech/CasaOS/pkg/sqlite"
 	"github.com/IceWhaleTech/CasaOS/pkg/utils/file"
 	"github.com/IceWhaleTech/CasaOS/route"
+	routev1 "github.com/IceWhaleTech/CasaOS/route/v1"
+	"github.com/IceWhaleTech/CasaOS/securitytelemetry"
 	"github.com/IceWhaleTech/CasaOS/service"
 	"github.com/coreos/go-systemd/daemon"
 	"go.uber.org/zap"
@@ -36,6 +39,8 @@ import (
 const LOCALHOST = "127.0.0.1"
 
 var sqliteDB *gorm.DB
+var attackTelemetry *securitytelemetry.Service
+var copilotService *copilot.Service
 
 var (
 	commit = "private build"
@@ -79,6 +84,22 @@ func init() {
 
 	service.Cache = cache.Init()
 
+	var telemetryErr error
+	attackTelemetry, telemetryErr = securitytelemetry.New(config.SecurityInfo)
+	if telemetryErr != nil {
+		logger.Error("security telemetry initialization failed", zap.Error(telemetryErr))
+		attackTelemetry = securitytelemetry.NewUnavailable(config.SecurityInfo, telemetryErr)
+	}
+	routev1.SetSecurityTelemetry(attackTelemetry)
+
+	var copilotErr error
+	copilotService, copilotErr = copilot.New(config.CopilotInfo)
+	if copilotErr != nil {
+		logger.Error("copilot initialization failed", zap.Error(copilotErr))
+		copilotService = copilot.NewUnavailable(config.CopilotInfo, copilotErr)
+	}
+	routev1.SetCopilotService(copilotService)
+
 	service.GetCPUThermalZone()
 
 	route.InitFunction()
@@ -104,6 +125,15 @@ func main() {
 	if *versionFlag {
 		return
 	}
+	if err := attackTelemetry.Start(context.Background()); err != nil {
+		logger.Error("security telemetry start failed", zap.Error(err))
+	}
+	defer func() {
+		if err := attackTelemetry.Close(); err != nil {
+			logger.Error("security telemetry shutdown failed", zap.Error(err))
+		}
+	}()
+	defer copilotService.CloseIdleConnections()
 	v1Router := route.InitV1Router()
 
 	v2Router := route.InitV2Router()
@@ -134,6 +164,9 @@ func main() {
 		"/v1/sys",
 		"/v1/port",
 		"/v1/file",
+		"/v1/file-manager",
+		"/v1/security",
+		"/v1/copilot",
 		"/v1/folder",
 		"/v1/batch",
 		"/v1/image",

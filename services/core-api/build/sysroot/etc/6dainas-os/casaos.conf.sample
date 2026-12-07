@@ -21,3 +21,35 @@ Token =
 USBAutoMount =
 
 [system]
+
+[security]
+Enabled = true
+SuricataEVEPath = /var/log/suricata/eve.json
+Fail2BanLogPath = /var/log/fail2ban.log
+Fail2BanJournal = true
+GeoPrecision = region
+RetentionHours = 168
+MaxObservations = 20000
+MaxDatabaseBytes = 67108864
+MaxIngestPerSensorMinute = 6000
+QueryRequestsPerUserMinute = 120
+PollIntervalSeconds = 2
+MaxReadBytesPerPoll = 2097152
+InitialReadBytes = 4194304
+MaxLineBytes = 262144
+
+[copilot]
+Enabled = true
+Endpoint = http://127.0.0.1:11435
+Model = qwen3:0.6b
+ModelDigest = sha256:7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435
+ProvisionStatusPath = /var/lib/6dainas-os/ai/status.json
+MaxMessages = 12
+MaxMessageBytes = 2048
+MaxConversationBytes = 3072
+MaxOutputTokens = 256
+ContextTokens = 4096
+MaxConcurrentRequests = 1
+RequestsPerUserMinute = 4
+StatusTimeoutSeconds = 2
+ChatTimeoutSeconds = 180

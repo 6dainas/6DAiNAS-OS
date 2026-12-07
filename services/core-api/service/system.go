@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 	net2 "net"
+	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -36,7 +38,7 @@ import (
 )
 
 type SystemService interface {
-	UpdateSystemVersion(version string)
+	UpdateSystemVersion(version string) error
 	GetSystemConfigDebug() []string
 	GetCasaOSLogs(lineNumber int) string
 	UpdateAssist()
@@ -69,6 +71,13 @@ type SystemService interface {
 	GenreateSystemEntry()
 }
 type systemService struct{}
+
+// ErrSystemUpdateAlreadyRunning reports that systemd already owns the stable
+// transient update unit for another request.
+var ErrSystemUpdateAlreadyRunning = errors.New("a 6DAiNAS-OS update is already running")
+
+const systemUpdateUnitName = "6dainas-update.service"
+const systemUpgradeLogPath = "/var/log/6dainas-os/upgrade.log"
 
 func (c *systemService) GetDeviceInfo() model.DeviceInfo {
 	m := model.DeviceInfo{}
@@ -372,22 +381,86 @@ func (c *systemService) GetNet(physics bool) []string {
 	}
 }
 
-func (s *systemService) UpdateSystemVersion(version string) {
+func (s *systemService) UpdateSystemVersion(version string) error {
+	updateURL := strings.TrimSpace(config.ServerInfo.UpdateUrl)
+	if updateURL == "" {
+		updateURL = "https://install.6dainas.cloud/update"
+	}
+	// The updater stops 6dainas.service while replacing binaries. Launch it in
+	// a transient unit so systemd does not kill the updater with the core
+	// service's control group. The stable unit name makes systemd the atomic
+	// single-flight arbiter: only one update unit can exist at a time. A short
+	// delay lets this API response complete.
+	cmd, err := newSystemUpdateCommand(version, updateURL)
+	if err != nil {
+		return err
+	}
+	output, err := cmd.CombinedOutput()
+	if err := systemUpdateCommandError(err, output); err != nil {
+		return err
+	}
+
+	// Mutate shared update state only after systemd has accepted this request.
+	// A concurrent request rejected by the fixed unit name must not erase the
+	// active update's cache or log.
+	if err := resetSystemUpgradeLog(); err != nil {
+		// The transient job is still in its deliberate startup delay. Cancel it
+		// rather than run an update whose progress cannot be reported to the UI.
+		_ = exec.Command("systemctl", "stop", systemUpdateUnitName).Run()
+		return fmt.Errorf("prepare system update log: %w", err)
+	}
 	keyName := "casa_version"
 	Cache.Delete(keyName)
-	if file.Exists(config.AppInfo.LogPath + "/upgrade.log") {
-		os.Remove(config.AppInfo.LogPath + "/upgrade.log")
-	}
-	file.CreateFile(config.AppInfo.LogPath + "/upgrade.log")
-	// go command2.OnlyExec("curl -fsSL https://raw.githubusercontent.com/LinkLeong/casaos-alpha/main/update.sh | bash")
-	updateUrl := config.ServerInfo.UpdateUrl
-	if len(updateUrl) == 0 {
-		updateUrl = "https://install.6dainas.cloud/update"
-	}
-	go command.OnlyExec("curl -fsSL " + updateUrl + " | bash")
+	return nil
+}
 
-	// s.log.Error(config.AppInfo.ProjectPath + "/shell/tool.sh -r " + version)
-	// s.log.Error(command2.ExecResultStr(config.AppInfo.ProjectPath + "/shell/tool.sh -r " + version))
+func resetSystemUpgradeLog() error {
+	if err := os.MkdirAll(filepath.Dir(systemUpgradeLogPath), 0o750); err != nil {
+		return err
+	}
+	logFile, err := os.OpenFile(systemUpgradeLogPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	return logFile.Close()
+}
+
+func newSystemUpdateCommand(version, updateURL string) (*exec.Cmd, error) {
+	parsed, err := url.ParseRequestURI(updateURL)
+	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil {
+		return nil, errors.New("the configured update URL must be an HTTPS URL without credentials")
+	}
+	script := `set -uo pipefail; /bin/sleep 2; if /usr/bin/curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 "$SIXDAINAS_UPDATE_URL" | /bin/bash; then exit 0; else status=$?; printf '%s\n' '- FAILED CasaOS upgrade failed' >> "$SIXDAINAS_UPGRADE_LOG" 2>/dev/null || true; exit "$status"; fi`
+	cmd := exec.Command("systemd-run",
+		"--unit="+systemUpdateUnitName,
+		"--description=6DAiNAS-OS update to "+version,
+		"--collect",
+		"--no-block",
+		"--property=Type=exec",
+		"--setenv=SIXDAINAS_UPDATE_URL="+updateURL,
+		"--setenv=SIXDAINAS_UPGRADE_LOG="+systemUpgradeLogPath,
+		"/bin/bash", "-c", script,
+	)
+	// Make systemd-run's duplicate-unit diagnostic stable for classification.
+	cmd.Env = append(os.Environ(), "LC_ALL=C")
+	return cmd, nil
+}
+
+func systemUpdateCommandError(runErr error, output []byte) error {
+	if runErr == nil {
+		return nil
+	}
+
+	detail := strings.TrimSpace(string(output))
+	normalized := strings.ToLower(detail)
+	if strings.Contains(normalized, strings.ToLower(systemUpdateUnitName)) &&
+		strings.Contains(normalized, "already exists") {
+		return fmt.Errorf("%w: %s", ErrSystemUpdateAlreadyRunning, detail)
+	}
+	if detail == "" {
+		return fmt.Errorf("schedule 6DAiNAS-OS update: %w", runErr)
+	}
+	return fmt.Errorf("schedule 6DAiNAS-OS update: %w (%s)", runErr, detail)
 }
 
 func (s *systemService) UpdateAssist() {

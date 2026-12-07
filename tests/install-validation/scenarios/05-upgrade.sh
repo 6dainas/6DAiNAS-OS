@@ -22,6 +22,10 @@ set -uo pipefail
 
 # shellcheck source=../../migration/lib/assert.sh
 . /test/lib/assert.sh
+# shellcheck source=../lib/security-release-assertions.sh
+. /test/lib/security-release-assertions.sh
+# shellcheck source=../lib/ai-release-assertions.sh
+. /test/lib/ai-release-assertions.sh
 
 printf "\n\033[1m═══ Scenario 05 — upgrade v0.5.x → v0.6.0 ═══\033[0m\n"
 
@@ -86,9 +90,22 @@ printf "  seeded: %s legacy files, /DATA/AppData with 2 user files\n" "$(find /e
 
 # ── Run install.sh -p /build ──────────────────────────────────────────────
 printf "\n  running install.sh -p /build (upgrade path)...\n"
-bash /test/installer/install.sh -p /build > /tmp/install.log 2>&1
+INSTALL_BUILD=/tmp/security-upgrade-build
+prepare_mocked_security_install_build /build "${INSTALL_BUILD}" \
+    /test/lib/mock-security-provisioner.sh
+replace_ai_implementation_in_build "${INSTALL_BUILD}" \
+    /test/lib/mock-ai-provisioner.sh
+rm -f /tmp/security-provisioner-invocations.log /tmp/mock-ai-provisioner.log \
+    /tmp/mock-ai-provisioner-fail /tmp/mock-systemctl-log
+SIXDAINAS_INSTALL_VALIDATION=1 \
+SIXDAINAS_REAL_SECURITY_PROVISIONER=/build/sysroot/usr/share/6dainas-os/security/provision-security-sensors.sh \
+    bash /test/installer/install.sh -p "${INSTALL_BUILD}" > /tmp/install.log 2>&1
 INSTALL_EC=$?
 assert_exit_code "${INSTALL_EC}" 0 "install.sh exit 0"
+assert_security_provisioner_invoked_once /tmp/security-provisioner-invocations.log
+assert_ai_provisioner_invoked_once install
+assert_file_contains /var/lib/6dainas-os/ai/status.json \
+    '"state":"ready"' "upgrade install records local AI ready"
 
 # ── Migration hook DID trigger ───────────────────────────────────────────
 if grep -q "Detected v0.5.x install" /tmp/install.log; then
@@ -127,6 +144,14 @@ assert_file_contains "/etc/6dainas-os/gateway.ini" "user-port-customization=true
 assert_file_exists "/etc/6dainas-os/casaos.conf.sample" "casaos.conf.sample deployed"
 assert_file_exists "/etc/6dainas-os/gateway.ini.sample" "gateway.ini.sample deployed"
 
+# Provisioning merges only its bounded security settings while retaining the
+# administrator's existing live configuration.
+assert_file_contains "/etc/6dainas-os/casaos.conf" "^\\[security\\]$" \
+    "security provisioner merged the security section into legacy live config"
+assert_file_contains "/etc/6dainas-os/casaos.conf" \
+    "GeoIPMMDBPath = /var/lib/6dainas-os/security/DBIP-City-Lite.mmdb" \
+    "security provisioner selected the packaged GeoIP runtime path"
+
 # ── SQLite DBs preserved ──────────────────────────────────────────────────
 assert_file_exists "/var/lib/6dainas-os/db/user.db"        "user.db moved"
 assert_file_contains "/var/lib/6dainas-os/db/user.db" "FAKE_USER_DB_SQLITE_HEADER" \
@@ -155,6 +180,10 @@ for bin in 6dainas-gateway 6dainas-message-bus 6dainas-user-service \
            6dainas 6dainas-local-storage 6dainas-app-management; do
     assert_file_exists "/usr/bin/${bin}" "binary ${bin} installed"
 done
+
+# ── UI 2.0 + Cyber Attack Map release payload ──────────────────────────
+assert_security_release_payload "/"
+assert_ai_release_payload "/"
 
 # ── Banner shown ──────────────────────────────────────────────────────────
 if grep -q "6DAiNAS-OS v.* is running at" /tmp/install.log; then

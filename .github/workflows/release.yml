@@ -5,6 +5,10 @@ on:
     tags:
       - "v*.*.*"
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   GO_VERSION: "1.23"
   NODE_VERSION: "22"
@@ -35,9 +39,12 @@ jobs:
           version: ${{ env.PNPM_VERSION }}
 
       - name: Install UI dependencies
-        run: pnpm install --frozen-lockfile
+        run: |
+          pnpm install --frozen-lockfile
+          cd apps/ui-v2.0
+          pnpm install --frozen-lockfile
 
-      - name: Validate formatting, scripts, and catalog
+      - name: Validate source and scripts
         run: |
           test -z "$(git ls-files -z -- '*.go' | xargs -0 -r gofmt -l)"
           find installer scripts tests deploy services -type f -name '*.sh' -print0 | xargs -0 -r -n 1 bash -n
@@ -47,146 +54,35 @@ jobs:
         run: |
           go work sync
           for module in pkg/platform apps/cli services/gateway services/message-bus services/user-service services/core-api services/storage-service services/app-management; do
-            (cd "$module" && go test -timeout 60s ./...)
+            (cd "$module" && go test -timeout 120s ./...)
           done
+          bash tests/security-telemetry/runtime-bootstrap.sh
+          bash tests/security-telemetry/backup-retention.sh
 
       - name: Run UI checks
         run: |
           cd apps/ui
           pnpm run lint
           pnpm test --run
+          cd ../ui-v2.0
+          pnpm typecheck
+          pnpm test
 
-  build:
+  package-release:
     needs: validate
     runs-on: ubuntu-22.04
-    strategy:
-      matrix:
-        arch: [amd64, arm64, arm-7]
-        include:
-          - arch: amd64
-            goarch: amd64
-            goarm: ""
-          - arch: arm64
-            goarch: arm64
-            goarm: ""
-          - arch: arm-7
-            goarch: arm
-            goarm: "7"
-
+    permissions:
+      contents: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
-
-      - name: Get version tag
-        id: tag
-        run: echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-
-      - name: Verify go.work and download dependencies
-        env:
-          GOWORK: ${{ github.workspace }}/go.work
-        run: |
-          echo "=== go.work location ==="
-          cat go.work
-          echo ""
-          echo "=== GOWORK env ==="
-          echo "GOWORK=${GOWORK}"
-          echo ""
-          echo "=== Syncing workspace ==="
-          go work sync
-          echo ""
-          echo "=== Downloading all module dependencies ==="
-          go mod download -x 2>&1 | tail -20
-
-      - name: Build Go services
-        env:
-          VERSION: ${{ steps.tag.outputs.version }}
-          GOWORK: ${{ github.workspace }}/go.work
-        run: |
-          mkdir -p /tmp/build /tmp/packages
-
-          RELEASE_VERSION="${VERSION#v}"
-          LDFLAGS="-s -w -X main.commit=$(git rev-parse --short HEAD) -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
-            -X github.com/IceWhaleTech/CasaOS-Gateway/common.Version=${RELEASE_VERSION} \
-            -X github.com/IceWhaleTech/CasaOS-MessageBus/common.MessageBusVersion=${RELEASE_VERSION} \
-            -X github.com/IceWhaleTech/CasaOS-UserService/common.Version=${RELEASE_VERSION} \
-            -X github.com/IceWhaleTech/CasaOS/common.VERSION=${RELEASE_VERSION} \
-            -X github.com/IceWhaleTech/CasaOS-LocalStorage/common.Version=${RELEASE_VERSION} \
-            -X github.com/IceWhaleTech/CasaOS-AppManagement/common.AppManagementVersion=${RELEASE_VERSION} \
-            -X main.version=${RELEASE_VERSION}"
-          export GOOS=linux
-          export GOARCH=${{ matrix.goarch }}
-          export GOARM=${{ matrix.goarm }}
-          export CGO_ENABLED=0
-
-          echo "=== Building all services (GOOS=${GOOS} GOARCH=${GOARCH} GOARM=${GOARM}) ==="
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-gateway         ./services/gateway
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-message-bus     ./services/message-bus
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-user-service    ./services/user-service
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas                 ./services/core-api
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-local-storage   ./services/storage-service
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-app-management  ./services/app-management
-          go build -ldflags "${LDFLAGS}" -o /tmp/build/6dainas-cli             ./apps/cli
-
-          echo "=== Packaging ==="
-          declare -A SERVICES=(
-            ["gateway"]="services/gateway:6dainas-gateway"
-            ["message-bus"]="services/message-bus:6dainas-message-bus"
-            ["user-service"]="services/user-service:6dainas-user-service"
-            ["core-api"]="services/core-api:6dainas"
-            ["local-storage"]="services/storage-service:6dainas-local-storage"
-            ["app-management"]="services/app-management:6dainas-app-management"
-            ["cli"]="apps/cli:6dainas-cli"
-          )
-
-          for svc in "${!SERVICES[@]}"; do
-            IFS=':' read -r dir binary <<< "${SERVICES[$svc]}"
-
-            # Installer expects: build/sysroot/usr/bin/... and build/scripts/...
-            STAGE_DIR="/tmp/stage-${svc}"
-            mkdir -p "${STAGE_DIR}/build/sysroot/usr/bin"
-            cp /tmp/build/${binary} "${STAGE_DIR}/build/sysroot/usr/bin/"
-
-            if [ -d "${dir}/build/sysroot" ]; then
-              cp -r ${dir}/build/sysroot/* "${STAGE_DIR}/build/sysroot/"
-            fi
-
-            # Copy migration/setup scripts if they exist
-            if [ -d "${dir}/build/scripts" ]; then
-              cp -r ${dir}/build/scripts "${STAGE_DIR}/build/"
-            else
-              # Create empty script dirs so installer doesn't fail
-              mkdir -p "${STAGE_DIR}/build/scripts/migration/script.d"
-              mkdir -p "${STAGE_DIR}/build/scripts/setup/script.d"
-            fi
-
-            install -Dm755 installer/6dainas-migrate-paths.sh \
-              "${STAGE_DIR}/build/scripts/6dainas-migrate-paths.sh"
-            install -Dm755 installer/6dainas-migrate-paths-rollback.sh \
-              "${STAGE_DIR}/build/scripts/6dainas-migrate-paths-rollback.sh"
-
-            tar -czf "/tmp/packages/linux-${{ matrix.arch }}-6dainas-${svc}-${VERSION}.tar.gz" \
-              -C "${STAGE_DIR}" .
-
-            echo "Packaged: linux-${{ matrix.arch }}-6dainas-${svc}-${VERSION}.tar.gz"
-          done
-
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: packages-${{ matrix.arch }}
-          path: /tmp/packages/
-          retention-days: 1
-
-  build-ui:
-    runs-on: ubuntu-22.04
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -198,110 +94,62 @@ jobs:
         with:
           version: ${{ env.PNPM_VERSION }}
 
-      - name: Get version tag
-        id: tag
-        run: echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-
-      - name: Build UI
+      - name: Install UI dependencies
         run: |
-          cd apps/ui
           pnpm install --frozen-lockfile
-          pnpm run build
+          cd apps/ui-v2.0
+          pnpm install --frozen-lockfile
 
-      - name: Package UI
+      - name: Verify release version contract
         env:
-          VERSION: ${{ steps.tag.outputs.version }}
+          VERSION: ${{ github.ref_name }}
         run: |
-          mkdir -p /tmp/packages /tmp/stage-ui/build/sysroot
-          cp -r apps/ui/build/sysroot/* /tmp/stage-ui/build/sysroot/
-          mkdir -p /tmp/stage-ui/build/scripts/migration/script.d
-          mkdir -p /tmp/stage-ui/build/scripts/setup/script.d
-          install -Dm755 installer/6dainas-migrate-paths.sh \
-            /tmp/stage-ui/build/scripts/6dainas-migrate-paths.sh
-          install -Dm755 installer/6dainas-migrate-paths-rollback.sh \
-            /tmp/stage-ui/build/scripts/6dainas-migrate-paths-rollback.sh
-          tar -czf "/tmp/packages/linux-all-6dainas-${VERSION}.tar.gz" \
-            -C /tmp/stage-ui .
+          [[ "${VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z][0-9A-Za-z.-]*)?$ ]]
+          install_version=$(sed -n 's/^readonly DEFAULT_SIXDAINAS_VERSION="\([^"]*\)"$/\1/p' installer/install.sh)
+          update_version=$(sed -n 's/^readonly DEFAULT_SIXDAINAS_VERSION="\([^"]*\)"$/\1/p' installer/update.sh)
+          core_version=$(sed -n 's/^var VERSION = "\([^"]*\)"$/v\1/p' services/core-api/common/constants.go)
+          ui_version=v$(node -p "require('./apps/ui/package.json').version")
+          [[ "${install_version}" == "${VERSION}" ]]
+          [[ "${update_version}" == "${VERSION}" ]]
+          [[ "${core_version}" == "${VERSION}" ]]
+          [[ "${ui_version}" == "${VERSION}" ]]
 
-      - name: Upload UI artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: packages-ui
-          path: /tmp/packages/
-          retention-days: 1
-
-  release:
-    needs: [build, build-ui]
-    runs-on: ubuntu-22.04
-    permissions:
-      contents: write
-
-    steps:
-      - name: Get version tag
-        id: tag
-        run: echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: /tmp/artifacts
-
-      - name: Consolidate packages
+      - name: Build and validate release packages
         env:
-          VERSION: ${{ steps.tag.outputs.version }}
+          VERSION: ${{ github.ref_name }}
         run: |
-          mkdir -p /tmp/release
+          mkdir /tmp/release
+          bash scripts/build-release-artifacts.sh "${VERSION}" /tmp/release
 
-          # Collect all tarballs per architecture
-          for arch in amd64 arm64 arm-7; do
-            echo "=== Consolidating ${arch} ==="
-            mkdir -p /tmp/consolidate-${arch}
-
-            # Copy arch-specific packages
-            cp /tmp/artifacts/packages-${arch}/*.tar.gz /tmp/consolidate-${arch}/ 2>/dev/null || true
-
-            # Copy UI (architecture-independent)
-            cp /tmp/artifacts/packages-ui/*.tar.gz /tmp/consolidate-${arch}/ 2>/dev/null || true
-
-            # Create single archive per architecture
-            cd /tmp/consolidate-${arch}
-            tar -czf "/tmp/release/6dainas-os-${arch}-${VERSION}.tar.gz" *.tar.gz
-
+      - name: Run fresh-install and upgrade validation
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          mkdir -p /tmp/install-build
+          for archive in /tmp/release/linux-amd64-6dainas-*-${VERSION}.tar.gz /tmp/release/linux-all-6dainas-${VERSION}.tar.gz; do
+            tar -xzf "${archive}" -C /tmp/install-build
           done
+          docker build -t 6dainas-install-validation -f tests/install-validation/Dockerfile .
+          docker run --rm -v /tmp/install-build/build:/build:ro 6dainas-install-validation bash /test/scenarios/04-fresh-install.sh
+          docker run --rm -v /tmp/install-build/build:/build:ro 6dainas-install-validation bash /test/scenarios/05-upgrade.sh
+          docker run --rm -v /tmp/install-build/build:/build:ro 6dainas-install-validation bash /test/scenarios/06-update.sh
 
-          # Also copy individual tarballs for installer compatibility
-          cp /tmp/artifacts/packages-amd64/*.tar.gz /tmp/release/ 2>/dev/null || true
-          cp /tmp/artifacts/packages-arm64/*.tar.gz /tmp/release/ 2>/dev/null || true
-          cp /tmp/artifacts/packages-arm-7/*.tar.gz /tmp/release/ 2>/dev/null || true
-          cp /tmp/artifacts/packages-ui/*.tar.gz /tmp/release/ 2>/dev/null || true
-
-          (
-            cd /tmp/release
-            sha256sum ./*.tar.gz > checksums.txt
-          )
-
-          echo "=== Release files ==="
-          ls -lh /tmp/release/
-
-      - name: Create GitHub Release
+      - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          name: "6DAiNAS-OS ${{ steps.tag.outputs.version }}"
+          name: "6DAiNAS-OS ${{ github.ref_name }}"
           body: |
-            ## 6DAiNAS-OS ${{ steps.tag.outputs.version }}
+            ## 6DAiNAS-OS ${{ github.ref_name }}
 
             ### Install
             ```bash
             curl -fsSL https://install.6dainas.cloud | sudo bash
             ```
 
-            ### Downloads
-            | Architecture | File |
-            |---|---|
-            | x86_64 (AMD/Intel) | `6dainas-os-amd64-${{ steps.tag.outputs.version }}.tar.gz` |
-            | ARM64 (RPi 4/5) | `6dainas-os-arm64-${{ steps.tag.outputs.version }}.tar.gz` |
-            | ARMv7 (RPi 3) | `6dainas-os-arm-7-${{ steps.tag.outputs.version }}.tar.gz` |
+            UI 1 remains available at `/`; UI 2.0 is installed additively at `/ui-v2/`.
+            The authenticated Cyber Attack Map backend and privacy-bounded local storage are included automatically.
+            Existing Suricata, Fail2Ban and administrator-provided GeoIP sources are detected read-only; packet capture and firewall policy are never enabled silently.
           files: /tmp/release/*
           draft: false
-          prerelease: false
-          fail_on_unmatched_files: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true

@@ -3,6 +3,7 @@ package v1
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/ioutil"
@@ -61,13 +62,29 @@ func GetSystemCheckVersion(ctx echo.Context) error {
 // @Tags sys
 // @Security ApiKeyAuth
 // @Success 200 {string} string "ok"
+// @Failure 409 {object} model.Result "system update already running"
 // @Router /sys/update [post]
 func SystemUpdate(ctx echo.Context) error {
 	need, version := version.IsNeedUpdate(service.MyService.Casa().GetCasaosVersion())
 	if need {
-		service.MyService.System().UpdateSystemVersion(version.Version)
+		if err := service.MyService.System().UpdateSystemVersion(version.Version); err != nil {
+			return systemUpdateError(ctx, err)
+		}
 	}
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
+}
+
+func systemUpdateError(ctx echo.Context, err error) error {
+	if errors.Is(err, service.ErrSystemUpdateAlreadyRunning) {
+		return ctx.JSON(http.StatusConflict, model.Result{
+			Success: http.StatusConflict,
+			Message: "A 6DAiNAS-OS update is already running.",
+		})
+	}
+	return ctx.JSON(common_err.SERVICE_ERROR, model.Result{
+		Success: common_err.SERVICE_ERROR,
+		Message: "Unable to schedule the system update.",
+	})
 }
 
 // @Summary  get logs

@@ -48,10 +48,10 @@ source /etc/os-release
 
 # SYSTEM REQUIREMENTS
 readonly MINIMUM_DISK_SIZE_GB="5"
-readonly MINIMUM_MEMORY="400"
+readonly MINIMUM_MEMORY="2048"
 readonly MINIMUM_DOCER_VERSION="20"
-readonly CASA_DEPANDS_PACKAGE=('curl' 'smartmontools' 'parted' 'ntfs-3g' 'net-tools' 'udevil' 'samba' 'cifs-utils')
-readonly CASA_DEPANDS_COMMAND=('curl' 'smartctl' 'parted' 'ntfs-3g' 'netstat' 'udevil' 'smbd' 'mount.cifs')
+readonly CASA_DEPANDS_PACKAGE=('curl' 'smartmontools' 'parted' 'ntfs-3g' 'net-tools' 'udevil' 'samba' 'cifs-utils' 'util-linux')
+readonly CASA_DEPANDS_COMMAND=('curl' 'smartctl' 'parted' 'ntfs-3g' 'netstat' 'udevil' 'smbd' 'mount.cifs' 'flock')
 
 # SYSTEM INFO
 PHYSICAL_MEMORY=$(LC_ALL=C free -m | awk '/Mem:/ { print $2 }')
@@ -72,8 +72,10 @@ UNAME_U="$(uname -s)"
 readonly UNAME_U
 
 readonly CASA_CONF_PATH=/etc/6dainas-os/gateway.ini
-readonly CASA_UNINSTALL_URL="https://install.6dainas.cloud/uninstall.sh"
 readonly CASA_UNINSTALL_PATH=/usr/bin/6dainas-uninstall
+readonly SECURITY_SENSOR_PROVISIONER=/usr/share/6dainas-os/security/provision-security.sh
+readonly AI_PROVISIONER=/usr/share/6dainas-os/ai/provision-ollama.sh
+readonly AI_RETRY_COMMAND='sudo 6dainas-ai-retry'
 
 # REQUIREMENTS CONF PATH
 # Udevil
@@ -98,9 +100,24 @@ TARGET_ARCH=""
 TMP_ROOT=/tmp/casaos-installer
 REGION="UNKNOWN"
 SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
-SIXDAINAS_VERSION="v0.6.0-beta.3"
+readonly DEFAULT_SIXDAINAS_VERSION="v0.6.0-beta.5"
+SIXDAINAS_VERSION="${SIXDAINAS_VERSION:-${DEFAULT_SIXDAINAS_VERSION}}"
+TEMP_MANIFEST=""
+
+cleanup_installer() {
+    local status=$?
+    trap - EXIT
+    if [[ -n "${TMP_DIR:-}" && "${TMP_DIR}" == "${TMP_ROOT}/"* && -d "${TMP_DIR}" ]]; then
+        ${sudo_cmd} rm -rf -- "${TMP_DIR}"
+    fi
+    if [[ -n "${TEMP_MANIFEST}" && "${TEMP_MANIFEST}" == /tmp/6dainas-manifest-* && -f "${TEMP_MANIFEST}" ]]; then
+        ${sudo_cmd} rm -f -- "${TEMP_MANIFEST}"
+    fi
+    exit "${status}"
+}
 
 trap 'onCtrlC' INT
+trap cleanup_installer EXIT
 onCtrlC() {
     echo -e "${COLOUR_RESET}"
     exit 1
@@ -193,12 +210,14 @@ Get_Download_Url_Domain() {
 
 # 1 Check Arch
 Check_Arch() {
+    [[ "${SIXDAINAS_VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z][0-9A-Za-z.-]*)?$ ]] \
+        || Show 1 "Invalid 6DAiNAS-OS release version: ${SIXDAINAS_VERSION}"
     case $UNAME_M in
     *aarch64*)
         TARGET_ARCH="arm64"
         ;;
     *riscv64*)
-        TARGET_ARCH="riscv64"
+        Show 1 "RISC-V release artifacts are not published yet."
         ;;
     *64*)
         TARGET_ARCH="amd64"
@@ -331,7 +350,7 @@ Check_OS() {
 # 4 Check Memory
 Check_Memory() {
     if [[ "${PHYSICAL_MEMORY}" -lt "${MINIMUM_MEMORY}" ]]; then
-        Show 1 "requires atleast 1GB physical memory."
+        Show 1 "6DAiNAS-OS with security sensors requires at least 2GB physical memory."
         exit 1
     fi
     Show 0 "Memory capacity check passed."
@@ -544,11 +563,109 @@ Configuration_Addons() {
     fi
 }
 
+Preflight_Release_Payload() {
+    local candidate_build_dir="$1"
+    local provisioner_dir provisioner ai_dir ai_file
+
+    BUILD_DIR=$(realpath -e "${candidate_build_dir}" 2>/dev/null) \
+        || Show 1 "Release build directory does not exist: ${candidate_build_dir}"
+    [[ -d "${BUILD_DIR}" ]] \
+        || Show 1 "Release build path is not a directory: ${BUILD_DIR}"
+    [[ -s "${BUILD_DIR}/sysroot/var/lib/6dainas-os/www/ui-v2/index.html" ]] \
+        || Show 1 "Release is incomplete: UI 2.0 is missing."
+    [[ -x "${BUILD_DIR}/sysroot/usr/bin/6dainas" ]] \
+        || Show 1 "Release is incomplete: core backend is missing."
+    [[ -s "${BUILD_DIR}/sysroot/etc/6dainas-os/casaos.conf.sample" ]] \
+        || Show 1 "Release is incomplete: core backend defaults are missing."
+    grep -q '^\[security\]$' "${BUILD_DIR}/sysroot/etc/6dainas-os/casaos.conf.sample" \
+        || Show 1 "Release is incomplete: security backend defaults are missing."
+    grep -q '^\[copilot\]$' "${BUILD_DIR}/sysroot/etc/6dainas-os/casaos.conf.sample" \
+        || Show 1 "Release is incomplete: Copilot backend defaults are missing."
+    awk '$0 == "[copilot]" { in_copilot=1; next }
+         /^\[/ { in_copilot=0 }
+         in_copilot && $0 == "Enabled = true" { found=1 }
+         END { exit !found }' "${BUILD_DIR}/sysroot/etc/6dainas-os/casaos.conf.sample" \
+        || Show 1 "Release is incomplete: Copilot is not enabled by default."
+    grep -Fq 'Endpoint = http://127.0.0.1:11435' "${BUILD_DIR}/sysroot/etc/6dainas-os/casaos.conf.sample" \
+        || Show 1 "Release is incomplete: Copilot is not wired to the managed loopback runtime."
+    grep -Fq 'Model = qwen3:0.6b' "${BUILD_DIR}/sysroot/etc/6dainas-os/casaos.conf.sample" \
+        || Show 1 "Release is incomplete: Copilot model default is missing."
+
+    provisioner_dir="${BUILD_DIR}/sysroot/usr/share/6dainas-os/security"
+    for provisioner in provision-security.sh provision-security-sensors.sh; do
+        [[ -f "${provisioner_dir}/${provisioner}" && \
+           ! -L "${provisioner_dir}/${provisioner}" && \
+           -s "${provisioner_dir}/${provisioner}" && \
+           -x "${provisioner_dir}/${provisioner}" ]] \
+            || Show 1 "Release is incomplete: security provisioner ${provisioner} is missing or not executable."
+        bash -n "${provisioner_dir}/${provisioner}" \
+            || Show 1 "Release is incomplete: security provisioner ${provisioner} has invalid shell syntax."
+    done
+
+    ai_dir="${BUILD_DIR}/sysroot/usr/share/6dainas-os/ai"
+    for ai_file in provision-ollama.sh provision-ollama-cpu.sh run-ollama-cpu.sh; do
+        [[ -f "${ai_dir}/${ai_file}" && ! -L "${ai_dir}/${ai_file}" && \
+           -s "${ai_dir}/${ai_file}" && -x "${ai_dir}/${ai_file}" ]] \
+            || Show 1 "Release is incomplete: AI runtime file ${ai_file} is missing or not executable."
+        bash -n "${ai_dir}/${ai_file}" \
+            || Show 1 "Release is incomplete: AI runtime file ${ai_file} has invalid shell syntax."
+    done
+    [[ -f "${ai_dir}/ollama-pins.env" && ! -L "${ai_dir}/ollama-pins.env" ]] \
+        || Show 1 "Release is incomplete: AI runtime pin file is missing or unsafe."
+    grep -Fq 'SIXDAINAS_OLLAMA_AMD64_DIGEST="sha256:98c19ced6600f2924e80b92d701cd867d8f7ef0c4dde516c619484e31e47f103"' \
+        "${ai_dir}/ollama-pins.env" \
+        || Show 1 "Release is incomplete: pinned amd64 Ollama image is missing."
+    grep -Fq 'SIXDAINAS_OLLAMA_ARM64_DIGEST="sha256:669d630dea3baf232ed3f9fbf6780f8d440a780c70c940445a871853591b4a66"' \
+        "${ai_dir}/ollama-pins.env" \
+        || Show 1 "Release is incomplete: pinned arm64 Ollama image is missing."
+    grep -Fq 'SIXDAINAS_OLLAMA_MODEL_DIGEST="sha256:7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435"' \
+        "${ai_dir}/ollama-pins.env" \
+        || Show 1 "Release is incomplete: pinned local AI model is missing."
+    grep -Fq 'SIXDAINAS_OLLAMA_NETWORK="6dainas-ai-net"' \
+        "${ai_dir}/ollama-pins.env" \
+        || Show 1 "Release is incomplete: managed AI network pin is missing."
+    [[ -f "${BUILD_DIR}/sysroot/usr/lib/systemd/system/6dainas-ollama.service" && \
+       ! -L "${BUILD_DIR}/sysroot/usr/lib/systemd/system/6dainas-ollama.service" ]] \
+        || Show 1 "Release is incomplete: managed Ollama systemd unit is missing or unsafe."
+    [[ -f "${BUILD_DIR}/sysroot/usr/bin/6dainas-ai-retry" && \
+       ! -L "${BUILD_DIR}/sysroot/usr/bin/6dainas-ai-retry" && \
+       -x "${BUILD_DIR}/sysroot/usr/bin/6dainas-ai-retry" ]] \
+        || Show 1 "Release is incomplete: AI retry entrypoint is missing or not executable."
+    [[ -f "${BUILD_DIR}/sysroot${CASA_UNINSTALL_PATH}" && \
+       ! -L "${BUILD_DIR}/sysroot${CASA_UNINSTALL_PATH}" && \
+       -x "${BUILD_DIR}/sysroot${CASA_UNINSTALL_PATH}" ]] \
+        || Show 1 "Release is incomplete: packaged uninstaller is missing or not executable."
+    bash -n "${BUILD_DIR}/sysroot${CASA_UNINSTALL_PATH}" \
+        || Show 1 "Release is incomplete: packaged uninstaller has invalid shell syntax."
+}
+
+Provision_Local_AI() {
+    local provision_status
+
+    [[ -f "${AI_PROVISIONER}" && ! -L "${AI_PROVISIONER}" && -x "${AI_PROVISIONER}" ]] || {
+        Show 3 "Local AI is unavailable because its installed provisioner is missing. Retry after repairing the release: ${AI_RETRY_COMMAND}"
+        return 0
+    }
+    Show 2 "Provisioning the loopback-only 6D AI CPU runtime and compact local model..."
+    if ${sudo_cmd} "${AI_PROVISIONER}" --mode install; then
+        Show 0 "6D AI local CPU runtime and model are ready."
+        return 0
+    else
+        provision_status=$?
+    fi
+
+    # Local AI downloads are an independently recoverable feature phase. The
+    # core OS has already installed and passed its required service checks, so
+    # insufficient hardware or a registry outage must not strand the NAS.
+    Show 3 "6DAiNAS-OS installed successfully, but local AI provisioning is pending (exit ${provision_status})."
+    Show 3 "Copilot will report offline/model-missing until this succeeds. Retry command: ${AI_RETRY_COMMAND}"
+    return 0
+}
+
 # Download And Install CasaOS
 DownloadAndInstallCasaOS() {
     if [ -z "${BUILD_DIR}" ]; then
-        ${sudo_cmd} rm -rf ${TMP_ROOT}
-        mkdir -p ${TMP_ROOT} || Show 1 "Failed to create temporary directory"
+        ${sudo_cmd} mkdir -p "${TMP_ROOT}" || Show 1 "Failed to create temporary directory"
         TMP_DIR=$(${sudo_cmd} mktemp -d -p ${TMP_ROOT} || Show 1 "Failed to create temporary directory")
 
         pushd "${TMP_DIR}"
@@ -563,6 +680,7 @@ DownloadAndInstallCasaOS() {
         done
 
         BUILD_DIR=$(${sudo_cmd} realpath -e "${TMP_DIR}"/build || Show 1 "Failed to find build directory")
+        Preflight_Release_Payload "${BUILD_DIR}"
 
         popd
     fi
@@ -606,14 +724,17 @@ DownloadAndInstallCasaOS() {
     Show 2 "Installing 6DAiNAS-OS..."
     SYSROOT_DIR=$(realpath -e "${BUILD_DIR}"/sysroot || Show 1 "Failed to find sysroot directory")
 
-    # Generate manifest for uninstallation
-    MANIFEST_FILE=${BUILD_DIR}/sysroot/var/lib/6dainas-os/manifest
-    ${sudo_cmd} touch "${MANIFEST_FILE}" || Show 1 "Failed to create manifest file"
-
+    # Build the uninstall manifest outside the release payload so local and CI
+    # installs can mount verified artifacts read-only.
+    TEMP_MANIFEST=$(mktemp /tmp/6dainas-manifest-XXXXXX)
     GreyStart
-    find "${SYSROOT_DIR}" -type f | ${sudo_cmd} cut -c ${#SYSROOT_DIR}- | ${sudo_cmd} cut -c 2- | ${sudo_cmd} tee "${MANIFEST_FILE}" || Show 1 "Failed to create manifest file"
+    find "${SYSROOT_DIR}" -type f | cut -c ${#SYSROOT_DIR}- | cut -c 2- > "${TEMP_MANIFEST}" \
+        || Show 1 "Failed to create manifest file"
+    printf '%s\n' 'var/lib/6dainas-os/manifest' >> "${TEMP_MANIFEST}"
 
     ${sudo_cmd} cp -rf "${SYSROOT_DIR}"/* / || Show 1 "Failed to install 6DAiNAS-OS"
+    ${sudo_cmd} install -Dm644 "${TEMP_MANIFEST}" /var/lib/6dainas-os/manifest \
+        || Show 1 "Failed to install manifest file"
     ColorReset
 
     SETUP_SCRIPT_DIR=$(realpath -e "${BUILD_DIR}"/scripts/setup/script.d || Show 1 "Failed to find setup script directory")
@@ -624,19 +745,6 @@ DownloadAndInstallCasaOS() {
         ${sudo_cmd} bash "${SETUP_SCRIPT}" || Show 1 "Failed to run setup script"
         ColorReset
     done
-
-    #Download Uninstall Script
-    if [[ -f $PREFIX/tmp/6dainas-uninstall ]]; then
-        ${sudo_cmd} rm -rf "$PREFIX/tmp/6dainas-uninstall"
-    fi
-    ${sudo_cmd} curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-        "$CASA_UNINSTALL_URL" >"$PREFIX/tmp/6dainas-uninstall"
-    ${sudo_cmd} cp -rf "$PREFIX/tmp/6dainas-uninstall" $CASA_UNINSTALL_PATH || {
-        Show 1 "Download uninstall script failed, Please check if your internet connection is working and retry."
-        exit 1
-    }
-
-    ${sudo_cmd} chmod +x $CASA_UNINSTALL_PATH
 
     # BUG-008: services panic on first start if /var/log/6dainas-os or
     # /var/run/6dainas-os don't exist (binaries open log/PID files there
@@ -651,17 +759,21 @@ DownloadAndInstallCasaOS() {
         /var/run/6dainas-os \
         || Show 1 "Failed to create 6dainas-os runtime/log/lib directories"
 
+    [[ -f "${SECURITY_SENSOR_PROVISIONER}" && ! -L "${SECURITY_SENSOR_PROVISIONER}" && \
+       -x "${SECURITY_SENSOR_PROVISIONER}" ]] \
+        || Show 1 "Installed security provisioner is missing or not executable."
+    Show 2 "Provisioning Cyber Attack Map security sensors..."
+    GreyStart
+    ${sudo_cmd} "${SECURITY_SENSOR_PROVISIONER}" \
+        || Show 1 "Failed to provision Cyber Attack Map security sensors"
+    ColorReset
+
     for SERVICE in "${SIXDAINAS_SERVICES[@]}"; do
         Show 2 "Starting ${SERVICE}..."
         GreyStart
         ${sudo_cmd} systemctl start "${SERVICE}" || Show 3 "Service ${SERVICE} does not exist."
         ColorReset
     done
-}
-
-Clean_Temp_Files() {
-    Show 2 "Clean temporary files..."
-    ${sudo_cmd} rm -rf "${TMP_DIR}" || Show 1 "Failed to clean temporary files"
 }
 
 Check_Service_status() {
@@ -745,6 +857,13 @@ while getopts ":p:h" arg; do
     esac
 done
 
+BUILD_DIR="${BUILD_DIR:-}"
+if [[ -n "${BUILD_DIR}" ]]; then
+    # Local/offline payloads are available immediately, so reject an incomplete
+    # release before dependency, service, filesystem, or account mutation.
+    Preflight_Release_Payload "${BUILD_DIR}"
+fi
+
 # Step 0 : Get Download Url Domain
 Get_Download_Url_Domain
 # Step 1: Check ARCH
@@ -777,5 +896,10 @@ DownloadAndInstallCasaOS
 # Step 9: Check Service Status
 Check_Service_status
 
-# Step 10: Clear Term and Show Welcome Banner
+# Step 10: Provision the optional/retryable local AI runtime after the core OS
+# is healthy. A resource or network failure is surfaced but is not an OS
+# installation failure.
+Provision_Local_AI
+
+# Step 11: Clear Term and Show Welcome Banner
 Welcome_Banner
