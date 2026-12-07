@@ -7351,3 +7351,448 @@ button {
     white-space: nowrap;
   }
 }
+
+/* ==========================================================================
+   First-run setup (#/welcome) and account menu / profile dialog
+   Owner: feat/ui2-first-run-account. Kept self-contained for easy merges.
+   ========================================================================== */
+
+.welcome-card {
+  width: min(460px, 100%);
+}
+
+.welcome-status {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.welcome-status h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.welcome-status .login-submit {
+  width: 100%;
+}
+
+.welcome-intro {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 8px 0 4px;
+  text-align: center;
+}
+
+.welcome-logo {
+  width: 96px;
+  height: 96px;
+  margin-bottom: 6px;
+  object-fit: contain;
+}
+
+.welcome-intro h1 {
+  margin: 0;
+  font-size: 27px;
+}
+
+.welcome-intro p {
+  max-width: 34ch;
+  margin: 0 0 10px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body-small);
+  line-height: var(--line-height-body);
+}
+
+.welcome-intro .login-submit {
+  width: 100%;
+}
+
+.login-card .welcome-form {
+  gap: 12px;
+}
+
+.welcome-form .login-error {
+  margin: -4px 0 0;
+  font-size: var(--font-size-caption);
+}
+
+/* The wrapper already draws the focus ring (.login-input:focus-within). */
+.welcome-form .login-input input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.login-input:has(input[aria-invalid="true"]) {
+  border-color: rgba(255, 135, 148, 0.7);
+}
+
+.password-toggle {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-right: -6px;
+  border-radius: 8px;
+  color: var(--color-text-muted);
+  background: transparent;
+  cursor: pointer;
+  place-items: center;
+}
+
+.password-toggle:hover,
+.password-toggle[aria-pressed="true"] {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.password-toggle:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.password-rules {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: rgba(7, 24, 44, 0.5);
+  font-size: var(--font-size-caption);
+}
+
+.password-rules ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+}
+
+.password-rules li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.password-rules li.met {
+  color: var(--color-success);
+}
+
+.password-strength {
+  margin: 8px 0 0;
+  color: var(--color-text-muted);
+}
+
+.password-strength strong {
+  text-transform: capitalize;
+}
+
+.password-strength[data-strength="weak"] strong { color: #ff8794; }
+.password-strength[data-strength="fair"] strong { color: var(--color-warning); }
+.password-strength[data-strength="strong"] strong { color: var(--color-success); }
+
+.welcome-form-error {
+  display: grid;
+  gap: 6px;
+}
+
+.welcome-form-error .login-error {
+  margin: 0;
+}
+
+.welcome-form-error a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: #6cc0ff;
+  font-size: var(--font-size-body-small);
+}
+
+.welcome-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.welcome-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 43px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 9px;
+  color: var(--color-text-soft);
+  background: rgba(12, 35, 61, 0.72);
+  cursor: pointer;
+}
+
+.welcome-back:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Account menu in the header */
+.account-menu {
+  position: relative;
+}
+
+.avatar-button.has-image {
+  padding: 0;
+  background: #0b2440;
+}
+
+.avatar-button .avatar-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-button[aria-expanded="true"] {
+  box-shadow: 0 0 0 2px rgba(54, 162, 255, 0.7);
+}
+
+.account-menu-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 80;
+  width: 248px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(145deg, rgba(11, 36, 64, 0.98), rgba(8, 28, 51, 0.97));
+}
+
+.account-menu-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.account-menu-identity div {
+  min-width: 0;
+}
+
+.account-menu-identity strong,
+.account-menu-identity div > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-menu-identity strong {
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+}
+
+.account-menu-identity div > span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+}
+
+.account-menu-avatar,
+.profile-avatar-preview {
+  display: grid;
+  flex: none;
+  overflow: hidden;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: #23405e;
+  background: linear-gradient(145deg, #f8fbff, #9db6d0);
+  font-weight: 800;
+  place-items: center;
+}
+
+.account-menu-avatar img,
+.profile-avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.account-menu-panel ul {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-menu-panel li button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--color-text-soft);
+  background: transparent;
+  font-size: var(--font-size-body-small);
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-menu-panel li button:hover,
+.account-menu-panel li button:focus-visible {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.account-menu-panel li .account-menu-signout {
+  color: #ff9aa5;
+}
+
+/* Profile dialog */
+.profile-dialog {
+  width: min(460px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+
+.profile-dialog-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 40px;
+  color: var(--color-accent);
+}
+
+.profile-dialog-heading p {
+  margin: 0;
+  color: #49adff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.profile-dialog-heading h2 {
+  margin: 2px 0 0;
+}
+
+.profile-dialog-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.profile-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.profile-avatar-preview {
+  width: 76px;
+  height: 76px;
+  font-size: 30px;
+}
+
+.profile-upload-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  color: var(--color-text-soft);
+  background: rgba(12, 35, 61, 0.72);
+  cursor: pointer;
+}
+
+.profile-upload-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.profile-dialog .profile-hint {
+  display: block;
+  margin: 6px 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-compact);
+}
+
+.profile-dialog .profile-error {
+  margin: 6px 0 0;
+  color: #ff8794;
+  font-size: var(--font-size-caption);
+}
+
+.profile-dialog-form label > span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-text-soft);
+  font-size: var(--font-size-caption);
+}
+
+.profile-dialog-form input[type="text"] {
+  width: 100%;
+  height: var(--control-height-default);
+  padding: 0 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  color: var(--color-text);
+  background: rgba(12, 35, 61, 0.72);
+}
+
+.profile-dialog-form input[type="text"]:focus-visible {
+  border-color: rgba(54, 162, 255, 0.62);
+  box-shadow: var(--focus-ring);
+}
+
+.profile-dialog-form input[aria-invalid="true"] {
+  border-color: rgba(255, 135, 148, 0.7);
+}
+
+.profile-dialog .app-modal-actions {
+  margin-top: 6px;
+}
+
+.profile-dialog .app-modal-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 680px) {
+  /* The account menu is the only way to sign out on phones: keep it visible. */
+  .header-actions .account-menu .avatar-button {
+    display: inline-grid;
+    width: 36px;
+    height: 36px;
+    margin-left: 2px;
+  }
+
+  .account-menu-panel {
+    position: fixed;
+    top: 60px;
+    right: 10px;
+    width: min(280px, calc(100vw - 20px));
+  }
+}
+
+@media (max-width: 420px) {
+  .login-card.welcome-card {
+    padding: 22px 18px;
+  }
+
+  .welcome-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-back {
+    order: 2;
+  }
+
+  .profile-avatar-row {
+    align-items: flex-start;
+  }
+}
+/* ===== end first-run setup / account block ===== */

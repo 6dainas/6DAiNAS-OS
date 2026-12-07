@@ -82,8 +82,8 @@ async function submit(): Promise<void> {
 
       <div v-else class="initialization-message">
         <h1 id="login-title">Setup required</h1>
-        <p>Create the first administrator using the existing setup flow before opening UI 2.0.</p>
-        <a href="/#/welcome">Open system setup <ArrowRight :size="16" /></a>
+        <p>This device has no account yet. Create the administrator account to continue.</p>
+        <a href="/ui-v2/#/welcome">Open system setup <ArrowRight :size="16" /></a>
       </div>
 
       <footer>Credentials are sent only to this device's local gateway.</footer>
