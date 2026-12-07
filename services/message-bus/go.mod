@@ -1,6 +1,6 @@
 module github.com/IceWhaleTech/CasaOS-MessageBus
 
-go 1.25.0
+go 1.26
 
 toolchain go1.26.11
 
@@ -8,7 +8,7 @@ require (
 	github.com/CorrectRoadH/go-socket.io v1.8.0-rc.5
 	github.com/IceWhaleTech/CasaOS-Common v0.4.11-alpha4
 	github.com/glebarez/sqlite v1.8.0
-	github.com/gobwas/ws v1.1.0
+	github.com/gobwas/ws v1.5.0
 	github.com/json-iterator/go v1.1.12
 	github.com/samber/lo v1.46.0
 	go.uber.org/goleak v1.3.0
@@ -34,7 +34,7 @@ require (
 	github.com/gomodule/redigo v2.0.0+incompatible // indirect
 	github.com/google/go-cmp v0.6.0 // indirect
 	github.com/gorilla/mux v1.8.0 // indirect
-	github.com/gorilla/websocket v1.5.3 // indirect
+	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4 // indirect
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/jinzhu/now v1.1.5 // indirect
 	github.com/klauspost/compress v1.20.2 // indirect
