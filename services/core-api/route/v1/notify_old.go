@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/IceWhaleTech/CasaOS/model"
+	"github.com/IceWhaleTech/CasaOS/pkg/utils/common_err"
 	"github.com/IceWhaleTech/CasaOS/service"
 	"github.com/IceWhaleTech/CasaOS/types"
 	"github.com/gorilla/websocket"
@@ -57,6 +59,8 @@ func PutNotifyRead(ctx echo.Context) error {
 	// 	return
 	// }
 	fmt.Println(id)
-	service.MyService.Notify().MarkRead(id, types.NOTIFY_READ)
+	if err := service.MyService.Notify().MarkRead(id, types.NOTIFY_READ); err != nil {
+		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
+	}
 	return nil
 }

@@ -96,7 +96,10 @@ func PostSambaSharesCreate(ctx echo.Context) error {
 		shareDBModel.Anonymous = false
 		shareDBModel.Path = v.Path
 		shareDBModel.Name = filepath.Base(v.Path)
-		service.MyService.Shares().CreateShare(shareDBModel)
+		if err := service.MyService.Shares().CreateShare(shareDBModel); err != nil {
+			logger.Error("failed to save samba share", zap.Error(err), zap.String("path", v.Path))
+			return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
+		}
 	}
 
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: shares})
@@ -135,7 +138,10 @@ func DeleteSambaShares(ctx echo.Context) error {
 	if id == "" {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: common_err.GetMsg(common_err.INSUFFICIENT_PERMISSIONS)})
 	}
-	service.MyService.Shares().DeleteShare(id)
+	if err := service.MyService.Shares().DeleteShare(id); err != nil {
+		logger.Error("failed to delete samba share", zap.Error(err), zap.String("id", id))
+		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
+	}
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: id})
 }
 
@@ -220,7 +226,10 @@ func PostSambaConnectionsCreate(ctx echo.Context) error {
 	mounted := service.MyService.Connections().MountShares(connectionDBModel, directories)
 	connectionDBModel.Directories = strings.Join(mounted, ",")
 
-	service.MyService.Connections().CreateConnection(&connectionDBModel)
+	if err := service.MyService.Connections().CreateConnection(&connectionDBModel); err != nil {
+		logger.Error("failed to save samba connection", zap.Error(err))
+		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
+	}
 
 	connection.ID = connectionDBModel.ID
 	connection.Password = ""
@@ -256,6 +265,9 @@ func DeleteSambaConnections(ctx echo.Context) error {
 		}
 		_ = os.Remove(baseHostPath)
 	}
-	service.MyService.Connections().DeleteConnection(id)
+	if err := service.MyService.Connections().DeleteConnection(id); err != nil {
+		logger.Error("failed to delete samba connection", zap.Error(err), zap.String("id", id))
+		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
+	}
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: id})
 }

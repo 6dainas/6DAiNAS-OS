@@ -87,7 +87,14 @@ func init() {
 		*dbFlag = config.AppInfo.DBPath + "/db"
 	}
 
-	sqliteDB = sqlite.GetDb(*dbFlag)
+	// A database that cannot be opened or migrated stops the service
+	// instead of running on a half-migrated schema (#53).
+	var dbErr error
+	if sqliteDB, dbErr = sqlite.GetDb(*dbFlag); dbErr != nil {
+		logger.Error("failed to open the casaOS database", zap.Error(dbErr))
+		fmt.Fprintln(os.Stderr, "failed to open the casaOS database:", dbErr)
+		os.Exit(1)
+	}
 	// gredis.GetRedisConn(config.RedisInfo),
 
 	service.MyService = service.NewService(sqliteDB, config.CommonInfo.RuntimePath)

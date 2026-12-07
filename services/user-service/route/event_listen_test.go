@@ -25,11 +25,11 @@ type recordingEvents struct {
 	stored []model.EventModel
 }
 
-func (r *recordingEvents) CreateEvemt(m model.EventModel) model.EventModel {
+func (r *recordingEvents) CreateEvemt(m model.EventModel) (model.EventModel, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.stored = append(r.stored, m)
-	return m
+	return m, nil
 }
 
 func (r *recordingEvents) snapshot() []model.EventModel {

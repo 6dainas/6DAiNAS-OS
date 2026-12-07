@@ -10,40 +10,50 @@
 package sqlite
 
 import (
+	"fmt"
 	"time"
 
-	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-UserService/model"
 	"github.com/IceWhaleTech/CasaOS-UserService/pkg/utils/file"
 	model2 "github.com/IceWhaleTech/CasaOS-UserService/service/model"
 	"github.com/glebarez/sqlite"
-	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
 
 var gdb *gorm.DB
 
-func GetDb(dbPath string) *gorm.DB {
+// connectionPragmas run on every new connection (#53): wait up to 5s for a
+// lock instead of failing at once with SQLITE_BUSY, and use the write-ahead
+// log so readers do not block the writer. busy_timeout comes first because
+// switching to WAL needs a lock.
+const connectionPragmas = "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"
+
+// GetDb opens <dbPath>/user.db and brings its schema up to date. A schema
+// that cannot be migrated is an error: the service must not run against it.
+func GetDb(dbPath string) (*gorm.DB, error) {
 	if gdb != nil {
-		return gdb
+		return gdb, nil
 	}
 
 	file.IsNotExistMkDir(dbPath)
-	db, err := gorm.Open(sqlite.Open(dbPath+"/user.db"), &gorm.Config{})
+	db, err := gorm.Open(sqlite.Open(dbPath+"/user.db"+connectionPragmas), &gorm.Config{})
 	if err != nil {
-		panic(err)
+		return nil, fmt.Errorf("open user database: %w", err)
 	}
 
-	c, _ := db.DB()
+	c, err := db.DB()
+	if err != nil {
+		return nil, fmt.Errorf("open user database: %w", err)
+	}
 	c.SetMaxIdleConns(10)
 	c.SetMaxOpenConns(1)
 	c.SetConnMaxIdleTime(time.Second * 1000)
 
-	gdb = db
-
-	err = db.AutoMigrate(model2.UserDBModel{}, model.EventModel{})
-	if err != nil {
-		logger.Error("check or create db error", zap.Any("error", err))
+	if err := db.AutoMigrate(model2.UserDBModel{}, model.EventModel{}); err != nil {
+		_ = c.Close()
+		return nil, fmt.Errorf("migrate user database: %w", err)
 	}
-	return db
+
+	gdb = db
+	return db, nil
 }
