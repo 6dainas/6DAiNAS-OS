@@ -18,7 +18,7 @@
     "@fontsource/roboto": "^5.0.5",
     "@icewhale/casaos-appmanagement-openapi": "0.4.17-alpha1",
     "@icewhale/casaos-openapi": "0.4.17-alpha1-a6ff39e",
-    "@mdi/font": "^6.9.96",
+    "@mdi/font": "^7.4.47",
     "@tiptap/core": "^2.0.4",
     "@tiptap/extension-highlight": "^2.0.4",
     "@tiptap/extension-typography": "^2.0.4",
