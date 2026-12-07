@@ -40,7 +40,7 @@ const emit = defineEmits<{
           :class="{ active: item.href?.endsWith(`#${currentPath}`), disabled: item.disabled }"
           :aria-current="item.href?.endsWith(`#${currentPath}`) ? 'page' : undefined"
           :aria-disabled="item.disabled || undefined"
-          :title="item.disabled ? `${item.label} is planned for a later milestone` : undefined"
+          :title="item.disabled ? `${item.label} is planned for a later milestone` : item.label"
         >
           <AppIcon :name="item.icon" :size="19" />
           <span>{{ item.label }}</span>
@@ -58,7 +58,7 @@ const emit = defineEmits<{
           :class="{ active: item.href?.endsWith(`#${currentPath}`), disabled: item.disabled }"
           :aria-current="item.href?.endsWith(`#${currentPath}`) ? 'page' : undefined"
           :aria-disabled="item.disabled || undefined"
-          :title="item.disabled ? `${item.label} requires a configured backend service` : undefined"
+          :title="item.disabled ? `${item.label} requires a configured backend service` : item.label"
         >
           <AppIcon :name="item.icon" :size="19" />
           <span>{{ item.label }}</span>

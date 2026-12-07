@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import AiCopilotPanel from '@/components/AiCopilotPanel.vue'
 import AppHeader from '@/components/AppHeader.vue'
+import MobileTabBar from '@/components/MobileTabBar.vue'
 import SideNavigation from '@/components/SideNavigation.vue'
 import SystemStatusBar from '@/components/SystemStatusBar.vue'
 import { useDashboard } from '@/composables/use-dashboard'
@@ -41,6 +42,8 @@ function sessionExpired(): void {
   resetDashboard()
   void router.replace({ name: 'login', query: { reason: 'expired' } })
 }
+
+watch(() => route.fullPath, () => { navigationOpen.value = false })
 
 watch(shellVisible, (visible) => {
   if (visible) startDashboardPolling()
@@ -89,6 +92,12 @@ onBeforeUnmount(() => {
       :quick-actions="snapshot.quickActions"
       :system-insights="snapshot.systemInsights"
       @close="copilotOpen = false"
+    />
+    <MobileTabBar
+      :current-path="route.path"
+      :alert-count="snapshot?.notificationCount ?? 0"
+      :more-open="navigationOpen"
+      @more="navigationOpen = !navigationOpen"
     />
     <SystemStatusBar
       v-if="snapshot"
