@@ -7484,109 +7484,6 @@ button {
   border-radius: 8px;
   color: #fff;
   background: linear-gradient(100deg, #167edb, #2ba9f8);
-
-   Storage Manager (#/storage) — feat/ui2-storage-manager
-   Self-contained block: every selector is storage-* scoped (plus the two
-   storage links on the dashboard card and sidebar summary).
-   ========================================================================== */
-.storage-card-link {
-  color: inherit;
-  text-decoration: none;
-}
-
-.storage-card-link:hover,
-.storage-card-link:focus-visible {
-  color: var(--color-accent);
-  text-decoration: underline;
-}
-
-a.storage-summary-link {
-  display: block;
-  color: inherit;
-  text-decoration: none;
-  transition: border-color var(--transition-fast), background var(--transition-fast);
-}
-
-a.storage-summary-link:hover {
-  border-color: rgba(47, 153, 255, 0.45);
-  background: rgba(19, 55, 92, 0.75);
-}
-
-a.storage-summary-link:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.storage-heading-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.storage-heading .storage-heading-actions button {
-  min-height: var(--control-height-compact);
-  padding: 0 12px;
-  font-size: var(--font-size-caption);
-}
-
-.storage-heading .storage-heading-actions button.primary {
-  border-color: transparent;
-  color: #fff;
-  background: linear-gradient(100deg, #167edb, #2ba9f8);
-}
-
-.storage-heading .storage-heading-actions button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.storage-heading-actions em,
-.storage-tag {
-  padding: 1px 6px;
-  border: 1px solid rgba(73, 173, 255, 0.55);
-  border-radius: 5px;
-  color: #6cc0ff;
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-
-.storage-tag.beta,
-.storage-heading-actions em {
-  border-color: rgba(242, 165, 42, 0.5);
-  color: #f2bd66;
-}
-
-.storage-summary-grid article.unavailable {
-  border-style: dashed;
-  border-color: rgba(242, 165, 42, 0.38);
-}
-
-.storage-panel {
-  display: grid;
-  gap: 12px;
-  padding: 12px;
-}
-
-.storage-tabs {
-  display: flex;
-  gap: 6px;
-  border-bottom: 1px solid rgba(110, 166, 220, 0.16);
-}
-
-.storage-tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 40px;
-  margin-bottom: -1px;
-  padding: 0 14px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  color: var(--color-text-muted);
-  background: transparent;
   font-size: var(--font-size-body-small);
   font-weight: 600;
   cursor: pointer;
@@ -7635,133 +7532,6 @@ a.storage-summary-link:focus-visible {
   gap: 6px;
   min-height: var(--control-height-compact);
   padding: 0 12px;
-
-.storage-tabs button span {
-  min-width: 20px;
-  padding: 1px 6px;
-  border-radius: 9px;
-  background: rgba(55, 101, 148, 0.35);
-  font-size: 11px;
-  text-align: center;
-}
-
-.storage-tabs button.active {
-  border-bottom-color: var(--color-accent);
-  color: var(--color-text);
-}
-
-.storage-tabs button:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.storage-tabpanel {
-  display: grid;
-  gap: 10px;
-}
-
-.storage-volume {
-  display: grid;
-  gap: 8px;
-  padding: 12px 14px;
-  border: 1px solid rgba(110, 166, 220, 0.16);
-  border-radius: var(--radius-md);
-  background: rgba(13, 40, 68, 0.5);
-}
-
-.storage-volume.merged {
-  border-color: rgba(242, 165, 42, 0.3);
-}
-
-.storage-volume-main {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 14px;
-}
-
-.storage-volume-icon {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  border-radius: 11px;
-  color: #6cc0ff;
-  background: rgba(44, 157, 255, 0.14);
-  place-items: center;
-}
-
-.storage-volume.merged .storage-volume-icon {
-  color: #f2bd66;
-  background: rgba(242, 165, 42, 0.14);
-}
-
-.storage-volume-title {
-  min-width: 0;
-}
-
-.storage-volume-title h2 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 3px;
-  color: var(--color-text);
-  font-size: var(--font-size-section);
-  overflow-wrap: anywhere;
-}
-
-.storage-volume-title p {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-body);
-  overflow-wrap: anywhere;
-}
-
-.storage-fs {
-  text-transform: uppercase;
-}
-
-.storage-missing {
-  color: #ff929f;
-}
-
-.storage-volume-figures {
-  display: flex;
-  gap: 16px;
-  margin: 0;
-}
-
-.storage-volume-figures div {
-  min-width: 70px;
-}
-
-.storage-volume-figures dt {
-  color: var(--color-text-muted);
-  font-size: 11px;
-}
-
-.storage-volume-figures dd {
-  margin: 2px 0 0;
-  color: var(--color-text);
-  font-size: var(--font-size-body);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.storage-volume-actions {
-  display: flex;
-  gap: 6px;
-}
-
-.storage-volume-actions button,
-.storage-unused button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: var(--control-height-compact);
-  padding: 0 11px;
   border: 1px solid rgba(102, 164, 223, 0.18);
   border-radius: 7px;
   color: var(--color-text-soft);
@@ -7970,6 +7740,248 @@ a.storage-summary-link:focus-visible {
     flex: 1 1 auto;
     justify-content: center;
   }
+}
+
+/* ==========================================================================
+   Storage Manager (#/storage) — feat/ui2-storage-manager
+   Self-contained block: every selector is storage-* scoped (plus the two
+   storage links on the dashboard card and sidebar summary).
+   ========================================================================== */
+.storage-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.storage-card-link:hover,
+.storage-card-link:focus-visible {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+a.storage-summary-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+a.storage-summary-link:hover {
+  border-color: rgba(47, 153, 255, 0.45);
+  background: rgba(19, 55, 92, 0.75);
+}
+
+a.storage-summary-link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.storage-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.storage-heading .storage-heading-actions button {
+  min-height: var(--control-height-compact);
+  padding: 0 12px;
+  font-size: var(--font-size-caption);
+}
+
+.storage-heading .storage-heading-actions button.primary {
+  border-color: transparent;
+  color: #fff;
+  background: linear-gradient(100deg, #167edb, #2ba9f8);
+}
+
+.storage-heading .storage-heading-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.storage-heading-actions em,
+.storage-tag {
+  padding: 1px 6px;
+  border: 1px solid rgba(73, 173, 255, 0.55);
+  border-radius: 5px;
+  color: #6cc0ff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.storage-tag.beta,
+.storage-heading-actions em {
+  border-color: rgba(242, 165, 42, 0.5);
+  color: #f2bd66;
+}
+
+.storage-summary-grid article.unavailable {
+  border-style: dashed;
+  border-color: rgba(242, 165, 42, 0.38);
+}
+
+.storage-panel {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+}
+
+.storage-tabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid rgba(110, 166, 220, 0.16);
+}
+
+.storage-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  margin-bottom: -1px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-muted);
+  background: transparent;
+  font-size: var(--font-size-body-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.storage-tabs button span {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 9px;
+  background: rgba(55, 101, 148, 0.35);
+  font-size: 11px;
+  text-align: center;
+}
+
+.storage-tabs button.active {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.storage-tabs button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.storage-tabpanel {
+  display: grid;
+  gap: 10px;
+}
+
+.storage-volume {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid rgba(110, 166, 220, 0.16);
+  border-radius: var(--radius-md);
+  background: rgba(13, 40, 68, 0.5);
+}
+
+.storage-volume.merged {
+  border-color: rgba(242, 165, 42, 0.3);
+}
+
+.storage-volume-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.storage-volume-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  color: #6cc0ff;
+  background: rgba(44, 157, 255, 0.14);
+  place-items: center;
+}
+
+.storage-volume.merged .storage-volume-icon {
+  color: #f2bd66;
+  background: rgba(242, 165, 42, 0.14);
+}
+
+.storage-volume-title {
+  min-width: 0;
+}
+
+.storage-volume-title h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 3px;
+  color: var(--color-text);
+  font-size: var(--font-size-section);
+  overflow-wrap: anywhere;
+}
+
+.storage-volume-title p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+}
+
+.storage-fs {
+  text-transform: uppercase;
+}
+
+.storage-missing {
+  color: #ff929f;
+}
+
+.storage-volume-figures {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+}
+
+.storage-volume-figures div {
+  min-width: 70px;
+}
+
+.storage-volume-figures dt {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.storage-volume-figures dd {
+  margin: 2px 0 0;
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.storage-volume-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.storage-volume-actions button,
+.storage-unused button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: var(--control-height-compact);
+  padding: 0 11px;
+  border: 1px solid rgba(102, 164, 223, 0.18);
+  border-radius: 7px;
+  color: var(--color-text-soft);
+  background: rgba(32, 75, 117, 0.38);
+  font-size: var(--font-size-caption);
+  cursor: pointer;
 }
 
 .storage-volume-actions button.danger {
@@ -8360,7 +8372,156 @@ a.storage-summary-link:focus-visible {
   border-radius: 7px;
   color: var(--color-text-soft);
   background: rgba(30, 82, 128, 0.25);
+  font-size: var(--font-size-body-small);
+  cursor: pointer;
+}
 
+.storage-dialog > footer button.storage-confirm {
+  border-color: transparent;
+  color: #fff;
+  background: #187fce;
+}
+
+.storage-dialog > footer button.storage-confirm.danger {
+  background: #b83545;
+}
+
+.storage-dialog > footer button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (max-width: 1200px) {
+  .storage-volume-main {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .storage-volume-figures {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 900px) {
+  .storage-heading {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 680px) {
+  .storage-heading-actions {
+    width: 100%;
+  }
+
+  .storage-heading .storage-heading-actions button {
+    flex: 1 1 auto;
+  }
+
+  .storage-volume-main {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .storage-volume-figures,
+  .storage-volume-actions {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .storage-volume-figures {
+    justify-content: space-between;
+  }
+
+  .storage-volume-figures div {
+    min-width: 0;
+  }
+
+  .storage-volume-actions button {
+    flex: 1 1 0;
+  }
+
+  .storage-unused {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .storage-dialog > footer button {
+    flex: 1 1 0;
+  }
+}
+
+@media (max-width: 900px) {
+  /* Drives table becomes stacked cards on tablets and phones. */
+  .storage-drive-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .storage-drive-table,
+  .storage-drive-table tr {
+    display: block;
+  }
+
+  .storage-drive-table tbody {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .storage-drive-table tr {
+    min-width: 0;
+    padding: 6px 10px;
+    border: 1px solid rgba(110, 166, 220, 0.16);
+    border-radius: var(--radius-sm);
+    background: rgba(13, 40, 68, 0.5);
+  }
+
+  .storage-drive-table tbody th,
+  .storage-drive-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 0;
+    white-space: normal;
+    text-align: right;
+  }
+
+  .storage-drive-table tbody th {
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .storage-drive-table td::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--color-text-muted);
+    font-size: 11px;
+    text-align: left;
+  }
+
+  .storage-drive-table td {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 680px) {
+  .storage-drive-table tbody {
+    grid-template-columns: 1fr;
+  }
+}
+
+.storage-temperature {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+/* ===== end Storage Manager ===== */
+
+/* ==========================================================================
    Settings: System section (update, Web UI port, USB auto-mount, power).
    Owned by SystemSettingsCards.vue. Keep additions inside this block.
    ========================================================================== */
@@ -8504,18 +8665,6 @@ a.storage-summary-link:focus-visible {
   cursor: pointer;
 }
 
-.storage-dialog > footer button.storage-confirm {
-  border-color: transparent;
-  color: #fff;
-  background: #187fce;
-}
-
-.storage-dialog > footer button.storage-confirm.danger {
-  background: #b83545;
-}
-
-.storage-dialog > footer button:disabled {
-
 .system-primary-button {
   color: #fff;
   background: linear-gradient(100deg, #167edb, #2ba9f8);
@@ -8540,136 +8689,6 @@ a.storage-summary-link:focus-visible {
   cursor: not-allowed;
   opacity: 0.45;
 }
-
-@media (max-width: 1200px) {
-  .storage-volume-main {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  .storage-volume-figures {
-    grid-column: 2 / -1;
-    grid-row: 2;
-  }
-}
-
-@media (max-width: 900px) {
-  .storage-heading {
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-}
-
-@media (max-width: 680px) {
-  .storage-heading-actions {
-    width: 100%;
-  }
-
-  .storage-heading .storage-heading-actions button {
-    flex: 1 1 auto;
-  }
-
-  .storage-volume-main {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .storage-volume-figures,
-  .storage-volume-actions {
-    grid-column: 1 / -1;
-    grid-row: auto;
-  }
-
-  .storage-volume-figures {
-    justify-content: space-between;
-  }
-
-  .storage-volume-figures div {
-    min-width: 0;
-  }
-
-  .storage-volume-actions button {
-    flex: 1 1 0;
-  }
-
-  .storage-unused {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .storage-dialog > footer button {
-    flex: 1 1 0;
-  }
-}
-
-@media (max-width: 900px) {
-  /* Drives table becomes stacked cards on tablets and phones. */
-  .storage-drive-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-  }
-
-  .storage-drive-table,
-  .storage-drive-table tr {
-    display: block;
-  }
-
-  .storage-drive-table tbody {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .storage-drive-table tr {
-    min-width: 0;
-    padding: 6px 10px;
-    border: 1px solid rgba(110, 166, 220, 0.16);
-    border-radius: var(--radius-sm);
-    background: rgba(13, 40, 68, 0.5);
-  }
-
-  .storage-drive-table tbody th,
-  .storage-drive-table td {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 6px 0;
-    border-bottom: 0;
-    white-space: normal;
-    text-align: right;
-  }
-
-  .storage-drive-table tbody th {
-    justify-content: flex-start;
-    text-align: left;
-  }
-
-  .storage-drive-table td::before {
-    content: attr(data-label);
-    flex: none;
-    color: var(--color-text-muted);
-    font-size: 11px;
-    text-align: left;
-  }
-
-  .storage-drive-table td {
-    overflow-wrap: anywhere;
-  }
-}
-
-@media (max-width: 680px) {
-  .storage-drive-table tbody {
-    grid-template-columns: 1fr;
-  }
-}
-
-.storage-temperature {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-/* ===== end Storage Manager ===== */
 
 .system-port-form {
   display: grid;
@@ -8809,3 +8828,448 @@ a.storage-summary-link:focus-visible {
   }
 }
 /* ==== End Settings: System section ==== */
+
+/* ==========================================================================
+   First-run setup (#/welcome) and account menu / profile dialog
+   Owner: feat/ui2-first-run-account. Kept self-contained for easy merges.
+   ========================================================================== */
+
+.welcome-card {
+  width: min(460px, 100%);
+}
+
+.welcome-status {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.welcome-status h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.welcome-status .login-submit {
+  width: 100%;
+}
+
+.welcome-intro {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 8px 0 4px;
+  text-align: center;
+}
+
+.welcome-logo {
+  width: 96px;
+  height: 96px;
+  margin-bottom: 6px;
+  object-fit: contain;
+}
+
+.welcome-intro h1 {
+  margin: 0;
+  font-size: 27px;
+}
+
+.welcome-intro p {
+  max-width: 34ch;
+  margin: 0 0 10px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body-small);
+  line-height: var(--line-height-body);
+}
+
+.welcome-intro .login-submit {
+  width: 100%;
+}
+
+.login-card .welcome-form {
+  gap: 12px;
+}
+
+.welcome-form .login-error {
+  margin: -4px 0 0;
+  font-size: var(--font-size-caption);
+}
+
+/* The wrapper already draws the focus ring (.login-input:focus-within). */
+.welcome-form .login-input input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.login-input:has(input[aria-invalid="true"]) {
+  border-color: rgba(255, 135, 148, 0.7);
+}
+
+.password-toggle {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-right: -6px;
+  border-radius: 8px;
+  color: var(--color-text-muted);
+  background: transparent;
+  cursor: pointer;
+  place-items: center;
+}
+
+.password-toggle:hover,
+.password-toggle[aria-pressed="true"] {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.password-toggle:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.password-rules {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: rgba(7, 24, 44, 0.5);
+  font-size: var(--font-size-caption);
+}
+
+.password-rules ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+}
+
+.password-rules li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.password-rules li.met {
+  color: var(--color-success);
+}
+
+.password-strength {
+  margin: 8px 0 0;
+  color: var(--color-text-muted);
+}
+
+.password-strength strong {
+  text-transform: capitalize;
+}
+
+.password-strength[data-strength="weak"] strong { color: #ff8794; }
+.password-strength[data-strength="fair"] strong { color: var(--color-warning); }
+.password-strength[data-strength="strong"] strong { color: var(--color-success); }
+
+.welcome-form-error {
+  display: grid;
+  gap: 6px;
+}
+
+.welcome-form-error .login-error {
+  margin: 0;
+}
+
+.welcome-form-error a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: #6cc0ff;
+  font-size: var(--font-size-body-small);
+}
+
+.welcome-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.welcome-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 43px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 9px;
+  color: var(--color-text-soft);
+  background: rgba(12, 35, 61, 0.72);
+  cursor: pointer;
+}
+
+.welcome-back:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Account menu in the header */
+.account-menu {
+  position: relative;
+}
+
+.avatar-button.has-image {
+  padding: 0;
+  background: #0b2440;
+}
+
+.avatar-button .avatar-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-button[aria-expanded="true"] {
+  box-shadow: 0 0 0 2px rgba(54, 162, 255, 0.7);
+}
+
+.account-menu-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 80;
+  width: 248px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(145deg, rgba(11, 36, 64, 0.98), rgba(8, 28, 51, 0.97));
+}
+
+.account-menu-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.account-menu-identity div {
+  min-width: 0;
+}
+
+.account-menu-identity strong,
+.account-menu-identity div > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-menu-identity strong {
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+}
+
+.account-menu-identity div > span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+}
+
+.account-menu-avatar,
+.profile-avatar-preview {
+  display: grid;
+  flex: none;
+  overflow: hidden;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: #23405e;
+  background: linear-gradient(145deg, #f8fbff, #9db6d0);
+  font-weight: 800;
+  place-items: center;
+}
+
+.account-menu-avatar img,
+.profile-avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.account-menu-panel ul {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-menu-panel li button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--color-text-soft);
+  background: transparent;
+  font-size: var(--font-size-body-small);
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-menu-panel li button:hover,
+.account-menu-panel li button:focus-visible {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.account-menu-panel li .account-menu-signout {
+  color: #ff9aa5;
+}
+
+/* Profile dialog */
+.profile-dialog {
+  width: min(460px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+
+.profile-dialog-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 40px;
+  color: var(--color-accent);
+}
+
+.profile-dialog-heading p {
+  margin: 0;
+  color: #49adff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.profile-dialog-heading h2 {
+  margin: 2px 0 0;
+}
+
+.profile-dialog-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.profile-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.profile-avatar-preview {
+  width: 76px;
+  height: 76px;
+  font-size: 30px;
+}
+
+.profile-upload-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  color: var(--color-text-soft);
+  background: rgba(12, 35, 61, 0.72);
+  cursor: pointer;
+}
+
+.profile-upload-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.profile-dialog .profile-hint {
+  display: block;
+  margin: 6px 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-compact);
+}
+
+.profile-dialog .profile-error {
+  margin: 6px 0 0;
+  color: #ff8794;
+  font-size: var(--font-size-caption);
+}
+
+.profile-dialog-form label > span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-text-soft);
+  font-size: var(--font-size-caption);
+}
+
+.profile-dialog-form input[type="text"] {
+  width: 100%;
+  height: var(--control-height-default);
+  padding: 0 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  color: var(--color-text);
+  background: rgba(12, 35, 61, 0.72);
+}
+
+.profile-dialog-form input[type="text"]:focus-visible {
+  border-color: rgba(54, 162, 255, 0.62);
+  box-shadow: var(--focus-ring);
+}
+
+.profile-dialog-form input[aria-invalid="true"] {
+  border-color: rgba(255, 135, 148, 0.7);
+}
+
+.profile-dialog .app-modal-actions {
+  margin-top: 6px;
+}
+
+.profile-dialog .app-modal-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 680px) {
+  /* The account menu is the only way to sign out on phones: keep it visible. */
+  .header-actions .account-menu .avatar-button {
+    display: inline-grid;
+    width: 36px;
+    height: 36px;
+    margin-left: 2px;
+  }
+
+  .account-menu-panel {
+    position: fixed;
+    top: 60px;
+    right: 10px;
+    width: min(280px, calc(100vw - 20px));
+  }
+}
+
+@media (max-width: 420px) {
+  .login-card.welcome-card {
+    padding: 22px 18px;
+  }
+
+  .welcome-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-back {
+    order: 2;
+  }
+
+  .profile-avatar-row {
+    align-items: flex-start;
+  }
+}
+/* ===== end first-run setup / account block ===== */

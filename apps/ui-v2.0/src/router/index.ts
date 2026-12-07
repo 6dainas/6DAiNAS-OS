@@ -1,8 +1,10 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { tokenStore } from '@/services/token-store'
+import { setupGuard } from './setup-guard'
 import DashboardPage from '@/views/DashboardPage.vue'
 
 const LoginPage = () => import('@/views/LoginPage.vue')
+const WelcomePage = () => import('@/views/WelcomePage.vue')
 const SettingsPage = () => import('@/views/SettingsPage.vue')
 const AppsPage = () => import('@/views/AppsPage.vue')
 const AlertsPage = () => import('@/views/AlertsPage.vue')
@@ -23,6 +25,12 @@ const router = createRouter({
       path: '/login',
       name: 'login',
       component: LoginPage,
+      meta: { public: true, shell: false },
+    },
+    {
+      path: '/welcome',
+      name: 'welcome',
+      component: WelcomePage,
       meta: { public: true, shell: false },
     },
     {
@@ -106,6 +114,9 @@ const router = createRouter({
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
+
+// First-run setup runs before the sign-in guard (see setup-guard.ts).
+router.beforeEach((to) => setupGuard(to))
 
 router.beforeEach((to) => {
   const authenticated = tokenStore.hasSession()

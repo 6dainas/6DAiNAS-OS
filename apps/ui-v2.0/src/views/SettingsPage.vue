@@ -120,7 +120,7 @@ onMounted(() => void refreshCopilotStatus())
             <strong class="integration-status live"><CheckCircle2 :size="13" /> LIVE</strong>
           </div>
           <form @submit.prevent="submitPassword">
-            <label>Current password<input v-model="currentPassword" type="password" required autocomplete="current-password"></label>
+            <label>Current password<input id="reset-password-current" v-model="currentPassword" type="password" required autocomplete="current-password"></label>
             <label>New password<input v-model="newPassword" type="password" required minlength="5" autocomplete="new-password"></label>
             <label>Confirm new password<input v-model="confirmation" type="password" required minlength="5" autocomplete="new-password"></label>
             <p v-if="error" class="settings-message error" role="alert"><ShieldAlert :size="15" /> {{ error }}</p>
