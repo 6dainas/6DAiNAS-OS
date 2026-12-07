@@ -83,17 +83,20 @@ func init() {
 	sqliteDB := sqlite.GetDb(*dbFlag)
 	service.MyService = service.NewService(sqliteDB, config.CommonInfo.RuntimePath)
 
+	// -ru is a one-shot command: it must exit here, before main() starts a
+	// second user service that registers routes and rewrites the address
+	// file of the running one (which breaks login).
 	if *resetUserFlag {
 		if userFlag == nil || len(*userFlag) == 0 {
 			fmt.Println("user is empty")
-			return
+			os.Exit(1)
 		}
 
 		userData := service.MyService.User().GetUserAllInfoByName(*userFlag)
 
 		if userData.Id == 0 {
 			fmt.Println("user not exist")
-			return
+			os.Exit(1)
 		}
 
 		password := random.RandomString(16, false)
@@ -106,6 +109,7 @@ func init() {
 		fmt.Println("User reset successful")
 		fmt.Println("UserName:" + userData.Username)
 		fmt.Println("Password:" + password)
+		os.Exit(0)
 	}
 }
 
