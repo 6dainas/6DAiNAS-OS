@@ -32,13 +32,8 @@ apps/cli GO-2025-4100  # github.com/containerd/containerd@v1.7.7, fixed in v1.7.
 apps/cli GO-2025-4108  # github.com/containerd/containerd@v1.7.7, fixed in v1.7.29: Docker/compose client stack: needs a coordinated major upgrade
 apps/cli GO-2026-4858  # github.com/moby/buildkit@v0.13.0-beta1.0.20231023114302-d5c1d785b042, fixed in v0.28.1: Docker/compose client stack: needs a coordinated major upgrade
 apps/cli GO-2026-4859  # github.com/moby/buildkit@v0.13.0-beta1.0.20231023114302-d5c1d785b042, fixed in v0.28.1: Docker/compose client stack: needs a coordinated major upgrade
-apps/cli GO-2026-4883  # github.com/docker/docker@v24.0.7+incompatible, no fix: Docker/compose client stack: needs a coordinated major upgrade
-apps/cli GO-2026-4887  # github.com/docker/docker@v24.0.7+incompatible, no fix: Docker/compose client stack: needs a coordinated major upgrade
-apps/cli GO-2026-5064  # github.com/containerd/containerd@v1.7.7, no fix: Docker/compose client stack: needs a coordinated major upgrade
-apps/cli GO-2026-5338  # github.com/containerd/containerd@v1.7.7, no fix: Docker/compose client stack: needs a coordinated major upgrade
 apps/cli GO-2026-5475  # github.com/containerd/containerd@v1.7.7, fixed in v1.7.33: Docker/compose client stack: needs a coordinated major upgrade
 apps/cli GO-2026-5547  # github.com/in-toto/in-toto-golang@v0.5.0, fixed in v0.11.0: Docker/compose client stack: needs a coordinated major upgrade
-apps/cli GO-2026-5622  # github.com/containerd/containerd@v1.7.7, no fix: Docker/compose client stack: needs a coordinated major upgrade
 apps/cli GO-2026-5758  # github.com/containerd/containerd@v1.7.7, fixed in v1.7.33: Docker/compose client stack: needs a coordinated major upgrade
 apps/cli GO-2026-6061  # google.golang.org/grpc@v1.59.0, fixed in v1.82.1: fixed release needs a newer module go line (see header)
 apps/cli GO-2026-6255  # github.com/moby/buildkit@v0.13.0-beta1.0.20231023114302-d5c1d785b042, fixed in v0.31.1: Docker/compose client stack: needs a coordinated major upgrade
@@ -51,7 +46,6 @@ apps/cli GO-2026-6611  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed relea
 apps/cli GO-2026-6612  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
 apps/cli GO-2026-6616  # go.opentelemetry.io/otel/sdk@v1.14.0, fixed in v1.33.0: pulled in by the Docker/compose client stack; upgrades with it
 apps/cli GO-2026-6617  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
-apps/cli GO-2026-6791  # github.com/containerd/containerd@v1.7.7, no fix: Docker/compose client stack: needs a coordinated major upgrade
 apps/cli GO-2026-6796  # github.com/containerd/containerd@v1.7.7, fixed in v1.7.35: Docker/compose client stack: needs a coordinated major upgrade
 
 # services/app-management
@@ -69,14 +63,9 @@ services/app-management GO-2025-4108  # github.com/containerd/containerd@v1.7.7,
 services/app-management GO-2026-4762  # google.golang.org/grpc@v1.59.0, fixed in v1.79.3: fixed release needs a newer module go line (see header)
 services/app-management GO-2026-4858  # github.com/moby/buildkit@v0.13.0-beta1.0.20231023114302-d5c1d785b042, fixed in v0.28.1: Docker/compose client stack: needs a coordinated major upgrade
 services/app-management GO-2026-4859  # github.com/moby/buildkit@v0.13.0-beta1.0.20231023114302-d5c1d785b042, fixed in v0.28.1: Docker/compose client stack: needs a coordinated major upgrade
-services/app-management GO-2026-4883  # github.com/docker/docker@v24.0.7+incompatible, no fix: Docker/compose client stack: needs a coordinated major upgrade
-services/app-management GO-2026-4887  # github.com/docker/docker@v24.0.7+incompatible, no fix: Docker/compose client stack: needs a coordinated major upgrade
 services/app-management GO-2026-4985  # go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.14.0, fixed in v1.43.0: pulled in by the Docker/compose client stack; upgrades with it
-services/app-management GO-2026-5064  # github.com/containerd/containerd@v1.7.7, no fix: Docker/compose client stack: needs a coordinated major upgrade
-services/app-management GO-2026-5338  # github.com/containerd/containerd@v1.7.7, no fix: Docker/compose client stack: needs a coordinated major upgrade
 services/app-management GO-2026-5475  # github.com/containerd/containerd@v1.7.7, fixed in v1.7.33: Docker/compose client stack: needs a coordinated major upgrade
 services/app-management GO-2026-5547  # github.com/in-toto/in-toto-golang@v0.5.0, fixed in v0.11.0: Docker/compose client stack: needs a coordinated major upgrade
-services/app-management GO-2026-5622  # github.com/containerd/containerd@v1.7.7, no fix: Docker/compose client stack: needs a coordinated major upgrade
 services/app-management GO-2026-5758  # github.com/containerd/containerd@v1.7.7, fixed in v1.7.33: Docker/compose client stack: needs a coordinated major upgrade
 services/app-management GO-2026-5761  # github.com/opencontainers/runc@v1.1.15, fixed in v1.3.6: Docker/compose client stack: needs a coordinated major upgrade
 services/app-management GO-2026-6061  # google.golang.org/grpc@v1.59.0, fixed in v1.82.1: fixed release needs a newer module go line (see header)
@@ -91,10 +80,10 @@ services/app-management GO-2026-6611  # golang.org/x/net@v0.35.0, fixed in v0.60
 services/app-management GO-2026-6612  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
 services/app-management GO-2026-6616  # go.opentelemetry.io/otel/sdk@v1.14.0, fixed in v1.33.0: pulled in by the Docker/compose client stack; upgrades with it
 services/app-management GO-2026-6617  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
-services/app-management GO-2026-6791  # github.com/containerd/containerd@v1.7.7, no fix: Docker/compose client stack: needs a coordinated major upgrade
 services/app-management GO-2026-6796  # github.com/containerd/containerd@v1.7.7, fixed in v1.7.35: Docker/compose client stack: needs a coordinated major upgrade
 services/app-management GO-2026-6872  # github.com/labstack/echo/v4@v4.16.0, fixed in none: spoofable X-Forwarded-For in Context.RealIP; no RateLimiter is used and RealIP only feeds platform.IsTrustedServiceRequest, which also requires the secret service token (constant-time compare), plus one log line
 services/app-management GO-2026-6875  # github.com/labstack/echo/v4@v4.16.0, fixed in none: echo proxy middleware forwards client X-Real-IP; this codebase does not use echo middleware.Proxy
+services/app-management GO-2026-6975  # go.opentelemetry.io/otel@v1.14.0, fixed in v1.47.0: pulled in by the Docker/compose client stack; v1.47 breaks its otelgrpc v0.40 instrumentation, so it needs the same coordinated major upgrade
 
 # services/core-api
 services/core-api GO-2024-2698  # github.com/mholt/archiver/v3@v3.5.1, no fix: no fixed release; archiver is unmaintained and must be replaced
