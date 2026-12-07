@@ -11,7 +11,7 @@ require (
 	github.com/deepmap/oapi-codegen v1.12.4
 	github.com/getkin/kin-openapi v0.149.0
 	github.com/glebarez/sqlite v1.8.0
-	github.com/go-resty/resty/v2 v2.7.0
+	github.com/go-resty/resty/v2 v2.17.2
 	github.com/json-iterator/go v1.1.12
 	github.com/labstack/echo/v4 v4.16.0
 	github.com/maruel/natural v1.1.0
@@ -21,13 +21,13 @@ require (
 	github.com/pkg/errors v0.9.1
 	github.com/rclone/rclone v1.62.2
 	github.com/robfig/cron/v3 v3.0.1
-	github.com/samber/lo v1.46.0
+	github.com/samber/lo v1.53.0
 	github.com/shirou/gopsutil v3.21.11+incompatible
 	github.com/shirou/gopsutil/v3 v3.23.2
 	github.com/sirupsen/logrus v1.9.3
 	github.com/tidwall/gjson v1.17.0
 	go.uber.org/zap v1.27.0
-	gopkg.in/ini.v1 v1.67.0
+	gopkg.in/ini.v1 v1.67.3
 	gorm.io/gorm v1.25.0
 	gotest.tools/v3 v3.5.1
 )
@@ -149,8 +149,8 @@ require (
 	github.com/smartystreets/goconvey v1.8.0 // indirect
 	github.com/sony/gobreaker v0.5.0 // indirect
 	github.com/spacemonkeygo/monkit/v3 v3.0.19 // indirect
-	github.com/spf13/cobra v1.8.0 // indirect
-	github.com/spf13/pflag v1.0.5 // indirect
+	github.com/spf13/cobra v1.10.2 // indirect
+	github.com/spf13/pflag v1.0.9 // indirect
 	github.com/stretchr/objx v0.5.2 // indirect
 	github.com/t3rm1n4l/go-mega v0.0.0-20230228171823-a01a2cda13ca // indirect
 	github.com/tidwall/match v1.1.1 // indirect
