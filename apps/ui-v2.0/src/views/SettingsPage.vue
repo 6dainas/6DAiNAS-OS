@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { Bot, CheckCircle2, Cloud, Cpu, Globe2, KeyRound, Mail, RefreshCw, ShieldAlert, WifiOff } from '@lucide/vue'
+import SystemSettingsCards from '@/components/SystemSettingsCards.vue'
 import { getCopilotStatus } from '@/services/copilot'
 import { changePassword } from '@/services/settings'
 import type { CopilotStatus } from '@/types/copilot'
@@ -106,7 +107,7 @@ onMounted(() => void refreshCopilotStatus())
         <div>
           <p>SYSTEM CONFIGURATION</p>
           <h1>Settings</h1>
-          <span>Security and service connections for this 6DAiNAS system.</span>
+          <span>Security, system and service connections for this 6DAiNAS system.</span>
         </div>
         <a href="/ui-v2/#/">Back to dashboard</a>
       </header>
@@ -185,6 +186,8 @@ onMounted(() => void refreshCopilotStatus())
           </article>
         </div>
       </section>
+
+      <SystemSettingsCards />
     </div>
   </main>
 </template>

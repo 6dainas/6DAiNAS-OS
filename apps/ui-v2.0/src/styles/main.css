@@ -8360,6 +8360,146 @@ a.storage-summary-link:focus-visible {
   border-radius: 7px;
   color: var(--color-text-soft);
   background: rgba(30, 82, 128, 0.25);
+
+   Settings: System section (update, Web UI port, USB auto-mount, power).
+   Owned by SystemSettingsCards.vue. Keep additions inside this block.
+   ========================================================================== */
+.system-settings {
+  display: grid;
+  gap: 12px;
+}
+
+.system-settings-heading p {
+  margin: 0 0 4px;
+  color: #49adff;
+  font-size: var(--font-size-caption);
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.system-settings-heading h2 {
+  margin: 0;
+  font-size: var(--font-size-section);
+}
+
+.system-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.system-update-card {
+  grid-column: 1 / -1;
+}
+
+.system-card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.system-card h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.system-card .settings-card-heading > div {
+  min-width: 0;
+}
+
+.system-card p,
+.system-card .settings-message {
+  font-size: var(--font-size-body-small);
+}
+
+.settings-message.attention {
+  color: var(--color-warning);
+}
+
+.system-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.system-facts div {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(115, 174, 229, 0.13);
+  border-radius: 8px;
+  background: rgba(10, 31, 55, 0.35);
+}
+
+.system-facts dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+}
+
+.system-facts dd {
+  margin: 3px 0 0;
+  color: var(--color-text-soft);
+  font-size: var(--font-size-body);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.system-update-result {
+  display: grid;
+  gap: 8px;
+}
+
+.system-update-result:empty {
+  display: none;
+}
+
+.system-release-notes {
+  display: grid;
+  gap: 6px;
+}
+
+.system-release-notes strong {
+  color: var(--color-text-soft);
+  font-size: var(--font-size-body-small);
+}
+
+.system-release-notes pre,
+.system-update-log {
+  max-height: 220px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid rgba(115, 174, 229, 0.14);
+  border-radius: 8px;
+  color: var(--color-text-soft);
+  background: rgba(5, 20, 38, 0.6);
+  font: var(--font-size-caption) / var(--line-height-body) ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.system-update-log:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.system-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.system-primary-button,
+.system-secondary-button,
+.system-danger-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: var(--control-height-default);
+  padding: 0 14px;
+  border-radius: 8px;
   font-size: var(--font-size-body-small);
   cursor: pointer;
 }
@@ -8375,6 +8515,28 @@ a.storage-summary-link:focus-visible {
 }
 
 .storage-dialog > footer button:disabled {
+
+.system-primary-button {
+  color: #fff;
+  background: linear-gradient(100deg, #167edb, #2ba9f8);
+}
+
+.system-secondary-button {
+  border: 1px solid rgba(78, 160, 231, 0.25);
+  color: #9fd0ff;
+  background: rgba(31, 92, 151, 0.2);
+}
+
+.system-danger-button {
+  border: 1px solid rgba(255, 116, 131, 0.32);
+  color: #ff9aa5;
+  background: rgba(127, 37, 48, 0.2);
+}
+
+.system-primary-button:disabled,
+.system-secondary-button:disabled,
+.system-danger-button:disabled,
+.system-switch:disabled {
   cursor: not-allowed;
   opacity: 0.45;
 }
@@ -8508,3 +8670,142 @@ a.storage-summary-link:focus-visible {
   gap: 5px;
 }
 /* ===== end Storage Manager ===== */
+
+.system-port-form {
+  display: grid;
+  gap: 8px;
+}
+
+.system-port-form label {
+  color: var(--color-text-soft);
+  font-size: var(--font-size-caption);
+}
+
+.system-port-form input {
+  height: var(--control-height-default);
+  padding: 0 11px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: rgba(12, 35, 61, 0.72);
+}
+
+.system-port-form input:focus {
+  border-color: rgba(54, 162, 255, 0.62);
+  box-shadow: var(--focus-ring);
+}
+
+.system-port-form input[aria-invalid='true'] {
+  border-color: rgba(255, 135, 148, 0.7);
+}
+
+.system-hint {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.system-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid rgba(115, 174, 229, 0.13);
+  border-radius: 8px;
+  color: var(--color-text-soft);
+  background: rgba(10, 31, 55, 0.35);
+  font-size: var(--font-size-body-small);
+}
+
+.system-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 56px;
+  height: 40px;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.system-switch > span {
+  position: absolute;
+  top: 8px;
+  left: 4px;
+  width: 48px;
+  height: 24px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: rgba(55, 83, 116, 0.6);
+  transition: background var(--transition-fast);
+}
+
+.system-switch > span::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #d9e6f5;
+  content: '';
+  transition: transform var(--transition-fast);
+}
+
+.system-switch[aria-checked='true'] > span {
+  border-color: rgba(83, 222, 160, 0.5);
+  background: rgba(39, 221, 139, 0.45);
+}
+
+.system-switch[aria-checked='true'] > span::after {
+  transform: translateX(24px);
+}
+
+.system-switch:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.app-modal-actions button.system-danger-confirm:last-child {
+  background: #b83545;
+}
+
+.system-power-progress {
+  text-align: center;
+}
+
+.system-power-progress > svg {
+  color: var(--color-accent);
+}
+
+@media (max-width: 1100px) {
+  .system-settings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The unscoped `.app-shell.copilot-collapsed .settings-grid` rule keeps its
+   360px + 500px desktop columns at every width, which pushed the whole Settings
+   page (and this section) to ~880px on phones. Stack it below 1200px, matching
+   the existing `.settings-grid` breakpoint. */
+@media (max-width: 1200px) {
+  .app-shell.copilot-collapsed .settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .system-settings-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .system-card-actions > button {
+    flex: 1 1 140px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .system-switch > span,
+  .system-switch > span::after {
+    transition: none;
+  }
+}
+/* ==== End Settings: System section ==== */
