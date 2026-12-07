@@ -11,6 +11,7 @@ readonly SERVICE_UNITS=(
   6dainas-local-storage.service
   6dainas-local-storage-first.service
   6dainas-app-management.service
+  6dainas-ollama.service
 )
 readonly BINARIES=(
   6dainas
@@ -19,6 +20,7 @@ readonly BINARIES=(
   6dainas-user-service
   6dainas-local-storage
   6dainas-app-management
+  6dainas-ai-retry
   casaos
   casaos-gateway
   casaos-message-bus
@@ -81,6 +83,36 @@ for unit in "${SERVICE_UNITS[@]}"; do
         "/lib/systemd/system/${unit}"
 done
 systemctl daemon-reload
+
+# Remove only the OS-owned local AI container. A user-installed Ollama image,
+# container, or a conflicting administrator container is never stopped or
+# deleted by the 6DAiNAS uninstaller.
+if command -v docker >/dev/null 2>&1 \
+   && docker container inspect 6dainas-ollama-cpu >/dev/null 2>&1; then
+  ai_owner=$(docker container inspect --format \
+    '{{ index .Config.Labels "io.6dainas.component" }}' \
+    6dainas-ollama-cpu 2>/dev/null || true)
+  if [[ ${ai_owner} == ollama-cpu ]]; then
+    docker container rm --force 6dainas-ollama-cpu >/dev/null 2>&1 || true
+  else
+    printf 'Preserving administrator container named 6dainas-ollama-cpu.\n'
+  fi
+fi
+
+# Remove only the isolated bridge created and labeled by this OS. A network
+# with the reserved name but no ownership label belongs to the administrator.
+if command -v docker >/dev/null 2>&1 \
+   && docker network inspect 6dainas-ai-net >/dev/null 2>&1; then
+  ai_network_owner=$(docker network inspect --format \
+    '{{ index .Labels "io.6dainas.component" }}' \
+    6dainas-ai-net 2>/dev/null || true)
+  if [[ ${ai_network_owner} == ollama-cpu-network ]]; then
+    docker network rm 6dainas-ai-net >/dev/null 2>&1 || \
+      printf 'Managed AI network is still in use and was preserved.\n'
+  else
+    printf 'Preserving administrator network named 6dainas-ai-net.\n'
+  fi
+fi
 
 for binary in "${BINARIES[@]}"; do
   rm -f "/usr/bin/${binary}" "/usr/local/bin/${binary}"

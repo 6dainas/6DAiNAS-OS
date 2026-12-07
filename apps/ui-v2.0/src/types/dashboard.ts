@@ -1,0 +1,115 @@
+export type IconName =
+  | 'activity'
+  | 'alert'
+  | 'analytics'
+  | 'apps'
+  | 'brain'
+  | 'cloud'
+  | 'containers'
+  | 'cpu'
+  | 'dashboard'
+  | 'files'
+  | 'health'
+  | 'marketplace'
+  | 'memory'
+  | 'network'
+  | 'security'
+  | 'storage'
+  | 'terminal'
+  | 'time'
+
+export interface NavigationItem {
+  label: string
+  icon: IconName
+  href?: string
+  disabled?: boolean
+}
+
+export interface Metric {
+  id: string
+  label: string
+  value: string
+  detail: string
+  available: boolean
+  icon: IconName
+  tone: 'blue' | 'green' | 'amber' | 'violet' | 'cyan'
+  trend?: string
+  chart?: number[]
+}
+
+export interface HealthCheck {
+  label: string
+  healthy: boolean
+  available: boolean
+}
+
+export interface StorageDisk {
+  id: string
+  name: string
+  type: string
+  capacity: string
+  used: string
+  healthy?: boolean
+}
+
+export interface FavoriteApp {
+  id: string
+  name: string
+  iconUrl?: string
+  fallback: string
+  color: string
+  status?: string
+  url?: string
+}
+
+export interface Insight {
+  id: string
+  title: string
+  description: string
+  action: string
+  tone: 'violet' | 'blue'
+  icon: IconName
+}
+
+export interface QuickAction {
+  label: string
+  icon: IconName
+}
+
+export interface SystemInsight {
+  title: string
+  description: string
+  icon: IconName
+  tone: 'amber' | 'green'
+}
+
+export interface DashboardSnapshot {
+  source: 'live' | 'mock'
+  refreshedAt: string
+  warnings: string[]
+  userName: string
+  notificationCount: number
+  version: string
+  metrics: Metric[]
+  health: {
+    status: string
+    score: number | null
+    complete: boolean
+    checks: HealthCheck[]
+  }
+  storage: {
+    available: boolean
+    used: string
+    total: string
+    percent: number
+    poolName: string
+    disks: StorageDisk[]
+  }
+  favoriteAppsAvailable: boolean
+  favoriteApps: FavoriteApp[]
+  insights: Insight[]
+  quickActions: QuickAction[]
+  systemInsights: SystemInsight[]
+  uptime: string
+  lanAddress: string
+}

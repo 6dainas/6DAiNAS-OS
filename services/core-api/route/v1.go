@@ -140,6 +140,17 @@ func InitV1Router() http.Handler {
 			v1FileGroup.GET("/ws", v1.ConnectWebSocket)
 			v1FileGroup.GET("/peers", v1.GetPeers)
 		}
+		v1FileManagerGroup := v1Group.Group("/file-manager")
+		v1FileManagerGroup.Use()
+		{
+			v1FileManagerGroup.GET("", v1.GetFileManagerList)
+			v1FileManagerGroup.POST("/folder", v1.PostFileManagerFolder)
+			v1FileManagerGroup.PUT("/name", v1.PutFileManagerName)
+			v1FileManagerGroup.POST("/operate", v1.PostFileManagerOperate)
+			v1FileManagerGroup.POST("/permanent-delete", v1.PostFileManagerPermanentDelete)
+			v1FileManagerGroup.POST("/upload", v1.PostFileManagerUpload)
+			v1FileManagerGroup.GET("/download", v1.GetFileManagerDownload)
+		}
 		v1CloudGroup := v1Group.Group("/cloud")
 		v1CloudGroup.Use()
 		{
@@ -206,6 +217,10 @@ func InitV1Router() http.Handler {
 
 		// /v1/other/search fetched any URL a caller named and returned
 		// the body (#23). Nothing used it, so it was removed.
+		v1SecurityGroup := v1Group.Group("/security")
+		{
+			v1SecurityGroup.GET("/attack-map", v1.GetSecurityAttackMap)
+		}
 		v1ZerotierGroup := v1Group.Group("/zt")
 		v1ZerotierGroup.Use()
 		{
@@ -213,5 +228,46 @@ func InitV1Router() http.Handler {
 		}
 	}
 
+	// Copilot is deliberately registered outside the legacy /v1 group. Legacy
+	// routes trust loopback gateway traffic; Copilot always validates a JWT and
+	// derives identity from typed claims, including for loopback requests.
+	v1CopilotGroup := e.Group("/v1/copilot")
+	v1CopilotGroup.Use(copilotJWTMiddleware())
+	{
+		v1CopilotGroup.GET("/status", v1.GetCopilotStatus)
+		v1CopilotGroup.POST("/chat", v1.PostCopilotChat)
+	}
+
 	return e
+}
+
+func copilotJWTMiddleware() echo.MiddlewareFunc {
+	return echojwt.WithConfig(echojwt.Config{
+		ParseTokenFunc: func(_ echo.Context, token string) (interface{}, error) {
+			valid, claims, err := jwt.Validate(token, func() (*ecdsa.PublicKey, error) {
+				return external.GetPublicKey(config.CommonInfo.RuntimePath)
+			})
+			if err != nil || !valid || claims == nil || claims.ID <= 0 {
+				return nil, echo.ErrUnauthorized
+			}
+			// Header access tokens only, and not revoked (#18).
+			if platform.CheckToken(claims.Issuer, platform.IssuerAccess, claims.ID, claims.RegisteredClaims.ID) != nil {
+				return nil, echo.ErrUnauthorized
+			}
+			return claims, nil
+		},
+		TokenLookupFuncs: []echo_middleware.ValuesExtractor{
+			func(ctx echo.Context) ([]string, error) {
+				return []string{ctx.Request().Header.Get(echo.HeaderAuthorization)}, nil
+			},
+		},
+		ErrorHandler: func(ctx echo.Context, _ error) error {
+			ctx.Response().Header().Set(echo.HeaderCacheControl, "private, no-store")
+			ctx.Response().Header().Set(echo.HeaderXContentTypeOptions, "nosniff")
+			return ctx.JSON(http.StatusUnauthorized, map[string]any{
+				"message": "Authentication is required.",
+				"error":   map[string]string{"code": "unauthorized"},
+			})
+		},
+	})
 }

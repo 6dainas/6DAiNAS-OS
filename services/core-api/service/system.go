@@ -38,7 +38,7 @@ import (
 )
 
 type SystemService interface {
-	UpdateSystemVersion(version string)
+	UpdateSystemVersion(version string) error
 	GetSystemConfigDebug() []string
 	GetCasaOSLogs(lineNumber int) string
 	UpdateAssist()
@@ -71,6 +71,16 @@ type SystemService interface {
 	GenreateSystemEntry()
 }
 type systemService struct{}
+
+// ErrSystemUpdateAlreadyRunning reports that systemd already owns the stable
+// transient update unit for another request.
+var ErrSystemUpdateAlreadyRunning = errors.New("a 6DAiNAS-OS update is already running")
+
+const systemUpdateUnitName = "6dainas-update.service"
+
+// systemUpgradeLogPath is the one log file the file API allows reading
+// (route/v1/file_access.go), so the UI can show update progress.
+var systemUpgradeLogPath = filepath.Join(platform.LogDir(), "upgrade.log")
 
 func (c *systemService) GetDeviceInfo() model.DeviceInfo {
 	m := model.DeviceInfo{}
@@ -374,49 +384,104 @@ func (c *systemService) GetNet(physics bool) []string {
 	}
 }
 
-func (s *systemService) UpdateSystemVersion(version string) {
+func (s *systemService) UpdateSystemVersion(version string) error {
+	// No `curl | bash` (#12): fetch the release's update.sh and check it
+	// against the release checksums (and their signature once a key is built
+	// in) before anything runs. config.ServerInfo.UpdateUrl is no longer used.
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	script, err := fetchVerifiedUpdateScript(ctx, ReleaseBaseURL, version, releaseSigningKey())
+	if err != nil {
+		logger.Error("refusing to run the update", zap.Error(err), zap.String("version", version))
+		return fmt.Errorf("verify 6DAiNAS-OS update %s: %w", version, err)
+	}
+
+	// The updater stops 6dainas.service while replacing binaries. Launch it in
+	// a transient unit so systemd does not kill the updater with the core
+	// service's control group. The stable unit name makes systemd the atomic
+	// single-flight arbiter: only one update unit can exist at a time. A short
+	// delay lets this API response complete. The unit removes the verified
+	// script when it finishes.
+	cmd, err := newSystemUpdateCommand(version, script)
+	if err != nil {
+		_ = os.Remove(script)
+		return err
+	}
+	output, err := cmd.CombinedOutput()
+	if err := systemUpdateCommandError(err, output); err != nil {
+		_ = os.Remove(script)
+		return err
+	}
+
+	// Mutate shared update state only after systemd has accepted this request.
+	// A concurrent request rejected by the fixed unit name must not erase the
+	// active update's cache or log.
+	if err := resetSystemUpgradeLog(); err != nil {
+		// The transient job is still in its deliberate startup delay. Cancel it
+		// rather than run an update whose progress cannot be reported to the UI.
+		_ = exec.Command("systemctl", "stop", systemUpdateUnitName).Run()
+		_ = os.Remove(script)
+		return fmt.Errorf("prepare system update log: %w", err)
+	}
 	keyName := "casa_version"
 	Cache.Delete(keyName)
-	if file.Exists(config.AppInfo.LogPath + "/upgrade.log") {
-		os.Remove(config.AppInfo.LogPath + "/upgrade.log")
-	}
-	file.CreateFile(config.AppInfo.LogPath + "/upgrade.log")
-
-	// No `curl | bash` (#12): fetch the release's update.sh, check it against
-	// the release checksums (and their signature once a key is built in) and
-	// only then run it. config.ServerInfo.UpdateUrl is no longer used.
-	go func() {
-		logFile := config.AppInfo.LogPath + "/upgrade.log"
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-		defer cancel()
-
-		script, err := FetchVerifiedUpdateScript(ctx, ReleaseBaseURL, version, releaseSigningKey())
-		if err != nil {
-			logger.Error("refusing to run the update", zap.Error(err), zap.String("version", version))
-			appendUpgradeLog(logFile, "update to "+version+" refused: "+err.Error())
-			return
-		}
-		defer os.Remove(script)
-
-		out, err := os.OpenFile(logFile, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644)
-		if err != nil {
-			logger.Error("failed to open the upgrade log", zap.Error(err))
-			return
-		}
-		defer out.Close()
-		cmd := exec.Command("bash", script)
-		cmd.Stdout, cmd.Stderr = out, out
-		if err := cmd.Run(); err != nil {
-			logger.Error("update script failed", zap.Error(err), zap.String("version", version))
-		}
-	}()
+	return nil
 }
 
-func appendUpgradeLog(logFile, line string) {
-	if f, err := os.OpenFile(logFile, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644); err == nil {
-		fmt.Fprintln(f, line)
-		f.Close()
+// fetchVerifiedUpdateScript is a seam for tests.
+var fetchVerifiedUpdateScript = FetchVerifiedUpdateScript
+
+func resetSystemUpgradeLog() error {
+	if err := os.MkdirAll(filepath.Dir(systemUpgradeLogPath), 0o750); err != nil {
+		return err
 	}
+	logFile, err := os.OpenFile(systemUpgradeLogPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	return logFile.Close()
+}
+
+// newSystemUpdateCommand runs an update script that FetchVerifiedUpdateScript
+// has already checked. It never downloads or pipes anything itself.
+func newSystemUpdateCommand(version, scriptPath string) (*exec.Cmd, error) {
+	if !filepath.IsAbs(scriptPath) || filepath.Clean(scriptPath) != scriptPath {
+		return nil, errors.New("the verified update script must be an absolute, clean path")
+	}
+	if info, err := os.Lstat(scriptPath); err != nil || !info.Mode().IsRegular() {
+		return nil, errors.New("the verified update script is missing or not a regular file")
+	}
+	script := `set -uo pipefail; /bin/sleep 2; /bin/bash "$SIXDAINAS_UPDATE_SCRIPT" >> "$SIXDAINAS_UPGRADE_LOG" 2>&1; status=$?; /bin/rm -f "$SIXDAINAS_UPDATE_SCRIPT"; if [ "$status" -ne 0 ]; then printf '%s\n' '- FAILED CasaOS upgrade failed' >> "$SIXDAINAS_UPGRADE_LOG" 2>/dev/null || true; fi; exit "$status"`
+	cmd := exec.Command("systemd-run",
+		"--unit="+systemUpdateUnitName,
+		"--description=6DAiNAS-OS update to "+version,
+		"--collect",
+		"--no-block",
+		"--property=Type=exec",
+		"--setenv=SIXDAINAS_UPDATE_SCRIPT="+scriptPath,
+		"--setenv=SIXDAINAS_UPGRADE_LOG="+systemUpgradeLogPath,
+		"/bin/bash", "-c", script,
+	)
+	// Make systemd-run's duplicate-unit diagnostic stable for classification.
+	cmd.Env = append(os.Environ(), "LC_ALL=C")
+	return cmd, nil
+}
+
+func systemUpdateCommandError(runErr error, output []byte) error {
+	if runErr == nil {
+		return nil
+	}
+
+	detail := strings.TrimSpace(string(output))
+	normalized := strings.ToLower(detail)
+	if strings.Contains(normalized, strings.ToLower(systemUpdateUnitName)) &&
+		strings.Contains(normalized, "already exists") {
+		return fmt.Errorf("%w: %s", ErrSystemUpdateAlreadyRunning, detail)
+	}
+	if detail == "" {
+		return fmt.Errorf("schedule 6DAiNAS-OS update: %w", runErr)
+	}
+	return fmt.Errorf("schedule 6DAiNAS-OS update: %w (%s)", runErr, detail)
 }
 
 func (s *systemService) UpdateAssist() {

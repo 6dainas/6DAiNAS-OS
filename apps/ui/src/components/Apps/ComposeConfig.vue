@@ -8,6 +8,7 @@ import 'vue-slider-component/theme/default.css'
 import YAML from 'yaml'
 import lowerFirst from 'lodash/lowerFirst'
 import isNil from 'lodash/isNil'
+import isEqual from 'lodash/isEqual'
 import { isNumber, isString } from 'lodash/lang'
 import cloneDeep from 'lodash/cloneDeep'
 import merge from 'lodash/merge'
@@ -149,6 +150,7 @@ export default {
       memory_min: 256,
       // other level_config
       volumes: [],
+      initialSettings: null,
     }
   },
   computed: {
@@ -372,6 +374,9 @@ export default {
         for (const serviceKey in yaml.services) {
           this.$set(this.configData.services, serviceKey, this.parseComposeItem(yaml.services[serviceKey]))
         }
+        if (this.state === 'update') {
+          this.initialSettings = cloneDeep(this.configData)
+        }
       }
       catch (error) {
         console.error(error)
@@ -391,11 +396,12 @@ export default {
           ? composeServicesItemInput.environment
           : Object.entries(composeServicesItemInput.environment)
         composeServicesItem.environment = envArray.map((item) => {
-          const ii = typeof item === 'object' ? Array.from(item) : item.split('=')
-          return {
-            host: ii[1].replace(/"/g, ''),
-            container: ii[0],
-          }
+          const separator = isString(item) ? item.indexOf('=') : -1
+          const [key, value] = isArray(item)
+            ? item
+            : separator < 0 ? [item, null] : [item.slice(0, separator), item.slice(separator + 1)]
+          const host = String(value ?? '')
+          return { host: this.state === 'update' ? host.replace(/\$\$/g, () => '$') : host, container: key }
         })
       }
       else {
@@ -450,37 +456,29 @@ export default {
       // Volume
       // https://yeasy.gitbook.io/docker_practice/compose/compose_file#volumes
       composeServicesItem.volumes = this.makeArray(composeServicesItemInput.volumes).map((item) => {
-        if (isString(item)) {
-          // 1\ replace variable in string for example: ${VOLUME_PATH}:/data
-          // this.volumes 可能为空。
-          Object.keys(this.volumes || {}).map((key) => {
-            item = item.replace(key, this.volumes[key] || '')
-          })
-          // 2\ split string
-          const ii = item.split(':')
-          if (ii.length > 1) {
-            return {
-              type: 'bind',
-              target: ii[1],
-              source: this.volumeAutoCheck(ii[1], ii[0], lowerFirst(this.configData['x-casaos'].title.en_us)),
-            }
+        if (!isString(item)) {
+          return item && { ...item, source: this.resolveVolumeSource(item.source) }
+        }
+        const [mountSource, target, mode] = item.split(':')
+        if (!target) {
+          if (this.state === 'update') {
+            return { type: 'volume', target: mountSource }
           }
-          else {
-            return {
-              type: 'bind',
-              target: ii[0],
-              source: this.volumeAutoCheck(ii[0], '', lowerFirst(this.configData['x-casaos'].title.en_us)),
-            }
+          return {
+            type: 'bind',
+            target: mountSource,
+            source: this.volumeAutoCheck(mountSource, '', lowerFirst(this.configData['x-casaos'].title.en_us)),
           }
         }
-        else if (item) {
-          // 1\ replace value in object for example: {type: 'bind', source: '${VOLUME_PATH}', target: '/data'}
-          Object.keys(this.volumes || {}).map((key) => {
-            item.source = item?.source.replace(key, this?.volumes[key] || '')
-            // item.target = item?.target
-          })
-
-          return item
+        const source = this.resolveVolumeSource(mountSource)
+        const type = /^(?:[./~]|\$)/.test(source) ? 'bind' : 'volume'
+        return {
+          type,
+          target,
+          source: type === 'bind' && this.state !== 'update'
+            ? this.volumeAutoCheck(target, source, lowerFirst(this.configData['x-casaos'].title.en_us))
+            : source,
+          ...(mode?.split(',').includes('ro') ? { read_only: true } : {}),
         }
       })
       isNil(composeServicesItem.volumes) && this.$set(composeServicesItem, 'volumes', [])
@@ -581,6 +579,11 @@ export default {
       return composeServicesItem
     },
 
+    resolveVolumeSource(source) {
+      const alias = this.volumes[source]
+      return isString(alias) ? alias : source
+    },
+
     volumeAutoCheck(containerPath, hostPath, appName) {
       let finalHostPath = hostPath
       const rootDir = '/DATA'
@@ -672,6 +675,64 @@ export default {
       }
       if (this.dockerComposeCommands) {
         const yaml = YAML.parse(this.dockerComposeCommands)
+        if (this.state === 'update' && this.initialSettings) {
+          for (const [name, service] of Object.entries(val.services)) {
+            const initialService = this.initialSettings.services[name]
+            const outputService = ConfigData.services[name]
+            const originalService = yaml.services[name]
+
+            for (const [key, value] of Object.entries(service)) {
+              if (isEqual(value, initialService[key])) {
+                continue
+              }
+              if (key !== 'environment') {
+                originalService[key] = outputService[key]
+              }
+            }
+
+            // The settings API escapes dollars when exporting and again when it saves.
+            const originalEnvironment = originalService.environment
+            if (originalEnvironment) {
+              const entries = isArray(originalEnvironment)
+                ? originalEnvironment.map((entry) => {
+                    const separator = entry.indexOf('=')
+                    return separator < 0 ? [entry, null] : [entry.slice(0, separator), entry.slice(separator + 1)]
+                  })
+                : Object.entries(originalEnvironment)
+              originalService.environment = Object.fromEntries(entries.map(([key, value]) => [
+                key, isString(value) ? value.replace(/\$\$/g, () => '$') : value,
+              ]))
+            }
+            if (!isEqual(service.environment, initialService.environment)) {
+              const initialValues = new Map(initialService.environment.map(env => [env.container, env.host]))
+              originalService.environment = Object.fromEntries(service.environment
+                .filter(env => env.container)
+                .map(env => [
+                  env.container,
+                  initialValues.get(env.container) === env.host
+                    ? originalService.environment?.[env.container]
+                    : env.host,
+                ]))
+            }
+
+            if (!isEqual(service.networks, initialService.networks) || !isEqual(service.network_mode, initialService.network_mode)) {
+              if (service.network_mode === undefined) {
+                delete originalService.network_mode
+              }
+              if (service.networks === undefined) {
+                delete originalService.networks
+              }
+            }
+          }
+          if (!isEqual(val['x-casaos'], this.initialSettings['x-casaos'])) {
+            yaml['x-casaos'] = ConfigData['x-casaos']
+          }
+          if (!isEqual(val.name, this.initialSettings.name)) {
+            yaml.name = ConfigData.name
+          }
+          this.$emit('updateDockerComposeCommands', YAML.stringify(yaml))
+          return
+        }
         Object.keys(yaml.services).forEach((key) => {
           yaml.services[key].ports = []
           yaml.services[key].volumes = []

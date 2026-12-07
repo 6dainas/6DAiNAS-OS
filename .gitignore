@@ -36,5 +36,11 @@ backups/
 
 # Build output
 apps/ui/build/
+apps/ui-v2.0/build/
 
 */bin/6dainas*
+# Local browser-test status output.
+apps/ui-v2.0/test-results/
+
+# Locally built core binary (build output, not source)
+/CasaOS

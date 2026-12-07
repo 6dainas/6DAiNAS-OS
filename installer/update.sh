@@ -3,16 +3,16 @@
 #           6DAiNAS-OS Update Script v0.4.4-1#
 #   GitHub: https://github.com/6DAiNAS/6DAiNAS-OS
 #   Issues: https://github.com/6DAiNAS/6DAiNAS-OS/issues
-#   Requires: bash, mv, rm, tr, grep, sed, curl/wget, tar, smartmontools, parted, ntfs-3g, net-tools
+#   Requires: bash, coreutils, curl, findutils, grep, sed, systemd, tar, util-linux
 # 
 #   This script updates your 6DAiNAS-OS.
 #   Usage:
 #
-#   	$ wget -qO- https://install.6dainas.cloud/update | bash
+#   	$ wget -qO- https://install.6dainas.cloud/update | sudo bash
 #   	  or
-#   	$ curl -fsSL https://install.6dainas.cloud/update | bash
+#   	$ curl -fsSL https://install.6dainas.cloud/update | sudo bash
 #
-#   In automated environments, you may want to run as root.
+#   The production updater must run as root (for example: curl ... | sudo bash).
 #   If using curl, we recommend using the -fsSL flags.
 #
 #   This only work on  Linux systems. Please
@@ -39,44 +39,37 @@ set -e
 
 ((EUID)) && sudo_cmd="sudo"
 
-# shellcheck source=/dev/null
-source /etc/os-release
-
-# SYSTEM REQUIREMENTS
-readonly CASA_DEPANDS_PACKAGE=('wget' 'curl' 'openssl' 'smartmontools' 'parted' 'ntfs-3g' 'net-tools' 'udevil' 'samba' 'cifs-utils' 'mergerfs' 'unzip' 'apparmor')
-readonly CASA_DEPANDS_COMMAND=('wget' 'curl' 'openssl' 'smartctl' 'parted' 'ntfs-3g' 'netstat' 'udevil' 'samba' 'mount.cifs' 'mount.mergerfs' 'unzip' 'apparmor_status')
-
-LSB_DIST=$( ( [ -n "${ID_LIKE}" ] && echo "${ID_LIKE}" ) || ( [ -n "${ID}" ] && echo "${ID}" ) )
-readonly LSB_DIST
-
 UNAME_M="$(uname -m)"
 readonly UNAME_M
 
 
-readonly CASA_UNINSTALL_URL="https://install.6dainas.cloud/uninstall.sh"
 readonly CASA_UNINSTALL_PATH=/usr/bin/6dainas-uninstall
+readonly SECURITY_PROVISIONER_PATH=/usr/share/6dainas-os/security/provision-security.sh
+readonly SECURITY_PROVISIONER_IMPLEMENTATION_PATH=/usr/share/6dainas-os/security/provision-security-sensors.sh
+readonly SECURITY_PROVISIONER_RETRY_COMMAND="sudo ${SECURITY_PROVISIONER_PATH}"
+readonly AI_PROVISIONER_PATH=/usr/share/6dainas-os/ai/provision-ollama.sh
+readonly AI_PROVISIONER_IMPLEMENTATION_PATH=/usr/share/6dainas-os/ai/provision-ollama-cpu.sh
+readonly AI_RUNTIME_PATH=/usr/share/6dainas-os/ai/run-ollama-cpu.sh
+readonly AI_RETRY_COMMAND="sudo 6dainas-ai-retry"
 
-# REQUIREMENTS CONF PATH
-# Udevil
-readonly UDEVIL_CONF_PATH=/etc/udevil/udevil.conf
-readonly DEVMON_CONF_PATH=/etc/conf.d/devmon
-
-# COLORS
 readonly COLOUR_RESET='\e[0m'
-readonly aCOLOUR=(
-    '\e[38;5;154m' # green  	| Lines, bullets and separators
-    '\e[1m'        # Bold white	| Main descriptions
-    '\e[90m'       # Grey		| Credits
-    '\e[91m'       # Red		| Update notifications Alert
-    '\e[33m'       # Yellow		| Emphasis
-)
 
 
 # CASAOS VARIABLES
 TARGET_ARCH=""
 TMP_ROOT=/tmp/casaos-installer
 SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
-SIXDAINAS_VERSION="v0.6.0-beta.7"
+readonly DEFAULT_SIXDAINAS_VERSION="v0.6.0-beta.7"
+SIXDAINAS_VERSION="${SIXDAINAS_VERSION:-${DEFAULT_SIXDAINAS_VERSION}}"
+UPDATE_RECOVERY_ARMED=0
+UPDATE_PREVIOUSLY_ACTIVE=()
+declare -A UPDATE_PREVIOUS_UNIT_FILE_STATE=()
+UPDATE_PAYLOAD_ROLLBACK_ARMED=0
+UPDATE_TRANSACTION_ROOT=/var/lib/6dainas-update/transactions
+UPDATE_TRANSACTION_DIR=""
+UPDATE_LOCK_FILE=/run/lock/6dainas-update.lock
+UPDATE_LOCK_HELD=0
+PENDING_MANIFEST_PATH=""
 # Ed25519 key (base64 DER) that signs each release's checksums.txt; see
 # installer/release-signing.pub and scripts/release/set-signing-key.sh.
 # Empty until the project's release key is configured.
@@ -85,31 +78,95 @@ RELEASE_SIGNING_PUBKEY="MCowBQYDK2VwAyEAhV7D776xAhVaaK9HzX8UDeBGWH6hIklGEFYnmGxo
 RCLONE_BIN="/usr/bin/rclone"
 
 
-# PACKAGE LIST OF CASAOS
-CASA_SERVICES=(
+# Required 6DAiNAS-OS services whose running state is preserved across an
+# update. rclone is deliberately excluded because it is an optional,
+# separately managed component.
+SIXDAINAS_UPDATE_SERVICES=(
     "6dainas-gateway.service"
-"6dainas-message-bus.service"
-"6dainas-user-service.service"
-"6dainas-local-storage.service"
-"6dainas-app-management.service"
-"rclone.service"
-"6dainas.service"  # must be the last one so update from UI can work 
+    "6dainas-message-bus.service"
+    "6dainas-user-service.service"
+    "6dainas-local-storage.service"
+    "6dainas-app-management.service"
+    "6dainas.service"
 )
 
-trap 'onCtrlC' INT
+cleanup_updater() {
+    local status=$?
+    local recovery_ok=1
+    trap - EXIT
+    set +e
+
+    if [[ ${UPDATE_RECOVERY_ARMED} -eq 1 ]]; then
+        # A failure can occur after some new services have started. Stop every
+        # managed unit before restoring files so no process runs a mixed tree.
+        if [[ ${UPDATE_PAYLOAD_ROLLBACK_ARMED} -eq 1 ]]; then
+            for service in "${SIXDAINAS_UPDATE_SERVICES[@]}"; do
+                ${sudo_cmd} systemctl stop "${service}" 2>/dev/null || true
+            done
+            rollback_release_payload || recovery_ok=0
+            ${sudo_cmd} systemctl daemon-reload 2>/dev/null || recovery_ok=0
+        fi
+
+        if [[ ${recovery_ok} -eq 1 ]]; then
+            restore_previously_active_services 0 || recovery_ok=0
+            restore_unit_file_states 0 || recovery_ok=0
+        fi
+
+        if [[ ${recovery_ok} -eq 1 && ${UPDATE_PAYLOAD_ROLLBACK_ARMED} -eq 1 ]]; then
+            verify_gateway_http_health 5 || recovery_ok=0
+        fi
+
+        if [[ ${recovery_ok} -eq 1 ]]; then
+            safe_remove_transaction_dir
+        else
+            # Fail closed if rollback itself is incomplete. Preserve the
+            # transaction for recovery/forensics and keep core services down.
+            for service in "${SIXDAINAS_UPDATE_SERVICES[@]}"; do
+                ${sudo_cmd} systemctl stop "${service}" 2>/dev/null || true
+            done
+            echo "- FAILED Update rollback is incomplete; services remain stopped. Transaction: ${UPDATE_TRANSACTION_DIR:-none}" \
+                | ${sudo_cmd} tee -a "$upgradeFile" >&2
+            status=70
+        fi
+    fi
+    if [[ -n "${TMP_DIR:-}" && "${TMP_DIR}" == "${TMP_ROOT}/"* && -d "${TMP_DIR}" ]]; then
+        ${sudo_cmd} rm -rf -- "${TMP_DIR}"
+    fi
+    if [[ -n "${PENDING_MANIFEST_PATH}" && "${PENDING_MANIFEST_PATH}" == /var/lib/6dainas-os/manifest.new.* ]]; then
+        ${sudo_cmd} rm -f -- "${PENDING_MANIFEST_PATH}" 2>/dev/null || true
+    fi
+    # UI 1 polls this exact legacy marker. Publish it only for the lock owner;
+    # a second manual updater must never mark the active transaction failed.
+    if [[ ${status} -ne 0 && ${UPDATE_LOCK_HELD} -eq 1 ]]; then
+        echo "- FAILED CasaOS upgrade failed" | ${sudo_cmd} tee -a "$upgradeFile" >&2
+    fi
+    if [[ ${UPDATE_LOCK_HELD} -eq 1 ]]; then
+        flock --unlock 9 2>/dev/null || true
+        exec 9>&-
+    fi
+    exit "${status}"
+}
+trap cleanup_updater EXIT
 onCtrlC() {
     echo -e "${COLOUR_RESET}"
     exit 1
 }
+trap onCtrlC INT TERM HUP
 
 
-# Upgrade log lives in /tmp because /var/log/6dainas-os may not exist yet
-# on a fresh box, and /var/log/casaos may be about to get moved by the
-# v0.6.0 path-rename migration. After migration completes we copy it to
-# /var/log/6dainas-os for the permanent record.
-upgradePath="/tmp"
-upgradeFile="/tmp/6dainas-os-upgrade-$(date -u +%Y%m%dT%H%M%SZ).log"
-${sudo_cmd} touch "$upgradeFile" 2>/dev/null || true
+# API-triggered and current installations write directly to the stable file
+# polled by UI 1. A legacy installation without the new log directory stays in
+# /tmp until its path migration creates the permanent directory.
+readonly PERMANENT_UPGRADE_LOG=/var/log/6dainas-os/upgrade.log
+if [[ -n "${SIXDAINAS_UPGRADE_LOG:-}" && "${SIXDAINAS_UPGRADE_LOG}" != "${PERMANENT_UPGRADE_LOG}" ]]; then
+    echo "Unsupported SIXDAINAS_UPGRADE_LOG path" >&2
+    exit 1
+fi
+if [[ -d "${PERMANENT_UPGRADE_LOG%/*}" ]]; then
+    upgradeFile="${PERMANENT_UPGRADE_LOG}"
+else
+    upgradeFile="/tmp/6dainas-os-upgrade-$(date -u +%Y%m%dT%H%M%SZ).log"
+fi
 
 ###############################################################################
 # Helpers                                                                     #
@@ -143,53 +200,584 @@ Show() {
     fi
 }
 
-Warn() {
-    echo -e "${aCOLOUR[3]}$1$COLOUR_RESET"
-}
-
-GreyStart() {
-    echo -e "${aCOLOUR[2]}\c"
-}
-
-ColorReset() {
-    echo -e "$COLOUR_RESET\c"
-}
-
-# Check file exists
-exist_file() {
-    if [ -e "$1" ]; then
-        return 1
-    else
-        return 2
+Require_Root() {
+    if ((EUID != 0)); then
+        Show 1 "The production updater must run as root. Use: curl -fsSL https://install.6dainas.cloud/update | sudo bash"
     fi
+}
+
+Acquire_Update_Lock() {
+    command -v flock >/dev/null 2>&1 \
+        || Show 1 "The util-linux 'flock' command is required for safe updates."
+    mkdir -p /run/lock || Show 1 "Failed to create the update lock directory."
+    exec 9>"${UPDATE_LOCK_FILE}"
+    if ! flock --nonblock 9; then
+        Show 1 "Another 6DAiNAS-OS update is already running."
+    fi
+    UPDATE_LOCK_HELD=1
+}
+
+Check_Updater_Prerequisites() {
+    local command_name
+    local -a required_commands=(
+        awk bash chmod comm cp curl find flock grep install mkdir mktemp mv
+        realpath rm sed sha256sum sleep sort sync systemctl tail tar tee
+    )
+    for command_name in "${required_commands[@]}"; do
+        command -v "${command_name}" >/dev/null 2>&1 \
+            || Show 1 "Required update command is missing: ${command_name}"
+    done
+}
+
+unit_was_active() {
+    local wanted="$1"
+    local service
+    for service in "${UPDATE_PREVIOUSLY_ACTIVE[@]}"; do
+        [[ "${service}" == "${wanted}" ]] && return 0
+    done
+    return 1
+}
+
+get_unit_file_state() {
+    local service="$1"
+    local state
+    state=$(systemctl is-enabled "${service}" 2>/dev/null || true)
+    state=${state%%$'\n'*}
+    printf '%s\n' "${state:-not-found}"
+}
+
+capture_service_states() {
+    local service state
+    UPDATE_PREVIOUSLY_ACTIVE=()
+    UPDATE_PREVIOUS_UNIT_FILE_STATE=()
+
+    for service in "${SIXDAINAS_UPDATE_SERVICES[@]}"; do
+        if systemctl is-active "${service}" >/dev/null 2>&1; then
+            UPDATE_PREVIOUSLY_ACTIVE+=("${service}")
+        fi
+        state=$(get_unit_file_state "${service}")
+        case "${state}" in
+            enabled|enabled-runtime|disabled|masked|masked-runtime|static|indirect|generated|transient|alias|not-found) ;;
+            *) Show 1 "Unsupported unit-file state '${state}' for ${service}." ;;
+        esac
+        UPDATE_PREVIOUS_UNIT_FILE_STATE["${service}"]="${state}"
+    done
+}
+
+prepare_masked_services_for_setup() {
+    local service state
+    for service in "${SIXDAINAS_UPDATE_SERVICES[@]}"; do
+        state=${UPDATE_PREVIOUS_UNIT_FILE_STATE["${service}"]:-not-found}
+        case "${state}" in
+            masked)
+                systemctl unmask "${service}" >/dev/null \
+                    || Show 1 "Failed to temporarily unmask ${service}."
+                ;;
+            masked-runtime)
+                systemctl unmask --runtime "${service}" >/dev/null \
+                    || Show 1 "Failed to temporarily unmask ${service}."
+                ;;
+        esac
+    done
+}
+
+restore_previously_active_services() {
+    local strict="${1:-1}"
+    local service state failed=0
+    for service in "${UPDATE_PREVIOUSLY_ACTIVE[@]}"; do
+        state=${UPDATE_PREVIOUS_UNIT_FILE_STATE["${service}"]:-not-found}
+        case "${state}" in
+            masked) systemctl unmask "${service}" >/dev/null 2>&1 || failed=1 ;;
+            masked-runtime) systemctl unmask --runtime "${service}" >/dev/null 2>&1 || failed=1 ;;
+        esac
+        if ! systemctl start "${service}" >/dev/null 2>&1; then
+            failed=1
+            [[ ${strict} -eq 0 ]] || return 1
+            continue
+        fi
+        if ! systemctl is-active "${service}" >/dev/null 2>&1; then
+            failed=1
+            [[ ${strict} -eq 0 ]] || return 1
+        fi
+    done
+    return "${failed}"
+}
+
+restore_unit_file_states() {
+    local strict="${1:-1}"
+    local service expected actual failed=0
+
+    for service in "${SIXDAINAS_UPDATE_SERVICES[@]}"; do
+        expected=${UPDATE_PREVIOUS_UNIT_FILE_STATE["${service}"]:-not-found}
+        case "${expected}" in
+            enabled)
+                systemctl unmask "${service}" >/dev/null 2>&1 || true
+                systemctl enable "${service}" >/dev/null 2>&1 || failed=1
+                ;;
+            enabled-runtime)
+                systemctl unmask --runtime "${service}" >/dev/null 2>&1 || true
+                systemctl enable --runtime "${service}" >/dev/null 2>&1 || failed=1
+                ;;
+            disabled)
+                systemctl unmask "${service}" >/dev/null 2>&1 || true
+                systemctl disable "${service}" >/dev/null 2>&1 || failed=1
+                ;;
+            masked)
+                systemctl disable "${service}" >/dev/null 2>&1 || true
+                systemctl mask --force "${service}" >/dev/null 2>&1 || failed=1
+                ;;
+            masked-runtime)
+                systemctl disable "${service}" >/dev/null 2>&1 || true
+                systemctl mask --runtime --force "${service}" >/dev/null 2>&1 || failed=1
+                ;;
+            static|indirect|generated|transient|alias)
+                systemctl disable "${service}" >/dev/null 2>&1 || true
+                ;;
+            not-found)
+                # A unit introduced by this release has no previous policy.
+                continue
+                ;;
+        esac
+
+        actual=$(get_unit_file_state "${service}")
+        if [[ "${actual}" != "${expected}" ]]; then
+            failed=1
+        fi
+        [[ ${failed} -eq 0 || ${strict} -eq 0 ]] || return 1
+    done
+    return "${failed}"
+}
+
+verify_gateway_http_health() {
+    local attempts="${1:-10}"
+    local configured_port="" attempt port response
+    local -a ports=()
+
+    unit_was_active "6dainas-gateway.service" || return 0
+    if [[ -f /etc/6dainas-os/gateway.ini ]]; then
+        configured_port=$(sed -n 's/^[[:space:]]*port[[:space:]]*=[[:space:]]*\([0-9][0-9]*\)[[:space:]]*$/\1/p' \
+            /etc/6dainas-os/gateway.ini | tail -n 1)
+    fi
+    if [[ -n "${configured_port}" ]]; then
+        ports+=("${configured_port}")
+    else
+        ports+=(80 81 82 83 84 85 86 87 88 89 8080 8081 8082 8083 8084 8085 8086 8087 8088 8089)
+    fi
+
+    for ((attempt = 1; attempt <= attempts; attempt++)); do
+        for port in "${ports[@]}"; do
+            response=$(curl --noproxy '*' --fail --silent --show-error --max-time 2 \
+                "http://127.0.0.1:${port}/ping" 2>/dev/null || true)
+            [[ "${response}" == *pong* ]] && return 0
+        done
+        sleep 1
+    done
+    return 1
+}
+
+validate_release_path() {
+    local path="$1"
+    [[ -n "${path}" && "${path}" != /* ]] || return 1
+    case "/${path}/" in
+        */../*|*/./*|*//*) return 1 ;;
+    esac
+    case "${path}" in
+        etc/*|usr/*|var/*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+canonicalize_release_paths() {
+    local input="$1"
+    local output="$2"
+    local path
+    : > "${output}"
+    while IFS= read -r path || [[ -n "${path}" ]]; do
+        [[ -z "${path}" ]] && continue
+        # Older installers wrote one leading slash; normalize it while
+        # rejecting any other non-canonical absolute form below.
+        [[ "${path}" != /* ]] || path=${path#/}
+        validate_release_path "${path}" \
+            || Show 1 "Unsafe path in release transaction: ${path}"
+        printf '%s\n' "${path}" >> "${output}"
+    done < "${input}"
+    LC_ALL=C sort -u -o "${output}" "${output}"
+}
+
+is_immutable_release_path() {
+    case "$1" in
+        usr/bin/6dainas|usr/bin/6dainas-*|usr/lib/systemd/system/6dainas*.service|\
+        usr/share/6dainas-os/*|var/lib/6dainas-os/www/*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+is_managed_update_service() {
+    local wanted="$1" service
+    for service in "${SIXDAINAS_UPDATE_SERVICES[@]}"; do
+        [[ "${service}" == "${wanted}" ]] && return 0
+    done
+    return 1
+}
+
+write_transaction_service_state() {
+    local service active state
+    : > "${UPDATE_TRANSACTION_DIR}/service-state.tsv"
+    for service in "${SIXDAINAS_UPDATE_SERVICES[@]}"; do
+        active=0
+        unit_was_active "${service}" && active=1
+        state=${UPDATE_PREVIOUS_UNIT_FILE_STATE["${service}"]:-not-found}
+        printf '%s\t%s\t%s\n' "${service}" "${active}" "${state}" \
+            >> "${UPDATE_TRANSACTION_DIR}/service-state.tsv"
+    done
+}
+
+load_transaction_service_state() {
+    local state_file="${UPDATE_TRANSACTION_DIR}/service-state.tsv"
+    local service active state
+    [[ -f "${state_file}" ]] || return 1
+    UPDATE_PREVIOUSLY_ACTIVE=()
+    UPDATE_PREVIOUS_UNIT_FILE_STATE=()
+    while IFS=$'\t' read -r service active state; do
+        is_managed_update_service "${service}" || return 1
+        [[ "${active}" == 0 || "${active}" == 1 ]] || return 1
+        case "${state}" in
+            enabled|enabled-runtime|disabled|masked|masked-runtime|static|indirect|generated|transient|alias|not-found) ;;
+            *) return 1 ;;
+        esac
+        UPDATE_PREVIOUS_UNIT_FILE_STATE["${service}"]="${state}"
+        [[ "${active}" == 0 ]] || UPDATE_PREVIOUSLY_ACTIVE+=("${service}")
+    done < "${state_file}"
+    [[ ${#UPDATE_PREVIOUS_UNIT_FILE_STATE[@]} -eq ${#SIXDAINAS_UPDATE_SERVICES[@]} ]]
+}
+
+set_transaction_phase() {
+    local phase="$1"
+    local pending="${UPDATE_TRANSACTION_DIR}/phase.new.$$"
+    printf '%s\n' "${phase}" > "${pending}" || return 1
+    mv -f -- "${pending}" "${UPDATE_TRANSACTION_DIR}/phase" || return 1
+    sync -f "${UPDATE_TRANSACTION_DIR}/phase" 2>/dev/null || sync
+}
+
+initialize_release_transaction() {
+    mkdir -p -m 0700 "${UPDATE_TRANSACTION_ROOT}" \
+        || Show 1 "Failed to create the update transaction root."
+    UPDATE_TRANSACTION_DIR=$(mktemp -d "${UPDATE_TRANSACTION_ROOT}/txn-XXXXXXXX") \
+        || Show 1 "Failed to create the update transaction."
+    chmod 0700 "${UPDATE_TRANSACTION_DIR}"
+    write_transaction_service_state \
+        || Show 1 "Failed to persist the pre-update service state."
+    set_transaction_phase INITIALIZED \
+        || Show 1 "Failed to persist the initial update phase."
+    sync -f "${UPDATE_TRANSACTION_DIR}/service-state.tsv" 2>/dev/null || sync
+}
+
+create_release_transaction() {
+    local raw_new raw_old old_only path target
+    local new_files old_files obsolete_files retained_files affected_files existing_files
+    local live_mutable_raw live_mutable_files
+
+    [[ -n "${UPDATE_TRANSACTION_DIR}" && -d "${UPDATE_TRANSACTION_DIR}" ]] \
+        || Show 1 "The update transaction was not initialized."
+
+    raw_new="${UPDATE_TRANSACTION_DIR}/new-files.raw"
+    raw_old="${UPDATE_TRANSACTION_DIR}/old-files.raw"
+    new_files="${UPDATE_TRANSACTION_DIR}/new-files.list"
+    old_files="${UPDATE_TRANSACTION_DIR}/old-files.list"
+    old_only="${UPDATE_TRANSACTION_DIR}/old-only-files.list"
+    obsolete_files="${UPDATE_TRANSACTION_DIR}/obsolete-files.list"
+    retained_files="${UPDATE_TRANSACTION_DIR}/retained-files.list"
+    affected_files="${UPDATE_TRANSACTION_DIR}/affected-files.list"
+    existing_files="${UPDATE_TRANSACTION_DIR}/existing-files.list"
+    live_mutable_raw="${UPDATE_TRANSACTION_DIR}/live-mutable.raw"
+    live_mutable_files="${UPDATE_TRANSACTION_DIR}/live-mutable.list"
+
+    find "${SYSROOT_DIR}" \( -type f -o -type l \) -printf '%P\n' > "${raw_new}" \
+        || Show 1 "Failed to enumerate the new release payload."
+    printf '%s\n' 'usr/bin/6dainas-uninstall' 'var/lib/6dainas-os/manifest' >> "${raw_new}"
+    canonicalize_release_paths "${raw_new}" "${new_files}"
+
+    if [[ -f /var/lib/6dainas-os/manifest ]]; then
+        cp /var/lib/6dainas-os/manifest "${raw_old}" \
+            || Show 1 "Failed to read the installed release manifest."
+    else
+        : > "${raw_old}"
+    fi
+    canonicalize_release_paths "${raw_old}" "${old_files}"
+
+    comm -23 "${old_files}" "${new_files}" > "${old_only}"
+    : > "${obsolete_files}"
+    : > "${retained_files}"
+    while IFS= read -r path; do
+        if is_immutable_release_path "${path}"; then
+            printf '%s\n' "${path}" >> "${obsolete_files}"
+        else
+            printf '%s\n' "${path}" >> "${retained_files}"
+        fi
+    done < "${old_only}"
+
+    : > "${live_mutable_raw}"
+    if [[ -d /etc/6dainas-os ]]; then
+        find /etc/6dainas-os \( -type f -o -type l \) \
+            -printf 'etc/6dainas-os/%P\n' >> "${live_mutable_raw}"
+    fi
+    if [[ -d /var/lib/6dainas-os/db ]]; then
+        find /var/lib/6dainas-os/db \( -type f -o -type l \) \
+            -printf 'var/lib/6dainas-os/db/%P\n' >> "${live_mutable_raw}"
+    fi
+    while IFS= read -r path; do
+        case "${path}" in
+            etc/6dainas-os/*.sample) printf '%s\n' "${path%.sample}" >> "${live_mutable_raw}" ;;
+        esac
+    done < "${new_files}"
+    canonicalize_release_paths "${live_mutable_raw}" "${live_mutable_files}"
+
+    LC_ALL=C sort -u "${new_files}" "${retained_files}" > "${UPDATE_TRANSACTION_DIR}/new-manifest"
+    LC_ALL=C sort -u "${new_files}" "${obsolete_files}" "${live_mutable_files}" > "${affected_files}"
+    : > "${existing_files}"
+    while IFS= read -r path; do
+        target="/${path}"
+        if [[ -d "${target}" && ! -L "${target}" ]]; then
+            Show 1 "Release path conflicts with an existing directory: ${target}"
+        fi
+        if [[ -e "${target}" || -L "${target}" ]]; then
+            printf '%s\n' "${path}" >> "${existing_files}"
+        fi
+    done < "${affected_files}"
+
+    tar -cpf "${UPDATE_TRANSACTION_DIR}/payload-backup.tar" -C / -T "${existing_files}" \
+        || Show 1 "Failed to snapshot the installed release payload."
+    (
+        cd "${UPDATE_TRANSACTION_DIR}"
+        sha256sum payload-backup.tar > payload-backup.sha256
+        sha256sum --check --status payload-backup.sha256
+    ) || Show 1 "Failed to verify the release rollback snapshot."
+
+    set_transaction_phase PREPARED \
+        || Show 1 "Failed to persist the prepared update phase."
+    sync -f "${UPDATE_TRANSACTION_DIR}/payload-backup.tar" 2>/dev/null || sync
+    UPDATE_PAYLOAD_ROLLBACK_ARMED=1
+    set_transaction_phase MUTATING \
+        || Show 1 "Failed to arm the mutating update phase."
+}
+
+remove_obsolete_release_files() {
+    local path target
+    while IFS= read -r path; do
+        [[ -z "${path}" ]] && continue
+        validate_release_path "${path}" || return 1
+        target="/${path}"
+        if [[ -d "${target}" && ! -L "${target}" ]]; then
+            return 1
+        fi
+        rm -f -- "${target}" || return 1
+    done < "${UPDATE_TRANSACTION_DIR}/obsolete-files.list"
+}
+
+remove_files_created_during_update() {
+    local existing="${UPDATE_TRANSACTION_DIR}/existing-files.list"
+    local current="${UPDATE_TRANSACTION_DIR}/live-after-update.list"
+    local created="${UPDATE_TRANSACTION_DIR}/created-during-update.list"
+    local dir path target
+
+    [[ -f "${existing}" ]] || return 1
+    : > "${current}"
+    for dir in etc/6dainas-os var/lib/6dainas-os/db; do
+        [[ -d "/${dir}" && ! -L "/${dir}" ]] || continue
+        find "/${dir}" \( -type f -o -type l \) -printf "${dir}/%P\n" >> "${current}" || return 1
+    done
+    comm -23 <(LC_ALL=C sort -u "${current}") <(LC_ALL=C sort -u "${existing}") > "${created}" || return 1
+
+    while IFS= read -r path; do
+        [[ -z "${path}" ]] && continue
+        validate_release_path "${path}" || return 1
+        target="/${path}"
+        [[ -d "${target}" && ! -L "${target}" ]] && return 1
+        rm -f -- "${target}" || return 1
+    done < "${created}"
+}
+
+rollback_release_payload() {
+    local path target
+    [[ -n "${UPDATE_TRANSACTION_DIR}" && -d "${UPDATE_TRANSACTION_DIR}" ]] || return 1
+    (
+        cd "${UPDATE_TRANSACTION_DIR}"
+        sha256sum --check --status payload-backup.sha256
+    ) || return 1
+    set_transaction_phase ROLLING_BACK || return 1
+
+    while IFS= read -r path; do
+        [[ -z "${path}" ]] && continue
+        validate_release_path "${path}" || return 1
+        target="/${path}"
+        if [[ -d "${target}" && ! -L "${target}" ]]; then
+            return 1
+        fi
+        rm -f -- "${target}" || return 1
+    done < "${UPDATE_TRANSACTION_DIR}/affected-files.list"
+
+    # Migration and setup scripts may create live configuration or database
+    # files that did not exist when the snapshot was taken. The managed
+    # services are stopped for the whole transaction, so anything new in these
+    # two directories came from this update and is removed with it.
+    remove_files_created_during_update || return 1
+
+    tar -xpf "${UPDATE_TRANSACTION_DIR}/payload-backup.tar" -C / || return 1
+    set_transaction_phase ROLLED_BACK || return 1
+    return 0
+}
+
+safe_remove_transaction_dir() {
+    if [[ -n "${UPDATE_TRANSACTION_DIR}" && \
+          "${UPDATE_TRANSACTION_DIR}" == "${UPDATE_TRANSACTION_ROOT}"/txn-* && \
+          -d "${UPDATE_TRANSACTION_DIR}" ]]; then
+        rm -rf -- "${UPDATE_TRANSACTION_DIR}"
+    fi
+    UPDATE_TRANSACTION_DIR=""
+}
+
+recover_stale_update_transactions() {
+    local transaction phase service recovery_ok
+    local -a stale_transactions=()
+
+    [[ -d "${UPDATE_TRANSACTION_ROOT}" ]] || return 0
+    shopt -s nullglob
+    stale_transactions=("${UPDATE_TRANSACTION_ROOT}"/txn-*)
+    shopt -u nullglob
+
+    for transaction in "${stale_transactions[@]}"; do
+        [[ -d "${transaction}" ]] || continue
+        UPDATE_TRANSACTION_DIR="${transaction}"
+        phase=$(cat "${transaction}/phase" 2>/dev/null || true)
+
+        # A directory without a complete state descriptor predates mutation
+        # and can be discarded. All mutating phases require the descriptor.
+        if [[ -z "${phase}" ]]; then
+            safe_remove_transaction_dir
+            continue
+        fi
+        if [[ "${phase}" == COMMITTED ]]; then
+            safe_remove_transaction_dir
+            continue
+        fi
+        load_transaction_service_state \
+            || Show 1 "Cannot recover incomplete update transaction ${transaction}."
+
+        Show 2 "Recovering interrupted update transaction ${transaction##*/} (${phase})..."
+        recovery_ok=1
+        case "${phase}" in
+            INITIALIZED|PREPARED)
+                ;;
+            MUTATING|ROLLING_BACK)
+                for service in "${SIXDAINAS_UPDATE_SERVICES[@]}"; do
+                    systemctl stop "${service}" 2>/dev/null || true
+                done
+                rollback_release_payload || recovery_ok=0
+                systemctl daemon-reload 2>/dev/null || recovery_ok=0
+                ;;
+            ROLLED_BACK)
+                systemctl daemon-reload 2>/dev/null || recovery_ok=0
+                ;;
+            *) recovery_ok=0 ;;
+        esac
+
+        if [[ ${recovery_ok} -eq 1 ]]; then
+            restore_previously_active_services 0 || recovery_ok=0
+            restore_unit_file_states 0 || recovery_ok=0
+            verify_gateway_http_health 5 || recovery_ok=0
+        fi
+        if [[ ${recovery_ok} -eq 1 ]]; then
+            safe_remove_transaction_dir
+            Show 0 "Interrupted update recovered."
+        else
+            for service in "${SIXDAINAS_UPDATE_SERVICES[@]}"; do
+                systemctl stop "${service}" 2>/dev/null || true
+            done
+            Show 1 "Interrupted update recovery failed; services remain stopped. Transaction: ${transaction}"
+        fi
+    done
+}
+
+commit_release_transaction() {
+    PENDING_MANIFEST_PATH="/var/lib/6dainas-os/manifest.new.$$"
+    install -Dm644 "${UPDATE_TRANSACTION_DIR}/new-manifest" "${PENDING_MANIFEST_PATH}" \
+        || Show 1 "Failed to stage the new release manifest."
+    mv -f -- "${PENDING_MANIFEST_PATH}" /var/lib/6dainas-os/manifest \
+        || Show 1 "Failed to commit the new release manifest."
+    PENDING_MANIFEST_PATH=""
+    sync -f /var/lib/6dainas-os/manifest 2>/dev/null || sync
+    set_transaction_phase COMMITTED \
+        || Show 1 "Failed to persist the committed update phase."
+    UPDATE_PAYLOAD_ROLLBACK_ARMED=0
+    UPDATE_RECOVERY_ARMED=0
+    safe_remove_transaction_dir
+}
+
+promote_upgrade_log_after_release_commit() {
+    local previous_log="${upgradeFile}"
+
+    [[ "${previous_log}" != "${PERMANENT_UPGRADE_LOG}" ]] || return 0
+    install -d -m 0755 "${PERMANENT_UPGRADE_LOG%/*}" || return 1
+    touch "${PERMANENT_UPGRADE_LOG}" || return 1
+    if [[ -s "${previous_log}" ]]; then
+        tee -a "${PERMANENT_UPGRADE_LOG}" < "${previous_log}" >/dev/null \
+            || return 1
+    fi
+    upgradeFile="${PERMANENT_UPGRADE_LOG}"
+}
+
+provision_security_after_release_commit() {
+    local provision_status
+
+    Show 2 "Provisioning Cyber Attack Map security sensors..."
+    if "${SECURITY_PROVISIONER_PATH}"; then
+        Show 0 "Cyber Attack Map security sensor provisioning completed"
+        return 0
+    else
+        provision_status=$?
+    fi
+
+    # The OS payload is already healthy and durably committed at this point.
+    # The security provisioner owns a separate transaction which restores its
+    # previous sensor state on failure, so never re-arm or enter OS rollback.
+    Show 3 "6DAiNAS-OS update partial success: the OS is installed and healthy, but security sensor provisioning failed (exit ${provision_status})."
+    Show 3 "Cyber Attack Map sensors are not reported ready. Retry command: ${SECURITY_PROVISIONER_RETRY_COMMAND}"
+    return "${provision_status}"
+}
+
+provision_ai_after_release_commit() {
+    local provision_status
+
+    Show 2 "Provisioning the loopback-only 6D AI CPU runtime and compact local model..."
+    if "${AI_PROVISIONER_PATH}" --mode update; then
+        Show 0 "6D AI local CPU runtime provisioning completed"
+        return 0
+    else
+        provision_status=$?
+    fi
+
+    # Like security sensor provisioning, local AI owns a post-commit feature
+    # transaction. Never roll back a healthy OS because the registry, storage,
+    # RAM, or unsupported armv7 hardware kept this optional feature offline.
+    Show 3 "6DAiNAS-OS update partial success: the OS is installed and healthy, but local AI provisioning is pending (exit ${provision_status})."
+    Show 3 "Copilot will report offline/model-missing. Retry command: ${AI_RETRY_COMMAND}"
+    return "${provision_status}"
 }
 
 ###############################################################################
 # FUNCTIONS                                                                   #
 ###############################################################################
 
-# 0 Get download url domain
-# To solve the problem that Chinese users cannot access github.
-Get_Download_Url_Domain() {
-    # Use ipconfig.io/country and https://ifconfig.io/country_code to get the country code
-    REGION=$(${sudo_cmd} curl --connect-timeout 2 -s ipconfig.io/country || echo "")
-    if [ "${REGION}" = "" ]; then
-       REGION=$(${sudo_cmd} curl --connect-timeout 2 -s https://ifconfig.io/country_code || echo "")
-    fi
-    if [[ "${REGION}" = "China" ]] || [[ "${REGION}" = "CN" ]]; then
-        # China mirror can be added later when one is configured.
-        :  # no-op placeholder so the if-block isn't empty (bash syntax)
-    fi
-}
-
 # 1 Check Arch
 Check_Arch() {
+    [[ "${SIXDAINAS_VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z][0-9A-Za-z.-]*)?$ ]] \
+        || Show 1 "Invalid 6DAiNAS-OS release version: ${SIXDAINAS_VERSION}"
     case $UNAME_M in
     *aarch64*)
         TARGET_ARCH="arm64"
         ;;
     *riscv64*)
-        TARGET_ARCH="riscv64"
+        Show 1 "RISC-V release artifacts are not published yet."
         ;;
     *64*)
         TARGET_ARCH="amd64"
@@ -247,6 +835,49 @@ verify_release_signature() { # <file> <signature file>
     return "${rc}"
 }
 
+# True when rclone version $1 is at least $2 ("v1.75.2"; a "-beta..." suffix
+# on $1 is ignored). False when $1 is not a version at all.
+rclone_version_at_least() {
+    local have="${1#v}" want="${2#v}"
+    have="${have%%-*}"
+    [[ "${have}" =~ ^[0-9]+(\.[0-9]+)*$ && "${want}" =~ ^[0-9]+(\.[0-9]+)*$ ]] || return 1
+    [[ "$(printf '%s\n%s\n' "${want}" "${have}" | sort -V | head -n 1)" == "${want}" ]]
+}
+
+# Installs the rclone bundled with the release (build/rclone) as ${RCLONE_BIN}.
+# It runs before anything else on the system changes, so a bad package stops
+# the install with nothing modified. An rclone at ${RCLONE_BIN} that is at
+# least as new is kept, and rclone binaries elsewhere are never touched. The
+# new binary is staged next to the old one and renamed over it, so there is
+# never a moment without a working rclone.
+Install_Rclone() {
+    local bundled="${BUILD_DIR}/rclone/rclone" bundled_version="" current_version="" staged
+    if [[ ! -e "${BUILD_DIR}/rclone" ]]; then
+        Show 3 "This build has no bundled rclone; leaving ${RCLONE_BIN} as it is."
+        return 0
+    fi
+    bundled_version="$(head -n 1 "${BUILD_DIR}/rclone/VERSION" 2>/dev/null || true)"
+    if [[ ! -f "${bundled}" || ! "${bundled_version}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        Show 1 "The bundled rclone package is incomplete; nothing has been changed."
+    fi
+    if [[ -x "${RCLONE_BIN}" ]]; then
+        current_version="$(timeout 20 "${RCLONE_BIN}" version 2>/dev/null | awk 'NR == 1 {print $2}' || true)"
+        if rclone_version_at_least "${current_version}" "${bundled_version}"; then
+            Show 0 "rclone ${current_version} is already installed (bundled: ${bundled_version}); keeping it."
+            return 0
+        fi
+    fi
+    Show 2 "Installing rclone ${bundled_version} as ${RCLONE_BIN}${current_version:+ (replacing ${current_version})}..."
+    staged="$(dirname "${RCLONE_BIN}")/.rclone.new.$$"
+    ${sudo_cmd} install -m 0755 "${bundled}" "${staged}" \
+        || Show 1 "Failed to stage rclone; nothing has been changed."
+    if ! ${sudo_cmd} mv -f "${staged}" "${RCLONE_BIN}"; then
+        ${sudo_cmd} rm -f "${staged}"
+        Show 1 "Failed to install rclone; ${RCLONE_BIN} is unchanged."
+    fi
+    Show 0 "rclone ${bundled_version} installed."
+}
+
 # With a release signing key built in, checksums.txt must carry a valid
 # signature (checksums.txt.sig) or nothing is installed. Without one (until
 # the project's key is configured) only the checksums are checked.
@@ -293,227 +924,10 @@ download_and_verify_packages() {
     done
 }
 
-# 2 Check Distribution
-Check_Distribution() {
-    sType=0
-    notice=""
-    case $LSB_DIST in
-    *debian*)
-        ;;
-    *ubuntu*)
-        ;;
-    *raspbian*)
-        ;;
-    *openwrt*)
-        Show 1 "Aborted, OpenWrt cannot be installed using this script, please visit ${CASA_OPENWRT_DOCS}."
-        exit 1
-        ;;
-    *alpine*)
-        Show 1 "Aborted, Alpine installation is not yet supported."
-        exit 1
-        ;;
-    *trisquel*)
-        ;;
-    *)
-        sType=3
-        notice="We have not tested it on this system and it may fail to install."
-        ;;
-    esac
-    Show ${sType} "Your Linux Distribution is : ${LSB_DIST} ${notice}"
-    if [[ ${sType} == 0 ]]; then
-        select yn in "Yes" "No"; do
-            case $yn in
-            [yY][eE][sS] | [yY])
-                Show 0 "Distribution check has been ignored."
-                break
-                ;;
-            [nN][oO] | [nN])
-                Show 1 "Already exited the installation."
-                exit 1
-                ;;
-            esac
-        done
-    fi
-}
-
-# Check Port Use
-Check_Port() {
-    TCPListeningnum=$(${sudo_cmd} netstat -an | grep ":$1 " | awk '$1 == "tcp" && $NF == "LISTEN" {print $0}' | wc -l)
-    UDPListeningnum=$(${sudo_cmd} netstat -an | grep ":$1 " | awk '$1 == "udp" && $NF == "0.0.0.0:*" {print $0}' | wc -l)
-    ((Listeningnum = TCPListeningnum + UDPListeningnum))
-    if [[ $Listeningnum == 0 ]]; then
-        echo "0"
-    else
-        echo "1"
-    fi
-}
-
-# Update package
-
-Update_Package_Resource() {
-    GreyStart
-    if [ -x "$(command -v apk)" ]; then
-        ${sudo_cmd} apk update
-    elif [ -x "$(command -v apt-get)" ]; then
-        ${sudo_cmd} apt-get update
-    elif [ -x "$(command -v dnf)" ]; then
-        ${sudo_cmd} dnf check-update
-    elif [ -x "$(command -v zypper)" ]; then
-        ${sudo_cmd} zypper update
-    elif [ -x "$(command -v yum)" ]; then
-        ${sudo_cmd} yum update
-    fi
-    ColorReset
-}
-
-# Install depends package
-Install_Depends() {
-    for ((i = 0; i < ${#CASA_DEPANDS_COMMAND[@]}; i++)); do
-        cmd=${CASA_DEPANDS_COMMAND[i]}
-        if [[ ! -x $(command -v "${cmd}") ]]; then
-            packagesNeeded=${CASA_DEPANDS_PACKAGE[i]}
-            Show 2 "Install the necessary dependencies: $packagesNeeded "
-            GreyStart
-            if [ -x "$(command -v apk)" ]; then
-                ${sudo_cmd} apk add --no-cache "$packagesNeeded"
-            elif [ -x "$(command -v apt-get)" ]; then
-                ${sudo_cmd} apt-get -y -q install "$packagesNeeded" --no-upgrade
-            elif [ -x "$(command -v dnf)" ]; then
-                ${sudo_cmd} dnf install "$packagesNeeded"
-            elif [ -x "$(command -v zypper)" ]; then
-                ${sudo_cmd} zypper install "$packagesNeeded"
-            elif [ -x "$(command -v yum)" ]; then
-                ${sudo_cmd} yum install "$packagesNeeded"
-            elif [ -x "$(command -v pacman)" ]; then
-                ${sudo_cmd} pacman -S "$packagesNeeded"
-            elif [ -x "$(command -v paru)" ]; then
-                ${sudo_cmd} paru -S "$packagesNeeded"
-            else
-                Show 1 "Package manager not found. You must manually install: $packagesNeeded"
-            fi
-            ColorReset
-        fi
-    done
-}
-
-Check_Dependency_Installation() {
-    for ((i = 0; i < ${#CASA_DEPANDS_COMMAND[@]}; i++)); do
-        cmd=${CASA_DEPANDS_COMMAND[i]}
-        if [[ ! -x $(command -v "${cmd}") ]]; then
-            packagesNeeded=${CASA_DEPANDS_PACKAGE[i]}
-            Show 1 "Dependency \e[33m$packagesNeeded \e[0m installation failed, please try again manually!"
-            exit 1
-        fi
-    done
-}
-
-# True when rclone version $1 is at least $2 ("v1.75.2"; a "-beta..." suffix
-# on $1 is ignored). False when $1 is not a version at all.
-rclone_version_at_least() {
-    local have="${1#v}" want="${2#v}"
-    have="${have%%-*}"
-    [[ "${have}" =~ ^[0-9]+(\.[0-9]+)*$ && "${want}" =~ ^[0-9]+(\.[0-9]+)*$ ]] || return 1
-    [[ "$(printf '%s\n%s\n' "${want}" "${have}" | sort -V | head -n 1)" == "${want}" ]]
-}
-
-# Installs the rclone bundled with the release (build/rclone) as ${RCLONE_BIN}.
-# It runs before anything else on the system changes, so a bad package stops
-# the install with nothing modified. An rclone at ${RCLONE_BIN} that is at
-# least as new is kept, and rclone binaries elsewhere are never touched. The
-# new binary is staged next to the old one and renamed over it, so there is
-# never a moment without a working rclone.
-Install_Rclone() {
-    local bundled="${BUILD_DIR}/rclone/rclone" bundled_version="" current_version="" staged
-    if [[ ! -e "${BUILD_DIR}/rclone" ]]; then
-        Show 3 "This build has no bundled rclone; leaving ${RCLONE_BIN} as it is."
-        return 0
-    fi
-    bundled_version="$(head -n 1 "${BUILD_DIR}/rclone/VERSION" 2>/dev/null || true)"
-    if [[ ! -f "${bundled}" || ! "${bundled_version}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-        Show 1 "The bundled rclone package is incomplete; nothing has been changed."
-    fi
-    if [[ -x "${RCLONE_BIN}" ]]; then
-        current_version="$(timeout 20 "${RCLONE_BIN}" version 2>/dev/null | awk 'NR == 1 {print $2}' || true)"
-        if rclone_version_at_least "${current_version}" "${bundled_version}"; then
-            Show 0 "rclone ${current_version} is already installed (bundled: ${bundled_version}); keeping it."
-            return 0
-        fi
-    fi
-    Show 2 "Installing rclone ${bundled_version} as ${RCLONE_BIN}${current_version:+ (replacing ${current_version})}..."
-    staged="$(dirname "${RCLONE_BIN}")/.rclone.new.$$"
-    ${sudo_cmd} install -m 0755 "${bundled}" "${staged}" \
-        || Show 1 "Failed to stage rclone; nothing has been changed."
-    if ! ${sudo_cmd} mv -f "${staged}" "${RCLONE_BIN}"; then
-        ${sudo_cmd} rm -f "${staged}"
-        Show 1 "Failed to install rclone; ${RCLONE_BIN} is unchanged."
-    fi
-    Show 0 "rclone ${bundled_version} installed."
-}
-
-
-# Downloads the uninstall script to a temporary file (installed after the
-# upgrade). Runs before the system is changed, so a network failure aborts
-# with nothing modified.
-Fetch_Uninstall_Script() {
-    local url="${CASA_UNINSTALL_URL}" line
-    UNINSTALL_SCRIPT_TMP="$(mktemp)"
-    # Downloads: the copy published with the release, checked against its
-    # (signed) checksums.txt. Local builds (-p) have no checksums to check.
-    if [[ -n "${CHECKSUM_FILE:-}" ]]; then
-        url="${SIXDAINAS_DOWNLOAD_DOMAIN}${SIXDAINAS_VERSION}/6dainas-uninstall.sh"
-    fi
-    ${sudo_cmd} curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-        -o "${UNINSTALL_SCRIPT_TMP}" "${url}" \
-        || Show 1 "Failed to download the uninstall script; nothing has been changed. Check the internet connection and retry."
-    if [[ -n "${CHECKSUM_FILE:-}" ]]; then
-        line=$(checksum_line_for "${CHECKSUM_FILE}" 6dainas-uninstall.sh || true)
-        [[ -n "${line}" ]] || Show 1 "No checksum published for 6dainas-uninstall.sh; nothing has been changed."
-        [[ "$(sha256sum < "${UNINSTALL_SCRIPT_TMP}" | cut -d' ' -f1)" == "${line%% *}" ]] \
-            || Show 1 "Checksum verification failed for 6dainas-uninstall.sh; nothing has been changed."
-    fi
-}
-
-#Configuration Addons
-Configuration_Addons() {
-    Show 2 "Configuration CasaOS Addons"
-    #Remove old udev rules
-    if [[ -f "${PREFIX}/etc/udev/rules.d/11-usb-mount.rules" ]]; then
-        ${sudo_cmd} rm -rf "${PREFIX}/etc/udev/rules.d/11-usb-mount.rules"
-    fi
-
-    if [[ -f "${PREFIX}/etc/systemd/system/usb-mount@.service" ]]; then
-        ${sudo_cmd} rm -rf "${PREFIX}/etc/systemd/system/usb-mount@.service"
-    fi
-
-    #Udevil
-    if [[ -f "${PREFIX}${UDEVIL_CONF_PATH}" ]]; then
-
-        # Revert previous CasaOS udevil configuration
-        #shellcheck disable=SC2016
-        ${sudo_cmd} sed -i 's/allowed_media_dirs = \/DATA, \/DATA\/$USER/allowed_media_dirs = \/media, \/media\/$USER, \/run\/media\/$USER/g' "${PREFIX}${UDEVIL_CONF_PATH}"
-        ${sudo_cmd} sed -i '/exfat/s/, nonempty//g' "$PREFIX"${UDEVIL_CONF_PATH}
-        ${sudo_cmd} sed -i '/default_options/s/, noexec//g' "$PREFIX"${UDEVIL_CONF_PATH}
-        ${sudo_cmd} sed -i '/^ARGS/cARGS="--mount-options nosuid,nodev,noatime --ignore-label EFI"' "$PREFIX"${DEVMON_CONF_PATH}
-        
-        # GreyStart
-        # Add a devmon user
-        USERNAME=devmon
-        id ${USERNAME} &>/dev/null || {
-            ${sudo_cmd} useradd -M -u 300 ${USERNAME}
-            ${sudo_cmd} usermod -L ${USERNAME}
-        }
-
-        # Add and start Devmon service
-        GreyStart
-        ${sudo_cmd} systemctl enable devmon@devmon
-        ${sudo_cmd} systemctl start devmon@devmon
-        ColorReset
-        # ColorReset
-    fi
-}
-
 # Download And Install CasaOS
 DownloadAndInstallCasaOS() {
+
+    local release_provisioner ai_release_file security_pending ai_pending
 
     if [ -z "${BUILD_DIR}" ]; then
 
@@ -534,25 +948,104 @@ DownloadAndInstallCasaOS() {
         popd
     fi
 
-    # Everything that can fail for reasons outside this machine happens before
-    # any service is stopped or any installed file changes: replacing rclone
-    # (staged and renamed into place) and fetching the uninstall script.
+    SYSROOT_DIR=$(realpath -e "${BUILD_DIR}"/sysroot || Show 1 "Failed to find sysroot directory")
+    [[ -s "${SYSROOT_DIR}/var/lib/6dainas-os/www/ui-v2/index.html" ]] \
+        || Show 1 "Release is incomplete: UI 2.0 is missing."
+    [[ -x "${SYSROOT_DIR}/usr/bin/6dainas" ]] \
+        || Show 1 "Release is incomplete: core backend is missing."
+    grep -q '^\[security\]$' "${SYSROOT_DIR}/etc/6dainas-os/casaos.conf.sample" \
+        || Show 1 "Release is incomplete: security backend defaults are missing."
+    grep -q '^\[copilot\]$' "${SYSROOT_DIR}/etc/6dainas-os/casaos.conf.sample" \
+        || Show 1 "Release is incomplete: Copilot backend defaults are missing."
+    awk '$0 == "[copilot]" { in_copilot=1; next }
+         /^\[/ { in_copilot=0 }
+         in_copilot && $0 == "Enabled = true" { found=1 }
+         END { exit !found }' "${SYSROOT_DIR}/etc/6dainas-os/casaos.conf.sample" \
+        || Show 1 "Release is incomplete: Copilot is not enabled by default."
+    grep -Fq 'Endpoint = http://127.0.0.1:11435' "${SYSROOT_DIR}/etc/6dainas-os/casaos.conf.sample" \
+        || Show 1 "Release is incomplete: Copilot is not wired to the managed loopback runtime."
+    grep -Fq 'Model = qwen3:0.6b' "${SYSROOT_DIR}/etc/6dainas-os/casaos.conf.sample" \
+        || Show 1 "Release is incomplete: Copilot model default is missing."
+    for release_provisioner in \
+        "${SECURITY_PROVISIONER_PATH}" \
+        "${SECURITY_PROVISIONER_IMPLEMENTATION_PATH}"; do
+        [[ -f "${SYSROOT_DIR}${release_provisioner}" && \
+           ! -L "${SYSROOT_DIR}${release_provisioner}" && \
+           -x "${SYSROOT_DIR}${release_provisioner}" ]] \
+            || Show 1 "Release is incomplete: security provisioner is missing, non-regular, or not executable (${release_provisioner})."
+        bash -n "${SYSROOT_DIR}${release_provisioner}" \
+            || Show 1 "Release is incomplete: security provisioner has invalid shell syntax (${release_provisioner})."
+    done
+    for ai_release_file in \
+        "${AI_PROVISIONER_PATH}" \
+        "${AI_PROVISIONER_IMPLEMENTATION_PATH}" \
+        "${AI_RUNTIME_PATH}"; do
+        [[ -f "${SYSROOT_DIR}${ai_release_file}" && \
+           ! -L "${SYSROOT_DIR}${ai_release_file}" && \
+           -x "${SYSROOT_DIR}${ai_release_file}" ]] \
+            || Show 1 "Release is incomplete: AI runtime file is missing, non-regular, or not executable (${ai_release_file})."
+        bash -n "${SYSROOT_DIR}${ai_release_file}" \
+            || Show 1 "Release is incomplete: AI runtime file has invalid shell syntax (${ai_release_file})."
+    done
+    [[ -f "${SYSROOT_DIR}/usr/share/6dainas-os/ai/ollama-pins.env" && \
+       ! -L "${SYSROOT_DIR}/usr/share/6dainas-os/ai/ollama-pins.env" ]] \
+        || Show 1 "Release is incomplete: AI runtime pin file is missing or unsafe."
+    grep -Fq 'SIXDAINAS_OLLAMA_AMD64_DIGEST="sha256:98c19ced6600f2924e80b92d701cd867d8f7ef0c4dde516c619484e31e47f103"' \
+        "${SYSROOT_DIR}/usr/share/6dainas-os/ai/ollama-pins.env" \
+        || Show 1 "Release is incomplete: pinned amd64 Ollama image is missing."
+    grep -Fq 'SIXDAINAS_OLLAMA_ARM64_DIGEST="sha256:669d630dea3baf232ed3f9fbf6780f8d440a780c70c940445a871853591b4a66"' \
+        "${SYSROOT_DIR}/usr/share/6dainas-os/ai/ollama-pins.env" \
+        || Show 1 "Release is incomplete: pinned arm64 Ollama image is missing."
+    grep -Fq 'SIXDAINAS_OLLAMA_MODEL_DIGEST="sha256:7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435"' \
+        "${SYSROOT_DIR}/usr/share/6dainas-os/ai/ollama-pins.env" \
+        || Show 1 "Release is incomplete: pinned local AI model is missing."
+    grep -Fq 'SIXDAINAS_OLLAMA_NETWORK="6dainas-ai-net"' \
+        "${SYSROOT_DIR}/usr/share/6dainas-os/ai/ollama-pins.env" \
+        || Show 1 "Release is incomplete: managed AI network pin is missing."
+    [[ -f "${SYSROOT_DIR}/usr/lib/systemd/system/6dainas-ollama.service" && \
+       ! -L "${SYSROOT_DIR}/usr/lib/systemd/system/6dainas-ollama.service" ]] \
+        || Show 1 "Release is incomplete: managed Ollama systemd unit is missing or unsafe."
+    [[ -f "${SYSROOT_DIR}/usr/bin/6dainas-ai-retry" && \
+       ! -L "${SYSROOT_DIR}/usr/bin/6dainas-ai-retry" && \
+       -x "${SYSROOT_DIR}/usr/bin/6dainas-ai-retry" ]] \
+        || Show 1 "Release is incomplete: AI retry entrypoint is missing or not executable."
+    [[ -f "${SYSROOT_DIR}${CASA_UNINSTALL_PATH}" && \
+       ! -L "${SYSROOT_DIR}${CASA_UNINSTALL_PATH}" && \
+       -x "${SYSROOT_DIR}${CASA_UNINSTALL_PATH}" ]] \
+        || Show 1 "Release is incomplete: packaged uninstaller is missing or not executable."
+    bash -n "${SYSROOT_DIR}${CASA_UNINSTALL_PATH}" \
+        || Show 1 "Release is incomplete: packaged uninstaller has invalid shell syntax."
+
+    # Capture the pre-update state before stopping anything. Arm recovery
+    # first so a stop failure or interruption cannot strand a partial set.
+    # The pinned rclone (#26) is staged and renamed into place before any
+    # service stops. It is never downgraded, and the OS rollback does not
+    # touch it: rclone stays a separately managed component.
     Install_Rclone
-    Fetch_Uninstall_Script
+
+    capture_service_states
+    initialize_release_transaction
+    UPDATE_RECOVERY_ARMED=1
+
+    for SERVICE in "${UPDATE_PREVIOUSLY_ACTIVE[@]}"; do
+        Show 2 "Stopping ${SERVICE}..."
+        if ! ${sudo_cmd} systemctl stop "${SERVICE}" 2>/dev/null; then
+            Show 1 "Failed to stop required service ${SERVICE}."
+        fi
+        if ${sudo_cmd} systemctl is-active "${SERVICE}" >/dev/null 2>&1; then
+            Show 1 "Required service ${SERVICE} is still active after stop."
+        fi
+    done
 
     # ── v0.6.0 path-rename migration ─────────────────────────────────────────
     # Same hook as install.sh — if legacy v0.5.x install is on disk, run the
     # 6dainas-migrate-paths script bundled in the release tarball to move
     # /etc/casaos /var/lib/casaos /var/run/casaos /var/log/casaos
     # /usr/share/casaos → /6dainas-os/ counterparts. Services must be stopped
-    # first; in the update flow that's the next step (systemctl stop in the
-    # caller). We stop them defensively here too in case the caller hasn't.
+    # first; the fail-closed transaction above has already done that and armed
+    # recovery before changing the installed payload.
     if [[ -d /etc/casaos && ! -L /etc/casaos ]]; then
-        Show 2 "Detected v0.5.x install — stopping services + running path-rename migration..."
-        for s in 6dainas.service 6dainas-app-management.service 6dainas-local-storage.service \
-                 6dainas-user-service.service 6dainas-message-bus.service 6dainas-gateway.service; do
-            ${sudo_cmd} systemctl stop "$s" 2>/dev/null || true
-        done
+        Show 2 "Detected v0.5.x install — running path-rename migration..."
         MIGRATE_SCRIPT="${BUILD_DIR}/scripts/6dainas-migrate-paths.sh"
         if [[ ! -x "${MIGRATE_SCRIPT}" ]]; then
             Show 1 "Migration script not in build (${MIGRATE_SCRIPT}); refusing an unsafe upgrade."
@@ -564,6 +1057,11 @@ DownloadAndInstallCasaOS() {
         fi
     fi
 
+    # Snapshot every release-owned target plus the live configs/databases that
+    # version/setup scripts may touch. The old manifest remains installed until
+    # service and HTTP health checks pass.
+    create_release_transaction
+
     MIGRATION_SCRIPT_DIR=$(realpath -e "${BUILD_DIR}"/scripts/migration/script.d || Show 1 "Failed to find migration script directory")
 
     for MIGRATION_SCRIPT in "${MIGRATION_SCRIPT_DIR}"/*.sh; do
@@ -573,19 +1071,14 @@ DownloadAndInstallCasaOS() {
 
     done
 
-    Show 2 "Installing CasaOS..."
-    SYSROOT_DIR=$(realpath -e "${BUILD_DIR}"/sysroot || Show 1 "Failed to find sysroot directory")
-
-    # Generate manifest for uninstallation
-    MANIFEST_FILE=${BUILD_DIR}/sysroot/var/lib/6dainas-os/manifest
-    ${sudo_cmd} touch "${MANIFEST_FILE}" || Show 1 "Failed to create manifest file"
-
-    
-    find "${SYSROOT_DIR}" -type f | ${sudo_cmd} cut -c ${#SYSROOT_DIR}- | ${sudo_cmd} cut -c 2- | ${sudo_cmd} tee "${MANIFEST_FILE}" >/dev/null || Show 1 "Failed to create manifest file"
-
-    ${sudo_cmd} cp -rf "${SYSROOT_DIR}"/* / >> /dev/null || Show 1 "Failed to install CasaOS"
+    Show 2 "Installing 6DAiNAS-OS release payload..."
+    ${sudo_cmd} cp -a --no-preserve=ownership "${SYSROOT_DIR}"/. / >> /dev/null \
+        || Show 1 "Failed to install the 6DAiNAS-OS payload"
+    remove_obsolete_release_files \
+        || Show 1 "Failed to remove obsolete immutable release files."
 
     SETUP_SCRIPT_DIR=$(realpath -e "${BUILD_DIR}"/scripts/setup/script.d || Show 1 "Failed to find setup script directory")
+    prepare_masked_services_for_setup
 
     for SETUP_SCRIPT in "${SETUP_SCRIPT_DIR}"/*.sh; do
         Show 2 "Running ${SETUP_SCRIPT}..."
@@ -599,24 +1092,50 @@ DownloadAndInstallCasaOS() {
     fi
     
     # The app store list in app-management.conf belongs to the user and is
-    # left alone. (This used to replace it with an upstream third-party
-    # store on every update.) The release's own catalog is installed as the
-    # default store by 99-setup-appstore.sh above.
-
-    # From here on nothing may abort: the new files are in place and the
-    # services must come back up.
-    ${sudo_cmd} install -m 0755 "${UNINSTALL_SCRIPT_TMP}" "${CASA_UNINSTALL_PATH}" \
-        || Show 3 "Could not install ${CASA_UNINSTALL_PATH}."
-    ${sudo_cmd} rm -f "${UNINSTALL_SCRIPT_TMP}"
-    ${sudo_cmd} systemctl enable rclone.service || Show 3 "Service rclone does not exist."
-
-    Show 0 "CasaOS upgrade successfully"
-    for SERVICE in "${CASA_SERVICES[@]}"; do
-        Show 2 "restart ${SERVICE}..."
-
-        ${sudo_cmd} systemctl restart "${SERVICE}" || Show 3 "Service ${SERVICE} does not exist."
-
+    # left alone. The release's own catalog is installed as the default store
+    # by 99-setup-appstore.sh.
+    # Download into a unique temporary file and install atomically. This path
+    # is part of the payload snapshot, so a later failure restores the old one.
+    # Rclone is an optional separately managed component. An OS update must
+    # never replace its binary or change its active/enabled policy.
+    ${sudo_cmd} systemctl daemon-reload \
+        || Show 1 "Failed to reload systemd after installing the release."
+    for SERVICE in "${UPDATE_PREVIOUSLY_ACTIVE[@]}"; do
+        Show 2 "Starting ${SERVICE}..."
+        if ! ${sudo_cmd} systemctl start "${SERVICE}" >/dev/null 2>&1; then
+            Show 1 "Failed to start required service ${SERVICE}."
+        fi
+        if ! ${sudo_cmd} systemctl is-active "${SERVICE}" >/dev/null 2>&1; then
+            Show 1 "Required service ${SERVICE} is not active after update."
+        fi
     done
+    restore_unit_file_states 1 \
+        || Show 1 "Failed to restore an administrator-defined unit-file policy."
+
+    [[ -s /var/lib/6dainas-os/www/ui-v2/index.html ]] \
+        || Show 1 "UI 2.0 health check failed: installed entry document is missing."
+    verify_gateway_http_health 10 \
+        || Show 1 "Gateway HTTP health check failed after the update."
+
+    commit_release_transaction
+    if ! promote_upgrade_log_after_release_commit; then
+        echo "- NOTICE The committed OS is healthy, but the permanent update log could not be opened at ${PERMANENT_UPGRADE_LOG}." >&2
+    fi
+    security_pending=0
+    ai_pending=0
+    provision_security_after_release_commit || security_pending=1
+    provision_ai_after_release_commit || ai_pending=1
+
+    # Both feature provisioners run only after the OS transaction is durably
+    # committed and healthy. Their failure is truthful partial success, never
+    # a false OS rollback/failure marker consumed by the API wrapper.
+    if [[ ${security_pending} -eq 1 || ${ai_pending} -eq 1 ]]; then
+        Show 0 "6DAiNAS-OS upgrade successfully (feature provisioning pending)"
+    else
+        Show 0 "6DAiNAS-OS upgrade successfully"
+    fi
+    # Keep the terminal marker consumed by the existing UI 1 update modal.
+    Show 0 "CasaOS upgrade successfully"
 
     
 }
@@ -650,20 +1169,22 @@ while getopts ":p:h" arg; do
     esac
 done
 
-# Step 0: Get Download Url Domain
-Get_Download_Url_Domain
+# Serialize all manual/API update paths before network, package-manager, or
+# filesystem side effects begin.
+Require_Root
+Acquire_Update_Lock
+touch "$upgradeFile" 2>/dev/null || true
+recover_stale_update_transactions
 
 # Step 1: Check ARCH
 Check_Arch
 
-# Step 2: Install Depends
-Update_Package_Resource
-Install_Depends
-Check_Dependency_Installation
+# Step 2: Fail before mutation if the existing OS is missing an updater tool.
+Check_Updater_Prerequisites
 
+# Configuration_Addons and Rclone provisioning belong to fresh installation.
+# Re-running them during an OS update would mutate administrator policy outside
+# the verified release transaction.
 
-# Step 3: Configuration Addon
-Configuration_Addons
-
-# Step 4: Download And Install CasaOS
+# Step 3: Download And Install 6DAiNAS-OS
 DownloadAndInstallCasaOS

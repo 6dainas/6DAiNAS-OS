@@ -54,10 +54,14 @@ cmd_backup() {
     mkdir -p "$staging/var/lib/6dainas-os/db"
     for db in "$DBDIR"/*.db; do
       [[ -f "$db" ]] || continue
+      # The Cyber Attack Map database has an explicit short retention policy
+      # and machine-local HMAC identity. Never extend that lifetime through a
+      # general system backup or restore it without its corresponding key.
+      [[ "$(basename "$db")" == "security.db" ]] && continue
       cp -a "$db" "$staging/var/lib/6dainas-os/db/"
     done
-    local db_count; db_count=$(find "$DBDIR" -name '*.db' 2>/dev/null | wc -l)
-    info "Databases: $db_count .db files"
+    local db_count; db_count=$(find "$staging/var/lib/6dainas-os/db" -name '*.db' 2>/dev/null | wc -l)
+    info "Databases: $db_count durable .db files (ephemeral security.db excluded)"
   else
     warn "DB dir $DBDIR not found — skipping"
   fi
@@ -149,7 +153,13 @@ cmd_restore() {
   [[ -d "$db_backup" ]] || db_backup="$staging/var/lib/casaos/db"
   if [[ -d "$db_backup" ]]; then
     mkdir -p "$DBDIR"
-    cp -a "$db_backup"/. "$DBDIR/"
+	for db in "$db_backup"/*.db; do
+	  [[ -f "$db" ]] || continue
+	  # Never import an old telemetry database whose retention window and
+	  # machine-local HMAC key cannot be verified on this installation.
+	  [[ "$(basename "$db")" == "security.db" ]] && continue
+	  cp -a "$db" "$DBDIR/"
+	done
     ok "Databases restored to $DBDIR"
   fi
 

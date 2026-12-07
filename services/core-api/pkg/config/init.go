@@ -18,7 +18,9 @@ import (
 
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS/common"
+	"github.com/IceWhaleTech/CasaOS/copilot"
 	"github.com/IceWhaleTech/CasaOS/model"
+	"github.com/IceWhaleTech/CasaOS/securitytelemetry"
 	"github.com/go-ini/ini"
 )
 
@@ -38,6 +40,8 @@ var (
 	ServerInfo       = &model.ServerModel{}
 	SystemConfigInfo = &model.SystemConfig{}
 	FileSettingInfo  = &model.FileSetting{}
+	SecurityInfo     = securitytelemetry.DefaultConfig()
+	CopilotInfo      = copilot.DefaultConfig()
 
 	Cfg            *ini.File
 	ConfigFilePath string
@@ -72,6 +76,8 @@ func InitSetup(config string, sample string) {
 	mapTo("system", SystemConfigInfo)
 	mapTo("file", FileSettingInfo)
 	mapTo("common", CommonInfo)
+	mapTo("security", SecurityInfo)
+	mapTo("copilot", CopilotInfo)
 }
 
 // 映射

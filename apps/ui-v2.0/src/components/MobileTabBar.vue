@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { Menu } from '@lucide/vue'
+import AppIcon from './AppIcon.vue'
+import type { IconName } from '@/types/dashboard'
+
+const props = defineProps<{
+  currentPath: string
+  alertCount: number
+  moreOpen: boolean
+}>()
+
+const emit = defineEmits<{
+  more: []
+}>()
+
+const tabs: { label: string, icon: IconName, path: string }[] = [
+  { label: 'Home', icon: 'dashboard', path: '/' },
+  { label: 'Files', icon: 'files', path: '/files' },
+  { label: 'Apps', icon: 'apps', path: '/apps' },
+  { label: 'Alerts', icon: 'alert', path: '/alerts' },
+]
+
+const onTab = computed(() => tabs.some((tab) => tab.path === props.currentPath))
+</script>
+
+<template>
+  <nav class="mobile-tab-bar" aria-label="Primary">
+    <a
+      v-for="tab in tabs"
+      :key="tab.path"
+      class="mobile-tab"
+      :class="{ active: tab.path === currentPath }"
+      :href="`/ui-v2/#${tab.path}`"
+      :aria-current="tab.path === currentPath ? 'page' : undefined"
+    >
+      <span class="mobile-tab-icon">
+        <AppIcon :name="tab.icon" :size="20" />
+        <b v-if="tab.path === '/alerts' && alertCount > 0" class="mobile-tab-badge" aria-hidden="true">{{ alertCount > 9 ? '9+' : alertCount }}</b>
+      </span>
+      <span>{{ tab.label }}</span>
+      <span v-if="tab.path === '/alerts' && alertCount > 0" class="sr-only">, {{ alertCount }} new</span>
+    </a>
+    <button
+      class="mobile-tab"
+      :class="{ active: !onTab || moreOpen }"
+      type="button"
+      :aria-expanded="moreOpen"
+      aria-label="More pages"
+      @click="emit('more')"
+    >
+      <span class="mobile-tab-icon"><Menu :size="20" /></span>
+      <span aria-hidden="true">More</span>
+    </button>
+  </nav>
+</template>

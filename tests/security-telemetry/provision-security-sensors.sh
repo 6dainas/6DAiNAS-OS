@@ -1,0 +1,364 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+provisioner="$repo_root/installer/security/provision-security.sh"
+test_root=$(mktemp -d /tmp/6dainas-security-provision-test-XXXXXX)
+trap 'find "$test_root" -depth -delete 2>/dev/null || true' EXIT
+
+fail() {
+    printf 'FAIL: %s\n' "$*" >&2
+    exit 1
+}
+
+assert_contains() {
+    local path=$1 pattern=$2
+    grep -Eq -- "$pattern" "$path" || fail "$path does not contain: $pattern"
+}
+
+assert_not_contains() {
+    local path=$1 pattern=$2
+    if grep -Eq -- "$pattern" "$path"; then
+        fail "$path unexpectedly contains: $pattern"
+    fi
+}
+
+make_mocks() {
+    local fixture=$1
+    local mock_bin="$fixture/mock-bin"
+    mkdir -p "$mock_bin"
+
+    cat > "$mock_bin/systemctl" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+printf 'systemctl %s\n' "$*" >> "$MOCK_COMMAND_LOG"
+state_dir=$MOCK_STATE_DIR
+mkdir -p "$state_dir"
+policy_file() { printf '%s/%s.policy\n' "$state_dir" "${1//\//_}"; }
+active_file() { printf '%s/%s.active\n' "$state_dir" "${1//\//_}"; }
+get_policy() { local f; f=$(policy_file "$1"); [[ -f "$f" ]] && cat "$f" || printf 'not-found\n'; }
+get_active() { local f; f=$(active_file "$1"); [[ -f "$f" ]] && cat "$f" || printf 'inactive\n'; }
+set_policy() { printf '%s\n' "$2" > "$(policy_file "$1")"; }
+set_active() { printf '%s\n' "$2" > "$(active_file "$1")"; }
+
+command_name=${1:-}
+shift || true
+case "$command_name" in
+    is-enabled)
+        unit=${1:?}
+        policy=$(get_policy "$unit")
+        printf '%s\n' "$policy"
+        [[ "$policy" != not-found && "$policy" != disabled ]]
+        ;;
+    is-active)
+        quiet=false
+        if [[ ${1:-} == --quiet ]]; then quiet=true; shift; fi
+        unit=${1:?}
+        active=$(get_active "$unit")
+        [[ "$quiet" == true ]] || printf '%s\n' "$active"
+        [[ "$active" == active ]]
+        ;;
+    mask)
+        while [[ $# -gt 0 && $1 == -* ]]; do shift; done
+        for unit in "$@"; do set_policy "$unit" masked-runtime; set_active "$unit" inactive; done
+        ;;
+    unmask)
+        for unit in "$@"; do set_policy "$unit" disabled; done
+        ;;
+    enable)
+        now=false
+        if [[ ${1:-} == --now ]]; then now=true; shift; fi
+        for unit in "$@"; do
+            if [[ "$now" == true && ${MOCK_FAIL_ENABLE_UNIT:-} == "$unit" ]]; then
+                exit 1
+            fi
+            set_policy "$unit" enabled
+            [[ "$now" == false ]] || set_active "$unit" active
+        done
+        ;;
+    disable)
+        while [[ $# -gt 0 && $1 == -* ]]; do shift; done
+        for unit in "$@"; do set_policy "$unit" disabled; done
+        ;;
+    start)
+        for unit in "$@"; do set_active "$unit" active; done
+        ;;
+    restart)
+        for unit in "$@"; do set_active "$unit" active; done
+        ;;
+    stop)
+        for unit in "$@"; do set_active "$unit" inactive; done
+        ;;
+    daemon-reload) ;;
+    *) printf 'unsupported mock systemctl command: %s\n' "$command_name" >&2; exit 2 ;;
+esac
+MOCK
+
+    cat > "$mock_bin/ip" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+printf 'ip %s\n' "$*" >> "$MOCK_COMMAND_LOG"
+case "$*" in
+    '-4 route show default')
+        printf 'default via 10.0.0.1 dev br0 proto dhcp metric 100\n'
+        ;;
+    '-6 route show default') ;;
+    'link show dev enp0s31f6')
+        printf '2: enp0s31f6: <BROADCAST,MULTICAST,UP,LOWER_UP>\n'
+        ;;
+    '-4 route show dev br0 scope link')
+        printf '10.0.0.0/24 proto kernel scope link src 10.0.0.6\n'
+        ;;
+    '-6 route show dev br0 scope link')
+        printf 'fd42:6d::/64 proto kernel metric 256 pref medium\n'
+        ;;
+    *) printf 'unsupported mock ip command: %s\n' "$*" >&2; exit 2 ;;
+esac
+MOCK
+
+    cat > "$mock_bin/apt-get" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+printf 'apt-get %s\n' "$*" >> "$MOCK_COMMAND_LOG"
+MOCK
+
+    cat > "$mock_bin/curl" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+printf 'curl %s\n' "$*" >> "$MOCK_COMMAND_LOG"
+output=
+url=
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -o|--output) output=$2; shift 2 ;;
+        -*) shift ;;
+        *) url=$1; shift ;;
+    esac
+done
+[[ -n "$output" ]]
+if [[ "$url" == "$MOCK_DBIP_METADATA_URL" ]]; then
+    cat > "$output" <<EOF
+<dt>SHA1SUM</dt>
+<dd class="small">$MOCK_DBIP_SHA1</dd>
+<a href='$MOCK_DBIP_URL'>Download IP to City Lite MMDB</a>
+EOF
+else
+    cp -- "$MOCK_DBIP_GZIP" "$output"
+fi
+MOCK
+
+    cat > "$mock_bin/suricata-update" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+printf 'suricata-update %s\n' "$*" >> "$MOCK_COMMAND_LOG"
+output=
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -o|--output) output=$2; shift 2 ;;
+        *) shift ;;
+    esac
+done
+[[ -n "$output" ]]
+mkdir -p "$output"
+printf 'alert tcp any any -> any any (msg:"fixture"; sid:1; rev:1;)\n' > "$output/suricata.rules"
+MOCK
+
+    cat > "$mock_bin/suricata" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+printf 'suricata %s\n' "$*" >> "$MOCK_COMMAND_LOG"
+[[ " $* " == *' -T '* ]]
+MOCK
+
+    cat > "$mock_bin/fail2ban-client" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+printf 'fail2ban-client %s\n' "$*" >> "$MOCK_COMMAND_LOG"
+[[ " $* " == ' -t ' ]]
+MOCK
+
+    cat > "$mock_bin/mmdblookup" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+printf 'mmdblookup %s\n' "$*" >> "$MOCK_COMMAND_LOG"
+[[ -z ${MOCK_FAIL_MMDB:-} ]]
+MOCK
+
+    chmod +x "$mock_bin"/*
+}
+
+make_fixture() {
+    local fixture=$1
+    mkdir -p \
+        "$fixture/root/etc/suricata" \
+        "$fixture/root/etc/6dainas-os" \
+        "$fixture/root/sys/class/net/br0/brif/enp0s31f6" \
+        "$fixture/root/sys/class/net/enp0s31f6/device" \
+        "$fixture/state"
+    printf 'ID=ubuntu\nID_LIKE=debian\n' > "$fixture/root/etc/os-release"
+    printf '%%YAML 1.1\n---\n' > "$fixture/root/etc/suricata/suricata.yaml"
+    cat > "$fixture/root/etc/6dainas-os/casaos.conf" <<'EOF'
+[app]
+AdminOption = keep-me
+
+[security]
+Enabled = false
+GeoIPMMDBPath = /admin/custom.mmdb
+RetentionHours = 42
+
+[common]
+RuntimePath = /var/run/6dainas-os
+EOF
+    dd if=/dev/zero of="$fixture/dbip.mmdb" bs=1M count=2 status=none
+    gzip -c "$fixture/dbip.mmdb" > "$fixture/dbip.mmdb.gz"
+    sha1sum "$fixture/dbip.mmdb" | awk '{print $1}' > "$fixture/dbip.sha1"
+    : > "$fixture/commands.log"
+    printf 'enabled\n' > "$fixture/state/6dainas.service.policy"
+    printf 'active\n' > "$fixture/state/6dainas.service.active"
+    make_mocks "$fixture"
+}
+
+run_provisioner() {
+    local fixture=$1
+    shift
+    env \
+        PATH="$fixture/mock-bin:$PATH" \
+        MOCK_COMMAND_LOG="$fixture/commands.log" \
+        MOCK_STATE_DIR="$fixture/state" \
+        MOCK_DBIP_GZIP="$fixture/dbip.mmdb.gz" \
+        MOCK_DBIP_SHA1="$(<"$fixture/dbip.sha1")" \
+        MOCK_DBIP_URL=https://download.db-ip.invalid/fixture.mmdb.gz \
+        MOCK_DBIP_METADATA_URL=https://db-ip.invalid/fixture.html \
+        SIXDAINAS_SECURITY_TESTING=1 \
+        SIXDAINAS_SECURITY_TEST_EUID=0 \
+        SIXDAINAS_SECURITY_TEST_ROOT="$fixture/root" \
+        SIXDAINAS_SECURITY_TEST_DBIP_URL=https://download.db-ip.invalid/fixture.mmdb.gz \
+        SIXDAINAS_SECURITY_TEST_DBIP_METADATA_URL=https://db-ip.invalid/fixture.html \
+        "$@" \
+        "$provisioner"
+}
+
+# Explicit root is checked before any target filesystem mutation.
+nonroot="$test_root/nonroot"
+mkdir -p "$nonroot"
+make_mocks "$nonroot"
+if env PATH="$nonroot/mock-bin:$PATH" \
+    SIXDAINAS_SECURITY_TESTING=1 SIXDAINAS_SECURITY_TEST_EUID=1000 \
+    SIXDAINAS_SECURITY_TEST_ROOT="$nonroot/root" \
+    "$provisioner" --no-packages >"$nonroot/output" 2>&1; then
+    fail 'non-root invocation was accepted'
+fi
+assert_contains "$nonroot/output" 'Run this provisioner as root'
+[[ ! -e "$nonroot/root/var" ]] || fail 'non-root invocation mutated the target root'
+
+# Happy path: physical bridge descendant, passive IDS, trusted management
+# networks, ET Open, DB-IP, config merge, and validation-before-enable.
+happy="$test_root/happy"
+make_fixture "$happy"
+mkdir -p "$happy/root/var/backups/6dainas-os-security/provision-00000000000000000000Z-INCOMPLETE"
+run_provisioner "$happy"
+
+suricata_yaml="$happy/root/etc/suricata/6dainas-security.yaml"
+suricata_dropin="$happy/root/etc/systemd/system/suricata.service.d/6dainas-security.conf"
+fail2ban_jail="$happy/root/etc/fail2ban/jail.d/6dainas-security.local"
+core_config="$happy/root/etc/6dainas-os/casaos.conf"
+dbip="$happy/root/var/lib/6dainas-os/security/DBIP-City-Lite.mmdb"
+
+assert_contains "$suricata_yaml" 'HOME_NET: "\[10\.0\.0\.0/8,172\.16\.0\.0/12,192\.168\.0\.0/16,100\.64\.0\.0/10,10\.0\.0\.0/24,fd42:6d::/64\]"'
+assert_contains "$suricata_yaml" 'interface: enp0s31f6'
+assert_contains "$suricata_yaml" '^[[:space:]]+payload: no$'
+assert_contains "$suricata_yaml" '^[[:space:]]+payload-printable: no$'
+assert_contains "$suricata_yaml" '^[[:space:]]+packet: no$'
+assert_not_contains "$suricata_yaml" '^[[:space:]]*(copy-mode|copy-iface|nfq)'
+assert_not_contains "$suricata_yaml" '^[[:space:]]+- (http|dns|flow|fileinfo):'
+assert_contains "$suricata_dropin" '--af-packet=enp0s31f6'
+assert_not_contains "$suricata_dropin" '(NFQUEUE|--nfq|--copy)'
+assert_contains "$fail2ban_jail" '^backend = systemd$'
+assert_contains "$fail2ban_jail" '^banaction = nftables-multiport$'
+assert_contains "$fail2ban_jail" '^ignoreip = 127\.0\.0\.0/8 ::1 10\.0\.0\.0/8 172\.16\.0\.0/12 192\.168\.0\.0/16 100\.64\.0\.0/10 10\.0\.0\.0/24 fd42:6d::/64$'
+assert_contains "$core_config" '^AdminOption = keep-me$'
+assert_contains "$core_config" '^RetentionHours = 42$'
+assert_contains "$core_config" '^Enabled = true$'
+assert_contains "$core_config" '^GeoIPMMDBPath = /var/lib/6dainas-os/security/DBIP-City-Lite\.mmdb$'
+[[ $(grep -c '^Enabled[[:space:]]*=' "$core_config") -eq 1 ]] || fail 'Enabled was duplicated'
+[[ $(grep -c '^GeoIPMMDBPath[[:space:]]*=' "$core_config") -eq 1 ]] || fail 'GeoIP path was duplicated'
+[[ $(stat -c %a "$dbip") == 600 ]] || fail 'DB-IP database mode is not 0600'
+[[ -s "$happy/root/var/lib/6dainas-os/security/suricata-rules/suricata.rules" ]] || fail 'ET Open rules are missing'
+assert_contains "$happy/root/var/lib/6dainas-os/security/DBIP-City-Lite-ATTRIBUTION.txt" 'Creative Commons Attribution 4\.0'
+assert_contains "$happy/root/var/lib/6dainas-os/security/provision-state.env" '^MODE=passive-af-packet-ids$'
+
+mask_line=$(grep -n -m1 '^systemctl mask --runtime --now' "$happy/commands.log" | cut -d: -f1)
+apt_line=$(grep -n -m1 '^apt-get install' "$happy/commands.log" | cut -d: -f1)
+suricata_test_line=$(grep -n -m1 '^suricata -T ' "$happy/commands.log" | cut -d: -f1)
+fail2ban_test_line=$(grep -n -m1 '^fail2ban-client -t$' "$happy/commands.log" | cut -d: -f1)
+enable_line=$(grep -n -m1 '^systemctl enable --now suricata.service$' "$happy/commands.log" | cut -d: -f1)
+(( mask_line < apt_line )) || fail 'units were not masked before package installation'
+(( suricata_test_line < enable_line && fail2ban_test_line < enable_line )) || fail 'services enabled before validation'
+assert_contains "$happy/commands.log" '^apt-get install .*fail2ban.*mmdb-bin.*nftables.*python3-systemd.*suricata.*suricata-update$'
+assert_contains "$happy/commands.log" '^suricata-update .*--no-reload --no-test --fail$'
+assert_contains "$happy/commands.log" '^systemctl restart 6dainas\.service$'
+
+# A second run must converge without duplicate INI keys or changed managed
+# configuration.
+before_sum=$(sha256sum "$suricata_yaml" "$suricata_dropin" "$fail2ban_jail" "$core_config" | sha256sum)
+run_provisioner "$happy"
+after_sum=$(sha256sum "$suricata_yaml" "$suricata_dropin" "$fail2ban_jail" "$core_config" | sha256sum)
+[[ "$before_sum" == "$after_sum" ]] || fail 'idempotent rerun changed managed configuration'
+[[ $(grep -c '^Enabled[[:space:]]*=' "$core_config") -eq 1 ]] || fail 'rerun duplicated Enabled'
+[[ $(grep -c '^GeoIPMMDBPath[[:space:]]*=' "$core_config") -eq 1 ]] || fail 'rerun duplicated GeoIP path'
+run_provisioner "$happy"
+committed_backups=$(find "$happy/root/var/backups/6dainas-os-security" -mindepth 2 -maxdepth 2 \
+    -type f -name transaction.tsv -exec grep -l $'^status\tcommitted$' {} + | wc -l)
+[[ "$committed_backups" -eq 2 ]] || fail 'committed backup retention is not bounded at two'
+[[ -d "$happy/root/var/backups/6dainas-os-security/provision-00000000000000000000Z-INCOMPLETE" ]] \
+    || fail 'incomplete backup was pruned'
+
+# Once provisioned, an administrator's explicit disable remains authoritative
+# on later maintenance runs.
+printf 'disabled\n' > "$happy/state/suricata.service.policy"
+printf 'inactive\n' > "$happy/state/suricata.service.active"
+printf 'disabled\n' > "$happy/state/fail2ban.service.policy"
+printf 'inactive\n' > "$happy/state/fail2ban.service.active"
+run_provisioner "$happy"
+[[ $(<"$happy/state/suricata.service.policy") == disabled ]] || fail 'admin-disabled Suricata was re-enabled'
+[[ $(<"$happy/state/suricata.service.active") == inactive ]] || fail 'admin-stopped Suricata was restarted'
+[[ $(<"$happy/state/fail2ban.service.policy") == disabled ]] || fail 'admin-disabled Fail2Ban was re-enabled'
+[[ $(<"$happy/state/fail2ban.service.active") == inactive ]] || fail 'admin-stopped Fail2Ban was restarted'
+
+# Failure after mutation restores byte-exact admin files and the original
+# service policy. Newly downloaded artifacts must not survive.
+rollback_fixture="$test_root/rollback"
+make_fixture "$rollback_fixture"
+mkdir -p \
+    "$rollback_fixture/root/etc/systemd/system/suricata.service.d" \
+    "$rollback_fixture/root/etc/fail2ban/jail.d" \
+    "$rollback_fixture/root/var/lib/6dainas-os/security"
+printf 'admin-suricata\n' > "$rollback_fixture/root/etc/suricata/6dainas-security.yaml"
+printf 'admin-dropin\n' > "$rollback_fixture/root/etc/systemd/system/suricata.service.d/6dainas-security.conf"
+printf 'admin-jail\n' > "$rollback_fixture/root/etc/fail2ban/jail.d/6dainas-security.local"
+printf 'admin-mmdb\n' > "$rollback_fixture/root/var/lib/6dainas-os/security/DBIP-City-Lite.mmdb"
+printf 'enabled\n' > "$rollback_fixture/state/suricata.service.policy"
+printf 'active\n' > "$rollback_fixture/state/suricata.service.active"
+printf 'enabled\n' > "$rollback_fixture/state/fail2ban.service.policy"
+printf 'active\n' > "$rollback_fixture/state/fail2ban.service.active"
+find "$rollback_fixture/root" -type f -print0 | sort -z | xargs -0 sha256sum > "$rollback_fixture/before.sha"
+
+if run_provisioner "$rollback_fixture" MOCK_FAIL_ENABLE_UNIT=fail2ban.service \
+    >"$rollback_fixture/output" 2>&1; then
+    fail 'injected service start failure unexpectedly succeeded'
+fi
+find "$rollback_fixture/root" -type f \
+    ! -path '*/var/backups/6dainas-os-security/*' \
+    ! -path '*/run/lock/6dainas-security-provision.lock' \
+    -print0 | sort -z | xargs -0 sha256sum > "$rollback_fixture/after.sha"
+sed -E 's#  .*/root/#  ROOT/#' "$rollback_fixture/before.sha" > "$rollback_fixture/before.normalized"
+sed -E 's#  .*/root/#  ROOT/#' "$rollback_fixture/after.sha" > "$rollback_fixture/after.normalized"
+cmp -s "$rollback_fixture/before.normalized" "$rollback_fixture/after.normalized" \
+    || fail 'rollback did not restore admin files byte-exactly'
+[[ $(<"$rollback_fixture/state/suricata.service.policy") == enabled ]] || fail 'Suricata enable policy was not restored'
+[[ $(<"$rollback_fixture/state/suricata.service.active") == active ]] || fail 'Suricata active state was not restored'
+[[ $(<"$rollback_fixture/state/fail2ban.service.policy") == enabled ]] || fail 'Fail2Ban enable policy was not restored'
+[[ $(<"$rollback_fixture/state/fail2ban.service.active") == active ]] || fail 'Fail2Ban active state was not restored'
+assert_contains "$rollback_fixture/output" 'Rollback complete'
+
+printf 'PASS: security sensor provisioning is root-only, passive, private, idempotent, validated before enable, and rollback-safe\n'

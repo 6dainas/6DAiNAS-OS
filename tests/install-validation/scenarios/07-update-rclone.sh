@@ -29,7 +29,6 @@ fake_rclone() { # <path> <version>
     printf '#!/bin/sh\n# fake rclone %s\n[ "$1" = version ] && echo "rclone %s"\nexit 0\n' "$2" "$2" > "$1"
     chmod +x "$1"
 }
-stop_services() { systemctl stop "${SERVICES[@]}"; }
 all_active() {
     local s
     for s in "${SERVICES[@]}"; do systemctl is-active "${s}" >/dev/null || return 1; done
@@ -58,26 +57,24 @@ fake_rclone /usr/bin/rclone v9.9.9
 cp /usr/bin/rclone /tmp/rclone-newer
 fake_rclone /usr/local/bin/rclone v1.40.0
 cp /usr/local/bin/rclone /tmp/rclone-user
-stop_services
 run_update /tmp/update-newer.log
 assert_exit_code "${UPDATE_EC}" 0 "update.sh exit 0"
 cmp -s /usr/bin/rclone /tmp/rclone-newer && _pass "newer /usr/bin/rclone kept" || _fail "newer /usr/bin/rclone was replaced or removed"
 cmp -s /usr/local/bin/rclone /tmp/rclone-user && _pass "rclone in /usr/local/bin untouched" || _fail "rclone in /usr/local/bin changed"
 assert_file_contains /tmp/update-newer.log "rclone v9.9.9 is already installed" "log says the newer rclone is kept"
-all_active && _pass "all services restarted" || _fail "services were not restarted"
+all_active && _pass "services that were running are running after the update" || _fail "a running service was left stopped"
 assert_clean_cwd "case 1"
 rm -f /usr/local/bin/rclone
 
 # ── 2. old rclone ─────────────────────────────────────────────────────────
 printf "\n  case 2: rclone v1.61.1 installed\n"
 fake_rclone /usr/bin/rclone v1.61.1
-stop_services
 run_update /tmp/update-old.log
 assert_exit_code "${UPDATE_EC}" 0 "update.sh exit 0"
 cmp -s /build/rclone/rclone /usr/bin/rclone && _pass "old rclone replaced by the bundled one" || _fail "old rclone not replaced"
 assert_file_contains /tmp/update-old.log "replacing v1.61.1" "log names the replaced version"
 assert_eq "$(find /usr/bin -maxdepth 1 -name '.rclone.new.*' | wc -l)" "0" "no staged rclone left behind"
-all_active && _pass "all services restarted" || _fail "services were not restarted"
+all_active && _pass "services that were running are running after the update" || _fail "a running service was left stopped"
 assert_clean_cwd "case 2"
 
 # Each failure case below must stop before the system changes. A marker
@@ -100,15 +97,8 @@ assert_not_exists /etc/6dainas-os/SCENARIO07_MARKER "new sysroot not copied"
 cmp -s /usr/bin/rclone /tmp/rclone-old && _pass "installed rclone unchanged" || _fail "installed rclone changed"
 assert_clean_cwd "case 3"
 
-# ── 4. uninstall script unavailable ───────────────────────────────────────
-printf "\n  case 4: uninstall script cannot be downloaded\n"
-UPDATE_CWD="$(mktemp -d)"
-(cd "${UPDATE_CWD}" && MOCK_CURL_FAIL=uninstall.sh bash /test/installer/update.sh -p /build) > /tmp/update-nouninstall.log 2>&1
-UPDATE_EC=$?
-assert_eq "$([[ ${UPDATE_EC} -ne 0 ]] && echo stopped || echo continued)" "stopped" "update.sh stops (exit ${UPDATE_EC})"
-assert_file_contains /tmp/update-nouninstall.log "nothing has been changed" "log says nothing changed"
-assert_not_exists /etc/6dainas-os/SCENARIO07_MARKER "new sysroot not copied"
-assert_clean_cwd "case 4"
+# The uninstall script ships inside the release (usr/bin/6dainas-uninstall in
+# the core package), so update.sh no longer downloads it separately.
 
 rm -f "${marker}"
 assert_summary

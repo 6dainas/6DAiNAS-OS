@@ -25,6 +25,7 @@ Built on the [CasaOS](https://github.com/IceWhaleTech/CasaOS) ecosystem, rebrand
 │   └── app-store-api/    — App store API (catalog)
 ├── apps/
 │   ├── ui/               — Web frontend (Vue.js / pnpm)
+│   ├── ui-v2.0/          — Opt-in Vue 3 dashboard at /ui-v2/
 │   └── cli/              — CLI tool (Go)
 ├── data/
 │   └── app-store-catalog/ — App catalog data (JSON)
@@ -49,10 +50,21 @@ cd services/core-api && go build -o bin/casaos .
 cd apps/ui && pnpm install && pnpm dev
 ```
 
+### UI 2.0 preview
+```bash
+cd apps/ui-v2.0 && pnpm install && pnpm dev
+```
+
 ### All services (Docker Compose)
 ```bash
 docker compose -f deploy/docker-compose.dev.yml up
 ```
+
+## Current development records
+
+Start with [`docs/New-LogFile-System/logfiles/ai-context.md`](docs/New-LogFile-System/logfiles/ai-context.md)
+for the compact current project state. Detailed pre-UI-v2 history remains preserved under
+[`docs/Log-Files/`](docs/Log-Files/).
 
 ## Upstream
 

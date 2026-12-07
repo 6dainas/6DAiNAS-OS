@@ -17,6 +17,12 @@ import SafeMessages from '@/plugins/safe-messages'
 
 
 // Import Styles
+// Swiper's CSS uses native CSS nesting, which Sass rejects, so it is imported
+// here rather than from app.scss (where Swiper 5's CSS used to be).
+import 'swiper/css'
+import 'swiper/css/navigation'
+import 'swiper/css/pagination'
+import '@/assets/css/markdown-body.css'
 import '@/assets/scss/app.scss'
 import VAnimateCss from 'v-animate-css';
 
