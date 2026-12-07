@@ -10,7 +10,9 @@ import (
 
 func (s *UserService) DeleteEvent(ctx echo.Context, params codegen.EventUuid) error {
 	m := service.MyService.Event().GetEventByUUID(params.String())
-	service.MyService.Event().DeleteEvent(params.String())
+	if err := service.MyService.Event().DeleteEvent(params.String()); err != nil {
+		return ctx.JSON(http.StatusInternalServerError, eventWriteFailed(err))
+	}
 	return ctx.JSON(http.StatusOK, m)
 }
 
@@ -20,6 +22,14 @@ func (s *UserService) GetEvents(ctx echo.Context, params codegen.GetEventsParams
 }
 
 func (s *UserService) DeleteEventBySerial(ctx echo.Context, serial codegen.Serial) error {
-	service.MyService.Event().DeleteEventBySerial(serial)
+	if err := service.MyService.Event().DeleteEventBySerial(serial); err != nil {
+		return ctx.JSON(http.StatusInternalServerError, eventWriteFailed(err))
+	}
 	return ctx.JSON(http.StatusOK, serial)
+}
+
+// eventWriteFailed is the body for an event delete that did not happen (#53).
+func eventWriteFailed(err error) codegen.BaseResponse {
+	message := err.Error()
+	return codegen.BaseResponse{Message: &message}
 }

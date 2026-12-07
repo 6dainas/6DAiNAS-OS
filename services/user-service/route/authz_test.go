@@ -73,8 +73,12 @@ func newAccounts(t *testing.T) *accounts {
 	config.AppInfo.UserDataPath = a.dataDir
 	t.Cleanup(func() { service.MyService, config.AppInfo.UserDataPath = prevService, prevPath })
 
-	a.admin = users.CreateUser(model2.UserDBModel{Username: "admin", Password: "x", Role: "admin"})
-	a.user = users.CreateUser(model2.UserDBModel{Username: "bob", Password: "x", Role: "user"})
+	if a.admin, err = users.CreateUser(model2.UserDBModel{Username: "admin", Password: "x", Role: "admin"}); err != nil {
+		t.Fatal(err)
+	}
+	if a.user, err = users.CreateUser(model2.UserDBModel{Username: "bob", Password: "x", Role: "user"}); err != nil {
+		t.Fatal(err)
+	}
 	key, _ := users.GetKeyPair()
 	a.adminTok, _ = jwt.GetAccessToken(a.admin.Username, key, a.admin.Id)
 	a.usrTok, _ = jwt.GetAccessToken(a.user.Username, key, a.user.Id)

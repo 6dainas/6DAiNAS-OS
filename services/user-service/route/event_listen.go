@@ -113,10 +113,12 @@ func storeEvent(msg []byte) {
 	if event.Name == "local-storage:raid_status" {
 		return
 	}
-	service.MyService.Event().CreateEvemt(model.EventModel{
+	if _, err := service.MyService.Event().CreateEvemt(model.EventModel{
 		SourceID:   event.SourceID,
 		Name:       event.Name,
 		Properties: string(propertiesStr),
 		UUID:       *event.Uuid,
-	})
+	}); err != nil {
+		logger.Error("failed to store event", zap.Error(err), zap.String("uuid", *event.Uuid))
+	}
 }

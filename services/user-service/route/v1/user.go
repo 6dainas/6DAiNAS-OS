@@ -89,7 +89,10 @@ func PostUserRegister(ctx echo.Context) error {
 	// Registration only ever creates the device's first account: the owner.
 	user.Role = RoleAdmin
 
-	user = service.MyService.User().CreateUser(user)
+	user, err = service.MyService.User().CreateUser(user)
+	if err != nil {
+		return writeFailed(ctx, "create the owner account", err)
+	}
 	if user.Id == 0 {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
 	}
@@ -100,6 +103,13 @@ func PostUserRegister(ctx echo.Context) error {
 }
 
 var limiter = rate.NewLimiter(rate.Every(time.Minute), 5)
+
+// writeFailed answers a request whose database write failed: the change did
+// not happen, so the caller must not see success (#53).
+func writeFailed(ctx echo.Context, what string, err error) error {
+	logger.Error("failed to "+what, zap.Error(err))
+	return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
+}
 
 // @Summary login
 // @Produce  application/json
@@ -149,7 +159,11 @@ func PostUserLogin(ctx echo.Context) error {
 			return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
 		}
 		user.Password = passwordHash
-		service.MyService.User().UpdateUserPassword(user)
+		// The old hash still verifies, so a failed upgrade need not block
+		// the login; it is retried on the next one.
+		if err := service.MyService.User().UpdateUserPassword(user); err != nil {
+			logger.Error("failed to store the upgraded password hash", zap.Error(err))
+		}
 	}
 
 	privateKey, _ := service.MyService.User().GetKeyPair()
@@ -237,7 +251,9 @@ func PutUserAvatar(ctx echo.Context) error {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: "could not save the avatar"})
 	}
 	user.Avatar = avatarPath
-	service.MyService.User().UpdateUser(user)
+	if err := service.MyService.User().UpdateUser(user); err != nil {
+		return writeFailed(ctx, "save the avatar path", err)
+	}
 	return ctx.JSON(http.StatusOK,
 		model.Result{
 			Success: common_err.SUCCESS,
@@ -332,7 +348,9 @@ func PutUserInfo(ctx echo.Context) error {
 	if len(body.Nickname) > 0 {
 		user.Nickname = body.Nickname
 	}
-	service.MyService.User().UpdateUser(user)
+	if err := service.MyService.User().UpdateUser(user); err != nil {
+		return writeFailed(ctx, "update the user profile", err)
+	}
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: user})
 }
 
@@ -370,7 +388,11 @@ func PutUserPassword(ctx echo.Context) error {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
 	}
 	user.Password = passwordHash
-	service.MyService.User().UpdateUserPassword(user)
+	if err := service.MyService.User().UpdateUserPassword(user); err != nil {
+		// The old password is still the valid one: report the failure and
+		// leave the existing tokens alone.
+		return writeFailed(ctx, "change the password", err)
+	}
 	user.Password = ""
 
 	// Every token issued with the old password stops working, on every
@@ -412,7 +434,9 @@ func PutUserNick(ctx echo.Context) error {
 			model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
 	}
 	user.Nickname = Nickname
-	service.MyService.User().UpdateUser(user)
+	if err := service.MyService.User().UpdateUser(user); err != nil {
+		return writeFailed(ctx, "update the nickname", err)
+	}
 	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: user})
 }
 
@@ -439,7 +463,9 @@ func PutUserDesc(ctx echo.Context) error {
 	}
 	user.Description = desc
 
-	service.MyService.User().UpdateUser(user)
+	if err := service.MyService.User().UpdateUser(user); err != nil {
+		return writeFailed(ctx, "update the description", err)
+	}
 
 	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: user})
 }
@@ -637,7 +663,9 @@ func DeleteUser(ctx echo.Context) error {
 	if user.Role == RoleAdmin && service.MyService.User().GetAdminCount() <= 1 {
 		return ctx.JSON(http.StatusConflict, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: "the last admin account can't be deleted"})
 	}
-	service.MyService.User().DeleteUserById(id)
+	if err := service.MyService.User().DeleteUserById(id); err != nil {
+		return writeFailed(ctx, "delete the user", err)
+	}
 	// The deleted account's tokens stop working at once (#18).
 	if _, err := platform.RevokeUserTokens(user.Id); err != nil {
 		logger.Error("failed to revoke the deleted user's tokens", zap.Error(err), zap.Int("user_id", user.Id))

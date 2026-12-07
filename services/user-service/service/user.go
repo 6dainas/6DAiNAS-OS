@@ -11,6 +11,7 @@ package service
 
 import (
 	"crypto/ecdsa"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"os"
@@ -24,16 +25,16 @@ import (
 
 type UserService interface {
 	UpLoadFile(file multipart.File, name string) error
-	CreateUser(m model.UserDBModel) model.UserDBModel
+	CreateUser(m model.UserDBModel) (model.UserDBModel, error)
 	GetUserCount() (userCount int64)
 	GetAdminCount() (adminCount int64)
-	UpdateUser(m model.UserDBModel)
-	UpdateUserPassword(m model.UserDBModel)
+	UpdateUser(m model.UserDBModel) error
+	UpdateUserPassword(m model.UserDBModel) error
 	GetUserInfoById(id string) (m model.UserDBModel)
 	GetUserAllInfoById(id string) (m model.UserDBModel)
 	GetUserAllInfoByName(userName string) (m model.UserDBModel)
-	DeleteUserById(id string)
-	DeleteAllUser()
+	DeleteUserById(id string) error
+	DeleteAllUser() error
 	GetUserInfoByUserName(userName string) (m model.UserDBModel)
 	GetAllUserName() (list []model.UserDBModel)
 
@@ -47,12 +48,12 @@ type userService struct {
 	db *gorm.DB
 }
 
-func (u *userService) DeleteAllUser() {
-	u.db.Where("1=1").Delete(&model.UserDBModel{})
+func (u *userService) DeleteAllUser() error {
+	return u.db.Where("1=1").Delete(&model.UserDBModel{}).Error
 }
 
-func (u *userService) DeleteUserById(id string) {
-	u.db.Where("id= ?", id).Delete(&model.UserDBModel{})
+func (u *userService) DeleteUserById(id string) error {
+	return u.db.Where("id= ?", id).Delete(&model.UserDBModel{}).Error
 }
 
 func (u *userService) GetAllUserName() (list []model.UserDBModel) {
@@ -60,9 +61,9 @@ func (u *userService) GetAllUserName() (list []model.UserDBModel) {
 	return
 }
 
-func (u *userService) CreateUser(m model.UserDBModel) model.UserDBModel {
-	u.db.Create(&m)
-	return m
+func (u *userService) CreateUser(m model.UserDBModel) (model.UserDBModel, error) {
+	err := u.db.Create(&m).Error
+	return m, err
 }
 
 func (u *userService) GetUserCount() (userCount int64) {
@@ -76,12 +77,22 @@ func (u *userService) GetAdminCount() (adminCount int64) {
 	return
 }
 
-func (u *userService) UpdateUser(m model.UserDBModel) {
-	u.db.Model(&m).Omit("password").Updates(&m)
+func (u *userService) UpdateUser(m model.UserDBModel) error {
+	return u.db.Model(&m).Omit("password").Updates(&m).Error
 }
 
-func (u *userService) UpdateUserPassword(m model.UserDBModel) {
-	u.db.Model(&m).Update("password", m.Password)
+// UpdateUserPassword stores a new password hash. It fails if the write fails
+// or if no account with m.Id exists, so callers never report a password
+// change that did not happen (#53).
+func (u *userService) UpdateUserPassword(m model.UserDBModel) error {
+	result := u.db.Model(&m).Update("password", m.Password)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return fmt.Errorf("update password: no user with id %d", m.Id)
+	}
+	return nil
 }
 
 func (u *userService) GetUserAllInfoById(id string) (m model.UserDBModel) {
