@@ -16,8 +16,8 @@ import (
 )
 
 type RelyService interface {
-	Create(rely model2.RelyDBModel)
-	Delete(id string)
+	Create(rely model2.RelyDBModel) error
+	Delete(id string) error
 	GetInfo(id string) model2.RelyDBModel
 }
 
@@ -25,10 +25,8 @@ type relyService struct {
 	db *gorm.DB
 }
 
-func (r *relyService) Create(rely model2.RelyDBModel) {
-
-	r.db.Create(&rely)
-
+func (r *relyService) Create(rely model2.RelyDBModel) error {
+	return r.db.Create(&rely).Error
 }
 
 // 获取我的应用列表
@@ -40,9 +38,9 @@ func (r *relyService) GetInfo(id string) model2.RelyDBModel {
 	return m
 }
 
-func (r *relyService) Delete(id string) {
+func (r *relyService) Delete(id string) error {
 	var c model2.RelyDBModel
-	r.db.Where("custom_id = ?", id).Delete(&c)
+	return r.db.Where("custom_id = ?", id).Delete(&c).Error
 }
 
 func NewRelyService(db *gorm.DB) RelyService {

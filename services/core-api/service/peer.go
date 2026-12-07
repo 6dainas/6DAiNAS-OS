@@ -20,8 +20,8 @@ type PeerService interface {
 	GetPeerByUserAgent(ua string) (m model2.PeerDriveDBModel)
 	GetPeerByID(id string) (m model2.PeerDriveDBModel)
 	GetPeers() (peers []model2.PeerDriveDBModel)
-	CreatePeer(m *model2.PeerDriveDBModel)
-	DeletePeer(id string)
+	CreatePeer(m *model2.PeerDriveDBModel) error
+	DeletePeer(id string) error
 	GetPeerByName(name string) (m model2.PeerDriveDBModel)
 }
 
@@ -45,13 +45,12 @@ func (s *peerStruct) GetPeers() (peers []model2.PeerDriveDBModel) {
 	s.db.Order("updated desc").Find(&peers)
 	return
 }
-func (s *peerStruct) CreatePeer(m *model2.PeerDriveDBModel) {
-
-	s.db.Create(m)
+func (s *peerStruct) CreatePeer(m *model2.PeerDriveDBModel) error {
+	return s.db.Create(m).Error
 }
 
-func (s *peerStruct) DeletePeer(id string) {
-	s.db.Where("id= ?", id).Delete(&model.PeerDriveDBModel{})
+func (s *peerStruct) DeletePeer(id string) error {
+	return s.db.Where("id= ?", id).Delete(&model.PeerDriveDBModel{}).Error
 }
 
 func NewPeerService(db *gorm.DB) PeerService {

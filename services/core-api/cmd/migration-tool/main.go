@@ -83,7 +83,11 @@ func init() {
 		dbFlag = config.AppInfo.DBPath + "/db"
 	}
 
-	sqliteDB = sqlite.GetDb(dbFlag)
+	var err error
+	if sqliteDB, err = sqlite.GetDb(dbFlag); err != nil {
+		fmt.Fprintln(os.Stderr, "failed to open the casaOS database:", err)
+		os.Exit(1)
+	}
 	// gredis.GetRedisConn(config.RedisInfo),
 
 	service.MyService = service.NewService(sqliteDB, "")

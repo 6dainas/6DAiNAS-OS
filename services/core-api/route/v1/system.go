@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/port"
 	"github.com/IceWhaleTech/CasaOS/common"
 	"github.com/IceWhaleTech/CasaOS/model"
@@ -23,6 +24,7 @@ import (
 	"github.com/IceWhaleTech/CasaOS/types"
 	"github.com/labstack/echo/v4"
 	"github.com/tidwall/gjson"
+	"go.uber.org/zap"
 )
 
 // @Summary check version
@@ -42,7 +44,10 @@ func GetSystemCheckVersion(ctx echo.Context) error {
 		installLog.CreatedAt = strconv.FormatInt(time.Now().Unix(), 10)
 		installLog.UpdatedAt = strconv.FormatInt(time.Now().Unix(), 10)
 		installLog.Name = "CasaOS System"
-		service.MyService.Notify().AddLog(installLog)
+		// The version check itself succeeded; a lost notification is logged.
+		if err := service.MyService.Notify().AddLog(installLog); err != nil {
+			logger.Error("failed to save the update notification", zap.Error(err))
+		}
 	}
 	data := make(map[string]interface{}, 3)
 	data["need_update"] = need
