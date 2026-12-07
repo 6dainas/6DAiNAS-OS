@@ -43,6 +43,21 @@ func (s *ComposeService) IsInstalling(appName string) bool {
 }
 
 func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) error {
+	// Claim the name before doing anything, so two concurrent requests for
+	// the same app cannot both pass IsInstalling and install it twice. The
+	// claim is released when the background install ends, or right away if
+	// Install fails before starting it.
+	appName := composeApp.Name
+	if _, loaded := s.installationInProgress.LoadOrStore(appName, true); loaded {
+		return ErrComposeAppInstalling
+	}
+	installStarted := false
+	defer func() {
+		if !installStarted {
+			s.installationInProgress.Delete(appName)
+		}
+	}()
+
 	// set store_app_id (by convention is the same as app name at install time if it does not exist)
 	_, isStoreApp := composeApp.SetStoreAppID(composeApp.Name)
 	if !isStoreApp {
@@ -89,11 +104,9 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 		logger.Info("failed to update event properties from store info", zap.Error(err), zap.String("name", composeApp.Name))
 	}
 
+	installStarted = true
 	go func(ctx context.Context) {
-		s.installationInProgress.Store(composeApp.Name, true)
-		defer func() {
-			s.installationInProgress.Delete(composeApp.Name)
-		}()
+		defer s.installationInProgress.Delete(appName)
 
 		go PublishEventWrapper(ctx, common.EventTypeAppInstallBegin, nil)
 

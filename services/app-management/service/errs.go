@@ -7,6 +7,7 @@ import (
 )
 
 var (
+	ErrComposeAppInstalling                = fmt.Errorf("compose app is already being installed")
 	ErrComposeAppNotFound                  = fmt.Errorf("compose app not found")
 	ErrComposeAppNotMatch                  = fmt.Errorf("compose app not match")
 	ErrComposeExtensionNameXCasaOSNotFound = fmt.Errorf("extension `%s` not found", common.ComposeExtensionNameXCasaOS)

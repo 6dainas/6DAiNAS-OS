@@ -22,6 +22,46 @@ import (
 
 var ErrAppStoreSourceExists = fmt.Errorf("appstore source already exists")
 
+// appStoreListMu guards config.ServerInfo.AppStoreList, which API handlers
+// read while store registration (in the background), unregistration and
+// config reloads change it.
+var appStoreListMu sync.Mutex
+
+// appStoreURLs returns a copy of the registered store URLs.
+func appStoreURLs() []string {
+	appStoreListMu.Lock()
+	defer appStoreListMu.Unlock()
+	return append([]string(nil), config.ServerInfo.AppStoreList...)
+}
+
+func isAppStoreListed(appstoreURL string) bool {
+	for _, url := range appStoreURLs() {
+		if strings.EqualFold(url, appstoreURL) {
+			return true
+		}
+	}
+	return false
+}
+
+// addAppStoreURL appends appstoreURL to the store list and saves the config,
+// returning its id. The duplicate check and the append happen under one lock,
+// so two concurrent registrations of the same URL cannot both add it.
+func addAppStoreURL(appstoreURL string) (int, error) {
+	appStoreListMu.Lock()
+	defer appStoreListMu.Unlock()
+
+	for _, url := range config.ServerInfo.AppStoreList {
+		if strings.EqualFold(url, appstoreURL) {
+			return 0, ErrAppStoreSourceExists
+		}
+	}
+
+	config.ServerInfo.AppStoreList = append(config.ServerInfo.AppStoreList, appstoreURL)
+	id := len(config.ServerInfo.AppStoreList) - 1
+
+	return id, config.SaveSetup()
+}
+
 type AppStoreManagement struct {
 	isAppUpgradable      gcache.Cache
 	defaultAppStore      AppStore
@@ -31,7 +71,7 @@ type AppStoreManagement struct {
 }
 
 func (a *AppStoreManagement) AppStoreList() []codegen.AppStoreMetadata {
-	return lo.Map(config.ServerInfo.AppStoreList, func(appStoreURL string, id int) codegen.AppStoreMetadata {
+	return lo.Map(appStoreURLs(), func(appStoreURL string, id int) codegen.AppStoreMetadata {
 		appStore, err := AppStoreByURL(appStoreURL)
 		if err != nil {
 			logger.Error("failed to construct appstore", zap.Error(err), zap.String("appstoreURL", appStoreURL))
@@ -104,10 +144,8 @@ func (a *AppStoreManagement) DeleteGlobal(key string) error {
 
 func (a *AppStoreManagement) RegisterAppStore(ctx context.Context, appstoreURL string, callbacks ...func(*codegen.AppStoreMetadata)) error {
 	// check if appstore already exists
-	for _, url := range config.ServerInfo.AppStoreList {
-		if strings.EqualFold(url, appstoreURL) {
-			return ErrAppStoreSourceExists
-		}
+	if isAppStoreListed(appstoreURL) {
+		return ErrAppStoreSourceExists
 	}
 
 	appstore, err := AppStoreByURL(appstoreURL)
@@ -139,9 +177,8 @@ func (a *AppStoreManagement) RegisterAppStore(ctx context.Context, appstoreURL s
 		}
 
 		// if everything is good, add to the list
-		config.ServerInfo.AppStoreList = append(config.ServerInfo.AppStoreList, appstoreURL)
-
-		if err = config.SaveSetup(); err != nil {
+		var id int
+		if id, err = addAppStoreURL(appstoreURL); err != nil {
 			logger.Error("failed to save appstore list", zap.Error(err), zap.String("appstoreURL", appstoreURL))
 			return
 		}
@@ -153,7 +190,7 @@ func (a *AppStoreManagement) RegisterAppStore(ctx context.Context, appstoreURL s
 		}
 
 		appStoreMetadata := &codegen.AppStoreMetadata{
-			ID:  utils.Ptr(len(config.ServerInfo.AppStoreList) - 1),
+			ID:  utils.Ptr(id),
 			URL: &appstoreURL,
 		}
 
@@ -168,10 +205,8 @@ func (a *AppStoreManagement) RegisterAppStore(ctx context.Context, appstoreURL s
 // TODO: refactor the function and above function
 func (a *AppStoreManagement) RegisterAppStoreSync(ctx context.Context, appstoreURL string, callbacks ...func(*codegen.AppStoreMetadata)) error {
 	// check if appstore already exists
-	for _, url := range config.ServerInfo.AppStoreList {
-		if strings.EqualFold(url, appstoreURL) {
-			return ErrAppStoreSourceExists
-		}
+	if isAppStoreListed(appstoreURL) {
+		return ErrAppStoreSourceExists
 	}
 
 	appstore, err := AppStoreByURL(appstoreURL)
@@ -200,9 +235,8 @@ func (a *AppStoreManagement) RegisterAppStoreSync(ctx context.Context, appstoreU
 	}
 
 	// if everything is good, add to the list
-	config.ServerInfo.AppStoreList = append(config.ServerInfo.AppStoreList, appstoreURL)
-
-	if err = config.SaveSetup(); err != nil {
+	var id int
+	if id, err = addAppStoreURL(appstoreURL); err != nil {
 		logger.Error("failed to save appstore list", zap.Error(err), zap.String("appstoreURL", appstoreURL))
 		return err
 	}
@@ -214,7 +248,7 @@ func (a *AppStoreManagement) RegisterAppStoreSync(ctx context.Context, appstoreU
 	}
 
 	appStoreMetadata := &codegen.AppStoreMetadata{
-		ID:  utils.Ptr(len(config.ServerInfo.AppStoreList) - 1),
+		ID:  utils.Ptr(id),
 		URL: &appstoreURL,
 	}
 
@@ -226,19 +260,21 @@ func (a *AppStoreManagement) RegisterAppStoreSync(ctx context.Context, appstoreU
 }
 
 func (a *AppStoreManagement) UnregisterAppStore(appStoreID uint) error {
+	// remove appstore from list
+	appStoreListMu.Lock()
 	if appStoreID >= uint(len(config.ServerInfo.AppStoreList)) {
+		appStoreListMu.Unlock()
 		return fmt.Errorf("appstore id %d out of range", appStoreID)
 	}
 
 	appStoreURL := config.ServerInfo.AppStoreList[appStoreID]
 
-	// remove appstore from list
-	{
-		config.ServerInfo.AppStoreList = append(config.ServerInfo.AppStoreList[:appStoreID], config.ServerInfo.AppStoreList[appStoreID+1:]...)
+	config.ServerInfo.AppStoreList = append(config.ServerInfo.AppStoreList[:appStoreID], config.ServerInfo.AppStoreList[appStoreID+1:]...)
 
-		if err := config.SaveSetup(); err != nil {
-			return err
-		}
+	err := config.SaveSetup()
+	appStoreListMu.Unlock()
+	if err != nil {
+		return err
 	}
 
 	// remove appstore workdir
@@ -269,7 +305,7 @@ func (a *AppStoreManagement) UnregisterAppStore(appStoreID uint) error {
 }
 
 func (a *AppStoreManagement) AppStoreMap() (map[string]AppStore, error) {
-	appStoreMap := lo.SliceToMap(config.ServerInfo.AppStoreList, func(appStoreURL string) (string, AppStore) {
+	appStoreMap := lo.SliceToMap(appStoreURLs(), func(appStoreURL string) (string, AppStore) {
 		appStore, err := AppStoreByURL(appStoreURL)
 		if err != nil {
 			return "", nil
@@ -436,7 +472,9 @@ func (a *AppStoreManagement) Catalog() (map[string]*ComposeApp, error) {
 func (a *AppStoreManagement) UpdateCatalog() error {
 	// reload config.
 	// the appstore may be change in runtime.
+	appStoreListMu.Lock()
 	config.ReloadConfig()
+	appStoreListMu.Unlock()
 
 	appStoreMap, err := a.AppStoreMap()
 	if err != nil {
