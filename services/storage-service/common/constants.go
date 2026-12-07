@@ -1,6 +1,6 @@
 package common
 
-var Version = "0.6.0-beta.7"
+var Version = "0.6.0-beta.8"
 
 const (
 	ServiceName       = "local-storage"
