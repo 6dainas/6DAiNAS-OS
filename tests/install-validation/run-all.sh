@@ -26,8 +26,8 @@ docker build -f tests/install-validation/Dockerfile -t "${IMAGE}" . 2>&1 | tail 
 # The download-path scenarios install the packaged release, so the security
 # sensor and local AI provisioners inside it would really install Suricata,
 # Fail2Ban and Ollama. They get a copy of the release whose core package
-# carries the test mocks instead (checksums regenerated; scenario 09 signs
-# its own copy). /build keeps the real payload for the provisioner contract
+# carries the test mocks instead (checksums regenerated; 06 and 09 sign
+# their copies with a throwaway key, see lib/test-signing.sh). /build keeps the real payload for the provisioner contract
 # tests in 04/05/10.
 MOCKED_RELEASE_DIR="$(mktemp -d)"
 cp -a "${RELEASE_DIR}/." "${MOCKED_RELEASE_DIR}/"

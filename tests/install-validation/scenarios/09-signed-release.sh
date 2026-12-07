@@ -32,7 +32,7 @@ sign() { # <private key> <release dir>
     openssl pkeyutl -sign -inkey "$1" -rawin -in "$2/checksums.txt" -out sig.bin
     base64 -w0 sig.bin > "$2/checksums.txt.sig"; echo >> "$2/checksums.txt.sig"
 }
-sed "s|^RELEASE_SIGNING_PUBKEY=\"\"$|RELEASE_SIGNING_PUBKEY=\"${KEY}\"|" /test/installer/install.sh > install-signed.sh
+sed "s|^RELEASE_SIGNING_PUBKEY=\"[^\"]*\"$|RELEASE_SIGNING_PUBKEY=\"${KEY}\"|" /test/installer/install.sh > install-signed.sh
 grep -q "^RELEASE_SIGNING_PUBKEY=\"${KEY}\"$" install-signed.sh || { echo "could not set the key" >&2; exit 1; }
 
 run_install() { # <release dir> <log>

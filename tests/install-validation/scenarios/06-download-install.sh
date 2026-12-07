@@ -23,12 +23,20 @@ if [[ -z "${MOCK_RELEASE_DIR:-}" || ! -f "${MOCK_RELEASE_DIR}/checksums.txt" ]];
     printf "\033[0;31mFAIL: MOCK_RELEASE_DIR must point at a release directory with checksums.txt\033[0m\n" >&2
     exit 1
 fi
-RELEASE_SRC="${MOCK_RELEASE_DIR}"
 work="$(mktemp -d)"
+# install.sh checks the release signature before the checksums, so every
+# release here is signed with a throwaway key that a copy of install.sh
+# trusts (scenario 09 covers the signature cases themselves).
+# shellcheck source=../lib/test-signing.sh
+. /test/lib/test-signing.sh
+test_signing_setup "${work}" || exit 1
+RELEASE_SRC="${work}/release"
+cp -a "${MOCK_RELEASE_DIR}" "${RELEASE_SRC}"
+sign_release "${TEST_SIGNING_KEY}" "${RELEASE_SRC}" || exit 1
 
-# Run install.sh against a copy of the release directory.
+# Run install.sh against a release directory.
 run_install() { # <release dir> <log>
-    MOCK_RELEASE_DIR="$1" bash /test/installer/install.sh > "$2" 2>&1
+    MOCK_RELEASE_DIR="$1" bash "${TEST_SIGNED_INSTALLER}" > "$2" 2>&1
 }
 
 # ── 1. tampered package ────────────────────────────────────────────────────
@@ -47,6 +55,7 @@ assert_not_exists /usr/bin/6dainas-gateway "nothing installed from the tampered 
 printf "\n  case 2: checksums.txt has no entry for one package\n"
 cp -a "${RELEASE_SRC}" "${work}/unlisted"
 grep -v -- '-6dainas-user-service-' "${RELEASE_SRC}/checksums.txt" > "${work}/unlisted/checksums.txt"
+sign_release "${TEST_SIGNING_KEY}" "${work}/unlisted" || exit 1
 run_install "${work}/unlisted" /tmp/install-unlisted.log
 EC=$?
 assert_eq "$([[ ${EC} -ne 0 ]] && echo refused || echo accepted)" "refused" "install.sh refuses a package with no checksum (exit ${EC})"

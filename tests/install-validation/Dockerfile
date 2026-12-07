@@ -53,6 +53,7 @@ RUN printf '#!/bin/sh\nprintf "rclone v1.61.1\\n"\n' > /usr/local/bin/rclone \
 COPY tests/migration/lib/assert.sh /test/lib/assert.sh
 COPY tests/install-validation/lib/security-release-assertions.sh /test/lib/security-release-assertions.sh
 COPY tests/install-validation/lib/ai-release-assertions.sh /test/lib/ai-release-assertions.sh
+COPY tests/install-validation/lib/test-signing.sh /test/lib/test-signing.sh
 
 # Install scripts under test (live)
 COPY installer/install.sh /test/installer/install.sh
