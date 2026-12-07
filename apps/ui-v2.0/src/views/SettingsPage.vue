@@ -20,8 +20,8 @@ async function submitPassword(): Promise<void> {
   error.value = ''
   success.value = ''
 
-  if (newPassword.value.length < 5) {
-    error.value = 'The new password must contain at least 5 characters.'
+  if (newPassword.value.length < 8) {
+    error.value = 'The new password must contain at least 8 characters.'
     return
   }
   if (newPassword.value !== confirmation.value) {
@@ -121,8 +121,8 @@ onMounted(() => void refreshCopilotStatus())
           </div>
           <form @submit.prevent="submitPassword">
             <label>Current password<input id="reset-password-current" v-model="currentPassword" type="password" required autocomplete="current-password"></label>
-            <label>New password<input v-model="newPassword" type="password" required minlength="5" autocomplete="new-password"></label>
-            <label>Confirm new password<input v-model="confirmation" type="password" required minlength="5" autocomplete="new-password"></label>
+            <label>New password<input v-model="newPassword" type="password" required minlength="8" autocomplete="new-password"></label>
+            <label>Confirm new password<input v-model="confirmation" type="password" required minlength="8" autocomplete="new-password"></label>
             <p v-if="error" class="settings-message error" role="alert"><ShieldAlert :size="15" /> {{ error }}</p>
             <p v-if="success" class="settings-message success" role="status"><CheckCircle2 :size="15" /> {{ success }}</p>
             <button type="submit" :disabled="submitting">{{ submitting ? 'Updating…' : 'Update password' }}</button>
