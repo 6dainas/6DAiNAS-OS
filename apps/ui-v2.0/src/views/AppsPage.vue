@@ -17,6 +17,7 @@ import {
   Search,
   X,
 } from '@lucide/vue'
+import CustomAppInstallDialog from '@/components/CustomAppInstallDialog.vue'
 import { useApps } from '@/composables/use-apps'
 import { useModalFocus } from '@/composables/use-modal-focus'
 import { appsService } from '@/services/apps'
@@ -39,6 +40,12 @@ const logsError = ref('')
 const healthStates = ref<Record<string, boolean | 'checking'>>({})
 const confirmDialog = ref<HTMLElement | null>(null)
 const logsDialog = ref<HTMLElement | null>(null)
+const customInstallOpen = ref(false)
+
+function onCustomInstalled(name: string): void {
+  operationError.value = ''
+  operationMessage.value = name ? `${name} installation started.` : 'Custom app installation started.'
+}
 
 const searchTerms = computed(() => [props.searchQuery, localQuery.value]
   .flatMap((value) => value.trim().toLocaleLowerCase().split(/\s+/))
@@ -208,7 +215,7 @@ onBeforeUnmount(stopAppsPolling)
             <button type="button" aria-label="Grid view" :aria-pressed="viewMode === 'grid'" :class="{ active: viewMode === 'grid' }" @click="viewMode = 'grid'"><Grid2X2 :size="15" /></button>
             <button type="button" aria-label="List view" :aria-pressed="viewMode === 'list'" :class="{ active: viewMode === 'list' }" @click="viewMode = 'list'"><List :size="15" /></button>
           </div>
-          <button type="button" disabled title="Use the production App Store before enabling installation">+ Add App</button>
+          <button type="button" class="apps-add-button" aria-haspopup="dialog" @click="customInstallOpen = true">+ Add App</button>
         </div>
 
         <div class="managed-app-grid" :class="{ 'list-view': viewMode === 'list' }">
@@ -286,7 +293,7 @@ onBeforeUnmount(stopAppsPolling)
           <div class="apps-status-filters" role="group" aria-label="Application status filters"><button v-for="filter in ['All', 'Running', 'Exited', 'Attention', 'Updates']" :key="filter" type="button" disabled>{{ filter }}</button></div>
           <label class="apps-sort-control"><span>Sort</span><select aria-label="Sort installed applications" disabled><option>Name</option></select></label>
           <div class="apps-view-toggle" role="group" aria-label="Application view"><button type="button" aria-label="Grid view" disabled><Grid2X2 :size="15" /></button><button type="button" aria-label="List view" disabled><List :size="15" /></button></div>
-          <button type="button" disabled>+ Add App</button>
+          <button type="button" disabled title="Custom installs are unavailable until the app inventory loads">+ Add App</button>
         </div>
         <div class="apps-unavailable-panel"><AlertTriangle :size="28" /><strong>Installed app inventory unavailable</strong><span>{{ error }}</span><button type="button" @click="refreshApps()"><RefreshCw :size="14" /> Try again</button></div>
       </section>
@@ -322,5 +329,7 @@ onBeforeUnmount(stopAppsPolling)
         <pre v-else>{{ logs }}</pre>
       </section>
     </div>
+
+    <CustomAppInstallDialog :open="customInstallOpen" @close="customInstallOpen = false" @installed="onCustomInstalled" />
   </main>
 </template>

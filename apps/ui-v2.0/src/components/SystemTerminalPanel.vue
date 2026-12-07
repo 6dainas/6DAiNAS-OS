@@ -1,0 +1,208 @@
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { AlertTriangle, LoaderCircle, LogOut, Plug, SquareTerminal } from '@lucide/vue'
+import type { Terminal } from '@xterm/xterm'
+import type { FitAddon } from '@xterm/addon-fit'
+import { isValidSshPort, systemService } from '@/services/system'
+import { loadXterm } from '@/utils/xterm-loader'
+
+const props = withDefaults(defineProps<{ active?: boolean }>(), { active: true })
+
+type TerminalState = 'form' | 'connecting' | 'connected'
+
+// The backend prints this when the remote shell exits (same marker the release UI watches for).
+const LOGOUT_MARKER = '\r\n\u001b[?2004l\rlogout\r\n'
+
+const username = ref('')
+const password = ref('')
+const port = ref<number | ''>(22)
+const state = ref<TerminalState>('form')
+const formError = ref('')
+const sessionNotice = ref('')
+const terminalHost = ref<HTMLElement | null>(null)
+
+let socket: WebSocket | null = null
+let terminal: Terminal | null = null
+let fitAddon: FitAddon | null = null
+let resizeObserver: ResizeObserver | null = null
+let disposeInput: { dispose(): void } | null = null
+const decoder = new TextDecoder()
+
+function sendResize(): void {
+  if (!terminal || socket?.readyState !== WebSocket.OPEN) return
+  socket.send(JSON.stringify({ type: 'resize', cols: terminal.cols, rows: terminal.rows }))
+}
+
+function fitTerminal(): void {
+  if (!terminal || !fitAddon) return
+  try {
+    fitAddon.fit()
+    sendResize()
+  } catch {
+    // The container can be hidden (inactive tab) while a resize is pending; refit on activation.
+  }
+}
+
+function teardown(): void {
+  resizeObserver?.disconnect()
+  resizeObserver = null
+  disposeInput?.dispose()
+  disposeInput = null
+  if (socket) {
+    socket.onopen = null
+    socket.onmessage = null
+    socket.onerror = null
+    socket.onclose = null
+    if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) socket.close()
+    socket = null
+  }
+  terminal?.dispose()
+  terminal = null
+  fitAddon = null
+}
+
+function disconnect(notice = 'The terminal session was closed.'): void {
+  teardown()
+  state.value = 'form'
+  sessionNotice.value = notice
+}
+
+async function connect(): Promise<void> {
+  if (state.value !== 'form') return
+  formError.value = ''
+  sessionNotice.value = ''
+  const portNumber = Number(port.value)
+  if (!username.value.trim() || !password.value) {
+    formError.value = 'Enter the SSH username and password.'
+    return
+  }
+  if (!isValidSshPort(portNumber)) {
+    formError.value = 'Enter an SSH port between 1 and 65535.'
+    return
+  }
+
+  state.value = 'connecting'
+  // Take the secret out of reactive state immediately; it only lives in this call's local scope.
+  const credentials = { username: username.value.trim(), password: password.value, port: portNumber }
+  password.value = ''
+
+  try {
+    await systemService.checkSshLogin(credentials)
+    const { Terminal: XTerminal, FitAddon: XFitAddon } = await loadXterm()
+    state.value = 'connected'
+    await nextTick()
+    if (!terminalHost.value || state.value !== 'connected') return
+
+    const term = new XTerminal({
+      cursorBlink: true,
+      cursorStyle: 'underline',
+      fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace',
+      fontSize: 13,
+      scrollback: 5000,
+      theme: { background: '#020b17', foreground: '#d6e6f8', cursor: '#49adff' },
+    })
+    const fit = new XFitAddon()
+    term.loadAddon(fit)
+    term.open(terminalHost.value)
+    terminal = term
+    fitAddon = fit
+    try { fit.fit() } catch { /* sized on first resize */ }
+
+    const ws = new WebSocket(systemService.terminalSocketUrl(credentials, { cols: term.cols, rows: term.rows }))
+    credentials.password = ''
+    ws.binaryType = 'arraybuffer'
+    socket = ws
+
+    ws.onopen = () => {
+      sendResize()
+      term.focus()
+    }
+    ws.onmessage = (event: MessageEvent) => {
+      const text = typeof event.data === 'string' ? event.data : decoder.decode(event.data as ArrayBuffer)
+      if (text === LOGOUT_MARKER) {
+        disconnect('You logged out of the SSH session.')
+        return
+      }
+      term.write(text)
+    }
+    ws.onerror = () => {
+      sessionNotice.value = 'The terminal connection reported an error.'
+    }
+    ws.onclose = () => {
+      if (socket === ws) disconnect('The terminal connection was closed by the server.')
+    }
+    disposeInput = term.onData((data) => {
+      if (ws.readyState === WebSocket.OPEN) ws.send(data)
+    })
+
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => fitTerminal())
+      resizeObserver.observe(terminalHost.value)
+    }
+  } catch (reason) {
+    credentials.password = ''
+    teardown()
+    state.value = 'form'
+    formError.value = reason instanceof Error ? reason.message : 'Unable to start the SSH session.'
+  }
+}
+
+watch(() => props.active, async (active) => {
+  if (!active) return
+  await nextTick()
+  fitTerminal()
+  terminal?.focus()
+})
+
+onBeforeUnmount(() => {
+  password.value = ''
+  teardown()
+})
+
+defineExpose({ disconnect })
+</script>
+
+<template>
+  <section class="system-terminal" aria-labelledby="system-terminal-heading">
+    <h2 id="system-terminal-heading" class="sr-only">SSH terminal</h2>
+    <div class="apps-notice warning system-terminal-warning" role="note">
+      <AlertTriangle :size="15" />
+      <span>The terminal gives full shell access to this NAS as the account you sign in with. Commands run immediately and can change or delete system data.</span>
+    </div>
+
+    <div v-if="sessionNotice" class="apps-notice" role="status">{{ sessionNotice }}</div>
+
+    <form v-if="state !== 'connected'" class="system-ssh-form dashboard-card" autocomplete="off" @submit.prevent="connect">
+      <div class="system-ssh-form-heading">
+        <SquareTerminal :size="22" />
+        <div><strong>Connect over SSH</strong><span>Sign in with a local account. The password is sent once and never stored.</span></div>
+      </div>
+      <label>
+        <span>Username</span>
+        <input v-model="username" name="ssh-username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required :disabled="state === 'connecting'">
+      </label>
+      <label>
+        <span>Password</span>
+        <input v-model="password" name="ssh-password" type="password" autocomplete="current-password" required :disabled="state === 'connecting'">
+      </label>
+      <label>
+        <span>Port</span>
+        <input v-model.number="port" name="ssh-port" type="number" inputmode="numeric" min="1" max="65535" required :disabled="state === 'connecting'">
+      </label>
+      <p v-if="formError" class="apps-notice error" role="alert">{{ formError }}</p>
+      <button type="submit" class="system-primary-button" :disabled="state === 'connecting'">
+        <LoaderCircle v-if="state === 'connecting'" class="spinning" :size="15" />
+        <Plug v-else :size="15" />
+        {{ state === 'connecting' ? 'Connecting…' : 'Connect' }}
+      </button>
+    </form>
+
+    <div v-else class="system-terminal-session dashboard-card">
+      <div class="system-terminal-toolbar">
+        <span class="system-terminal-live"><i aria-hidden="true" /> Connected as {{ username }}</span>
+        <button type="button" @click="disconnect('You disconnected the terminal session.')"><LogOut :size="14" /> Disconnect</button>
+      </div>
+      <div ref="terminalHost" class="system-terminal-host" role="application" aria-label="SSH terminal session" />
+    </div>
+  </section>
+</template>

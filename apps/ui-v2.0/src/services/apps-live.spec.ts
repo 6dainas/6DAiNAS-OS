@@ -11,7 +11,8 @@ vi.mock('./http', () => ({
   },
 }))
 
-import { LiveAppsService } from './apps'
+import { ApiError } from './http'
+import { ComposeValidationError, LiveAppsService, MAX_COMPOSE_BYTES } from './apps'
 
 describe('LiveAppsService', () => {
   beforeEach(() => {
@@ -77,5 +78,46 @@ describe('LiveAppsService', () => {
       '/v2/app_management/compose/media%20vault/status',
       { method: 'PUT', body: '"restart"' },
     )
+  })
+
+  it('validates compose YAML with a dry run and a port-conflict check', async () => {
+    apiRequestMock.mockResolvedValue({ message: 'only validation has been done' })
+    const yaml = 'name: web\nservices:\n  web:\n    image: nginx\n'
+
+    await expect(new LiveAppsService().validateCompose(yaml)).resolves.toBe('only validation has been done')
+
+    expect(apiRequestMock).toHaveBeenCalledWith(
+      '/v2/app_management/compose?dry_run=true&check_port_conflict=true',
+      expect.objectContaining({ method: 'POST', body: yaml, headers: { 'Content-Type': 'application/yaml' } }),
+    )
+  })
+
+  it('installs compose YAML without dry run', async () => {
+    apiRequestMock.mockResolvedValue({ message: 'installing' })
+
+    await new LiveAppsService().installCompose('services:\n  web:\n    image: nginx\n')
+
+    expect(apiRequestMock.mock.calls[0]?.[0]).toBe('/v2/app_management/compose?dry_run=false&check_port_conflict=true')
+  })
+
+  it('decodes ComposeAppValidationErrors from a 400 response', async () => {
+    const error = Object.assign(new ApiError('there are ports in use', 400), {
+      payload: { message: 'there are ports in use', data: { ports_in_use: { TCP: ['8080'], UDP: [53] } } },
+    })
+    apiRequestMock.mockRejectedValue(error)
+
+    const result = await new LiveAppsService().validateCompose('services: {}').catch((reason: unknown) => reason)
+
+    expect(result).toBeInstanceOf(ComposeValidationError)
+    expect((result as ComposeValidationError).issues).toEqual({
+      portsInUse: { tcp: ['8080'], udp: ['53'] },
+      portsOutOfRange: [],
+    })
+  })
+
+  it('refuses empty or oversized compose files before calling the API', async () => {
+    await expect(new LiveAppsService().validateCompose('   ')).rejects.toThrow('Paste or upload')
+    await expect(new LiveAppsService().installCompose('x'.repeat(MAX_COMPOSE_BYTES + 1))).rejects.toThrow('larger than')
+    expect(apiRequestMock).not.toHaveBeenCalled()
   })
 })
