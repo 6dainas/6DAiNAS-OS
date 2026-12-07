@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6DAiNAS-OS Ecosystem Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="brand"><i></i>6DAiNAS-OS</div>
+  <nav class="scroll" id="secnav" aria-label="Sections">
+    <a href="#ecosystem">Ecosystem</a><a href="#release">Latest release</a><a href="#bench">Screens</a><a href="#admin">Admin &amp; invites</a>
+    <a href="#architecture">Architecture</a><a href="#platforms">Platforms</a><a href="#flows">Flows</a>
+    <a href="#navigation">Navigation map</a><a href="#v1v2">V1 vs V2</a><a href="#roadmap">Roadmap</a>
+  </nav>
+</div></header>
+
+<section class="band" id="ecosystem"><div class="wrap hero">
+  <div>
+    <h1>One NAS, seven clients, one shared core</h1>
+    <p class="lede">The design for taking 6DAiNAS-OS from a web dashboard to native apps on Windows, Linux, Android phone and tablet, iPhone and iPad, plus the missing admin console for users, roles and invitations.</p>
+    <p class="lede">The latest release, <b>v0.6.0-beta.7</b> (17 Nov 2026), ships only the Vue 2 interface in <code>apps/ui</code>. Every one of its screens is shown below exactly as released, beside the proposed V2 in <code>apps/ui-v2.0</code>, which is not released yet.</p>
+    <div class="facts" id="facts"></div>
+  </div>
+  <figure class="mapfig">
+    <div id="ecomap"></div>
+    <figcaption>Every client reaches the same gateway: on the LAN directly, away from home through 6D AI Connect. Native shells load the V2 build; V1 stays web-only.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band alt" id="release"><div class="wrap">
+  <div class="sec-head"><div><h2>What v0.6.0-beta.7 ships today</h2><p>Captured from the release package <code>linux-all-6dainas-v0.6.0-beta.7.tar.gz</code> (commit ca826c6df): its built UI served locally against sample data, at 1440, 820 and 390 px wide. Click any screenshot to open it on the bench.</p></div></div>
+  <h3 style="margin-bottom:10px">Release compared with the proposed V2</h3>
+  <div class="tw"><table class="stack" id="cmptab"></table></div>
+  <h3 style="margin:26px 0 10px">UX problems visible in the release</h3>
+  <ol class="steps" id="findings" style="font-size:15px"></ol>
+  <h3 style="margin:26px 0 10px">Every release screen</h3>
+  <div class="gallery" id="gallery"></div>
+  <p class="note">Apps, files, disks and numbers come from the sample data used for the capture, not from a real NAS.</p>
+</div></section>
+
+<section class="band" id="bench"><div class="wrap">
+  <div class="sec-head"><div><h2>Screen bench</h2><p>Released: the real v0.6.0-beta.7 screens, with click areas that follow the release&rsquo;s own navigation. Proposed V2: clickable wireframes on every platform, including the admin console.</p></div></div>
+  <div class="ctrls">
+    <div class="seg" id="c-ver" role="group" aria-label="UI version"></div>
+    <div class="seg" id="c-plat" role="group" aria-label="Platform"></div>
+    <div class="seg" id="c-dev" role="group" aria-label="Device"></div>
+    <label class="chk2" id="c-hs"><input type="checkbox" id="c-hsin"> Show click areas</label>
+    <label for="c-scr">Screen<select class="sel" id="c-scr"></select></label>
+  </div>
+  <div class="bench">
+    <div class="stage" id="stage"><div class="holder" id="holder"></div></div>
+    <aside class="spec" id="spec" aria-live="polite"></aside>
+  </div>
+  <p class="note">Names, emails, apps and numbers are sample data in both modes. Admin changes you make in V2 are kept only in this page.</p>
+</div></section>
+
+<section class="band alt" id="admin"><div class="wrap">
+  <div class="sec-head"><div><h2>Admin, users and invitations</h2><p>Today user-service stores one <code>role</code> string per user and only registers the owner at first run. This adds four roles, scoped invitations, sessions and an audit trail.</p></div>
+  <div class="chips"><button class="chip" data-jump="users">Open Users</button><button class="chip" data-jump="invites">Open Invitations</button><button class="chip" data-jump="accept">Invitee view</button></div></div>
+  <div class="grid2">
+    <div><h3 style="margin-bottom:10px">Permission matrix</h3><div class="tw"><table id="permtab"></table></div>
+      <p class="note">Owner cannot be demoted while they are the only owner. Custom roles start as a copy of Admin, Member or Guest.</p></div>
+    <div><h3 style="margin-bottom:10px">Invitation states</h3><div class="diag" style="padding:8px"><div id="invstate"></div></div>
+      <div class="card" style="margin-top:12px"><h3>Rules the server enforces</h3><ul>
+        <li>32-byte random token, only its SHA-256 is stored, single use.</li>
+        <li>Expiry 24 hours, 7 days (default) or 30 days; resend rotates the token.</li>
+        <li>Invitation carries role, shared folders, apps and storage quota; the user can never receive more than the inviter holds.</li>
+        <li>20 invitations per admin per hour; preview endpoint is rate-limited per IP.</li>
+        <li>Every create, resend, revoke and accept writes an audit event and a message-bus event.</li>
+      </ul></div></div>
+  </div>
+  <h3 style="margin:26px 0 10px">Identity API</h3>
+  <div class="tw"><table class="stack" id="apitab"></table></div>
+  <h3 style="margin:26px 0 10px">Data model (user-service SQLite)</h3>
+  <div class="grid3" id="model"></div>
+</div></section>
+
+<section class="band" id="architecture"><div class="wrap">
+  <div class="sec-head"><div><h2>Working architecture</h2><p>Clients share one TypeScript core; everything goes through the gateway; the message bus pushes state back to every open client.</p></div></div>
+  <div class="diag"><div id="arch"></div></div>
+  <div class="grid3" style="margin-top:16px">
+    <div class="card"><h3>Repository layout</h3><pre class="mono" style="margin:6px 0 0;font-size:12.5px;white-space:pre-wrap">apps/ui            V1 web, Vue 2 (bridge only)
+apps/ui-v2.0       V2 web, Vue 3 + Vite
+apps/desktop       Tauri 2 shell (new)
+apps/mobile        Capacitor 6 shell (new)
+apps/cli           Go CLI
+packages/client-core   http, auth, services (new)
+packages/native-bridge keystore, mDNS, push (new)
+services/*         Go services</pre></div>
+    <div class="card"><h3>Why Tauri 2 + Capacitor</h3><ul>
+      <li>Both load the same Vite build of <code>apps/ui-v2.0</code>, so a screen is designed once.</li>
+      <li>Tauri gives 10 MB installers, tray, updater and OS keystores on Windows and Linux.</li>
+      <li>Capacitor has mature background tasks, photo library, push and biometrics for Android and iOS.</li>
+      <li>Native code is limited to <code>packages/native-bridge</code>; the web build falls back gracefully.</li>
+    </ul></div>
+    <div class="card"><h3>Responsive rules</h3><ul>
+      <li>1100 px and wider: sidebar, content, Copilot panel.</li>
+      <li>700 to 1099 px (tablets, small windows): icon rail, Copilot as a sheet.</li>
+      <li>Under 700 px (phones): five-slot tab bar plus More.</li>
+      <li>Tables become cards under 700 px; every target is at least 44 px.</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="platforms"><div class="wrap">
+  <div class="sec-head"><div><h2>Platform feature pack</h2><p>What each build ships. Partial means a reduced form that fits the device.</p></div></div>
+  <div class="tw"><table id="feattab"></table></div>
+  <h3 style="margin:26px 0 10px">Builds and distribution</h3>
+  <div class="tw"><table class="stack" id="packtab"></table></div>
+</div></section>
+
+<section class="band" id="flows"><div class="wrap">
+  <div class="sec-head"><div><h2>Flowcharts</h2><p>The five journeys that cross platform and service boundaries.</p></div><div class="seg" id="c-flow" role="group" aria-label="Flow"></div></div>
+  <div class="diag" id="flowfig"></div>
+  <ol class="steps" id="flowsteps" style="columns:2 320px;column-gap:32px;margin-top:14px"></ol>
+</div></section>
+
+<section class="band alt" id="navigation"><div class="wrap">
+  <div class="sec-head"><div><h2>Navigation map</h2><p>Every page and how it is reached. Click a page to open it on the bench.</p></div><div class="seg" id="c-nav" role="group" aria-label="Map version"></div></div>
+  <div class="diag"><div id="sitemap"></div></div>
+</div></section>
+
+<section class="band" id="v1v2"><div class="wrap">
+  <div class="sec-head"><div><h2>Release to V2 inventory</h2><p>Components in the release (<code>apps/ui</code> at tag v0.6.0-beta.7) against <code>apps/ui-v2.0/src</code> on branch ui-v2.0.</p></div></div>
+  <div class="tw"><table class="stack" id="invtab"></table></div>
+</div></section>
+
+<section class="band alt" id="roadmap"><div class="wrap">
+  <div class="sec-head"><div><h2>Delivery plan, 16 weeks</h2><p>Backend and admin first, so every native app launches with multi-user support.</p></div></div>
+  <div class="rm" id="rm"></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Source: <code>design/ecosystem/</code> in 6DAiNAS-OS. Live endpoints were read from <code>apps/ui-v2.0/src/services</code> and <code>services/*/route</code>; endpoints marked New are proposed by this design.</div></footer>
+
+<script src="data.js"></script>
+<script src="release.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
