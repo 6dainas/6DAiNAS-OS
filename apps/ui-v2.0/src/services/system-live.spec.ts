@@ -57,19 +57,20 @@ describe('LiveSystemService', () => {
       .rejects.toThrow('Please check if the username and port are correct')
   })
 
-  it('builds the WebSocket URL from the page origin using the backend query protocol', () => {
+  it('keeps credentials and tokens out of the WebSocket URL', () => {
     localStorage.setItem('access_token', 'jwt-token')
-
-    const url = new URL(new LiveSystemService().terminalSocketUrl(
-      { username: 'admin', password: 'p&ss', port: 22 },
-      { cols: 120.6, rows: 30 },
-    ))
+    const url = new URL(new LiveSystemService().terminalSocketUrl({ cols: 120.6, rows: 30 }))
 
     expect(url.protocol).toBe('ws:')
     expect(url.pathname).toBe('/v1/sys/wsssh')
-    expect(url.searchParams.get('password')).toBe('p&ss')
     expect(url.searchParams.get('cols')).toBe('120')
-    expect(url.searchParams.get('token')).toBe('jwt-token')
+    expect(url.searchParams.get('rows')).toBe('30')
+    for (const secret of ['password', 'username', 'token', 'port']) expect(url.searchParams.has(secret)).toBe(false)
+  })
+
+  it('sends the SSH login as the first message in the WsSsh format', () => {
+    const message = JSON.parse(new LiveSystemService().terminalLoginMessage({ username: 'admin', password: 'p&ss', port: 22 }))
+    expect(message).toEqual({ type: 'login', username: 'admin', password: 'p&ss', port: '22' })
   })
 
   it('validates SSH ports', () => {

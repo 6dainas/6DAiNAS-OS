@@ -108,12 +108,14 @@ async function connect(): Promise<void> {
     fitAddon = fit
     try { fit.fit() } catch { /* sized on first resize */ }
 
-    const ws = new WebSocket(systemService.terminalSocketUrl(credentials, { cols: term.cols, rows: term.rows }))
-    credentials.password = ''
+    const ws = new WebSocket(systemService.terminalSocketUrl({ cols: term.cols, rows: term.rows }))
     ws.binaryType = 'arraybuffer'
     socket = ws
 
     ws.onopen = () => {
+      // The credentials go in the first message, never in the URL; then drop them.
+      ws.send(systemService.terminalLoginMessage(credentials))
+      credentials.password = ''
       sendResize()
       term.focus()
     }
@@ -126,9 +128,11 @@ async function connect(): Promise<void> {
       term.write(text)
     }
     ws.onerror = () => {
+      credentials.password = ''
       sessionNotice.value = 'The terminal connection reported an error.'
     }
     ws.onclose = () => {
+      credentials.password = ''
       if (socket === ws) disconnect('The terminal connection was closed by the server.')
     }
     disposeInput = term.onData((data) => {

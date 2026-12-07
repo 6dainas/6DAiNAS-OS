@@ -30,7 +30,8 @@ export interface SystemService {
   getLogs(lines?: number): Promise<string>
   downloadLogArchive(): Promise<LogArchive>
   checkSshLogin(credentials: SshCredentials): Promise<void>
-  terminalSocketUrl(credentials: SshCredentials, size: { cols: number; rows: number }): string
+  terminalSocketUrl(size: { cols: number; rows: number }): string
+  terminalLoginMessage(credentials: SshCredentials): string
 }
 
 export const LOG_LINE_OPTIONS = [100, 500, 2000] as const
@@ -95,21 +96,26 @@ export class LiveSystemService implements SystemService {
   }
 
   /**
-   * The backend's current protocol (WsSsh) reads the SSH username, password and port from the
-   * query string, and the browser cannot attach an Authorization header to a WebSocket, so the
-   * session token is passed as `token` like the release UI does. This URL must never be logged.
+   * WsSsh authenticates the WebSocket with the browser session cookie (set at sign-in; a browser
+   * cannot attach an Authorization header to a WebSocket) and takes the SSH credentials from the
+   * first message, so no secret ever appears in the URL (#18). The URL carries only the size.
    */
-  terminalSocketUrl(credentials: SshCredentials, size: { cols: number; rows: number }): string {
+  terminalSocketUrl(size: { cols: number; rows: number }): string {
     const params = new URLSearchParams({
-      username: credentials.username,
-      password: credentials.password,
-      port: String(credentials.port),
       cols: String(Math.max(1, Math.trunc(size.cols))),
       rows: String(Math.max(1, Math.trunc(size.rows))),
     })
-    const token = tokenStore.accessToken()
-    if (token) params.set('token', token)
     return `${websocketOrigin()}/v1/sys/wsssh?${params.toString()}`
+  }
+
+  /** The first message WsSsh reads: `{type:"login", username, password, port}`. */
+  terminalLoginMessage(credentials: SshCredentials): string {
+    return JSON.stringify({
+      type: 'login',
+      username: credentials.username,
+      password: credentials.password,
+      port: String(credentials.port),
+    })
   }
 }
 

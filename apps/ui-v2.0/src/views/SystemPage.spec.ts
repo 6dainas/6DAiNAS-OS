@@ -7,6 +7,7 @@ const service = vi.hoisted(() => ({
   downloadLogArchive: vi.fn(),
   checkSshLogin: vi.fn(),
   terminalSocketUrl: vi.fn(),
+  terminalLoginMessage: vi.fn(),
 }))
 
 const xterm = vi.hoisted(() => {
@@ -71,7 +72,8 @@ describe('SystemPage', () => {
     xterm.terminals.length = 0
     service.getLogs.mockReset().mockResolvedValue(LOGS)
     service.checkSshLogin.mockReset().mockResolvedValue(undefined)
-    service.terminalSocketUrl.mockReset().mockReturnValue('ws://nas/v1/sys/wsssh?redacted')
+    service.terminalSocketUrl.mockReset().mockReturnValue('ws://nas/v1/sys/wsssh?cols=100&rows=30')
+    service.terminalLoginMessage.mockReset().mockImplementation((c: { username: string, password: string, port: number }) => JSON.stringify({ type: 'login', username: c.username, password: c.password, port: String(c.port) }))
     service.downloadLogArchive.mockReset()
   })
 
@@ -130,15 +132,17 @@ describe('SystemPage', () => {
 
     expect(seen).toEqual(['hunter2'])
     expect(service.checkSshLogin).toHaveBeenCalledWith(expect.objectContaining({ username: 'admin', port: 22 }))
-    const passedCredentials = service.terminalSocketUrl.mock.calls[0]![0] as { password: string }
-    expect(passedCredentials.password).toBe('')
+    expect(service.terminalSocketUrl.mock.calls[0]).toHaveLength(1)
     expect(MockWebSocket.instances).toHaveLength(1)
     expect(wrapper.find('input[name="ssh-password"]').exists()).toBe(false)
     expect(wrapper.html()).not.toContain('hunter2')
 
     const socket = MockWebSocket.instances[0]!
     socket.open()
-    expect(JSON.parse(socket.sent[0]!)).toEqual({ type: 'resize', cols: 100, rows: 30 })
+    expect(JSON.parse(socket.sent[0]!)).toEqual({ type: 'login', username: 'admin', password: 'hunter2', port: '22' })
+    const passedCredentials = service.terminalLoginMessage.mock.calls[0]![0] as { password: string }
+    expect(passedCredentials.password).toBe('')
+    expect(JSON.parse(socket.sent[1]!)).toEqual({ type: 'resize', cols: 100, rows: 30 })
     socket.onmessage?.({ data: 'welcome\r\n' })
     expect(xterm.terminals[0]!.written).toContain('welcome\r\n')
     xterm.terminals[0]!.dataHandler?.('ls\r')
