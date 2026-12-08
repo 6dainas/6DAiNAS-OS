@@ -275,7 +275,7 @@ verify_model() {
     # inside the same model object. Independent greps could accept two
     # different objects in a multi-model response.
     awk -v expected_name="${SIXDAINAS_OLLAMA_MODEL}" \
-        -v expected_digest="${SIXDAINAS_OLLAMA_MODEL_DIGEST}" '
+        -v expected_digest="${SIXDAINAS_OLLAMA_MODEL_DIGEST#sha256:}" '
         {
             depth=0; in_string=0; escaped=0; object=""
             for (i=1; i<=length($0); i++) {
@@ -303,9 +303,12 @@ verify_model() {
                     if (depth == 2) {
                         name_token="\"name\":\"" expected_name "\""
                         model_token="\"model\":\"" expected_name "\""
+                        # Ollama /api/tags reports the digest as bare hex;
+                        # accept the sha256:-prefixed form too.
                         digest_token="\"digest\":\"" expected_digest "\""
+                        prefixed_token="\"digest\":\"sha256:" expected_digest "\""
                         if ((index(object,name_token) || index(object,model_token)) \
-                            && index(object,digest_token)) found=1
+                            && (index(object,digest_token) || index(object,prefixed_token))) found=1
                     }
                     depth--
                     continue
