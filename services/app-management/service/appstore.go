@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/IceWhaleTech/CasaOS-AppManagement/codegen"
@@ -31,6 +32,12 @@ type AppStore interface {
 }
 
 type appStore struct {
+	// mu guards categoryMap, catalog, recommend and lastAPPStoreSize, which
+	// API handlers read while UpdateCatalog replaces them in the background.
+	mu sync.RWMutex
+	// updateMu serializes UpdateCatalog, which swaps directories on disk.
+	updateMu sync.Mutex
+
 	categoryMap map[string]codegen.CategoryInfo
 	catalog     map[string]*ComposeApp
 	recommend   []string
@@ -45,7 +52,9 @@ type appStore struct {
 var headClient = &http.Client{Timeout: 5 * time.Second, CheckRedirect: downloadHelper.CheckRedirect}
 
 var (
-	appStoreMap = make(map[string]*appStore)
+	// appStoreMap is shared by every request; appStoreMapMu guards it.
+	appStoreMap   = make(map[string]*appStore)
+	appStoreMapMu sync.Mutex
 
 	ErrNotAppStore             = fmt.Errorf("not an appstore")
 	ErrDefaultAppStoreNotFound = fmt.Errorf("default appstore not found")
@@ -53,8 +62,11 @@ var (
 )
 
 func (s *appStore) CategoryMap() (map[string]codegen.CategoryInfo, error) {
-	if s.categoryMap != nil {
-		return s.categoryMap, nil
+	s.mu.RLock()
+	cached := s.categoryMap
+	s.mu.RUnlock()
+	if cached != nil {
+		return cached, nil
 	}
 
 	workdir, err := s.WorkDir()
@@ -69,12 +81,17 @@ func (s *appStore) CategoryMap() (map[string]codegen.CategoryInfo, error) {
 
 	categoryMap := LoadCategoryMap(storeRoot)
 
+	s.mu.Lock()
 	s.categoryMap = categoryMap
+	s.mu.Unlock()
 
-	return s.categoryMap, nil
+	return categoryMap, nil
 }
 
 func (s *appStore) UpdateCatalog() error {
+	s.updateMu.Lock()
+	defer s.updateMu.Unlock()
+
 	isSuccessful := false
 
 	if _, err := downloadHelper.ValidateURL(s.url); err != nil {
@@ -92,7 +109,10 @@ func (s *appStore) UpdateCatalog() error {
 		if res.StatusCode != http.StatusOK {
 			return fmt.Errorf("failed to get appstore size, status code: %d", res.StatusCode)
 		}
-		if res.ContentLength == s.lastAPPStoreSize {
+		s.mu.RLock()
+		lastSize := s.lastAPPStoreSize
+		s.mu.RUnlock()
+		if res.ContentLength == lastSize {
 			logger.Info("appstore size not changed", zap.String("url", s.url))
 			return nil
 		}
@@ -100,7 +120,9 @@ func (s *appStore) UpdateCatalog() error {
 
 		defer func() {
 			if isSuccessful {
+				s.mu.Lock()
 				s.lastAPPStoreSize = res.ContentLength
+				s.mu.Unlock()
 			}
 		}()
 	}
@@ -165,14 +187,19 @@ func (s *appStore) UpdateCatalog() error {
 		return err
 	}
 
-	s.catalog, err = BuildCatalog(storeRoot)
+	catalog, err := BuildCatalog(storeRoot)
 	if err != nil {
 		return err
 	}
 
-	s.categoryMap = LoadCategoryMap(storeRoot)
+	categoryMap := LoadCategoryMap(storeRoot)
+	recommend := LoadRecommend(storeRoot)
 
-	s.recommend = LoadRecommend(storeRoot)
+	s.mu.Lock()
+	s.catalog = catalog
+	s.categoryMap = categoryMap
+	s.recommend = recommend
+	s.mu.Unlock()
 
 	isSuccessful = true
 
@@ -180,8 +207,11 @@ func (s *appStore) UpdateCatalog() error {
 }
 
 func (s *appStore) Recommend() ([]string, error) {
-	if s.recommend != nil && len(s.recommend) > 0 {
-		return s.recommend, nil
+	s.mu.RLock()
+	cached := s.recommend
+	s.mu.RUnlock()
+	if len(cached) > 0 {
+		return cached, nil
 	}
 
 	workdir, err := s.WorkDir()
@@ -198,8 +228,11 @@ func (s *appStore) Recommend() ([]string, error) {
 }
 
 func (s *appStore) Catalog() (map[string]*ComposeApp, error) {
-	if s.catalog != nil && len(s.catalog) > 0 {
-		return s.catalog, nil
+	s.mu.RLock()
+	cached := s.catalog
+	s.mu.RUnlock()
+	if len(cached) > 0 {
+		return cached, nil
 	}
 
 	workdir, err := s.WorkDir()
@@ -217,9 +250,11 @@ func (s *appStore) Catalog() (map[string]*ComposeApp, error) {
 		return nil, err
 	}
 
+	s.mu.Lock()
 	s.catalog = catalog
+	s.mu.Unlock()
 
-	return s.catalog, nil
+	return catalog, nil
 }
 
 func (s *appStore) ComposeApp(appStoreID string) (*ComposeApp, error) {
@@ -261,16 +296,21 @@ func AppStoreByURL(appstoreURL string) (AppStore, error) {
 
 	// a appstoreKey is a normalized appstore url where everything is in lowercase
 	appstoreKey := strings.ToLower(appstoreURL)
+
+	appStoreMapMu.Lock()
+	defer appStoreMapMu.Unlock()
+
 	if appstore, ok := appStoreMap[appstoreKey]; ok {
 		return appstore, nil
 	}
 
-	appStoreMap[appstoreKey] = &appStore{
+	appstore := &appStore{
 		url:     appstoreURL,
 		catalog: map[string]*ComposeApp{},
 	}
+	appStoreMap[appstoreKey] = appstore
 
-	return appStoreMap[appstoreKey], nil
+	return appstore, nil
 }
 
 func NewDefaultAppStore() (AppStore, error) {

@@ -5,7 +5,12 @@ import (
 	"io/ioutil"
 	"net/http"
 	"strings"
+	"time"
 )
+
+// ztClient talks to the local ZeroTier daemon. The timeout keeps a stuck
+// daemon from hanging the calling request handler forever.
+var ztClient = &http.Client{Timeout: 30 * time.Second}
 
 func ZTGet(url string) ([]byte, error) {
 	port, err := ioutil.ReadFile("/var/lib/zerotier-one/zerotier-one.port")
@@ -29,8 +34,7 @@ func ZTGet(url string) ([]byte, error) {
 	}
 	req.Header.Set("X-ZT1-AUTH", strings.TrimSpace(string(authToken)))
 
-	client := http.Client{}
-	resp, err := client.Do(req)
+	resp, err := ztClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -63,8 +67,7 @@ func ZTPost(url string, body string) ([]byte, error) {
 	}
 	req.Header.Set("X-ZT1-AUTH", strings.TrimSpace(string(authToken)))
 
-	client := http.Client{}
-	resp, err := client.Do(req)
+	resp, err := ztClient.Do(req)
 	if err != nil {
 		return nil, err
 	}

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/docker/distribution/reference"
 )
@@ -21,6 +22,17 @@ type TokenResponse struct {
 
 // ChallengeHeader is the HTTP Header containing challenge instructions
 const ChallengeHeader = "WWW-Authenticate"
+
+// authRequestTimeout bounds every registry challenge/token request so a
+// registry that never answers cannot hang an install or update forever.
+var authRequestTimeout = 30 * time.Second
+
+func authHTTPClient() *http.Client {
+	return &http.Client{
+		Timeout:   authRequestTimeout,
+		Transport: &http.Transport{DisableKeepAlives: true},
+	}
+}
 
 // GetChallenge fetches a challenge for the registry hosting the provided image
 func GetChallenge(imageName string) (string, error) {
@@ -36,7 +48,7 @@ func GetChallenge(imageName string) (string, error) {
 		return "", err
 	}
 
-	client := http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
+	client := authHTTPClient()
 	var res *http.Response
 	if res, err = client.Do(req); err != nil {
 		return "", err
@@ -77,7 +89,7 @@ func GetChallengeRequest(URL url.URL) (*http.Request, error) {
 
 // GetBearerHeader tries to fetch a bearer token from the registry based on the challenge instructions
 func GetBearerHeader(challenge string, img string, registryAuth string) (string, error) {
-	client := http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
+	client := authHTTPClient()
 	if strings.Contains(img, ":") {
 		img = strings.Split(img, ":")[0]
 	}

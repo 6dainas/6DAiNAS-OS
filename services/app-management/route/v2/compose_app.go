@@ -348,6 +348,10 @@ func (a *AppManagement) InstallComposeApp(ctx echo.Context, params codegen.Insta
 		if err == service.ErrComposeExtensionNameXCasaOSNotFound {
 			return ctx.JSON(http.StatusBadRequest, codegen.ResponseBadRequest{Message: &message})
 		}
+		if err == service.ErrComposeAppInstalling {
+			message := fmt.Sprintf("compose app `%s` is already being installed", composeApp.Name)
+			return ctx.JSON(http.StatusConflict, codegen.ComposeAppBadRequest{Message: &message})
+		}
 
 		return ctx.JSON(http.StatusInternalServerError, codegen.ResponseInternalServerError{Message: &message})
 	}
