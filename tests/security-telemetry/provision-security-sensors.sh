@@ -195,7 +195,10 @@ make_fixture() {
         "$fixture/root/sys/class/net/br0/brif/enp0s31f6" \
         "$fixture/root/sys/class/net/enp0s31f6/device" \
         "$fixture/state"
-    printf 'ID=ubuntu\nID_LIKE=debian\n' > "$fixture/root/etc/os-release"
+    # Same layout as Debian and Ubuntu: /etc/os-release -> ../usr/lib/os-release.
+    mkdir -p "$fixture/root/usr/lib"
+    printf 'ID=ubuntu\nID_LIKE=debian\n' > "$fixture/root/usr/lib/os-release"
+    ln -s ../usr/lib/os-release "$fixture/root/etc/os-release"
     printf '%%YAML 1.1\n---\n' > "$fixture/root/etc/suricata/suricata.yaml"
     cat > "$fixture/root/etc/6dainas-os/casaos.conf" <<'EOF'
 [app]

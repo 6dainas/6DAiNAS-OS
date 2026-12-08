@@ -76,8 +76,23 @@ for command_name in awk cp curl date find flock gzip grep head install ip mkdir 
     command -v "$command_name" >/dev/null 2>&1 || die "Required command is missing: $command_name"
 done
 
-readonly OS_RELEASE="$(rooted /etc/os-release)"
-[[ -f "$OS_RELEASE" && ! -L "$OS_RELEASE" ]] || die "A regular /etc/os-release is required."
+# os-release(5): read /etc/os-release, else /usr/lib/os-release. On Debian
+# and Ubuntu /etc/os-release is a symlink to ../usr/lib/os-release, so follow
+# it, but only to a regular file inside the (test) root.
+resolve_os_release() {
+    local candidate path resolved
+    for candidate in /etc/os-release /usr/lib/os-release; do
+        path=$(rooted "$candidate") || return 1
+        resolved=$(readlink -f -- "$path" 2>/dev/null) || continue
+        [[ -z "$ROOT_PREFIX" || "$resolved" == "$ROOT_PREFIX"/* ]] || continue
+        [[ -f "$resolved" ]] || continue
+        printf '%s\n' "$resolved"
+        return 0
+    done
+    return 1
+}
+OS_RELEASE="$(resolve_os_release)" || die "No readable os-release file (/etc/os-release or /usr/lib/os-release)."
+readonly OS_RELEASE
 os_id=$(sed -n 's/^ID=//p' "$OS_RELEASE" | head -n1 | tr -d '"'"'")
 os_like=$(sed -n 's/^ID_LIKE=//p' "$OS_RELEASE" | head -n1 | tr -d '"'"'")
 case " $os_id $os_like " in
