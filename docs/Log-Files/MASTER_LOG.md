@@ -1896,7 +1896,7 @@ Five separate broken features fixed in a single commit based on user-reported sc
 
 ### Real update on Ubuntu 26.04 (beta.7 → beta.8): bugs CI could not see
 
-The update itself succeeded (signature verified, 6 services active, login working). Four problems, all fixed in #132:
+The update itself succeeded (signature verified, 6 services active, login working). Five problems, all fixed in #132 and each fix confirmed on the same machine (local AI ready after the digest fix; `suricata -T` loads all rules after the vars fix):
 
 | Symptom | Cause | Why CI missed it |
 |---|---|---|
@@ -1904,6 +1904,7 @@ The update itself succeeded (signature verified, 6 services active, login workin
 | Security sensors: `A regular /etc/os-release is required.` | On Debian/Ubuntu `/etc/os-release` is a symlink to `../usr/lib/os-release` | Test fixture used a plain file |
 | `- FAILED CasaOS upgrade failed` after Ctrl-C during AI provisioning | Failure marker written on any non-zero exit, even after the release was committed | Not covered |
 | `pushd: ubuntu/resolute: No such file or directory` ×6 | No codename directory for 26.04; fallback to `ubuntu/` already worked | Cosmetic |
+| Suricata: `Variable "HTTP_SERVERS" is not defined` (thousands of rules), after the BUG-013 workaround | `--include` replaces the packaged `vars` node; the include defined only HOME_NET/EXTERNAL_NET | `suricata -T` is mocked |
 
 ### Dependabot cleanup
 

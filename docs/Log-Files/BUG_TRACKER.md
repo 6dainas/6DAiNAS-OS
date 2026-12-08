@@ -1,6 +1,6 @@
 # 6DAiNAS-OS Bug Tracker
 
-> **Update 2026-12-08 — real Ubuntu 26.04 update to v0.6.0-beta.8 (Session 28).** The update succeeded (signature verified, 6 services active), but surfaced four installer bugs that the hermetic install tests could not see. All are fixed in [#132](https://github.com/6dainas/6DAiNAS-OS/pull/132) (open; ships in v0.6.0-beta.9): **BUG-012** local-AI digest check, **BUG-013** security sensors and the symlinked `/etc/os-release`, **BUG-014** false "upgrade failed" after a committed update, and **BUG-004** below (pushd noise). Also: [#100](https://github.com/6dainas/6DAiNAS-OS/issues/100) (rclone package 404) is verified fixed since beta.7 (the live site serves the 29 MB package), and BUG-003's in-repo cause is tracked in [#11](https://github.com/6dainas/6DAiNAS-OS/issues/11).
+> **Update 2026-12-08 — real Ubuntu 26.04 update to v0.6.0-beta.8 (Session 28).** The update succeeded (signature verified, 6 services active), but surfaced four installer bugs that the hermetic install tests could not see. All are fixed in [#132](https://github.com/6dainas/6DAiNAS-OS/pull/132) (open; ships in v0.6.0-beta.9): **BUG-012** local-AI digest check, **BUG-013** security sensors and the symlinked `/etc/os-release`, **BUG-014** false "upgrade failed" after a committed update, **BUG-015** Suricata rules failing on undefined variables (found once BUG-013 was worked around), and **BUG-004** below (pushd noise). Also: [#100](https://github.com/6dainas/6DAiNAS-OS/issues/100) (rclone package 404) is verified fixed since beta.7 (the live site serves the 29 MB package), and BUG-003's in-repo cause is tracked in [#11](https://github.com/6dainas/6DAiNAS-OS/issues/11).
 >
 > **Update 2026-11-01 — repository audit.** Bugs found by the November 2026 audit are tracked as GitHub issues labelled `audit-2026-11` (#1–#63) rather than new BUG-nnn entries. Full report: [`docs/Audit/2026-11-Repository-Audit.md`](../Audit/2026-11-Repository-Audit.md); plan: Phases 4A–4G and 5 in [`PHASE_TRACKER.md`](PHASE_TRACKER.md).
 >
@@ -69,6 +69,23 @@ Follows os-release(5): read `/etc/os-release`, else `/usr/lib/os-release`, follo
 
 ### Fix
 `UPDATE_RELEASE_COMMITTED` is set at commit. After it, a non-zero exit logs a NOTICE with the retry command and the success marker UI 1 polls. Before the commit, behaviour is unchanged and rollback still runs.
+
+---
+
+## BUG-015: Suricata Refuses ET Open Rules — 'Variable "HTTP_SERVERS" is not defined'
+- **Status:** FIXED in [#132](https://github.com/6dainas/6DAiNAS-OS/pull/132) (`1c108f696`, 2026-12-08; ships in v0.6.0-beta.9). Validated on the real machine: `suricata -T` → "Configuration provided was successfully loaded".
+- **Severity:** Major — security sensors never enabled, so the Cyber Attack Map stays empty
+- **Found:** v0.6.0-beta.8, real Ubuntu 26.04, after working around BUG-013
+- **Component:** `installer/security/provision-security-sensors.sh` (generated `/etc/suricata/6dainas-security.yaml`)
+
+### Root Cause
+Suricata is started with `-c /etc/suricata/suricata.yaml --include /etc/suricata/6dainas-security.yaml`. The include's `vars:` node **replaces** the packaged one instead of merging, and it defined only `HOME_NET` and `EXTERNAL_NET`. Every ET Open rule that references `$HTTP_SERVERS`, `$HTTP_PORTS`, `$SQL_SERVERS`, … failed to parse, the validation step failed, and the sensors were not enabled.
+
+### Why CI missed it
+The provisioner test mocks `suricata -T`.
+
+### Fix
+The include defines all of Suricata's default address groups (15) and port groups (12), with `HOME_NET` still derived from the LAN. The test asserts each group is present.
 
 ---
 
