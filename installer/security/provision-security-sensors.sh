@@ -390,10 +390,40 @@ cat > "$suricata_config_tmp" <<EOF
 %YAML 1.1
 ---
 # Managed by 6DAiNAS-OS. Passive IDS only: no NFQUEUE/copy-mode/copy-iface.
+# --include replaces the packaged config's whole "vars" node, so every
+# address and port group the ET Open rules use must be defined here, not
+# just HOME_NET; otherwise thousands of rules fail with
+# 'Variable "HTTP_SERVERS" is not defined'. Values follow Suricata's defaults.
 vars:
   address-groups:
     HOME_NET: "[$home_net]"
     EXTERNAL_NET: "!\$HOME_NET"
+    HTTP_SERVERS: "\$HOME_NET"
+    SMTP_SERVERS: "\$HOME_NET"
+    SQL_SERVERS: "\$HOME_NET"
+    DNS_SERVERS: "\$HOME_NET"
+    TELNET_SERVERS: "\$HOME_NET"
+    AIM_SERVERS: "\$EXTERNAL_NET"
+    DC_SERVERS: "\$HOME_NET"
+    DNP3_SERVER: "\$HOME_NET"
+    DNP3_CLIENT: "\$HOME_NET"
+    MODBUS_CLIENT: "\$HOME_NET"
+    MODBUS_SERVER: "\$HOME_NET"
+    ENIP_CLIENT: "\$HOME_NET"
+    ENIP_SERVER: "\$HOME_NET"
+  port-groups:
+    HTTP_PORTS: "80"
+    SHELLCODE_PORTS: "!80"
+    ORACLE_PORTS: 1521
+    SSH_PORTS: 22
+    DNP3_PORTS: 20000
+    MODBUS_PORTS: 502
+    FILE_DATA_PORTS: "[\$HTTP_PORTS,110,143]"
+    FTP_PORTS: 21
+    GENEVE_PORTS: 6081
+    VXLAN_PORTS: 4789
+    TEREDO_PORTS: 3544
+    SIP_PORTS: "[5060,5061]"
 
 default-log-dir: /var/log/suricata
 default-rule-path: /var/lib/6dainas-os/security/suricata-rules
