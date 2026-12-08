@@ -41,7 +41,7 @@ jobs:
   # malformed, the installers pin another version, or a manual run was started
   # anywhere but main or for a version that is already tagged.
   preflight:
-    runs-on: ubuntu-22.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-22.04' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -87,7 +87,7 @@ jobs:
 
   build:
     needs: validate
-    runs-on: ubuntu-22.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-22.04' }}
     timeout-minutes: 45
     strategy:
       matrix:
@@ -167,7 +167,7 @@ jobs:
 
   build-ui:
     needs: validate
-    runs-on: ubuntu-22.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-22.04' }}
     timeout-minutes: 30
     steps:
       - name: Checkout code
@@ -214,7 +214,7 @@ jobs:
 
   release:
     needs: [build, build-ui]
-    runs-on: ubuntu-22.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-22.04' }}
     timeout-minutes: 20
     permissions:
       contents: write
@@ -323,10 +323,12 @@ jobs:
             echo "::error::RELEASE_SIGNING_KEY is set but installer/release-signing.pub is empty; run scripts/release/set-signing-key.sh"
             exit 1
           fi
+          # Remove the key file on every exit, failure included: a reused
+          # self-hosted runner (CI_RUNNER) keeps /tmp between jobs.
           key="$(mktemp)"
+          trap 'shred -u "${key}" 2>/dev/null || rm -f "${key}"' EXIT
           printf '%s\n' "${RELEASE_SIGNING_KEY}" > "${key}"
           openssl pkeyutl -sign -inkey "${key}" -rawin -in /tmp/release/checksums.txt -out /tmp/checksums.sig.bin
-          rm -f "${key}"
           base64 -w0 /tmp/checksums.sig.bin > /tmp/release/checksums.txt.sig
           echo >> /tmp/release/checksums.txt.sig
           # Check it the way the installers will, with the committed key.
