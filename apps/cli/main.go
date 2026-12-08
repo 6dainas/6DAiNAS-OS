@@ -27,7 +27,7 @@ import (
 
 var (
 	// see https://goreleaser.com/cookbooks/using-main.version
-	version = "0.6.0-beta.8"
+	version = "0.6.0-beta.9"
 	commit  = "unknown"
 	date    = "unknown"
 )
