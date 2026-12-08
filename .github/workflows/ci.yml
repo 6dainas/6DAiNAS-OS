@@ -34,7 +34,7 @@ env:
 jobs:
   go:
     name: Go (build, vet, test, govulncheck)
-    runs-on: ubuntu-22.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-22.04' }}
     timeout-minutes: 45
     steps:
       - name: Checkout code
@@ -99,7 +99,7 @@ jobs:
 
   scripts:
     name: Shell scripts and installer tests
-    runs-on: ubuntu-22.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-22.04' }}
     timeout-minutes: 15
     steps:
       - name: Checkout code
@@ -131,7 +131,7 @@ jobs:
 
   ui:
     name: UI (lint, test, build) and app catalog
-    runs-on: ubuntu-22.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-22.04' }}
     timeout-minutes: 30
     steps:
       - name: Checkout code
@@ -198,7 +198,7 @@ jobs:
 
   migration:
     name: Path-migration harness
-    runs-on: ubuntu-22.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-22.04' }}
     timeout-minutes: 20
     steps:
       - name: Checkout code
@@ -214,7 +214,7 @@ jobs:
   install:
     name: Install test (download path, fresh install, upgrade, update)
     needs: ui
-    runs-on: ubuntu-22.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-22.04' }}
     timeout-minutes: 30
     steps:
       - name: Checkout code
