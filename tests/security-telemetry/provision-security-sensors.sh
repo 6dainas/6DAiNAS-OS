@@ -195,7 +195,10 @@ make_fixture() {
         "$fixture/root/sys/class/net/br0/brif/enp0s31f6" \
         "$fixture/root/sys/class/net/enp0s31f6/device" \
         "$fixture/state"
-    printf 'ID=ubuntu\nID_LIKE=debian\n' > "$fixture/root/etc/os-release"
+    # Same layout as Debian and Ubuntu: /etc/os-release -> ../usr/lib/os-release.
+    mkdir -p "$fixture/root/usr/lib"
+    printf 'ID=ubuntu\nID_LIKE=debian\n' > "$fixture/root/usr/lib/os-release"
+    ln -s ../usr/lib/os-release "$fixture/root/etc/os-release"
     printf '%%YAML 1.1\n---\n' > "$fixture/root/etc/suricata/suricata.yaml"
     cat > "$fixture/root/etc/6dainas-os/casaos.conf" <<'EOF'
 [app]
@@ -266,6 +269,16 @@ dbip="$happy/root/var/lib/6dainas-os/security/DBIP-City-Lite.mmdb"
 
 assert_contains "$suricata_yaml" 'HOME_NET: "\[10\.0\.0\.0/8,172\.16\.0\.0/12,192\.168\.0\.0/16,100\.64\.0\.0/10,10\.0\.0\.0/24,fd42:6d::/64\]"'
 assert_contains "$suricata_yaml" 'interface: enp0s31f6'
+# --include replaces the packaged "vars" node, so the include must define every
+# group ET Open rules reference (a missing HTTP_SERVERS fails thousands of rules).
+for group in EXTERNAL_NET HTTP_SERVERS SMTP_SERVERS SQL_SERVERS DNS_SERVERS \
+    TELNET_SERVERS AIM_SERVERS DC_SERVERS DNP3_SERVER DNP3_CLIENT MODBUS_CLIENT \
+    MODBUS_SERVER ENIP_CLIENT ENIP_SERVER HTTP_PORTS SHELLCODE_PORTS ORACLE_PORTS \
+    SSH_PORTS DNP3_PORTS MODBUS_PORTS FILE_DATA_PORTS FTP_PORTS GENEVE_PORTS \
+    VXLAN_PORTS TEREDO_PORTS; do
+    assert_contains "$suricata_yaml" "^[[:space:]]+${group}: "
+done
+assert_contains "$suricata_yaml" '^[[:space:]]+HTTP_SERVERS: "\$HOME_NET"$'
 assert_contains "$suricata_yaml" '^[[:space:]]+payload: no$'
 assert_contains "$suricata_yaml" '^[[:space:]]+payload-printable: no$'
 assert_contains "$suricata_yaml" '^[[:space:]]+packet: no$'

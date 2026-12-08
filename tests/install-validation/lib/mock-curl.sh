@@ -51,7 +51,7 @@ if [[ "${SIXDAINAS_AI_RUNTIME_TEST:-0}" == 1 ]]; then
             http://127.0.0.1:11435/api/tags)
                 printf 'ai-tags\n' >> /tmp/mock-ai-curl.log
                 if [[ -f /tmp/mock-ai-model-installed ]]; then
-                    emit_ai_response '{"models":[{"name":"qwen3:0.6b","digest":"sha256:7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435"}]}'
+                    emit_ai_response '{"models":[{"name":"qwen3:0.6b","digest":"7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435"}]}'
                 else
                     emit_ai_response '{"models":[]}'
                 fi

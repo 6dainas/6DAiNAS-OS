@@ -62,6 +62,9 @@ SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
 readonly DEFAULT_SIXDAINAS_VERSION="v0.6.0-beta.8"
 SIXDAINAS_VERSION="${SIXDAINAS_VERSION:-${DEFAULT_SIXDAINAS_VERSION}}"
 UPDATE_RECOVERY_ARMED=0
+# Set once the new release is committed; an exit after that (an optional
+# feature provisioner failing or Ctrl-C) leaves the updated OS in place.
+UPDATE_RELEASE_COMMITTED=0
 UPDATE_PREVIOUSLY_ACTIVE=()
 declare -A UPDATE_PREVIOUS_UNIT_FILE_STATE=()
 UPDATE_PAYLOAD_ROLLBACK_ARMED=0
@@ -138,7 +141,16 @@ cleanup_updater() {
     # UI 1 polls this exact legacy marker. Publish it only for the lock owner;
     # a second manual updater must never mark the active transaction failed.
     if [[ ${status} -ne 0 && ${UPDATE_LOCK_HELD} -eq 1 ]]; then
-        echo "- FAILED CasaOS upgrade failed" | ${sudo_cmd} tee -a "$upgradeFile" >&2
+        if [[ ${UPDATE_RELEASE_COMMITTED} -eq 1 ]]; then
+            # The OS update itself committed and passed its health checks;
+            # only optional feature provisioning was cut short. Do not tell
+            # UI 1 the upgrade failed.
+            echo "- NOTICE 6DAiNAS-OS was updated; optional feature provisioning was interrupted (exit ${status}). Retry: ${AI_RETRY_COMMAND:-sudo /usr/share/6dainas-os/ai/provision-ollama-cpu.sh}" \
+                | ${sudo_cmd} tee -a "$upgradeFile" >&2
+            echo "- OK CasaOS upgrade successfully" | ${sudo_cmd} tee -a "$upgradeFile"
+        else
+            echo "- FAILED CasaOS upgrade failed" | ${sudo_cmd} tee -a "$upgradeFile" >&2
+        fi
     fi
     if [[ ${UPDATE_LOCK_HELD} -eq 1 ]]; then
         flock --unlock 9 2>/dev/null || true
@@ -736,6 +748,7 @@ commit_release_transaction() {
         || Show 1 "Failed to persist the committed update phase."
     UPDATE_PAYLOAD_ROLLBACK_ARMED=0
     UPDATE_RECOVERY_ARMED=0
+    UPDATE_RELEASE_COMMITTED=1
     safe_remove_transaction_dir
 }
 
