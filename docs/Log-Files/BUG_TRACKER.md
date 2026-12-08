@@ -1,5 +1,7 @@
 # 6DAiNAS-OS Bug Tracker
 
+> **Update 2026-12-08 — real Ubuntu 26.04 update to v0.6.0-beta.8 (Session 28).** The update succeeded (signature verified, 6 services active), but surfaced four installer bugs that the hermetic install tests could not see. All are fixed in [#132](https://github.com/6dainas/6DAiNAS-OS/pull/132) (open; ships in v0.6.0-beta.9): **BUG-012** local-AI digest check, **BUG-013** security sensors and the symlinked `/etc/os-release`, **BUG-014** false "upgrade failed" after a committed update, and **BUG-004** below (pushd noise). Also: [#100](https://github.com/6dainas/6DAiNAS-OS/issues/100) (rclone package 404) is verified fixed since beta.7 (the live site serves the 29 MB package), and BUG-003's in-repo cause is tracked in [#11](https://github.com/6dainas/6DAiNAS-OS/issues/11).
+>
 > **Update 2026-11-01 — repository audit.** Bugs found by the November 2026 audit are tracked as GitHub issues labelled `audit-2026-11` (#1–#63) rather than new BUG-nnn entries. Full report: [`docs/Audit/2026-11-Repository-Audit.md`](../Audit/2026-11-Repository-Audit.md); plan: Phases 4A–4G and 5 in [`PHASE_TRACKER.md`](PHASE_TRACKER.md).
 >
 > **New crash, hang and install bugs:** network installs/updates always fail at the checksum lookup ([#9](https://github.com/6dainas/6DAiNAS-OS/issues/9)); gateway route map race crashes the gateway ([#10](https://github.com/6dainas/6DAiNAS-OS/issues/10)); message-bus `Unsubscribe` deadlock and fan-out races ([#30](https://github.com/6dainas/6DAiNAS-OS/issues/30)); storage disk-busy map race ([#31](https://github.com/6dainas/6DAiNAS-OS/issues/31)); `update.sh` deletes rclone and aborts mid-upgrade ([#26](https://github.com/6dainas/6DAiNAS-OS/issues/26)).
@@ -13,6 +15,60 @@
 > **Update 2026-05-18 — deferred-rename superseded by [v0.6.0-beta](https://github.com/6dainas/6DAiNAS-OS/releases/tag/v0.6.0-beta):** the on-disk paths have been renamed from `/etc/casaos`, `/var/run/casaos`, `/var/lib/casaos`, `/var/log/casaos`, `/usr/share/casaos` to `/etc/6dainas-os`, `/var/run/6dainas-os`, `/var/lib/6dainas-os`, `/var/log/6dainas-os`, `/usr/share/6dainas-os`. Fresh installs land directly on the new paths; in-place upgrades from v0.5.x auto-invoke `installer/6dainas-migrate-paths.sh` (8-stage migration with backup tarballs, atomic moves, compat symlinks, compose rewrites). Rollback via `installer/6dainas-migrate-paths-rollback.sh`. The deferred-rename rationale in [`docs/Legacy-Path-Naming.md`](../Legacy-Path-Naming.md) is now historical and no longer in force. See Phase 4.0 in [`PHASE_TRACKER.md`](PHASE_TRACKER.md) for details.
 >
 > **Historical context (2026-05-17):** the codebase was made **rename-ready** via the `pkg/platform` abstraction shipped in commits `6af8dda4`/`7a24584b`/`5bac7b1a` — all hardcoded paths in 14 Go files + 7 shell scripts route through `platform.*()` functions / `SIXDAINAS_*` env vars. The actual default flip and on-disk rename was executed in Sessions 23+24 and released as v0.6.0-beta on 2026-05-18.
+
+---
+
+## BUG-012: Local AI Never Provisions — "The pulled model did not match the release-pinned digest"
+- **Status:** FIXED in [#132](https://github.com/6dainas/6DAiNAS-OS/pull/132) (2026-12-08; ships in v0.6.0-beta.9)
+- **Severity:** Major — local Copilot model never becomes ready on any real machine
+- **Found:** v0.6.0-beta.8, real Ubuntu 26.04 update; repeats on every `sudo 6dainas-ai-retry`
+- **Component:** `installer/ai/provision-ollama-cpu.sh` → `verify_model`
+
+### Root Cause
+Ollama's `/api/tags` reports `"digest"` as bare hex. The pin in `installer/ai/ollama-pins.env` is `sha256:7df6b6e0…e435`, and `verify_model` looked for `"digest":"sha256:…"`. Confirmed by running the pinned `ollama/ollama` 0.32.5 image: `qwen3:0.6b` reports `7df6b6e0…e435`, the same hash without the prefix. The model was correct; only the comparison was wrong.
+
+### Why CI missed it
+`tests/install-validation/lib/mock-curl.sh` answered `/api/tags` with the prefixed form, which real Ollama never returns.
+
+### Fix
+`verify_model` accepts the hash with or without `sha256:` (name and digest must still be in the same model object). The mock now returns the real format. New `tests/installer/ai_model_digest_test.sh` fails on the old code.
+
+### Workaround before beta.9
+```bash
+sudo sed -i 's|expected_digest="${SIXDAINAS_OLLAMA_MODEL_DIGEST}"|expected_digest="${SIXDAINAS_OLLAMA_MODEL_DIGEST#sha256:}"|' /usr/share/6dainas-os/ai/provision-ollama-cpu.sh
+sudo 6dainas-ai-retry
+```
+
+---
+
+## BUG-013: Security Sensors Never Provision on Debian/Ubuntu — "A regular /etc/os-release is required."
+- **Status:** FIXED in [#132](https://github.com/6dainas/6DAiNAS-OS/pull/132) (2026-12-08; ships in v0.6.0-beta.9)
+- **Severity:** Major — Cyber Attack Map sensors never become ready on Debian/Ubuntu
+- **Found:** v0.6.0-beta.8, real Ubuntu 26.04 update
+- **Component:** `installer/security/provision-security-sensors.sh`
+
+### Root Cause
+The provisioner required `/etc/os-release` to be a regular file and not a symlink. On Debian and Ubuntu it is a symlink to `../usr/lib/os-release`.
+
+### Why CI missed it
+The test fixture wrote `/etc/os-release` as a plain file.
+
+### Fix
+Follows os-release(5): read `/etc/os-release`, else `/usr/lib/os-release`, following symlinks only to a regular file inside the (test) root. The fixture now uses the real symlinked layout.
+
+---
+
+## BUG-014: "FAILED CasaOS upgrade failed" After a Successful, Committed Update
+- **Status:** FIXED in [#132](https://github.com/6dainas/6DAiNAS-OS/pull/132) (2026-12-08; ships in v0.6.0-beta.9)
+- **Severity:** Medium — misleading; UI 1's update modal shows failure for a healthy, updated NAS
+- **Found:** v0.6.0-beta.8, real Ubuntu 26.04 update (Ctrl-C during AI provisioning)
+- **Component:** `installer/update.sh` → `cleanup_updater`
+
+### Root Cause
+`cleanup_updater` wrote the failure marker on any non-zero exit, including an exit after `commit_release_transaction`, while only the optional AI/security provisioning was running. Nothing was rolled back; the OS stayed on the new release.
+
+### Fix
+`UPDATE_RELEASE_COMMITTED` is set at commit. After it, a non-zero exit logs a NOTICE with the retry command and the success marker UI 1 polls. Before the commit, behaviour is unchanged and rollback still runs.
 
 ---
 
@@ -120,7 +176,7 @@ sudo systemctl restart 6dainas
 ---
 
 ## BUG-004: pushd ubuntu/resolute Warning During Install
-- **Status:** OPEN (Cosmetic)
+- **Status:** FIXED in [#132](https://github.com/6dainas/6DAiNAS-OS/pull/132) (2026-12-08; ships in v0.6.0-beta.9). The fallback to `ubuntu/` already worked; the expected `pushd` error is now silenced (`&>/dev/null`), as the cleanup scripts already did.
 - **Severity:** Cosmetic — warning only, install completes successfully
 - **Found:** v0.5.0
 - **Component:** Installer → `services/*/build/scripts/setup/script.d/*.sh`
