@@ -14,7 +14,7 @@
   <nav class="scroll" id="secnav" aria-label="Sections">
     <a href="#ecosystem">Ecosystem</a><a href="#release">Latest release</a><a href="#ui2sec">UI 2.0</a><a href="#bench">Screens</a><a href="#admin">Admin &amp; invites</a>
     <a href="#architecture">Architecture</a><a href="#platforms">Platforms</a><a href="#flows">Flows</a>
-    <a href="#navigation">Navigation map</a><a href="#v1v2">Inventory</a><a href="#roadmap">Roadmap</a>
+    <a href="#navigation">Navigation map</a><a href="#v1v2">Inventory</a><a href="#ai">6D AI</a><a href="#roadmap">Roadmap</a>
   </nav>
 </div></header>
 
@@ -142,7 +142,81 @@ services/*         Go services</pre></div>
   <div class="tw"><table class="stack" id="invtab"></table></div>
 </div></section>
 
-<section class="band" id="roadmap"><div class="wrap">
+<section class="band" id="ai"><div class="wrap">
+  <div class="sec-head"><div><h2>6D AI: local first, cloud when needed <span class="tag t-new" style="vertical-align:middle">Proposed · 2026-12-08</span></h2><p>The NAS runs the biggest model its hardware can carry. Owners without the hardware can opt in to a hosted model through <code>ai.6dainas.cloud</code>, on a monthly plan. Copilot talks to one router and never needs to know which backend answered.</p></div></div>
+
+  <div class="grid3">
+    <div class="card"><h3>Local GPU <span class="tag t-live">On device</span></h3><ul>
+      <li>Requires a GPU with 12 GB VRAM or more <b>and</b> 32 GB system RAM.</li>
+      <li>Installer detects the GPU, driver and container toolkit, then installs a larger quantized model.</li>
+      <li>Nothing leaves the NAS. Free, with no quota.</li>
+    </ul></div>
+    <div class="card"><h3>Local CPU <span class="tag t-live">Shipping</span></h3><ul>
+      <li>Every other machine. Today: <code>qwen3:0.6b</code> on pinned <code>ollama/ollama</code> 0.32.5, loopback only on 127.0.0.1:11435.</li>
+      <li>Good for short answers and commands; slow for long text.</li>
+      <li>Nothing leaves the NAS.</li>
+    </ul></div>
+    <div class="card"><h3>6D AI Cloud <span class="tag t-new">New</span></h3><ul>
+      <li>Opt-in per NAS. Each message sent to the cloud is labelled in the UI; files are never sent without an explicit action.</li>
+      <li><code>ai.6dainas.cloud</code> holds the Claude API key. The NAS authenticates with a per-device token tied to the owner's 6DAiNAS account.</li>
+      <li>Model and monthly quota come from the plan.</li>
+    </ul></div>
+  </div>
+
+  <h3 style="margin:26px 0 10px">Routing</h3>
+  <div class="card"><p style="margin:0 0 8px">Copilot (UI 2.0) sends every request to the <b>core-api AI router</b>, which tries in order:</p><ol class="steps">
+    <li><b>Local GPU model ready</b> → Ollama on 127.0.0.1 (GPU). Nothing leaves the NAS.</li>
+    <li><b>Cloud enabled for this NAS and quota left</b> → <code>ai.6dainas.cloud</code> → Claude API, model chosen by the plan.</li>
+    <li><b>Local CPU model ready</b> → Ollama on 127.0.0.1 (CPU).</li>
+    <li><b>None</b> → Copilot shows "offline" with the reason and a retry button.</li>
+  </ol></div>
+  <p class="note" style="margin-top:8px">Default order: a capable local GPU first, then the cloud if the owner enabled it, then the small CPU model. The owner can change the order. If the cloud is unreachable or the quota is used up, the router falls back to local and says so in the reply.</p>
+
+  <h3 style="margin:26px 0 10px">Cost basis (Claude API, per 1M tokens)</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>Model</th><th>Input</th><th>Output</th><th>One chat message*</th><th>Messages per US$100</th></tr></thead><tbody>
+    <tr><td data-l="Model">Haiku 5.5 <code>claude-haiku-5-5</code></td><td data-l="Input">$0.10</td><td data-l="Output">$0.50</td><td data-l="Per message">~$0.0005</td><td data-l="Per $100">~200,000</td></tr>
+    <tr><td data-l="Model">Sonnet 5.5 <code>claude-sonnet-5-5</code></td><td data-l="Input">$2</td><td data-l="Output">$10</td><td data-l="Per message">~$0.009</td><td data-l="Per $100">~11,000</td></tr>
+    <tr><td data-l="Model">Opus 5.5 <code>claude-opus-5-5</code></td><td data-l="Input">$4</td><td data-l="Output">$20</td><td data-l="Per message">~$0.018</td><td data-l="Per $100">~5,500</td></tr>
+  </tbody></table></div>
+  <p class="note" style="margin-top:8px">*Estimate for about 2,000 input and 500 output tokens. Thinking tokens raise the real cost; prompt caching of repeated context lowers it. Measure real usage in the beta before fixing prices. Plans are quotas, never unlimited: a few heavy Sonnet or Opus users could otherwise spend a month's budget in days.</p>
+
+  <h3 style="margin:26px 0 10px">Plans (shape only; prices not decided)</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>Plan</th><th>Cloud models</th><th>Monthly quota (example)</th><th>Notes</th></tr></thead><tbody>
+    <tr><td data-l="Plan"><b>Free</b></td><td data-l="Models">Local only, plus a small Haiku trial</td><td data-l="Quota">~50 cloud messages</td><td data-l="Notes">Verified account required, to limit abuse.</td></tr>
+    <tr><td data-l="Plan"><b>Plus</b></td><td data-l="Models">Haiku 5.5</td><td data-l="Quota">~3,000 messages</td><td data-l="Notes">Most owners.</td></tr>
+    <tr><td data-l="Plan"><b>Pro</b></td><td data-l="Models">Haiku + Sonnet 5.5</td><td data-l="Quota">~500 Sonnet + more Haiku</td><td data-l="Notes">File summaries, scripts, troubleshooting.</td></tr>
+    <tr><td data-l="Plan"><b>Max</b></td><td data-l="Models">+ Opus 5.5</td><td data-l="Quota">~300 Opus</td><td data-l="Notes">Power users.</td></tr>
+  </tbody></table></div>
+  <p class="note" style="margin-top:8px">Pricing rule: plan price at least 3× the API cost of its quota, to cover payment fees, 18% GST, servers and margin. Meter internally in credits (an Opus message costs more credits than a Haiku one).</p>
+
+  <div class="grid2" style="margin-top:26px">
+    <div class="card"><h3>Before charging anyone</h3><ul>
+      <li>Confirm that the API credit linked to the owner's Claude plan may be used for a paid service under Anthropic's Commercial Terms. Until then, treat it as a development and test budget only.</li>
+      <li>Run the business on its own Claude Console organization with a spend limit.</li>
+      <li>The API key never ships to a NAS: only <code>ai.6dainas.cloud</code> holds it.</li>
+      <li>Privacy policy for India's DPDP Act 2023; opt-in only; per-message cloud label.</li>
+      <li>6DAiNAS is responsible for how its users use the model: per-account rate limits, abuse blocking, audit log.</li>
+      <li>Payments (for example Razorpay) and GST invoicing: check with a CA.</li>
+    </ul></div>
+    <div class="card"><h3>Phases</h3><ol class="steps">
+      <li><b>P0 Decisions:</b> credit terms, business org, plan prices, privacy policy.</li>
+      <li><b>P1 Local GPU tier:</b> hardware detection and a GPU model in the installer. Useful on its own, no billing needed.</li>
+      <li><b>P2 Cloud gateway MVP:</b> Haiku only, internal users, auth, quota and opt-in UI.</li>
+      <li><b>P3 Billing:</b> plans, payments, GST invoices, usage dashboard on 6DAiNAS-WEB.</li>
+      <li><b>P4 Launch:</b> Free and Plus first, Pro and Max after real usage data.</li>
+    </ol></div>
+  </div>
+
+  <h3 style="margin:26px 0 10px">Open decisions</h3>
+  <ol class="steps" style="font-size:15px">
+    <li>Is 12 GB VRAM + 32 GB RAM the right GPU threshold? NVIDIA only, or AMD (ROCm) too?</li>
+    <li>Will cloud AI run under a separate business Claude Console organization?</li>
+    <li>Does the Free plan include a cloud trial, or local only?</li>
+    <li>Start with P1 (local GPU tier)? Recommended: it needs no billing or legal work and helps every owner with the hardware.</li>
+  </ol>
+</div></section>
+
+<section class="band alt" id="roadmap"><div class="wrap">
   <div class="sec-head"><div><h2>Delivery plan, 16 weeks</h2><p>Backend and admin first, so every native app launches with multi-user support.</p></div></div>
   <div class="rm" id="rm"></div>
 </div></section>

@@ -2,11 +2,53 @@
 
 > **Project:** CasaOS → 6DAiNAS-OS rebuild  
 > **Report cadence:** Weekly (Friday)  
-> **Last updated:** 2026-05-18 (Week 20 — Session 27: comprehensive UI/UX & frontend dashboard analysis report shipped at `docs/UIUX/UIUX-Report.md` — 12 new widget proposals + 6-month roadmap + 10 quick wins)
+> **Last updated:** 2026-12-08 (Week 49 — Session 28: v0.6.0-beta.8, the first signed release; stable-release blockers #53/#54/#55 merged; real-host update findings; 6D AI plan)
 
 ---
 
-## Week 20 — 2026-05-09 → 2026-05-18 *(Current)*
+## Week 49 — 2026-12-07 → 2026-12-08 *(Current)*
+
+> Weeks 45–48 (2026-11-02 → 2026-12-06: releases v0.6.0-beta.4 to beta.7) were not written up here; see the GitHub releases and merged PRs.
+
+### Summary
+
+v0.6.0-beta.8 shipped as the **first signed release** and was verified on the live install site and on a real Ubuntu 26.04 machine. Ten PRs merged with full green CI: UI 2.0 to main, Dec-2026 security advisories, grouped dependency updates, release signing, and the three stable-release blockers (#53, #54, #55). The real-host update found four bugs the mocked CI could not see, now fixed in #132. A local-GPU plus hosted-cloud plan for 6D AI was written into the ecosystem design.
+
+### Session 28 — Signed release, stable blockers, live-update findings, 6D AI plan
+
+**Dates:** 2026-12-07 → 2026-12-08
+
+| Task | Output | Status |
+|------|--------|--------|
+| Merge security advisory fixes | #124 (Go: x/net, gobwas/ws, gorilla/websocket; go.work go 1.26.0), #123 (UI) | ✅ |
+| Merge UI 2.0 to main | #125: tab bar, storage, terminal/logs, custom app install, welcome, profile | ✅ |
+| Sort 36 Dependabot PRs | #126 (Go group) and #127 (UI group) merged; 22 superseded PRs closed; #73 (Node 25, EOL) closed; 12 held with reasons | ✅ |
+| Release signing | #121 merged; test releases signed with a throwaway key in install tests | ✅ |
+| Rotate the signing key | Exposed in a session log before first use, rotated; 3 encrypted backups (USB, external drive, Google Drive) with README; plain key shredded | ✅ |
+| Release v0.6.0-beta.8 | #128; release workflow 12/12; live signature verified; 7 scenarios / 709 assertions against the live files | ✅ |
+| Stable blockers | #129 (#55 health), #130 (#53 SQLite errors, WAL, fail-fast, crash-loop rollback), #131 (#54 crash/hang bugs) | ✅ |
+| Real Ubuntu 26.04 update | Update succeeded; BUG-012/013/014 + BUG-004 found and fixed in #132 | 🟡 #132 in CI |
+| 6D AI plan | Design artifact section "6D AI"; Phase 6 (proposed) | 📝 |
+| Logs | MASTER_LOG, PHASE_TRACKER, BUG_TRACKER, WEEKLY_REPORT updated (#133) | ✅ |
+
+### Lessons learned
+
+- **Mocks must match the real service's output format.** BUG-012 and BUG-013 passed CI only because the mock (`/api/tags` with a `sha256:` prefix) and the fixture (plain-file `/etc/os-release`) differed from real systems. Tests now use the real formats.
+- **A real-host update is still required before calling a release done.** Same lesson as Sessions 25–26: the hermetic harness mocks systemctl, docker and curl.
+- **Never print a private key in a logged session.** Use `cp`, not `cat`, when backing up secrets.
+- **The install Worker serves the release tag, not main**, so installer fixes reach users only through a release.
+
+### Next
+
+1. Merge #132 and #133, then release **v0.6.0-beta.9** (BUG-012/013/014, #53/#54/#55 fixes).
+2. Re-run a real update on Ubuntu 26.04 and confirm local AI and security sensors become ready.
+3. Stable v0.6.0 follow-ups: versioned migrations and online backup (#53), `/healthz` decision (#55), install-job table (#54).
+4. 6D AI: owner decisions (GPU threshold, business Console org, Free-plan trial), then start P1 (local GPU tier).
+5. Owner actions: #25 browser check of UI items, #21 OAuth app registration, close #100.
+
+---
+
+## Week 20 — 2026-05-09 → 2026-05-18
 
 ### Summary
 
