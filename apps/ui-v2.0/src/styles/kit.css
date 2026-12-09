@@ -142,3 +142,11 @@ html[data-glow-pattern='top'] .ui-card::before { background: linear-gradient(180
 .ui-dialog p { margin: 0; color: var(--text-soft); font-size: var(--font-size-body); line-height: var(--line-height-body); }
 .ui-dialog-close { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; }
 .ui-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+/* ---------- filter chips, right-aligned menus ---------- */
+.ui-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ui-chips button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text-soft); font: inherit; font-size: var(--font-size-body-small); cursor: pointer; }
+.ui-chips button:hover { border-color: var(--line-strong); }
+.ui-chips button[aria-pressed='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); font-weight: 600; }
+.ui-chips button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.ui-menu.ui-menu-right { left: auto; right: 0; }

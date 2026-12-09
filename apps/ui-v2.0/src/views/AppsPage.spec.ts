@@ -1,138 +1,315 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AppsPage from './AppsPage.vue'
 
-const lifecycleMock = vi.hoisted(() => vi.fn())
+const service = vi.hoisted(() => ({
+  setLifecycle: vi.fn(), updateApp: vi.fn(), uninstall: vi.fn(), getLogs: vi.fn(), checkHealth: vi.fn(),
+  getComposeFile: vi.fn(), getTips: vi.fn(), validateSettings: vi.fn(), applySettings: vi.fn(),
+}))
+const downloadMock = vi.hoisted(() => vi.fn())
+
+vi.mock('@/utils/download', () => ({ downloadText: downloadMock }))
 
 vi.mock('@/services/apps', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/services/apps')>(),
-  appsService: {
-    setLifecycle: lifecycleMock,
-    updateApp: vi.fn(),
-    getLogs: vi.fn().mockResolvedValue('service ready'),
-    checkHealth: vi.fn().mockResolvedValue(true),
-  },
+  appsService: service,
 }))
 
 vi.mock('@/composables/use-apps', async () => {
   const { ref } = await import('vue')
   const snapshot = ref({
-    source: 'live',
-    refreshedAt: new Date().toISOString(),
-    warnings: [],
-    installedCount: 2,
-    runningCount: 1,
-    updateCount: 0,
-    attentionCount: 0,
-    resourceWatchCount: 0,
+    source: 'live', refreshedAt: new Date().toISOString(), warnings: [],
+    installedCount: 3, runningCount: 1, updateCount: 1, attentionCount: 0, resourceWatchCount: 0,
     apps: [
-      {
-        id: 'media', kind: 'compose', name: 'Media Vault', category: 'Official compose app',
-        status: 'running', launchUrl: 'http://nas:8097/', cpuPercent: 3, memoryBytes: 512,
-        memoryPercent: 25, updateAvailable: false, canManage: true,
-      },
-      {
-        id: 'legacy', kind: 'container', name: 'Legacy Worker', category: 'Legacy container',
-        status: 'exited', cpuPercent: 0, memoryBytes: 0, memoryPercent: 0,
-        updateAvailable: false, canManage: false,
-      },
+      { id: 'media', kind: 'compose', name: 'Media Vault', category: 'Official compose app', status: 'running', launchUrl: 'http://nas:8097/', cpuPercent: 3, memoryBytes: 512 * 1024 * 1024, memoryPercent: 25, updateAvailable: false, canManage: true },
+      { id: 'photos', kind: 'compose', name: 'Photo Box', category: 'Compose app', status: 'exited', cpuPercent: 0, memoryBytes: 0, memoryPercent: 0, updateAvailable: true, updateVersion: '2.1.0', canManage: true },
+      { id: 'legacy', kind: 'container', name: 'Legacy Worker', category: 'Legacy container', status: 'exited', cpuPercent: 0, memoryBytes: 0, memoryPercent: 0, updateAvailable: false, canManage: false },
     ],
   })
   return {
     useApps: () => ({
-      snapshot,
-      loading: ref(false),
-      refreshing: ref(false),
-      error: ref(null),
-      refreshApps: vi.fn(),
-      startAppsPolling: vi.fn(),
-      stopAppsPolling: vi.fn(),
+      snapshot, loading: ref(false), refreshing: ref(false), error: ref(null),
+      refreshApps: vi.fn(), startAppsPolling: vi.fn(), stopAppsPolling: vi.fn(),
     }),
   }
 })
 
+const card = (wrapper: VueWrapper, name: string) => wrapper.findAll('.app-card').find((item) => item.get('h2').text() === name)!
+const action = (wrapper: VueWrapper, name: string, label: string) => card(wrapper, name).findAll('.app-card-actions button, .app-card-actions a').find((item) => item.text().trim() === label)!
+const menuItem = async (wrapper: VueWrapper, name: string, label: string) => (await openMenu(wrapper, name)).findAll('button').find((item) => item.text().includes(label))!
+const dialogButton = (wrapper: VueWrapper, label: string) => wrapper.findAll('.ui-dialog button').find((item) => item.text().trim() === label)!
+async function openMenu(wrapper: VueWrapper, name: string) {
+  await card(wrapper, name).get(`button[aria-label="More for ${name}"]`).trigger('click')
+  return card(wrapper, name).get('.ui-menu')
+}
+
 describe('AppsPage', () => {
-  it('filters live installed apps through the shared search query', async () => {
-    const wrapper = mount(AppsPage, { props: { searchQuery: 'media' } })
-
-    expect(wrapper.text()).toContain('Media Vault')
-    expect(wrapper.text()).not.toContain('Legacy Worker')
-    expect(wrapper.text()).toContain('1 of 2 apps')
+  beforeEach(() => {
+    Object.values(service).forEach((mock) => mock.mockReset())
+    service.getLogs.mockResolvedValue('service ready')
+    service.checkHealth.mockResolvedValue(true)
+    service.getComposeFile.mockResolvedValue('name: photos\nservices:\n  web:\n    image: photo-box:2\n')
+    service.getTips.mockResolvedValue('Sign in as admin / changeme.')
+    service.validateSettings.mockResolvedValue('')
+    service.applySettings.mockResolvedValue('')
+    downloadMock.mockReset()
   })
 
-  it('supports route-local search and a real list/grid view switch', async () => {
+  it('lists every app with its state as a shape and a word, and no stat tiles', () => {
     const wrapper = mount(AppsPage)
-
-    await wrapper.get('.apps-local-search input').setValue('legacy')
-    expect(wrapper.text()).toContain('Legacy Worker')
-    expect(wrapper.find('.managed-app-grid').text()).not.toContain('Media Vault')
-    expect(wrapper.text()).toContain('1 of 2 apps')
-
-    await wrapper.get('[aria-label="List view"]').trigger('click')
-    expect(wrapper.get('.managed-app-grid').classes()).toContain('list-view')
-    expect(wrapper.get('[aria-label="List view"]').attributes('aria-pressed')).toBe('true')
-  })
-
-  it('requires confirmation before restarting a compose app', async () => {
-    lifecycleMock.mockReset().mockResolvedValue(undefined)
-    const wrapper = mount(AppsPage)
-    const mediaCard = wrapper.findAll('.managed-app-card').find((card) => card.text().includes('Media Vault'))!
-    const restartButton = mediaCard.findAll('button').find((button) => button.text().includes('Restart'))
-    expect(restartButton).toBeDefined()
-    await restartButton!.trigger('click')
-
-    expect(lifecycleMock).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('Restart application?')
-
-    await wrapper.get('.app-modal-actions button:last-child').trigger('click')
-    await flushPromises()
-    expect(lifecycleMock).toHaveBeenCalledWith('media', 'restart')
-  })
-
-  it('moves, traps, restores, and escapes focus for both application dialogs', async () => {
-    const wrapper = mount(AppsPage, { attachTo: document.body })
-    const mediaCard = wrapper.findAll('.managed-app-card').find((card) => card.text().includes('Media Vault'))!
-    const restartButton = mediaCard.findAll('button').find((button) => button.text().includes('Restart'))!
-    ;(restartButton.element as HTMLElement).focus()
-    await restartButton.trigger('click')
-    await flushPromises()
-
-    const cancel = wrapper.get('[data-modal-initial-focus]')
-    expect(document.activeElement).toBe(cancel.element)
-    const confirm = wrapper.get('.app-modal-actions button:last-child')
-    ;(confirm.element as HTMLElement).focus()
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
-    expect(document.activeElement).toBe(wrapper.get('.app-modal-close').element)
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    await flushPromises()
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
-    expect(document.activeElement).toBe(restartButton.element)
-
-    const logsButton = mediaCard.findAll('button').find((button) => button.text().includes('Logs'))!
-    ;(logsButton.element as HTMLElement).focus()
-    await logsButton.trigger('click')
-    await flushPromises()
-    expect(document.activeElement).toBe(wrapper.get('[data-modal-initial-focus]').element)
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    await flushPromises()
-    expect(wrapper.find('.app-logs-modal').exists()).toBe(false)
-    expect(document.activeElement).toBe(logsButton.element)
+    expect(wrapper.get('.ui-title p').text()).toBe('3 installed · 1 running · 1 update')
+    expect(card(wrapper, 'Media Vault').text()).toContain('✓ Running')
+    expect(card(wrapper, 'Media Vault').text()).toContain('CPU 3.0% · RAM 512.0 MB')
+    expect(card(wrapper, 'Photo Box').text()).toContain('■ Stopped')
+    expect(wrapper.find('.app-summary-grid').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Resource Watch')
     wrapper.unmount()
   })
 
-  it('opens the custom app install dialog from + Add App and focuses the YAML editor', async () => {
+  it('filters with the header search and with the chips', async () => {
+    const wrapper = mount(AppsPage, { props: { searchQuery: 'vault' } })
+    expect(wrapper.findAll('.app-card').map((item) => item.get('h2').text())).toEqual(['Media Vault'])
+    await wrapper.setProps({ searchQuery: '' })
+
+    const chips = wrapper.findAll('.ui-chips button')
+    expect(chips.map((chip) => chip.text())).toEqual(['All 3', 'Running 1', 'Stopped 2', 'Needs attention 0', 'Updates 1'])
+    await chips[2].trigger('click')
+    expect(wrapper.findAll('.app-card').map((item) => item.get('h2').text())).toEqual(['Legacy Worker', 'Photo Box'])
+    await chips[3].trigger('click')
+    expect(wrapper.find('.app-card').exists()).toBe(false)
+    expect(wrapper.text()).toContain('No app matches')
+    wrapper.unmount()
+  })
+
+  it('asks before stopping an app, then stops it', async () => {
     const wrapper = mount(AppsPage, { attachTo: document.body })
-    const addButton = wrapper.get('.apps-add-button')
-    expect(addButton.attributes('disabled')).toBeUndefined()
-
-    await addButton.trigger('click')
+    await action(wrapper, 'Media Vault', 'Stop').trigger('click')
     await flushPromises()
+    expect(service.setLifecycle).not.toHaveBeenCalled()
+    expect(wrapper.get('.ui-dialog').text()).toContain('Stop Media Vault?')
 
-    expect(wrapper.get('.custom-install-modal').attributes('role')).toBe('dialog')
-    expect(document.activeElement).toBe(wrapper.get('#custom-install-yaml').element)
+    await dialogButton(wrapper, 'Stop').trigger('click')
+    await flushPromises()
+    expect(service.setLifecycle).toHaveBeenCalledWith('media', 'stop')
+    expect(wrapper.find('.ui-dialog').exists()).toBe(false)
+    expect(wrapper.get('.ui-banner.ok').text()).toContain('Media Vault is stopping.')
+    wrapper.unmount()
+  })
+
+  it('asks before restarting, and cancels without doing anything', async () => {
+    const wrapper = mount(AppsPage, { attachTo: document.body })
+    await action(wrapper, 'Media Vault', 'Restart').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.ui-dialog').text()).toContain('Restart Media Vault?')
+    await dialogButton(wrapper, 'Cancel').trigger('click')
+    expect(wrapper.find('.ui-dialog').exists()).toBe(false)
+    expect(service.setLifecycle).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('starts a stopped app at once: starting interrupts nobody', async () => {
+    const wrapper = mount(AppsPage)
+    await action(wrapper, 'Photo Box', 'Start').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.ui-dialog').exists()).toBe(false)
+    expect(service.setLifecycle).toHaveBeenCalledWith('photos', 'start')
+    wrapper.unmount()
+  })
+
+  it('shows a waiting update as a mark on the card and keeps the update in the menu', async () => {
+    const wrapper = mount(AppsPage, { attachTo: document.body })
+    expect(card(wrapper, 'Photo Box').get('.ui-pill.info').text()).toBe('↑ Update')
+    expect(card(wrapper, 'Photo Box').findAll('.app-card-actions button').some((item) => item.text().includes('Update'))).toBe(false)
+    expect(card(wrapper, 'Media Vault').find('.ui-pill.info').exists()).toBe(false)
+
+    const menu = await openMenu(wrapper, 'Photo Box')
+    await menu.findAll('button').find((item) => item.text().includes('Update to 2.1.0'))!.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.ui-dialog').text()).toContain('Update Photo Box to 2.1.0?')
+    await dialogButton(wrapper, 'Update').trigger('click')
+    await flushPromises()
+    expect(service.updateApp).toHaveBeenCalledWith('photos')
+    wrapper.unmount()
+  })
+
+  it('uninstalls and keeps the data folders unless told otherwise', async () => {
+    const wrapper = mount(AppsPage, { attachTo: document.body })
+    let menu = await openMenu(wrapper, 'Photo Box')
+    await menu.findAll('button').find((item) => item.text().includes('Uninstall'))!.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.ui-dialog').text()).toContain('its images and its Docker volumes are removed')
+    expect(wrapper.get('.ui-dialog').text()).toContain('Its data folders are kept')
+    await dialogButton(wrapper, 'Uninstall').trigger('click')
+    await flushPromises()
+    expect(service.uninstall).toHaveBeenLastCalledWith('photos', false)
+
+    menu = await openMenu(wrapper, 'Photo Box')
+    await menu.findAll('button').find((item) => item.text().includes('Uninstall'))!.trigger('click')
+    await flushPromises()
+    await wrapper.get('.ui-dialog input[type="checkbox"]').setValue(true)
+    await dialogButton(wrapper, 'Uninstall').trigger('click')
+    await flushPromises()
+    expect(service.uninstall).toHaveBeenLastCalledWith('photos', true)
+    wrapper.unmount()
+  })
+
+  it('keeps the dialog open and says why when the server refuses', async () => {
+    service.setLifecycle.mockRejectedValue(new Error('The app is busy.'))
+    const wrapper = mount(AppsPage, { attachTo: document.body })
+    await action(wrapper, 'Media Vault', 'Stop').trigger('click')
+    await flushPromises()
+    await dialogButton(wrapper, 'Stop').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.ui-dialog .ui-banner.bad').text()).toContain('The app is busy.')
+    wrapper.unmount()
+  })
+
+  it('checks health from the menu and shows the answer on the card', async () => {
+    service.checkHealth.mockResolvedValue(false)
+    const wrapper = mount(AppsPage)
+    const menu = await openMenu(wrapper, 'Media Vault')
+    await menu.findAll('button').find((item) => item.text().includes('Check health'))!.trigger('click')
+    await flushPromises()
+    expect(service.checkHealth).toHaveBeenCalledWith('media')
+    expect(card(wrapper, 'Media Vault').get('.app-card-health').text()).toBe('! Health check failed')
+    wrapper.unmount()
+  })
+
+  it('shows an app started elsewhere without offering to manage it', async () => {
+    const wrapper = mount(AppsPage)
+    expect(card(wrapper, 'Legacy Worker').text()).toContain('Started outside 6DAiNAS-OS')
+    expect(action(wrapper, 'Legacy Worker', 'Start').attributes('disabled')).toBeDefined()
+    expect(action(wrapper, 'Legacy Worker', 'Logs').attributes('disabled')).toBeDefined()
+    const menu = await openMenu(wrapper, 'Legacy Worker')
+    expect(menu.findAll('button').every((item) => item.attributes('disabled') !== undefined)).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('opens the logs in a dialog, moves focus in, and returns it on Escape', async () => {
+    const wrapper = mount(AppsPage, { attachTo: document.body })
+    const trigger = action(wrapper, 'Media Vault', 'Logs')
+    ;(trigger.element as HTMLElement).focus()
+    await trigger.trigger('click')
+    await flushPromises()
+    expect(service.getLogs).toHaveBeenCalledWith('media', 200)
+    expect(wrapper.get('.apps-logs').text()).toBe('service ready')
+    expect(document.activeElement).toBe(wrapper.get('.ui-dialog .ui-dialog-close').element)
+
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flushPromises()
-    expect(wrapper.find('.custom-install-modal').exists()).toBe(false)
+    expect(wrapper.find('.ui-dialog').exists()).toBe(false)
+    expect(document.activeElement).toBe(trigger.element)
+    wrapper.unmount()
+  })
+
+  it('shows the tips kept with an app', async () => {
+    const wrapper = mount(AppsPage, { attachTo: document.body })
+    await (await menuItem(wrapper, 'Photo Box', 'Tips')).trigger('click')
+    await flushPromises()
+    expect(service.getTips).toHaveBeenCalledWith('photos')
+    expect(wrapper.get('.ui-dialog').text()).toContain('Tips · Photo Box')
+    expect(wrapper.get('.apps-tips').text()).toBe('Sign in as admin / changeme.')
+
+    service.getTips.mockResolvedValue('')
+    await dialogButton(wrapper, 'Close').trigger('click')
+    await (await menuItem(wrapper, 'Media Vault', 'Tips')).trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.ui-dialog').text()).toContain('This app has no tips.')
+    wrapper.unmount()
+  })
+
+  it('saves a changed Compose file only after the NAS has checked that exact text', async () => {
+    const wrapper = mount(AppsPage, { attachTo: document.body })
+    await (await menuItem(wrapper, 'Photo Box', 'Settings')).trigger('click')
+    await flushPromises()
+    expect(service.getComposeFile).toHaveBeenCalledWith('photos')
+    const editor = wrapper.get('.app-settings-dialog textarea')
+    expect((editor.element as HTMLTextAreaElement).value).toContain('image: photo-box:2')
+    expect(dialogButton(wrapper, 'Check file').attributes('disabled')).toBeDefined()
+
+    const changed = 'name: photos\nservices:\n  web:\n    image: photo-box:3\n'
+    await editor.setValue(changed)
+    expect(wrapper.findAll('.ui-dialog button').some((item) => item.text().trim() === 'Save and apply')).toBe(false)
+    await dialogButton(wrapper, 'Check file').trigger('click')
+    await flushPromises()
+    expect(service.validateSettings).toHaveBeenCalledWith('photos', changed)
+    expect(service.applySettings).not.toHaveBeenCalled()
+    expect(wrapper.get('.app-settings-dialog .ui-banner.ok').text()).toContain('passed the check')
+
+    // editing again withdraws the pass
+    await editor.setValue(`${changed}# note\n`)
+    expect(wrapper.findAll('.ui-dialog button').some((item) => item.text().trim() === 'Save and apply')).toBe(false)
+    await editor.setValue(changed)
+    await dialogButton(wrapper, 'Save and apply').trigger('click')
+    await flushPromises()
+    expect(service.applySettings).toHaveBeenCalledWith('photos', changed)
+    expect(wrapper.find('.app-settings-dialog').exists()).toBe(false)
+    expect(wrapper.get('.ui-banner.ok').text()).toContain('The new Compose file for Photo Box is being applied.')
+    wrapper.unmount()
+  })
+
+  it('does not throw away an edited Compose file on Escape or a click outside', async () => {
+    const wrapper = mount(AppsPage, { attachTo: document.body })
+    await (await menuItem(wrapper, 'Photo Box', 'Settings')).trigger('click')
+    await flushPromises()
+    await wrapper.get('.app-settings-dialog textarea').setValue('name: photos\nservices: {}\n')
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await wrapper.get('.ui-dialog-backdrop').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.app-settings-dialog').exists()).toBe(true)
+
+    await dialogButton(wrapper, 'Discard and close').trigger('click')
+    expect(wrapper.find('.app-settings-dialog').exists()).toBe(false)
+    expect(service.applySettings).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('lists the port problems the NAS finds and does not offer to save', async () => {
+    const { ComposeValidationError } = await import('@/services/apps')
+    service.validateSettings.mockRejectedValue(new ComposeValidationError('there are ports in use', 400, {
+      portsInUse: { tcp: ['8080'], udp: [] }, portsOutOfRange: ['70000'],
+    }))
+    const wrapper = mount(AppsPage, { attachTo: document.body })
+    await (await menuItem(wrapper, 'Photo Box', 'Settings')).trigger('click')
+    await flushPromises()
+    await wrapper.get('.app-settings-dialog textarea').setValue('name: photos\nservices: {}\n')
+    await dialogButton(wrapper, 'Check file').trigger('click')
+    await flushPromises()
+    const problem = wrapper.get('.app-settings-problem').text()
+    expect(problem).toContain('there are ports in use')
+    expect(problem).toContain('TCP ports already in use: 8080')
+    expect(problem).toContain('Ports out of range: 70000')
+    expect(wrapper.findAll('.ui-dialog button').some((item) => item.text().trim() === 'Save and apply')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('goes from Settings to the uninstall question', async () => {
+    const wrapper = mount(AppsPage, { attachTo: document.body })
+    await (await menuItem(wrapper, 'Photo Box', 'Settings')).trigger('click')
+    await flushPromises()
+    await wrapper.findAll('.app-settings-dialog button').find((item) => item.text().includes('Uninstall'))!.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.app-settings-dialog').exists()).toBe(false)
+    expect(wrapper.get('.ui-dialog').text()).toContain('Uninstall Photo Box?')
+    expect(service.uninstall).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('exports the Compose file from the menu', async () => {
+    const wrapper = mount(AppsPage)
+    await (await menuItem(wrapper, 'Photo Box', 'Export Compose file')).trigger('click')
+    await flushPromises()
+    expect(downloadMock).toHaveBeenCalledWith('photos-docker-compose.yml', expect.stringContaining('image: photo-box:2'), 'application/yaml')
+    wrapper.unmount()
+  })
+
+  it('opens the custom app dialog from the Add menu', async () => {
+    const wrapper = mount(AppsPage, { attachTo: document.body })
+    await wrapper.findAll('.ui-title-actions button').find((item) => item.text().includes('Add'))!.trigger('click')
+    await wrapper.findAll('.ui-menu button').find((item) => item.text().includes('Custom app'))!.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.custom-install-dialog').exists() || wrapper.find('[role="dialog"]').exists()).toBe(true)
     wrapper.unmount()
   })
 })

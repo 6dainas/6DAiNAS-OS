@@ -60,9 +60,7 @@ const REGION_SELECTORS = {
     topology: '.connect-topology-card', capabilityBoundary: '.connect-capability-card', operations: '.connect-operations-card',
   },
   apps: {
-    content: '.apps-content', heading: '.apps-page-heading', summaries: '.app-summary-grid',
-    toolbar: '.apps-toolbar', installed: '.installed-apps-panel', appGrid: '.managed-app-grid',
-    details: '.apps-detail-grid',
+    content: '.apps-v2', heading: '.apps-v2 .ui-title', toolbar: '.apps-toolbar-v2', appGrid: '.app-cards',
   },
   security: {
     content: '.security-content', heading: '.security-heading', boundary: '.security-boundary',
