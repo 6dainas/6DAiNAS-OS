@@ -26,6 +26,14 @@
 .fm-tree button.nested { padding-left: 24px; }
 .fm-tree button:hover, .fm-tree button:focus-visible { outline: none; background: rgba(var(--glass-rgb), 0.12); color: var(--text); }
 .fm-tree button.active { background: rgba(var(--glass-rgb), 0.2); color: var(--text); font-weight: 600; }
+.fm-tree h2:not(:first-child) { margin-top: 12px; }
+.fm-tree a { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: var(--radius-sm); color: var(--text-soft); font-size: var(--font-size-body-small); text-decoration: none; }
+.fm-tree a svg, .fm-tree-planned svg { flex: none; }
+.fm-tree a:hover, .fm-tree a:focus-visible { outline: none; background: rgba(var(--glass-rgb), 0.12); color: var(--text); }
+.fm-tree a:focus-visible { box-shadow: var(--focus-ring); }
+.fm-tree-planned { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; padding: 7px 8px; color: var(--text-muted); font-size: var(--font-size-body-small); }
+.fm-tree-planned span { white-space: nowrap; }
+.fm-tree-planned .ui-pill { margin-left: auto; padding: 1px 6px; font-size: 10px; }
 
 .fm-list { padding: 6px; overflow: auto; }
 .fm-list:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -70,6 +78,7 @@
 .fm-details-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .fm-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 30px; color: var(--text-muted); font-size: var(--font-size-body-small); }
+.fm-hint { color: var(--text-muted); }
 .fm-clipboard { display: inline-flex; align-items: center; gap: 8px; padding: 3px 4px 3px 10px; border: 1px dashed var(--accent); border-radius: var(--radius-sm); color: var(--text); }
 .fm-clipboard .ui-button { min-height: 28px; }
 .fm-clipboard .ui-icon-button { width: 28px; height: 28px; }
@@ -93,4 +102,5 @@
   .fm-table th:nth-child(3), .fm-table td:nth-child(3), .fm-table th:nth-child(4), .fm-table td:nth-child(4), .fm-table th:nth-child(6), .fm-table td:nth-child(6) { display: none; }
   .fm-table td:nth-child(2) { width: auto; }
   .fm-commands .ui-button { padding: 0 10px; }
+  .fm-hint { display: none; }
 }

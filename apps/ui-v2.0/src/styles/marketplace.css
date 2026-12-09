@@ -1,0 +1,36 @@
+/* Marketplace, UI 2.0 final design. Uses kit.css and the tokens only. */
+.market-v2 { display: flex; flex-direction: column; gap: 12px; padding: 2px; }
+.market-panel { display: grid; gap: 12px; align-content: start; }
+.market-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.market-strip-plan { flex: 1 1 260px; display: grid; gap: 2px; min-width: 0; }
+.market-strip-plan strong { color: var(--text); font-size: var(--font-size-body); }
+.market-strip-plan span { color: var(--text-muted); font-size: var(--font-size-body-small); }
+.market-strip-facts { flex: 0 1 260px; }
+.market-lead { margin: 0 0 6px; }
+.market-muted { color: var(--text-muted); font-weight: 400; }
+.market-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-top: 4px; }
+.market-section-head h2 { margin: 0; color: var(--text); font-size: var(--font-size-section); font-weight: 650; }
+.market-section-head span, .market-foot span { color: var(--text-muted); font-size: var(--font-size-body-small); }
+.market-plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.market-addons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.market-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.market-plan { display: grid; gap: 8px; align-content: start; }
+.market-plan.current { border-color: var(--line-strong); }
+.market-plan-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.market-plan-head strong { color: var(--text); font-size: 15px; font-weight: 650; }
+.market-plan .ui-pill { justify-self: start; }
+.market-plan p { margin: 0; color: var(--text-soft); font-size: var(--font-size-body-small); line-height: var(--line-height-body); }
+.market-plan ul { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: var(--text-soft); font-size: var(--font-size-body-small); }
+/* a price tag: dashed while the price is not set */
+.market-price { justify-self: start; padding: 2px 9px; border: 1px dashed var(--line-strong); border-radius: 8px; color: var(--text-muted); font-size: var(--font-size-body-small); }
+.market-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.market-foot span { flex: 1 1 320px; }
+.market-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.market-panel .ui-kv dt small { display: block; color: var(--text-muted); font-size: var(--font-size-caption); }
+.market-table-card { padding: 4px; overflow-x: auto; }
+@media (max-width: 1100px) {
+  .market-plans, .market-addons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .market-plans, .market-addons, .market-two { grid-template-columns: minmax(0, 1fr); }
+}

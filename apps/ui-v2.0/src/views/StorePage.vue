@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { AlertTriangle, ExternalLink, Plus, RefreshCw, Search, Trash2, X } from '@lucide/vue'
+import AppLogo from '@/components/AppLogo.vue'
+import { useHomePreferences } from '@/composables/use-home-preferences'
 import { useStore } from '@/composables/use-store'
 import { useModalFocus } from '@/composables/use-modal-focus'
 import { ComposeValidationError, type ComposeValidationIssues } from '@/services/apps'
@@ -68,8 +70,10 @@ const visibleApps = computed(() => shelf.value
   })
   .sort((left, right) => left.title.localeCompare(right.title)))
 
+// Settings > General > Home can take the Recommended row away.
+const { preferences: homePreferences } = useHomePreferences()
 const recommended = computed(() => {
-  if (terms.value.length || category.value !== 'All') return []
+  if (!homePreferences.recommendedApps || terms.value.length || category.value !== 'All') return []
   const ids = snapshot.value?.recommendedIds ?? []
   return shelf.value.filter((app) => ids.includes(app.id)).slice(0, 2)
 })
@@ -225,7 +229,7 @@ onMounted(() => void refreshStore())
       <section v-if="tab === 'apps'" id="store-panel-apps" class="store-panel" role="tabpanel" aria-labelledby="store-tab-apps">
         <div v-if="recommended.length" class="store-recommended">
           <article v-for="app in recommended" :key="app.id" class="ui-card store-feature">
-            <span class="store-icon large"><img v-if="app.iconUrl" :src="app.iconUrl" alt="" loading="lazy" referrerpolicy="no-referrer"><strong v-else>{{ fallback(app) }}</strong></span>
+            <span class="store-icon large"><AppLogo :src="app.iconUrl" :fallback="fallback(app)" lazy /></span>
             <div class="store-feature-text">
               <span class="ui-pill ai">Recommended</span>
               <button class="store-name" type="button" @click="open(app)">{{ app.title }}</button>
@@ -255,7 +259,7 @@ onMounted(() => void refreshStore())
         <div v-if="visibleApps.length" class="store-grid">
           <article v-for="app in visibleApps" :key="app.id" class="ui-card store-card">
             <div class="store-card-head">
-              <span class="store-icon"><img v-if="app.iconUrl" :src="app.iconUrl" alt="" loading="lazy" referrerpolicy="no-referrer"><strong v-else>{{ fallback(app) }}</strong></span>
+              <span class="store-icon"><AppLogo :src="app.iconUrl" :fallback="fallback(app)" lazy /></span>
               <div>
                 <button class="store-name" type="button" :title="app.title" @click="open(app)">{{ app.title }}</button>
                 <small>{{ app.category }}</small>
@@ -312,7 +316,7 @@ onMounted(() => void refreshStore())
       <section ref="detailDialog" class="ui-dialog store-dialog" role="dialog" aria-modal="true" aria-labelledby="store-dialog-title">
         <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" :disabled="busy" @click="closeDetails"><X :size="16" aria-hidden="true" /></button>
         <div class="store-dialog-head">
-          <span class="store-icon large"><img v-if="selected.iconUrl" :src="selected.iconUrl" alt="" referrerpolicy="no-referrer"><strong v-else>{{ fallback(selected) }}</strong></span>
+          <span class="store-icon large"><AppLogo :src="selected.iconUrl" :fallback="fallback(selected)" /></span>
           <div>
             <h2 id="store-dialog-title">{{ selected.title }}</h2>
             <small>{{ selected.category }} · {{ selected.developer }}</small>

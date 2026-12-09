@@ -1,8 +1,17 @@
 /* Dashboard, UI 2.0 final design. Uses kit.css and the tokens only. */
 .dash { display: flex; flex-direction: column; gap: 14px; padding: 2px; }
-.dash-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 12px; }
-.dash-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
-.dash-column { display: grid; gap: 12px; min-width: 0; }
+.dash-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+/* One column per card that is shown, so a hidden card gives its room to the others. */
+.dash-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+.dash-row > .ui-card { min-width: 0; }
+@media (max-width: 1100px) {
+  .dash-row { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-row > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 680px) {
+  .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-row { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* live numbers */
 .kpi { display: flex; flex-direction: column; gap: 2px; padding: 14px 14px 0; overflow: hidden; color: var(--accent); }
@@ -38,13 +47,9 @@
 .pool-disk-name small { color: var(--text-muted); font-size: var(--font-size-caption); }
 .pool-disk-capacity { color: var(--text-soft); font-size: var(--font-size-body-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* health */
-.health-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.health-list li { display: flex; align-items: center; gap: 9px; color: var(--text-soft); font-size: var(--font-size-body); }
-.health-mark { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); font-size: 11px; font-weight: 800; }
-.health-list li.failing { color: var(--text); }
-.health-list li.failing .health-mark { background: color-mix(in srgb, var(--bad) 20%, transparent); color: var(--bad); }
-.health-list li.unknown .health-mark { background: rgba(var(--glass-rgb), 0.14); color: var(--text-muted); }
+/* recent activity: the event on the left may be long, the time never wraps */
+.activity-list dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.activity-list dd { flex: none; color: var(--text-muted); font-size: var(--font-size-body-small); white-space: nowrap; }
 
 /* favourite apps */
 .app-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }

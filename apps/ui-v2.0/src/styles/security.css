@@ -1,0 +1,26 @@
+/* Security, UI 2.0 final design. Uses kit.css, the alert marks and the tokens only. The attack map keeps its own styles. */
+.security-v2 { display: flex; flex-direction: column; gap: 12px; padding: 2px; }
+.security-panel { display: flex; flex-direction: column; gap: 12px; }
+.security-panel > .ui-hint.security-boundary { margin: 0; max-width: 110ch; }
+.security-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; align-items: start; }
+.security-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; min-width: 0; }
+.security-card .ui-card-head { margin-bottom: 0; }
+.security-card .ui-hint { margin: 0; }
+.security-card .ui-table { margin: 0 -4px; width: calc(100% + 8px); }
+.security-list { display: grid; gap: 0; max-height: 420px; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.security-list li { display: flex; align-items: flex-start; gap: 11px; padding: 10px 0; border-top: 1px solid var(--line); }
+.security-list li:first-child { border-top: 0; }
+.security-list li > div { display: grid; gap: 2px; min-width: 0; }
+.security-list strong { color: var(--text); font-size: var(--font-size-body); font-weight: 600; overflow-wrap: anywhere; }
+.security-list p { margin: 0; color: var(--text-soft); font-size: var(--font-size-body-small); overflow-wrap: anywhere; }
+.security-list small { color: var(--text-muted); font-size: var(--font-size-caption); overflow-wrap: anywhere; }
+.note-mark.ok { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }
+.note-mark.muted { background: rgba(var(--glass-rgb), 0.14); color: var(--text-muted); }
+.security-figure { margin: 0; color: var(--text-muted); font-size: var(--font-size-body); }
+.security-figure strong { color: var(--text); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+.security-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.security-facts div { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-md); min-width: 0; }
+.security-facts dt { color: var(--text-muted); font-size: var(--font-size-caption); }
+.security-facts dd { margin: 2px 0 0; color: var(--text); font-size: var(--font-size-body-small); font-weight: 600; overflow-wrap: anywhere; }
+.security-links { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (min-width: 761px) { .security-card .ui-table td:nth-child(2) { white-space: nowrap; } }

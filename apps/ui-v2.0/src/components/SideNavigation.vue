@@ -2,7 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { ChevronDown, ChevronRight, LogOut, PanelLeftClose, PanelLeftOpen, Settings, X } from '@lucide/vue'
 import AppIcon from './AppIcon.vue'
-import { navigationGroups, navigationPath, type NavigationEntry } from '@/data/navigation'
+import { useHomePreferences } from '@/composables/use-home-preferences'
+import { navigationGroups, navigationPath, navigationTab, type NavigationChild, type NavigationEntry } from '@/data/navigation'
 import logoUrl from '../../../../docs/6DAINAS-Assets/Logo/logo/6dainas-white.svg'
 
 /*
@@ -16,6 +17,8 @@ import logoUrl from '../../../../docs/6DAINAS-Assets/Logo/logo/6dainas-white.svg
 const props = defineProps<{
   open: boolean
   currentPath: string
+  /** The page's ?tab=, for sub-items that open one tab of a page. */
+  currentTab?: string
   collapsed: boolean
   userName: string
   userRole?: string
@@ -36,11 +39,21 @@ const CURVE = 'M .07 .012 L .9 0 Q .995 0 .985 .035 C .91 .29 .88 .58 .985 .965 
 const CURVE_RAIL = 'M .24 .006 H .76 Q 1 .006 .965 .04 C .86 .3 .86 .7 .965 .96 Q 1 .994 .76 .994 H .24 Q 0 .994 .035 .96 C .14 .7 .14 .3 .035 .04 Q 0 .006 .24 .006 Z'
 
 const initial = computed(() => props.userName.trim().charAt(0).toUpperCase() || 'A')
+// Settings > General > Home can take the notice card away.
+const { preferences: homePreferences } = useHomePreferences()
 const outline = computed(() => (props.collapsed ? CURVE_RAIL : CURVE))
 
 function entryActive(entry: NavigationEntry): boolean {
   if (navigationPath(entry.href) === props.currentPath) return true
   return Boolean(entry.children?.some((child) => navigationPath(child.href) === props.currentPath))
+}
+
+/** A sub-item is lit for its page, and when it names a tab, for that tab; no tab in the address means the first. */
+function childActive(entry: NavigationEntry, child: NavigationChild): boolean {
+  if (navigationPath(child.href) !== props.currentPath) return false
+  const tab = navigationTab(child.href)
+  if (!tab) return true
+  return tab === (props.currentTab ?? navigationTab(entry.children?.[0]?.href ?? ''))
 }
 
 // A sub-menu opens by itself for the page you are on; after that it stays as you leave it.
@@ -150,8 +163,8 @@ function toggleEntry(entry: NavigationEntry): void {
                   v-for="child in entry.children"
                   :key="child.label"
                   :href="child.href"
-                  :class="{ active: navigationPath(child.href) === currentPath }"
-                  :aria-current="navigationPath(child.href) === currentPath ? 'page' : undefined"
+                  :class="{ active: childActive(entry, child) }"
+                  :aria-current="childActive(entry, child) ? 'page' : undefined"
                 >{{ child.label }}</a>
               </div>
             </template>
@@ -160,8 +173,9 @@ function toggleEntry(entry: NavigationEntry): void {
 
         <div class="curved-nav-bottom">
           <a
+            v-if="homePreferences.sidebarNotice"
             class="nav-notice"
-            href="/ui-v2/#/settings"
+            href="/ui-v2/#/settings?tab=system"
             :aria-label="`Notice: UI 2.0 is in preview${version ? `, version ${version}` : ''}. Open settings`"
             :data-tip="collapsed ? 'UI 2.0 is in preview' : undefined"
           >

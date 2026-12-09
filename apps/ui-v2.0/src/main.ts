@@ -11,6 +11,13 @@ import './styles/apps.css'
 import './styles/store.css'
 import './styles/storage.css'
 import './styles/alerts.css'
+import './styles/logs.css'
+import './styles/analytics.css'
+import './styles/network.css'
+import './styles/security.css'
+import './styles/connect.css'
+import './styles/settings.css'
+import './styles/marketplace.css'
 
 // Theme, background and glass are applied before the app mounts, so the first paint is already right.
 initAppearance()

@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import StoragePage from './StoragePage.vue'
 import type { StorageSnapshot } from '@/types/storage'
 
@@ -104,6 +105,24 @@ describe('StoragePage', () => {
     expect(rows[1].text()).toContain('N/A')
     expect(rows[2].text()).toContain('Unused')
     expect(wrapper.find('.storage-unused').text()).toContain('1 unused drive')
+    wrapper.unmount()
+  })
+
+  it('opens the tab the address names, and keeps the address in step with the tab', async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/storage', component: StoragePage }] })
+    await router.push('/storage?tab=drives')
+    const wrapper = mount(StoragePage, { global: { plugins: [router] }, attachTo: document.body })
+    await flushPromises()
+    expect(wrapper.get('#storage-tab-drives').attributes('aria-selected')).toBe('true')
+
+    await wrapper.get('#storage-tab-storage').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBe('pools')
+
+    // The sidebar's "Drives and health" changes the address while the page is open.
+    await router.push('/storage?tab=drives')
+    await flushPromises()
+    expect(wrapper.get('#storage-tab-drives').attributes('aria-selected')).toBe('true')
     wrapper.unmount()
   })
 

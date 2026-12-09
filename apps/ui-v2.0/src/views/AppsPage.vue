@@ -4,6 +4,7 @@ import {
   AlertTriangle, ChevronDown, Download, ExternalLink, FileText, HeartPulse, Lightbulb, MoreHorizontal, Play, Plus, RefreshCw, RotateCw,
   Settings, Square, Store, Trash2, X,
 } from '@lucide/vue'
+import AppLogo from '@/components/AppLogo.vue'
 import AppSettingsDialog from '@/components/AppSettingsDialog.vue'
 import CustomAppInstallDialog from '@/components/CustomAppInstallDialog.vue'
 import { useApps } from '@/composables/use-apps'
@@ -30,7 +31,7 @@ type Pending =
 const ATTENTION = ['created', 'restarting', 'dead', 'unknown']
 
 const props = withDefaults(defineProps<{ searchQuery?: string }>(), { searchQuery: '' })
-const { snapshot, loading, refreshing, error, refreshApps, startAppsPolling, stopAppsPolling } = useApps()
+const { snapshot, error, refreshApps, startAppsPolling, stopAppsPolling } = useApps()
 
 const filter = ref<Filter>('all')
 const sortBy = ref<SortMode>('name')
@@ -296,9 +297,7 @@ onBeforeUnmount(() => {
           <p>{{ summary }}</p>
         </div>
         <div class="ui-title-actions">
-          <button class="ui-button" type="button" :disabled="refreshing || loading" @click="refreshApps(true)">
-            <RefreshCw :size="14" :class="{ spinning: refreshing }" aria-hidden="true" /> Refresh
-          </button>
+          <!-- No Refresh button: the list reads itself again every 15 seconds. -->
           <div class="ui-menu-anchor">
             <button class="ui-button" type="button" aria-haspopup="menu" :aria-expanded="addMenuOpen" @click.stop="addMenuOpen = !addMenuOpen; menuFor = null">
               <Plus :size="15" aria-hidden="true" /> Add <ChevronDown :size="14" aria-hidden="true" />
@@ -339,8 +338,7 @@ onBeforeUnmount(() => {
         <article v-for="app in visibleApps" :key="app.id" class="ui-card app-card" :class="{ stopped: isStopped(app) }" :aria-label="`${app.name}: ${stateOf(app).label}`">
           <div class="app-card-head">
             <span class="app-card-icon">
-              <img v-if="app.iconUrl" :src="app.iconUrl" alt="">
-              <strong v-else>{{ fallback(app) }}</strong>
+              <AppLogo :src="app.iconUrl" :fallback="fallback(app)" />
             </span>
             <div class="app-card-main">
               <div class="app-card-title">

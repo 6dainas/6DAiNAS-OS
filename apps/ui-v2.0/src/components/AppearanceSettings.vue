@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Palette, RotateCcw } from '@lucide/vue'
+import { RotateCcw } from '@lucide/vue'
 import {
   DEFAULT_APPEARANCE, GLOW_COLORS, GLOW_PATTERNS, THEMES, WALLPAPERS,
   effectiveOpacity, useAppearance,
@@ -8,8 +8,10 @@ import {
 } from '@/composables/use-appearance'
 
 /*
- * Settings > Appearance. Every control applies at once and is saved in this
- * browser. Reset appearance goes back to the defaults and can be undone.
+ * Settings > Appearance, laid out as in the final design: Theme, Background,
+ * Glass beside Edge glow, then Sidebar, Text size and Motion. Every control
+ * applies at once and is saved in this browser. Reset appearance goes back
+ * to the defaults and can be undone.
  */
 
 const { appearance, update, reset, undoReset, canUndoReset } = useAppearance()
@@ -33,15 +35,10 @@ function numberFrom(event: Event): number {
 </script>
 
 <template>
-  <article class="dashboard-card settings-card appearance-card" aria-labelledby="appearance-title">
-    <div class="settings-card-heading">
-      <span class="settings-card-icon"><Palette :size="20" aria-hidden="true" /></span>
-      <div><h2 id="appearance-title">Appearance</h2><p>Theme, background, glass and glow. Saved in this browser.</p></div>
-    </div>
-
-    <fieldset class="appearance-group">
-      <legend>Theme</legend>
-      <div class="appearance-options">
+  <div class="appearance-card">
+    <section class="ui-card" aria-labelledby="appearance-theme-title">
+      <div class="ui-card-head"><h2 id="appearance-theme-title">Theme</h2><span class="ui-card-note">saved in this browser</span></div>
+      <div class="appearance-options" role="group" aria-labelledby="appearance-theme-title">
         <button
           v-for="theme in THEMES"
           :key="theme.id"
@@ -54,13 +51,14 @@ function numberFrom(event: Event): number {
           <span class="appearance-preview" :data-theme="theme.id" aria-hidden="true"><i /><u /><b /></span>
           <strong>{{ theme.name }}</strong>
           <small>{{ theme.note }}</small>
+          <span v-if="appearance.theme === theme.id" class="ui-pill ok">✓ In use</span>
         </button>
       </div>
-    </fieldset>
+    </section>
 
-    <fieldset class="appearance-group">
-      <legend>Background</legend>
-      <div class="appearance-options wallpapers">
+    <section class="ui-card" aria-labelledby="appearance-background-title">
+      <div class="ui-card-head"><h2 id="appearance-background-title">Background</h2><span class="ui-card-note">2 plain · {{ WALLPAPERS.length - 2 }} wallpapers</span></div>
+      <div class="appearance-options wallpapers" role="group" aria-labelledby="appearance-background-title">
         <button
           v-for="wallpaper in WALLPAPERS"
           :key="wallpaper.id"
@@ -74,12 +72,12 @@ function numberFrom(event: Event): number {
           <small>{{ wallpaper.kind }}</small>
         </button>
       </div>
-      <p class="appearance-hint">Plain backgrounds are the easiest to read. Wallpapers take their colours from the theme.</p>
-    </fieldset>
+      <p class="ui-hint">Plain backgrounds are the easiest to read. Wallpapers take their colours from the theme.</p>
+    </section>
 
-    <div class="appearance-columns">
-      <fieldset class="appearance-group">
-        <legend>Glass</legend>
+    <div class="settings-grid two">
+      <section class="ui-card appearance-group" aria-labelledby="appearance-glass-title">
+        <div class="ui-card-head"><h2 id="appearance-glass-title">Glass</h2><span class="ui-card-note">blur · opacity · corners</span></div>
         <div class="appearance-segment" role="group" aria-label="Glass preset">
           <button v-for="mode in glassModes" :key="mode.id" type="button" :aria-pressed="appearance.glass === mode.id" @click="update({ glass: mode.id })">{{ mode.name }}</button>
         </div>
@@ -95,11 +93,11 @@ function numberFrom(event: Event): number {
           <span>Corner radius</span><output>{{ appearance.radius }} px</output>
           <input type="range" min="2" max="26" step="1" :value="appearance.radius" @input="update({ radius: numberFrom($event) })">
         </label>
-        <p class="appearance-hint">Solid turns transparency off. It is the easiest to read and the lightest to draw.</p>
-      </fieldset>
+        <p class="ui-hint">Solid turns transparency off. It is the easiest to read and the lightest to draw.</p>
+      </section>
 
-      <fieldset class="appearance-group">
-        <legend>Edge glow</legend>
+      <section class="ui-card appearance-group" aria-labelledby="appearance-glow-title">
+        <div class="ui-card-head"><h2 id="appearance-glow-title">Edge glow</h2><span class="ui-card-note">strength · pattern · colour</span></div>
         <div class="appearance-segment" role="group" aria-label="Edge glow">
           <button type="button" :aria-pressed="appearance.glow" @click="update({ glow: true })">On</button>
           <button type="button" :aria-pressed="!appearance.glow" @click="update({ glow: false })">Off</button>
@@ -133,36 +131,39 @@ function numberFrom(event: Event): number {
             </label>
           </div>
         </div>
-      </fieldset>
+      </section>
     </div>
 
-    <div class="appearance-columns">
-      <fieldset class="appearance-group">
-        <legend>Sidebar</legend>
+    <div class="settings-grid three">
+      <section class="ui-card" aria-labelledby="appearance-sidebar-title">
+        <div class="ui-card-head"><h2 id="appearance-sidebar-title">Sidebar</h2></div>
         <div class="appearance-segment" role="group" aria-label="Sidebar">
           <button type="button" :aria-pressed="appearance.sidebar === 'expanded'" @click="update({ sidebar: 'expanded' })">Expanded</button>
           <button type="button" :aria-pressed="appearance.sidebar === 'icons'" @click="update({ sidebar: 'icons' })">Icons only</button>
         </div>
-      </fieldset>
-      <fieldset class="appearance-group">
-        <legend>Text size</legend>
+        <p class="ui-hint">Tablets start with icons only. Phones use the tab bar.</p>
+      </section>
+      <section class="ui-card" aria-labelledby="appearance-text-title">
+        <div class="ui-card-head"><h2 id="appearance-text-title">Text size</h2></div>
         <div class="appearance-segment" role="group" aria-label="Text size">
           <button v-for="size in textSizes" :key="size.id" type="button" :aria-pressed="appearance.textSize === size.id" @click="update({ textSize: size.id })">{{ size.name }}</button>
         </div>
-      </fieldset>
-      <fieldset class="appearance-group">
-        <legend>Motion</legend>
+        <p class="ui-hint">Scales the page content, not the sidebar.</p>
+      </section>
+      <section class="ui-card" aria-labelledby="appearance-motion-title">
+        <div class="ui-card-head"><h2 id="appearance-motion-title">Motion</h2></div>
         <div class="appearance-segment" role="group" aria-label="Motion">
           <button type="button" :aria-pressed="!appearance.reducedMotion" @click="update({ reducedMotion: false })">On</button>
           <button type="button" :aria-pressed="appearance.reducedMotion" @click="update({ reducedMotion: true })">Reduced</button>
         </div>
-      </fieldset>
+        <p class="ui-hint">Reduced stops the glow pulse and the other animations.</p>
+      </section>
     </div>
 
     <div class="appearance-footer">
-      <button type="button" class="appearance-button" @click="reset"><RotateCcw :size="15" aria-hidden="true" /> Reset appearance</button>
-      <button v-if="canUndoReset" type="button" class="appearance-button" @click="undoReset">Undo</button>
-      <p class="appearance-hint" role="status">{{ canUndoReset ? `Back to the defaults: ${THEMES.find((theme) => theme.id === DEFAULT_APPEARANCE.theme)?.name}, plain black.` : 'Changes apply at once.' }}</p>
+      <button type="button" class="ui-button" @click="reset"><RotateCcw :size="15" aria-hidden="true" /> Reset appearance</button>
+      <button v-if="canUndoReset" type="button" class="ui-button" @click="undoReset">Undo</button>
+      <p class="appearance-hint" role="status">{{ canUndoReset ? `Back to the defaults: ${THEMES.find((theme) => theme.id === DEFAULT_APPEARANCE.theme)?.name}, plain black.` : 'Changes apply at once and are saved in this browser.' }}</p>
     </div>
-  </article>
+  </div>
 </template>

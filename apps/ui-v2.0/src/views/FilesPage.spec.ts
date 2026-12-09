@@ -70,6 +70,19 @@ describe('FilesPage', () => {
     wrapper.unmount()
   })
 
+  it('lists the places of the design beside the folders, and marks the ones not built yet', async () => {
+    const wrapper = await render()
+    const tree = wrapper.get('.fm-tree')
+    expect(tree.findAll('h2').map((title) => title.text())).toEqual(['This NAS', 'Locations', 'Shared', 'Deleted'])
+    expect(tree.findAll('a').map((link) => [link.text(), link.attributes('href')])).toEqual([
+      ['Drives and pools', '/ui-v2/#/storage'], ['Network shares', '/ui-v2/#/connect'],
+    ])
+    // Not built: plain rows with a Planned mark, nothing to press.
+    expect(tree.findAll('.fm-tree-planned').map((row) => row.text())).toEqual(['Shared with me Planned', 'Recycle bin Planned'])
+    expect(tree.findAll('.fm-tree-planned button')).toHaveLength(0)
+    wrapper.unmount()
+  })
+
   it('filters the folder with the header search', async () => {
     const wrapper = await render({}, { searchQuery: 'report' })
     expect(wrapper.get('.fm-list').text()).toContain('Report.pdf')

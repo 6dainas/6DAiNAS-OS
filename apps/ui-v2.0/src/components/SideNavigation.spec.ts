@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import SideNavigation from './SideNavigation.vue'
+import { HOME_PREFERENCES_STORAGE_KEY, reloadHomePreferences } from '@/composables/use-home-preferences'
 
 function render(props: Record<string, unknown> = {}) {
   return mount(SideNavigation, {
@@ -42,6 +43,19 @@ describe('curved sidebar', () => {
     expect(nav.find('.nav-tree').exists()).toBe(false)
   })
 
+  it('opens the Storage tree on the Storage page and lights the tab that is open', () => {
+    const plain = render({ currentPath: '/storage' })
+    expect(plain.findAll('.nav-tree a').map((link) => [link.text(), link.attributes('href')])).toEqual([
+      ['Storage pools', '/ui-v2/#/storage?tab=pools'], ['Drives and health', '/ui-v2/#/storage?tab=drives'],
+    ])
+    // No tab in the address is the first tab.
+    expect(plain.get('.nav-tree a[aria-current="page"]').text()).toBe('Storage pools')
+
+    const drives = render({ currentPath: '/storage', currentTab: 'drives' })
+    expect(drives.get('.nav-tree a[aria-current="page"]').text()).toBe('Drives and health')
+    expect(drives.findAll('button').find((button) => button.text() === 'Storage')!.classes()).toContain('active')
+  })
+
   it('keeps the Apps tree closed on other pages until asked', async () => {
     const nav = render({ currentPath: '/' })
     expect(nav.find('.nav-tree').exists()).toBe(false)
@@ -67,6 +81,16 @@ describe('curved sidebar', () => {
   it('names the notice with the running version', () => {
     const nav = render()
     expect(nav.get('.nav-notice').attributes('aria-label')).toContain('version 0.6.0-beta.9')
-    expect(nav.get('.nav-notice').attributes('href')).toBe('/ui-v2/#/settings')
+    // The notice opens Settings > System, where the version and updates are.
+    expect(nav.get('.nav-notice').attributes('href')).toBe('/ui-v2/#/settings?tab=system')
+  })
+
+  it('leaves the notice out when Settings > General > Home switches it off', () => {
+    localStorage.setItem(HOME_PREFERENCES_STORAGE_KEY, JSON.stringify({ recommendedApps: true, sidebarNotice: false }))
+    reloadHomePreferences()
+    expect(render().find('.nav-notice').exists()).toBe(false)
+    localStorage.removeItem(HOME_PREFERENCES_STORAGE_KEY)
+    reloadHomePreferences()
+    expect(render().find('.nav-notice').exists()).toBe(true)
   })
 })

@@ -33,7 +33,7 @@ function syncWideLayout(event: MediaQueryListEvent): void { wideLayout.value = e
 function syncRailLayout(event: MediaQueryListEvent): void { railLayout.value = event.matches }
 function toggleSidebar(): void { updateAppearance({ sidebar: appearance.sidebar === 'icons' ? 'expanded' : 'icons' }) }
 const shellVisible = computed(() => route.meta.shell === true)
-const searchEnabled = computed(() => ['dashboard', 'files', 'apps', 'alerts', 'network', 'security', 'store', 'marketplace', 'connect'].includes(String(route.name)))
+const searchEnabled = computed(() => ['dashboard', 'files', 'apps', 'alerts', 'network', 'security', 'store', 'connect'].includes(String(route.name)))
 const searchPlaceholder = computed(() => route.name === 'apps'
   ? 'Filter installed applications...'
   : route.name === 'files' ? 'Filter files and folders in this directory...'
@@ -41,7 +41,6 @@ const searchPlaceholder = computed(() => route.name === 'apps'
     : route.name === 'network' ? 'Filter adapters, services or ports...'
       : route.name === 'security' ? 'Filter controls, events or services...'
         : route.name === 'store' ? 'Search the App Store...'
-          : route.name === 'marketplace' ? 'Search marketplace applications...'
             : route.name === 'connect' ? 'Filter peers, connections, shares or events...'
     : route.name === 'dashboard' ? 'Filter running applications...' : 'Search is unavailable on this page')
 const { snapshot, startDashboardPolling, stopDashboardPolling, resetDashboard } = useDashboard()
@@ -93,8 +92,9 @@ function openProfileDialog(): void {
   if (!account.profile.value) void account.loadAccount()
 }
 
+/** Settings > Profile and sign-in, with the password form unfolded and its first field focused. */
 async function openPasswordSettings(): Promise<void> {
-  if (route.name !== 'settings') await router.push({ name: 'settings' })
+  await router.push({ name: 'settings', query: { tab: 'profile', change: 'password' } })
   await nextTick()
   const field = document.getElementById('reset-password-current')
   field?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
@@ -116,6 +116,7 @@ watch(shellVisible, (visible) => {
 
 onMounted(() => {
   window.addEventListener('6dainas:session-expired', sessionExpired)
+  window.addEventListener('6dainas:edit-profile', openProfileDialog)
   wideQuery?.addEventListener?.('change', syncWideLayout)
   railQuery?.addEventListener?.('change', syncRailLayout)
 })
@@ -123,6 +124,7 @@ onBeforeUnmount(() => {
   stopDashboardPolling()
   stopAlertWatch()
   window.removeEventListener('6dainas:session-expired', sessionExpired)
+  window.removeEventListener('6dainas:edit-profile', openProfileDialog)
   wideQuery?.removeEventListener?.('change', syncWideLayout)
   railQuery?.removeEventListener?.('change', syncRailLayout)
 })
@@ -159,6 +161,7 @@ onBeforeUnmount(() => {
     <SideNavigation
       :open="navigationOpen"
       :current-path="route.path"
+      :current-tab="typeof route.query.tab === 'string' ? route.query.tab : undefined"
       :collapsed="navigationCollapsed"
       :user-name="headerUserName"
       user-role="Admin"

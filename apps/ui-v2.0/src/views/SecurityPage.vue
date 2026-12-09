@@ -1,23 +1,17 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import {
-  AlertTriangle,
-  Ban,
-  CheckCircle2,
-  CircleHelp,
-  Eye,
-  KeyRound,
-  LockKeyhole,
-  Network,
-  RefreshCw,
-  Server,
-  Shield,
-  ShieldAlert,
-  UserRoundCheck,
-} from '@lucide/vue'
+import { AlertTriangle, KeyRound, Network, RefreshCw } from '@lucide/vue'
 import { useSecurity } from '@/composables/use-security'
 import SecurityAttackMap from '@/components/SecurityAttackMap.vue'
 import type { SecurityControlState } from '@/types/security'
+
+/*
+ * Security, UI 2.0 final design. Everything here is an observation: what
+ * Suricata and Fail2Ban recorded on this NAS, and what the OS reports about
+ * itself. The page changes nothing, and it says where the evidence stops:
+ * locations are approximate, sources are hashed, and a declared port is not
+ * a firewall check.
+ */
 
 const props = withDefaults(defineProps<{ searchQuery?: string }>(), { searchQuery: '' })
 const {
@@ -25,6 +19,8 @@ const {
   refreshSecurity, startSecurityPolling, stopSecurityPolling,
 } = useSecurity()
 const controlFilter = ref<'all' | SecurityControlState>('all')
+/** The first tab is the design's page: the map and its sources. What the OS reports about itself is the second. */
+const tab = ref<'attacks' | 'checks'>('attacks')
 
 const query = computed(() => props.searchQuery.trim().toLocaleLowerCase())
 const filteredControls = computed(() => (snapshot.value?.controls ?? []).filter((control) => {
@@ -37,8 +33,49 @@ const filteredServices = computed(() => (snapshot.value?.services ?? []).filter(
 const securitySensorsCollecting = computed(() => snapshot.value?.attackTelemetry.sensors.some((sensor) =>
   ['suricata', 'fail2ban'].includes(sensor.id) && ['healthy', 'degraded', 'stale'].includes(sensor.status)) ?? false)
 
-function countValue(available: boolean, value: number): string | number {
-  return available ? value : '—'
+const controlFilters: Array<{ id: 'all' | SecurityControlState; name: string }> = [
+  { id: 'all', name: 'All' },
+  { id: 'pass', name: 'Pass' },
+  { id: 'warning', name: 'Needs review' },
+  { id: 'unavailable', name: 'Not reported' },
+]
+const controlCounts = computed(() => {
+  const controls = snapshot.value?.controls ?? []
+  return {
+    all: controls.length,
+    pass: controls.filter((control) => control.state === 'pass').length,
+    warning: controls.filter((control) => control.state === 'warning').length,
+    unavailable: controls.filter((control) => control.state === 'unavailable').length,
+  }
+})
+const CONTROL_MARK: Record<SecurityControlState, { mark: string; tone: string; name: string }> = {
+  pass: { mark: '✓', tone: 'ok', name: 'Pass' },
+  warning: { mark: '▲', tone: 'warn', name: 'Needs review' },
+  unavailable: { mark: '?', tone: 'muted', name: 'Not reported' },
+}
+/** Hits by severity in the chosen window, from the records the sensors returned. */
+const hits = computed(() => {
+  const observations = snapshot.value?.attackTelemetry.observations ?? []
+  const sum = (levels: string[]) => observations.filter((observation) => levels.includes(observation.severity)).reduce((total, observation) => total + observation.count, 0)
+  return { high: sum(['critical', 'high']), medium: sum(['medium']) }
+})
+const WINDOW_NAME: Record<string, string> = { '1h': 'last hour', '6h': 'last 6 hours', '24h': 'last 24 hours', '7d': 'last 7 days' }
+
+const summary = computed(() => {
+  const current = snapshot.value
+  if (!current) return ''
+  const telemetry = current.attackTelemetry
+  if (!telemetry.sourceAvailable) return 'The security feed is not reporting'
+  if (!securitySensorsCollecting.value) return 'Suricata and Fail2Ban are not collecting'
+  return `Suricata and Fail2Ban · ${WINDOW_NAME[telemetry.window] ?? telemetry.window}`
+})
+
+function isUp(state: string): boolean {
+  return ['up', 'running', 'active'].includes(state.toLocaleLowerCase())
+}
+
+function stateName(state: string): string {
+  return state ? state.charAt(0).toLocaleUpperCase() + state.slice(1) : 'Unknown'
 }
 
 onMounted(startSecurityPolling)
@@ -46,94 +83,101 @@ onBeforeUnmount(stopSecurityPolling)
 </script>
 
 <template>
-  <main class="dashboard-page security-page">
-    <div v-if="snapshot" class="security-content">
-      <header class="security-heading">
-        <div><p>OBSERVATION MODE</p><h1><Shield :size="24" /> 6D AI Security</h1><span>Evidence-backed posture from the security signals this OS currently exposes.</span></div>
-        <button type="button" :disabled="refreshing" @click="refreshSecurity(true)"><RefreshCw :size="15" :class="{ spinning: refreshing }" /> Refresh</button>
+  <main class="dashboard-page">
+    <div v-if="snapshot" class="security-v2">
+      <header class="ui-title">
+        <div>
+          <h1>Security</h1>
+          <p>{{ summary }}</p>
+        </div>
+        <div class="ui-title-actions">
+          <span v-if="hits.high" class="ui-pill bad">! {{ hits.high }} high</span>
+          <span v-if="hits.medium" class="ui-pill warn">▲ {{ hits.medium }} medium</span>
+          <span class="ui-pill muted" title="This page observes. It does not block, ban or change the firewall.">Read only</span>
+          <button class="ui-button" type="button" :disabled="refreshing" @click="refreshSecurity(true)"><RefreshCw :size="14" :class="{ spinning: refreshing }" aria-hidden="true" /> Refresh</button>
+        </div>
       </header>
 
-      <div class="security-boundary"><Eye :size="15" /><span>This read-only page combines authenticated OS observations with the local Suricata/Fail2Ban security producer. Approximate GeoIP locations and privacy-protected source labels are evidence-limited observations—not attribution, a firewall audit or a penetration test.</span></div>
-      <div v-if="error" class="apps-notice warning security-refresh-error" role="alert"><AlertTriangle :size="15" /><span><strong>Latest refresh failed:</strong> {{ error }} Showing the last successful snapshot from {{ snapshot.refreshedAt }}.</span></div>
-      <div v-if="snapshot.warnings.length" class="apps-notice warning"><AlertTriangle :size="15" /> {{ snapshot.warnings.join(' ') }}</div>
+      <p v-if="error" class="ui-banner warn security-refresh-error" role="alert"><AlertTriangle :size="15" aria-hidden="true" /><span><strong>Latest refresh failed:</strong> {{ error }} Showing the last successful snapshot from {{ snapshot.refreshedAt }}.</span></p>
+      <p v-for="warning in snapshot.warnings" :key="warning" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> {{ warning }}</p>
 
-      <section class="security-summary-grid" aria-label="Security posture summary">
-        <article class="dashboard-card" :class="{ unavailable: snapshot.score === null }"><span class="tone-green"><Shield :size="21" /></span><div><small>Observable Score</small><strong>{{ snapshot.score === null ? '—' : `${snapshot.score}/100` }}</strong><p>{{ snapshot.score === null ? 'Required evidence unavailable' : `${snapshot.posture} · local evidence only` }}</p></div></article>
-        <article class="dashboard-card"><span class="tone-blue"><CheckCircle2 :size="21" /></span><div><small>Observed Controls</small><strong>{{ snapshot.observableControlCount }}</strong><p>Pass or needs review</p></div></article>
-        <article class="dashboard-card" :class="{ unavailable: !snapshot.attackTelemetry.sourceAvailable || !securitySensorsCollecting }"><span class="tone-red"><ShieldAlert :size="21" /></span><div><small>Security Events</small><strong>{{ snapshot.attackTelemetry.summary?.totalEvents ?? '—' }}</strong><p>{{ !snapshot.attackTelemetry.sourceAvailable ? 'Dedicated security feed unavailable' : securitySensorsCollecting ? `${snapshot.attackTelemetry.window} stored producer observations` : 'No active IDS or ban feed' }}</p></div></article>
-        <article class="dashboard-card" :class="{ unavailable: !snapshot.availability.gateway || !snapshot.availability.applications }"><span class="tone-amber"><Network :size="21" /></span><div><small>Declared Services</small><strong>{{ countValue(snapshot.availability.gateway && snapshot.availability.applications, snapshot.services.length) }}</strong><p>{{ snapshot.availability.gateway && snapshot.availability.applications ? 'Not firewall-verified exposure' : 'Service metadata incomplete' }}</p></div></article>
-        <article class="dashboard-card"><span class="tone-violet"><CircleHelp :size="21" /></span><div><small>Visibility Gaps</small><strong>{{ snapshot.unavailableControlCount }}</strong><p>Missing backend telemetry</p></div></article>
+      <div class="ui-tabs" role="tablist" aria-label="Security">
+        <button id="security-tab-attacks" type="button" role="tab" :aria-selected="tab === 'attacks'" aria-controls="security-panel-attacks" @click="tab = 'attacks'">Attacks</button>
+        <button id="security-tab-checks" type="button" role="tab" :aria-selected="tab === 'checks'" aria-controls="security-panel-checks" @click="tab = 'checks'">Checks{{ controlCounts.warning ? ` · ${controlCounts.warning} to review` : '' }}</button>
+      </div>
+
+      <section v-show="tab === 'attacks'" id="security-panel-attacks" class="security-panel" role="tabpanel" aria-labelledby="security-tab-attacks">
+        <SecurityAttackMap
+          :telemetry="snapshot.attackTelemetry"
+          :filters="attackFilters"
+          :refreshing="refreshing"
+          @update:filters="setSecurityAttackFilters"
+        />
+        <p class="ui-hint security-boundary">What this NAS observed, through Suricata and Fail2Ban. Approximate GeoIP locations and privacy-protected source labels are evidence-limited observations: not attribution, a firewall audit or a penetration test.</p>
       </section>
 
-      <SecurityAttackMap
-        :telemetry="snapshot.attackTelemetry"
-        :filters="attackFilters"
-        :refreshing="refreshing"
-        @update:filters="setSecurityAttackFilters"
-        @refresh="refreshSecurity(true)"
-      />
+      <section v-show="tab === 'checks'" id="security-panel-checks" class="security-panel" role="tabpanel" aria-labelledby="security-tab-checks">
 
-      <section class="security-top-grid">
-        <article class="dashboard-card security-score-card">
-          <div class="card-heading-row"><div><h2>Security Posture</h2><p>Deterministic score from observable controls.</p></div><span>LOCAL</span></div>
-          <div class="security-score-ring" :class="{ unavailable: snapshot.score === null }" :style="{ '--score': `${snapshot.score ?? 0}%` }"><strong>{{ snapshot.score ?? '—' }}</strong><span>{{ snapshot.posture }}</span></div>
-          <dl>
-            <div><dt>Signed-in user</dt><dd>{{ snapshot.availability.identity ? snapshot.userName : 'Unavailable' }}</dd></div>
-            <div><dt>Reported role</dt><dd>{{ snapshot.availability.identity ? snapshot.userRole : 'Unavailable' }}</dd></div>
-            <div><dt>OS version</dt><dd>{{ snapshot.availability.version ? snapshot.version : 'Unavailable' }}</dd></div>
-            <div><dt>Architecture</dt><dd>{{ snapshot.availability.hardware ? snapshot.architecture : 'Unavailable' }}</dd></div>
-          </dl>
-          <p>Browser-token compatibility mode applies an explicit score penalty until HttpOnly gateway sessions are available.</p>
-        </article>
-
-        <article class="dashboard-card security-controls-card">
-          <div class="card-heading-row"><div><h2>Observed Controls</h2><p>Current evidence and capability gaps.</p></div><span>{{ filteredControls.length }} SHOWN</span></div>
-          <div class="security-control-filters" role="group" aria-label="Filter security controls">
-            <button v-for="filter in ['all', 'pass', 'warning', 'unavailable'] as const" :key="filter" type="button" :class="{ active: controlFilter === filter }" @click="controlFilter = filter">{{ filter }}</button>
+      <div class="security-columns">
+        <section class="ui-card security-card security-controls-card" aria-labelledby="security-controls-title">
+          <div class="ui-card-head"><h2 id="security-controls-title">Checks</h2><span class="ui-pill muted">{{ filteredControls.length }} shown</span></div>
+          <div class="ui-chips" role="group" aria-label="Filter checks">
+            <button v-for="filter in controlFilters" :key="filter.id" type="button" :aria-pressed="controlFilter === filter.id" @click="controlFilter = filter.id">{{ filter.name }} {{ controlCounts[filter.id] }}</button>
           </div>
-          <ul>
+          <ul v-if="filteredControls.length" class="security-list">
             <li v-for="control in filteredControls" :key="control.id" :class="control.state">
-              <span><CheckCircle2 v-if="control.state === 'pass'" :size="16" /><AlertTriangle v-else-if="control.state === 'warning'" :size="16" /><CircleHelp v-else :size="16" /></span>
-              <div><strong>{{ control.label }}</strong><p>{{ control.description }}</p><small>{{ control.evidence }}</small></div>
+              <span class="note-mark" :class="CONTROL_MARK[control.state].tone" :title="CONTROL_MARK[control.state].name" aria-hidden="true">{{ CONTROL_MARK[control.state].mark }}</span>
+              <div><strong>{{ control.label }}</strong><p>{{ control.description }}</p><small>{{ CONTROL_MARK[control.state].name }} · {{ control.evidence }}</small></div>
             </li>
           </ul>
-          <p v-if="!filteredControls.length" class="security-empty">No control matches the current filter.</p>
-        </article>
+          <p v-else class="ui-empty">No check matches the current filter.</p>
+        </section>
+      </div>
 
-        <article class="dashboard-card security-events-card">
-          <div class="card-heading-row"><div><h2>Latest Security Events</h2><p>Privacy-protected, aggregated observations from the selected IDS feed.</p></div><span>{{ snapshot.attackTelemetry.sourceAvailable ? `${snapshot.events.length} SHOWN` : 'UNAVAILABLE' }}</span></div>
-          <ul v-if="snapshot.attackTelemetry.sourceAvailable && snapshot.events.length">
-            <li v-for="event in snapshot.events" :key="event.id" :class="event.severity">
-              <ShieldAlert v-if="event.severity === 'critical'" :size="15" /><AlertTriangle v-else :size="15" />
-              <div><strong>{{ event.title }}</strong><p>{{ event.message }}</p><small>{{ event.source }} · {{ event.timestamp }}</small></div>
-            </li>
-          </ul>
-          <div v-else-if="snapshot.attackTelemetry.sourceAvailable && securitySensorsCollecting" class="security-empty"><Shield :size="25" /><strong>No matching observations</strong><span>The security producer store is reachable and contains no observations for the selected filters.</span></div>
-          <div v-else-if="snapshot.attackTelemetry.sourceAvailable" class="security-empty unavailable"><Shield :size="25" /><strong>Security sensors are not collecting</strong><span>The producer store is reachable, but no active IDS or ban feed can support a no-events claim.</span></div>
-          <div v-else class="security-empty unavailable"><Shield :size="25" /><strong>Security events unavailable</strong><span>{{ snapshot.attackTelemetry.unavailableReason }} Generic notification events are never substituted for IDS evidence.</span></div>
-        </article>
-      </section>
-
-      <section class="security-lower-grid">
-        <article class="dashboard-card security-services-card">
-          <div class="card-heading-row"><div><h2>Declared Service Surface</h2><p>Gateway and app metadata; LAN/WAN exposure has not been verified.</p></div><span>{{ snapshot.availability.gateway && snapshot.availability.applications ? 'OBSERVED' : 'INCOMPLETE' }}</span></div>
-          <div class="security-table-scroll">
-            <table>
-              <thead><tr><th>Service</th><th>Port / Protocol</th><th>Source</th><th>Application state</th><th>Firewall state</th></tr></thead>
-              <tbody><tr v-for="service in filteredServices" :key="service.id"><td><Server :size="14" /><strong>{{ service.name }}</strong></td><td>{{ service.port }} / {{ service.protocol }}</td><td>{{ service.source }}</td><td><span class="security-service-state" :class="service.state"><i />{{ service.state }}</span></td><td><span class="unverified">Unverified</span></td></tr></tbody>
-            </table>
-            <p v-if="!snapshot.availability.gateway || !snapshot.availability.applications" class="security-empty unavailable">Declared service metadata is incomplete. Retry before interpreting the service surface.</p>
-            <p v-else-if="!filteredServices.length" class="security-empty">No declared service matches the current search.</p>
+      <div class="security-columns">
+        <section class="ui-card security-card security-score-card" aria-labelledby="security-score-title">
+          <div class="ui-card-head"><h2 id="security-score-title">Posture</h2><span class="ui-pill" :class="snapshot.posture === 'Guarded' ? 'ok' : snapshot.posture === 'Unavailable' ? 'muted' : 'warn'">{{ snapshot.posture }}</span></div>
+          <p class="security-figure"><strong>{{ snapshot.score ?? '—' }}</strong>{{ snapshot.score === null ? ' not enough evidence for a score' : ' of 100' }}</p>
+          <div v-if="snapshot.score !== null" class="ui-meter" :class="{ warn: snapshot.score < 70 }" role="img" :aria-label="`Score ${snapshot.score} of 100`"><i :style="{ width: `${snapshot.score}%` }" /></div>
+          <dl class="security-facts">
+            <div><dt>Signed-in user</dt><dd>{{ snapshot.availability.identity ? snapshot.userName : 'Not reported' }}</dd></div>
+            <div><dt>Role</dt><dd>{{ snapshot.availability.identity ? snapshot.userRole : 'Not reported' }}</dd></div>
+            <div><dt>OS version</dt><dd>{{ snapshot.availability.version ? snapshot.version : 'Not reported' }}</dd></div>
+            <div><dt>Processor</dt><dd>{{ snapshot.availability.hardware ? snapshot.architecture : 'Not reported' }}</dd></div>
+          </dl>
+          <p class="ui-hint">The score is computed from {{ snapshot.observableControlCount }} checks this NAS can observe; {{ snapshot.unavailableControlCount }} more are not reported and do not count. Signing in with a browser token lowers it until gateway sessions use HttpOnly cookies.</p>
+          <div class="security-links">
+            <a class="ui-button" href="/ui-v2/#/settings"><KeyRound :size="14" aria-hidden="true" /> Change password</a>
+            <a class="ui-button" href="/ui-v2/#/network"><Network :size="14" aria-hidden="true" /> Open Network</a>
           </div>
-        </article>
+        </section>
 
-        <aside class="security-action-grid">
-          <article class="dashboard-card"><div class="card-heading-row"><h2>Actionable Configuration</h2><span>SUPPORTED</span></div><a href="/ui-v2/#/settings"><KeyRound :size="15" /><span><strong>Change administrator password</strong>Uses the authenticated password-reset contract.</span></a><a href="/ui-v2/#/network"><Network :size="15" /><span><strong>Review declared network services</strong>Inspect gateway and application port declarations.</span></a></article>
-          <article class="dashboard-card"><div class="card-heading-row"><h2>Security Operations</h2><span>GATED</span></div><p>These mockup operations remain unavailable without narrowly authorized, auditable backend APIs.</p><div><button type="button" disabled><Ban :size="14" /> Manage banned IPs</button><button type="button" disabled><LockKeyhole :size="14" /> Harden SSH</button><button type="button" disabled><ShieldAlert :size="14" /> Create firewall rule</button><button type="button" disabled><UserRoundCheck :size="14" /> Revoke sessions</button></div></article>
-        </aside>
+        <section class="ui-card security-card security-services-card" aria-labelledby="security-services-title">
+          <div class="ui-card-head"><h2 id="security-services-title">Declared ports</h2><span class="ui-pill muted">Not firewall-verified exposure</span></div>
+          <table v-if="filteredServices.length" class="ui-table">
+            <thead><tr><th scope="col">Service</th><th scope="col">Port</th><th scope="col">From</th><th scope="col">App state</th><th scope="col">Firewall</th></tr></thead>
+            <tbody>
+              <tr v-for="service in filteredServices" :key="service.id">
+                <th scope="row" data-label="Service"><strong>{{ service.name }}</strong></th>
+                <td data-label="Port">{{ service.port }} · {{ service.protocol }}</td>
+                <td data-label="From">{{ service.source === 'gateway' ? '6DAiNAS-OS' : 'App' }}</td>
+                <td data-label="App state"><span class="ui-pill" :class="isUp(service.state) ? 'ok' : 'muted'">{{ isUp(service.state) ? '✓' : '■' }} {{ stateName(service.state) }}</span></td>
+                <td data-label="Firewall"><span class="ui-pill muted">Unverified</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-else class="ui-empty">{{ snapshot.availability.gateway && snapshot.availability.applications ? 'No declared port matches the search.' : 'The list of declared ports is incomplete: a source did not answer.' }}</p>
+          <p class="ui-hint">What the gateway and the apps declare. Whether the LAN or the internet can reach them has not been verified.</p>
+        </section>
+      </div>
       </section>
     </div>
-    <div v-else-if="error" class="dashboard-state dashboard-error" role="alert"><AlertTriangle :size="30" /><h1>Security posture unavailable</h1><p>{{ error }}</p><button class="secondary-button" type="button" @click="refreshSecurity()">Try again</button></div>
-    <div v-else class="dashboard-loading" role="status">Loading observable security posture…</div>
+    <div v-else-if="error" class="ui-state" role="alert">
+      <AlertTriangle :size="30" aria-hidden="true" />
+      <h1>Security did not load</h1>
+      <p>{{ error }}</p>
+      <button class="ui-button primary" type="button" @click="refreshSecurity()">Try again</button>
+    </div>
+    <div v-else class="ui-state" role="status">Loading what this NAS observed…</div>
   </main>
 </template>

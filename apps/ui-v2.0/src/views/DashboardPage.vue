@@ -1,30 +1,37 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { AlertTriangle, RefreshCw } from '@lucide/vue'
+import { AlertTriangle } from '@lucide/vue'
 import FavoriteAppsCard from '@/components/FavoriteAppsCard.vue'
 import MetricCard from '@/components/MetricCard.vue'
 import NeedsAttentionCard from '@/components/NeedsAttentionCard.vue'
+import RecentActivityCard from '@/components/RecentActivityCard.vue'
 import StorageOverviewCard from '@/components/StorageOverviewCard.vue'
 import SystemHealthCard from '@/components/SystemHealthCard.vue'
+import { useAlerts } from '@/composables/use-alerts'
 import { useDashboard } from '@/composables/use-dashboard'
+import { useDashboardCards } from '@/composables/use-dashboard-cards'
 import { attentionItems, dashboardSummary, greetingFor } from '@/utils/attention'
 
 /*
- * Dashboard, UI 2.0 final design: one summary line, the live numbers, then
- * what needs the owner, storage, health and favourite apps. It shows only
- * what the snapshot really carries: no uptime, forecast or 7-day comparison
- * until the backend has them.
+ * Dashboard, UI 2.0 final design: one summary line, four live numbers, then
+ * a row with what needs the owner and storage, and a row with health,
+ * favourite apps and recent activity. Customise opens Settings > General,
+ * where each card can be hidden; a hidden card gives its room to its
+ * neighbours. It shows only what the NAS really reports: no uptime, forecast
+ * or 7-day comparison until the backend has them.
  */
 
 const props = withDefaults(defineProps<{ searchQuery?: string }>(), { searchQuery: '' })
 const { snapshot, loading, refreshing, error, refreshDashboard } = useDashboard()
+const { snapshot: alertsSnapshot, refreshAlerts } = useAlerts()
+const { cards, isShown } = useDashboardCards()
 const now = ref(new Date())
 let clockTimer: ReturnType<typeof setInterval> | undefined
 
 const clock = computed(() => `${new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(now.value)} · ${new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(now.value)}`)
 const items = computed(() => (snapshot.value ? attentionItems(snapshot.value) : []))
 const summary = computed(() => (snapshot.value ? dashboardSummary(snapshot.value, items.value.length) : ''))
-const updated = computed(() => (snapshot.value ? new Date(snapshot.value.refreshedAt).toLocaleTimeString() : ''))
+const hiddenCount = computed(() => cards.filter((card) => !isShown(card.id)).length)
 
 const filteredApps = computed(() => {
   const apps = snapshot.value?.favoriteApps ?? []
@@ -34,6 +41,8 @@ const filteredApps = computed(() => {
 
 onMounted(() => {
   if (!snapshot.value && !loading.value) void refreshDashboard()
+  // The shell keeps alerts fresh; this covers a dashboard shown before its first answer.
+  if (!alertsSnapshot.value) void refreshAlerts()
   clockTimer = setInterval(() => {
     now.value = new Date()
   }, 30_000)
@@ -54,9 +63,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="ui-title-actions">
           <span class="ui-pill muted">{{ clock }}</span>
-          <button class="ui-button" type="button" :disabled="refreshing" :title="`Updated ${updated}`" @click="refreshDashboard(true)">
-            <RefreshCw :size="14" :class="{ spinning: refreshing }" aria-hidden="true" /> Refresh
-          </button>
+          <a class="ui-button" href="/ui-v2/#/settings?tab=general">Customise</a>
         </div>
       </header>
 
@@ -64,17 +71,16 @@ onBeforeUnmount(() => {
         <MetricCard v-for="metric in snapshot.metrics" :key="metric.id" :metric="metric" />
       </section>
 
-      <!-- Two stacks, so a short card never leaves a hole beside a tall one. -->
-      <section class="dash-columns">
-        <div class="dash-column">
-          <NeedsAttentionCard :items="items" :refreshing="refreshing" @refresh="refreshDashboard(true)" />
-          <SystemHealthCard :health="snapshot.health" />
-        </div>
-        <div class="dash-column">
-          <StorageOverviewCard :storage="snapshot.storage" />
-          <FavoriteAppsCard :apps="filteredApps" :available="snapshot.favoriteAppsAvailable" :filter-active="Boolean(searchQuery.trim())" />
-        </div>
+      <section v-if="isShown('attention') || isShown('storage')" class="dash-row">
+        <NeedsAttentionCard v-if="isShown('attention')" :items="items" :refreshing="refreshing" @refresh="refreshDashboard(true)" />
+        <StorageOverviewCard v-if="isShown('storage')" :storage="snapshot.storage" />
       </section>
+      <section v-if="isShown('health') || isShown('apps') || isShown('activity')" class="dash-row">
+        <SystemHealthCard v-if="isShown('health')" :health="snapshot.health" />
+        <FavoriteAppsCard v-if="isShown('apps')" :apps="filteredApps" :available="snapshot.favoriteAppsAvailable" :filter-active="Boolean(searchQuery.trim())" />
+        <RecentActivityCard v-if="isShown('activity')" :alerts="alertsSnapshot?.alerts ?? []" :available="alertsSnapshot?.availability.storedEvents ?? false" />
+      </section>
+      <p v-if="hiddenCount === cards.length" class="ui-empty">Every card is hidden. Customise brings them back.</p>
     </div>
     <div v-else-if="error" class="ui-state" role="alert">
       <AlertTriangle :size="30" aria-hidden="true" />

@@ -2,8 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AlertTriangle, Archive, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ClipboardPaste, Code2, Copy,
-  File, FileAudio, FileImage, FileText, FileVideo, Folder, FolderPlus, HardDrive, Link2, Pencil, Plus, RefreshCw,
-  Scissors, Trash2, Upload, X,
+  File, FileAudio, FileImage, FileText, FileVideo, Folder, FolderPlus, HardDrive, Link2, Network, Pencil, Plus, RefreshCw,
+  Scissors, Server, Trash2, Upload, Users, X,
 } from '@lucide/vue'
 import type { Component } from 'vue'
 import { useFiles } from '@/composables/use-files'
@@ -447,17 +447,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
 <template>
   <main class="dashboard-page" @click="closeMenus">
     <div v-if="snapshot" class="fm">
-      <header class="ui-title">
-        <div>
-          <h1>Files</h1>
-          <p>{{ currentFolderName }} · {{ plural(entries.length) }}</p>
-        </div>
-        <div class="ui-title-actions">
-          <button class="ui-button" type="button" :disabled="refreshing || loading" @click="refreshFiles(currentPath, true)">
-            <RefreshCw :size="14" :class="{ spinning: refreshing }" aria-hidden="true" /> Refresh
-          </button>
-        </div>
-      </header>
+      <!-- The design opens on the command bar; the heading stays for screen readers. -->
+      <h1 class="sr-only">Files · {{ currentFolderName }}</h1>
 
       <p v-for="warning in snapshot.warnings" :key="warning" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> {{ warning }}</p>
       <p v-if="!canOperate" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> This NAS does not offer the protected file API, so files can be browsed but not changed here.</p>
@@ -504,6 +495,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
         <button class="ui-icon-button" type="button" aria-label="Back" title="Back" :disabled="!canGoBack" @click="goHistory(-1)"><ArrowLeft :size="16" aria-hidden="true" /></button>
         <button class="ui-icon-button" type="button" aria-label="Forward" title="Forward" :disabled="!canGoForward" @click="goHistory(1)"><ArrowRight :size="16" aria-hidden="true" /></button>
         <button class="ui-icon-button" type="button" aria-label="Up one level" title="Up one level" :disabled="!canGoUp" @click="goUp"><ArrowUp :size="16" aria-hidden="true" /></button>
+        <button class="ui-icon-button" type="button" aria-label="Refresh" title="Refresh" :disabled="refreshing || loading" @click="refreshFiles(currentPath, true)"><RefreshCw :size="16" :class="{ spinning: refreshing }" aria-hidden="true" /></button>
         <nav class="fm-crumbs" aria-label="Folder path">
           <template v-for="(crumb, index) in breadcrumb" :key="crumb.path">
             <span v-if="index" aria-hidden="true">›</span>
@@ -534,6 +526,15 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
             :aria-current="currentPath === folder.path ? 'location' : undefined"
             @click="navigate(folder.path)"
           ><Folder :size="15" aria-hidden="true" /> <span>{{ folder.name }}</span></button>
+
+          <h2>Locations</h2>
+          <a href="/ui-v2/#/storage"><Server :size="15" aria-hidden="true" /> <span>Drives and pools</span></a>
+          <h2>Shared</h2>
+          <a href="/ui-v2/#/connect"><Network :size="15" aria-hidden="true" /> <span>Network shares</span></a>
+          <!-- Shown as in the design, but not built yet: a row, not a button. -->
+          <p class="fm-tree-planned"><Users :size="15" aria-hidden="true" /> <span>Shared with me</span> <small class="ui-pill muted">Planned</small></p>
+          <h2>Deleted</h2>
+          <p class="fm-tree-planned" title="Delete is permanent until the recycle bin is built"><Trash2 :size="15" aria-hidden="true" /> <span>Recycle bin</span> <small class="ui-pill muted">Planned</small></p>
         </nav>
 
         <section
@@ -597,7 +598,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
                 <td>{{ formatDate(entry.modifiedAt) }}</td>
                 <td>{{ KIND_LABELS[entry.kind] }}</td>
                 <td class="fm-number">{{ entry.isDirectory ? '—' : formatBytes(entry.size) }}</td>
-                <td><span v-if="entry.shared" class="ui-pill info"><Link2 :size="12" aria-hidden="true" /> SMB share</span><span v-else class="fm-muted">Only this NAS</span></td>
+                <td><span v-if="entry.shared" class="ui-pill info"><Link2 :size="12" aria-hidden="true" /> SMB share</span><span v-else class="ui-pill muted">Only this NAS</span></td>
               </tr>
             </tbody>
           </table>
@@ -664,7 +665,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
           <button class="ui-icon-button" type="button" aria-label="Clear the clipboard" @click="clipboard = null"><X :size="14" aria-hidden="true" /></button>
         </span>
         <span class="fm-spacer" />
-        <span v-if="snapshot.storage">{{ formatBytes(snapshot.storage.available) }} free of {{ formatBytes(snapshot.storage.total) }}</span>
+        <span v-if="!hasSelection && !clipboard" class="fm-hint">Double-click a folder to open it. Right-click for the menu.</span>
+        <span v-if="snapshot.storage" class="ui-pill muted">{{ formatBytes(snapshot.storage.available) }} free of {{ formatBytes(snapshot.storage.total) }}</span>
       </footer>
     </div>
     <div v-else-if="error" class="ui-state" role="alert">

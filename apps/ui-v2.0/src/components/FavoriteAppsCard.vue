@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppLogo from './AppLogo.vue'
 import type { FavoriteApp } from '@/types/dashboard'
 
 defineProps<{
@@ -29,8 +30,7 @@ defineProps<{
         @click="!app.url && $event.preventDefault()"
       >
         <span class="app-tile-icon" :style="{ '--app-color': app.color }">
-          <img v-if="app.iconUrl" :src="app.iconUrl" alt="">
-          <strong v-else>{{ app.fallback }}</strong>
+          <AppLogo :src="app.iconUrl" :fallback="app.fallback" />
         </span>
         <span class="app-tile-name">{{ app.name }}</span>
       </a>

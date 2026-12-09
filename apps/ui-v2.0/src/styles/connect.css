@@ -1,0 +1,28 @@
+/* Connect, UI 2.0 final design. Uses kit.css, the alert marks and the tokens only. The topology keeps its own styles. */
+.connect-v2 { display: flex; flex-direction: column; gap: 12px; padding: 2px; }
+.connect-panel { display: flex; flex-direction: column; gap: 12px; }
+.connect-panel > .ui-hint.connect-boundary { margin: 0; max-width: 110ch; }
+.connect-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.connect-kv { display: grid; gap: 0; margin: 0; }
+.connect-kv div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); }
+.connect-kv div:first-child { border-top: 0; }
+.connect-kv dt { color: var(--text); font-size: var(--font-size-body); }
+.connect-kv dd { margin: 0; }
+.connect-card .ui-hint .ui-button { display: inline-flex; margin-left: 4px; padding: 3px 10px; min-height: 0; vertical-align: baseline; }
+.connect-head-note { color: var(--text-muted); font-size: var(--font-size-body-small); }
+.connect-card .ui-table { margin: 0 -4px; width: calc(100% + 8px); }
+.connect-two { display: inline-grid; gap: 1px; }
+.connect-two strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.connect-two small { color: var(--text-muted); font-size: var(--font-size-caption); }
+.connect-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
+.connect-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; min-width: 0; }
+.connect-card .ui-card-head { margin-bottom: 0; }
+.connect-card .ui-hint { margin: 0; }
+.connect-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.connect-list li { display: flex; align-items: center; gap: 11px; padding: 9px 0; border-top: 1px solid var(--line); }
+.connect-list li:first-child { border-top: 0; }
+.connect-list li > div { flex: 1; display: grid; gap: 1px; min-width: 0; }
+.connect-list strong { color: var(--text); font-size: var(--font-size-body); font-weight: 600; overflow-wrap: anywhere; }
+.connect-list small { color: var(--text-muted); font-size: var(--font-size-caption); overflow-wrap: anywhere; }
+.connect-icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: rgba(var(--glass-rgb), 0.1); color: var(--text-soft); }
+.connect-capability-card .connect-list li { align-items: flex-start; }

@@ -64,7 +64,7 @@ describe('SecurityAttackMap', () => {
   it('preserves a truthful unavailable fallback without plotting generic events', () => {
     const wrapper = mount(SecurityAttackMap, { props: { telemetry: unavailableTelemetry(), filters } })
 
-    expect(wrapper.text()).toContain('UNAVAILABLE')
+    expect(wrapper.get('.cyber-map-feed-state').text()).toBe('■ Unavailable')
     expect(wrapper.text()).toContain('Trusted geo-security telemetry unavailable')
     expect(wrapper.text()).toContain('Generic notification events are never plotted')
     expect(wrapper.findAll('.cyber-map-marker')).toHaveLength(0)
@@ -81,7 +81,9 @@ describe('SecurityAttackMap', () => {
     expect(wrapper.text()).toContain('approximate remote-source signal, not proof of an attack')
     expect(wrapper.text()).toContain('Mapped remote observations')
     expect(wrapper.text()).toContain('Pseudonymous source groups')
-    expect(wrapper.text()).toContain('Security observation list')
+    expect(wrapper.get('#cyber-attack-map-title').text()).toBe('Attack map')
+    expect(wrapper.get('#cyber-map-event-list-title').text()).toBe('Sources')
+    expect(wrapper.findAll('.attack-table thead th').map((cell) => cell.text())).toEqual(['Source', 'Signature', 'Severity', 'Hits', 'Action'])
     const attributionLinks = wrapper.findAll('.cyber-map-attribution a')
     expect(attributionLinks[0]!.text()).toBe('Natural Earth 1:50m')
     expect(attributionLinks[0]!.attributes()).toMatchObject({ href: 'https://www.naturalearthdata.com', target: '_blank', rel: 'noopener noreferrer' })
@@ -96,28 +98,29 @@ describe('SecurityAttackMap', () => {
       .toBe('7 observations near Example City, Exampleland, highest severity critical')
     expect(wrapper.get('.cyber-map-marker').attributes('style')).toContain('left: 71.5278%')
     expect(wrapper.get('.cyber-map-marker').attributes('style')).toContain('top: 43.0556%')
-    expect(wrapper.findAll('.cyber-map-event-alternative li')).toHaveLength(3)
+    expect(wrapper.findAll('.cyber-map-event-alternative tbody tr')).toHaveLength(3)
+    // what Fail2Ban did is shown; the page offers no Block of its own
+    expect(wrapper.findAll('.attack-table tbody td[data-label="Action"]').every((cell) => ['✓ Blocked', 'Observed'].includes(cell.text()))).toBe(true)
+    expect(wrapper.findAll('.attack-table button').every((button) => button.classes().includes('attack-source'))).toBe(true)
 
-    await wrapper.get('.cyber-map-event-alternative li button').trigger('click')
+    await wrapper.get('.cyber-map-event-alternative tbody tr button').trigger('click')
     expect(wrapper.text()).toContain('Suricata signature 2001219')
-    expect(wrapper.get('.cyber-map-event-alternative li button').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('.cyber-map-event-alternative tbody tr button').attributes('aria-pressed')).toBe('true')
   })
 
-  it('emits server-side time, severity and sensor filter changes plus manual refresh', async () => {
+  it('emits server-side time, severity and sensor filter changes', async () => {
     const wrapper = mount(SecurityAttackMap, { props: { telemetry: populatedTelemetry(), filters } })
     const selects = wrapper.findAll('select')
 
     await selects[0]!.setValue('7d')
     await selects[1]!.setValue('high')
     await selects[2]!.setValue('fail2ban')
-    await wrapper.get('button[aria-label="Refresh cyber attack telemetry"]').trigger('click')
 
     expect(wrapper.emitted('update:filters')).toEqual([
       [{ ...filters, window: '7d' }],
       [{ ...filters, severity: 'high' }],
       [{ ...filters, sensor: 'fail2ban' }],
     ])
-    expect(wrapper.emitted('refresh')).toHaveLength(1)
   })
 
   it('keeps unlocated observations in the list without inventing a marker', () => {
@@ -129,7 +132,7 @@ describe('SecurityAttackMap', () => {
     expect(wrapper.findAll('.cyber-map-marker')).toHaveLength(0)
     expect(wrapper.text()).toContain('Observations are not geolocated')
     expect(wrapper.text()).toContain('local, outbound, and unvalidated source observations are deliberately not plotted')
-    expect(wrapper.findAll('.cyber-map-event-alternative li')).toHaveLength(1)
+    expect(wrapper.findAll('.cyber-map-event-alternative tbody tr')).toHaveLength(1)
   })
 
   it('reports a disabled sensor as degraded rather than healthy', () => {
@@ -140,8 +143,9 @@ describe('SecurityAttackMap', () => {
     const wrapper = mount(SecurityAttackMap, { props: { telemetry, filters } })
 
     expect(wrapper.get('.cyber-map-feed-state').classes()).toContain('degraded')
-    expect(wrapper.get('.cyber-map-feed-state').text()).toContain('DEGRADED')
-    expect(wrapper.get('.cyber-map-sensors article.disabled').text()).toContain('No enabled jails.')
+    expect(wrapper.get('.cyber-map-feed-state').text()).toBe('▲ Degraded')
+    expect(wrapper.get('.attack-sensors .ui-pill.disabled').text()).toBe('■ Fail2Ban')
+    expect(wrapper.get('.attack-sensor-note').text()).toBe('■ Fail2Ban is disabled: No enabled jails.')
   })
 
   it('does not make a no-events claim when both observation sensors are unavailable', () => {

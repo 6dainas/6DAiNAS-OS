@@ -1,0 +1,27 @@
+/* Analytics, UI 2.0 final design. Uses kit.css, the dashboard KPI cards and the tokens only. */
+.analytics-v2 { display: flex; flex-direction: column; gap: 12px; padding: 2px; }
+.analytics-chart-card, .analytics-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+.analytics-chart-card .ui-card-head, .analytics-card .ui-card-head { margin-bottom: 2px; }
+.analytics-legend { display: inline-flex; gap: 14px; color: var(--text-muted); font-size: var(--font-size-body-small); }
+.analytics-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.analytics-legend span::before { content: ''; width: 14px; height: 2px; border-radius: 2px; background: var(--accent); }
+.analytics-legend .memory::before { background: var(--ok); }
+.analytics-chart { display: flex; gap: 10px; }
+.analytics-y { flex: none; display: flex; flex-direction: column; justify-content: space-between; padding: 6px 0; color: var(--text-muted); font-size: var(--font-size-caption); text-align: right; font-variant-numeric: tabular-nums; }
+.analytics-plot { position: relative; flex: 1; min-width: 0; height: 200px; border-radius: var(--radius-md); background: var(--field); overflow: hidden; }
+.analytics-plot .analytics-line-chart { position: absolute; inset: 0; width: 100%; height: 100%; }
+.analytics-plot .analytics-line-chart line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.analytics-plot .analytics-line-chart + .analytics-line-chart line { display: none; }
+.analytics-plot-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 12px; color: var(--text-muted); font-size: var(--font-size-body-small); text-align: center; }
+.analytics-x { display: flex; justify-content: space-between; padding-left: 42px; color: var(--text-muted); font-size: var(--font-size-caption); }
+.analytics-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 12px; }
+.analytics-apps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.analytics-apps li { display: grid; gap: 5px; }
+.analytics-apps li > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: var(--font-size-body-small); }
+.analytics-apps strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.analytics-apps span { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.analytics-apps .ui-meter i { background: var(--ai); }
+.analytics-figure { margin: 0; color: var(--text-muted); font-size: var(--font-size-body); font-variant-numeric: tabular-nums; }
+.analytics-figure strong { color: var(--text); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.analytics-card .ui-hint { margin: 0; }
+.analytics-card-foot { display: flex; margin-top: auto; padding-top: 6px; }

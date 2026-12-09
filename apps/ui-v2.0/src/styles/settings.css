@@ -1,0 +1,62 @@
+/* Settings, UI 2.0 final design. Uses kit.css and the tokens only. */
+.settings-v2 { display: flex; flex-direction: column; gap: 12px; padding: 2px; }
+.settings-panel, .settings-system { display: grid; gap: 12px; align-content: start; }
+.settings-grid { display: grid; gap: 12px; }
+.settings-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.settings-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.settings-grid > .settings-system { display: contents; }
+@media (max-width: 900px) {
+  .settings-grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .settings-grid.two, .settings-grid.three { grid-template-columns: minmax(0, 1fr); }
+}
+
+.settings-lead { margin: 0 0 10px; }
+.settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.settings-value { display: inline-flex; align-items: center; gap: 9px; color: var(--text-soft); font-size: var(--font-size-body-small); }
+.settings-value code { padding: 2px 7px; border-radius: 6px; background: rgba(var(--glass-rgb), 0.12); color: var(--text); font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+
+/* a form that unfolds inside a card */
+.settings-form { display: grid; gap: 6px; margin: 8px 0 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: rgba(var(--glass-rgb), 0.05); }
+.settings-form label { color: var(--text-soft); font-size: var(--font-size-body-small); }
+.settings-form input { width: 100%; height: var(--control-height-default); margin-bottom: 4px; padding: 0 11px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--text); font: inherit; font-size: var(--font-size-body); }
+.settings-form input:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.settings-form input[aria-invalid='true'] { border-color: var(--bad); }
+.settings-form .ui-hint { margin: 0 0 4px; }
+.settings-form .ui-button { justify-self: start; margin-top: 4px; }
+
+/* profile */
+.settings-profile { display: flex; align-items: center; gap: 12px; }
+.settings-avatar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden; border-radius: 50%; background: rgba(var(--glass-rgb), 0.18); color: var(--text); font-weight: 700; }
+.settings-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.settings-profile-name { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.settings-profile-name strong { color: var(--text); font-size: var(--font-size-body); overflow-wrap: anywhere; }
+.settings-profile-name span { color: var(--text-muted); font-size: var(--font-size-body-small); overflow-wrap: anywhere; }
+
+/* 6D AI */
+.settings-option { display: grid; gap: 3px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: rgba(var(--glass-rgb), 0.06); color: var(--text-soft); font-size: var(--font-size-body-small); }
+.settings-option.on { border-color: var(--line-strong); background: rgba(var(--glass-rgb), 0.12); }
+.settings-option.planned { color: var(--text-muted); }
+.settings-option-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.settings-option-head strong { color: var(--text); font-size: var(--font-size-body); }
+.settings-option small { color: var(--text-muted); font-size: var(--font-size-caption); line-height: var(--line-height-compact); }
+.settings-recovery { margin-top: 10px; }
+.settings-recovery code { padding: 1px 6px; border-radius: 5px; background: rgba(var(--glass-rgb), 0.14); font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.settings-models { display: grid; gap: 8px; margin: 0 0 6px; padding: 0; list-style: none; }
+.settings-models li { display: grid; gap: 2px; }
+.settings-models li > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.settings-models strong { color: var(--text); font-size: var(--font-size-body); overflow-wrap: anywhere; }
+.settings-models small { color: var(--text-muted); font-size: var(--font-size-caption); overflow-wrap: anywhere; }
+
+/* updates */
+.settings-release-notes { display: grid; gap: 6px; margin-top: 8px; color: var(--text-soft); font-size: var(--font-size-body-small); }
+.settings-release-notes strong { color: var(--text); }
+.settings-release-notes p { margin: 0; color: var(--text-muted); }
+.settings-release-notes pre, .settings-update-log { max-height: 220px; margin: 0; padding: 10px 12px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--field); color: var(--text-soft); font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.settings-update-log { margin-top: 8px; }
+.settings-update-log:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* appearance: the cards stack with the page's own gap */
+.settings-panel .appearance-card { gap: 12px; }
+.appearance-option .ui-pill { justify-self: start; }

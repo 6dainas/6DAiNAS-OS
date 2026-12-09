@@ -61,6 +61,23 @@ describe('LiveDashboardService', () => {
     expect(snapshot.favoriteApps[0]).toMatchObject({ name: 'Media', status: 'running' })
     expect(snapshot.favoriteApps[0]?.url).toContain(':8096/')
     expect(snapshot.warnings).toEqual([])
+    expect(snapshot.metrics.map((metric) => metric.label)).toEqual(['CPU', 'Memory', 'Storage', 'Network'])
+    expect(snapshot.health.checks.map((check) => [check.name, check.value, check.healthy])).toEqual([
+      ['Apps', '1 of 1 running', true], ['CPU temperature', '61 °C', true], ['Memory', '50% used', true], ['Storage', '40% used', true],
+    ])
+  })
+
+  it('does not call a board without a temperature sensor cold, or unhealthy', async () => {
+    const answer = apiRequestMock.getMockImplementation()!
+    apiRequestMock.mockImplementation((path: string) => path === '/v1/sys/utilization'
+      ? Promise.resolve({ success: 200, data: { cpu: { percent: 25, num: 4, temperature: 0 }, mem: { total: 16_000, used: 8_000, usedPercent: 50 } } })
+      : answer(path))
+
+    const snapshot = await new LiveDashboardService().getSnapshot()
+
+    expect(snapshot.metrics[0].detail).toBe('4 cores')
+    expect(snapshot.health.checks[1]).toMatchObject({ name: 'CPU temperature', value: 'No sensor', available: false })
+    expect(snapshot.health).toMatchObject({ status: 'Good', score: 100, complete: true })
   })
 
   it('marks every failed data source unavailable instead of reporting healthy zero values', async () => {
@@ -68,7 +85,7 @@ describe('LiveDashboardService', () => {
 
     const snapshot = await new LiveDashboardService().getSnapshot()
 
-    expect(snapshot.metrics.map((metric) => metric.value)).toEqual(['—', '—', '—', '—', '—'])
+    expect(snapshot.metrics.map((metric) => metric.value)).toEqual(['—', '—', '—', '—'])
     expect(snapshot.metrics.every((metric) => !metric.available)).toBe(true)
     expect(snapshot.health).toMatchObject({ status: 'Unavailable', score: null, complete: false })
     expect(snapshot.storage.available).toBe(false)

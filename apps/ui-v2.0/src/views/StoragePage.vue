@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
+import { routeLocationKey, routerKey } from 'vue-router'
 import { AlertTriangle, Combine, Eraser, HardDrive, Plus, RefreshCw, Trash2, X } from '@lucide/vue'
 import { useModalFocus } from '@/composables/use-modal-focus'
 import { useStorage } from '@/composables/use-storage'
@@ -23,7 +24,23 @@ type DialogState =
 const MERGE_PHRASE = 'I AM SURE'
 
 const { snapshot, loading, refreshing, error, refreshStorage } = useStorage()
-const activeTab = ref<StorageTab>('storage')
+/*
+ * The sidebar's "Storage pools" and "Drives and health" open a tab through
+ * ?tab=, and picking a tab here keeps the address in step. The router is
+ * optional, so the page also works on its own.
+ */
+const router = inject(routerKey, null)
+const route = inject(routeLocationKey, null)
+const tabFromAddress = (value: unknown): StorageTab => (value === 'drives' ? 'drives' : 'storage')
+const activeTab = ref<StorageTab>(tabFromAddress(route?.query.tab))
+watch(() => route?.query.tab, (tab) => {
+  activeTab.value = tabFromAddress(tab)
+})
+watch(activeTab, (tab) => {
+  const wanted = tab === 'drives' ? 'drives' : 'pools'
+  if (!router || !route || route.query.tab === wanted) return
+  void router.replace({ query: { ...route.query, tab: wanted } })
+})
 const dialog = ref<DialogState | null>(null)
 const dialogElement = ref<HTMLElement | null>(null)
 const confirmText = ref('')
