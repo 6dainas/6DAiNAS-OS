@@ -4,6 +4,7 @@ import {
   AlertTriangle, ChevronDown, Download, ExternalLink, FileText, HeartPulse, Lightbulb, MoreHorizontal, Play, Plus, RefreshCw, RotateCw,
   Settings, Square, Store, Trash2, X,
 } from '@lucide/vue'
+import AppLogo from '@/components/AppLogo.vue'
 import AppSettingsDialog from '@/components/AppSettingsDialog.vue'
 import CustomAppInstallDialog from '@/components/CustomAppInstallDialog.vue'
 import { useApps } from '@/composables/use-apps'
@@ -339,8 +340,7 @@ onBeforeUnmount(() => {
         <article v-for="app in visibleApps" :key="app.id" class="ui-card app-card" :class="{ stopped: isStopped(app) }" :aria-label="`${app.name}: ${stateOf(app).label}`">
           <div class="app-card-head">
             <span class="app-card-icon">
-              <img v-if="app.iconUrl" :src="app.iconUrl" alt="">
-              <strong v-else>{{ fallback(app) }}</strong>
+              <AppLogo :src="app.iconUrl" :fallback="fallback(app)" />
             </span>
             <div class="app-card-main">
               <div class="app-card-title">
