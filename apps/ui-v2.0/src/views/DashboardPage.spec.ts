@@ -103,32 +103,24 @@ describe('DashboardPage', () => {
     failed.unmount()
   })
 
-  it('hides a card from Customise, gives its room to the others, and remembers the choice', async () => {
+  it('sends Customise to Settings, and gives a hidden card\'s room to the others', async () => {
     const wrapper = await render(snapshot())
-    await wrapper.get('.ui-title-actions button').trigger('click')
-    const options = wrapper.findAll('[role="menuitemcheckbox"]')
-    expect(options.map((option) => [option.text(), option.attributes('aria-checked')])).toEqual([
-      ['Needs attention✓ Shown', 'true'], ['Storage✓ Shown', 'true'], ['System health✓ Shown', 'true'], ['Favourite apps✓ Shown', 'true'], ['Recent activity✓ Shown', 'true'],
-    ])
-
-    await options[4].trigger('click')
-    await options[0].trigger('click')
-    expect(options[4].attributes('aria-checked')).toBe('false')
-    expect(options[4].text()).toBe('Recent activityHidden')
-    expect(wrapper.findAll('.dash-row').map((row) => row.findAll('h2').map((title) => title.text()))).toEqual([['Storage'], ['System health', 'Favourite apps']])
-    expect(JSON.parse(localStorage.getItem(DASHBOARD_CARDS_STORAGE_KEY) || '[]')).toEqual(['activity', 'attention'])
-
-    // Escape closes the menu; the choice stays.
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-    await flushPromises()
-    expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+    expect(wrapper.get('.ui-title-actions a').attributes('href')).toBe('/ui-v2/#/settings?tab=general')
     wrapper.unmount()
 
+    // The choice is made in Settings > General and kept in this browser.
+    localStorage.setItem(DASHBOARD_CARDS_STORAGE_KEY, JSON.stringify(['activity', 'attention']))
     reloadDashboardCards()
     const again = await render(snapshot())
-    expect(again.text()).not.toContain('Recent activity')
-    expect(again.text()).not.toContain('Needs attention')
+    expect(again.findAll('.dash-row').map((row) => row.findAll('h2').map((title) => title.text()))).toEqual([['Storage'], ['System health', 'Favourite apps']])
     again.unmount()
+
+    localStorage.setItem(DASHBOARD_CARDS_STORAGE_KEY, JSON.stringify(['attention', 'storage', 'health', 'apps', 'activity']))
+    reloadDashboardCards()
+    const none = await render(snapshot())
+    expect(none.findAll('.dash-row')).toHaveLength(0)
+    expect(none.text()).toContain('Every card is hidden')
+    none.unmount()
   })
 
   it('shows drive health only when the drive reports it', async () => {

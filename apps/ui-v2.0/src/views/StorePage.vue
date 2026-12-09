@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { AlertTriangle, ExternalLink, Plus, RefreshCw, Search, Trash2, X } from '@lucide/vue'
 import AppLogo from '@/components/AppLogo.vue'
+import { useHomePreferences } from '@/composables/use-home-preferences'
 import { useStore } from '@/composables/use-store'
 import { useModalFocus } from '@/composables/use-modal-focus'
 import { ComposeValidationError, type ComposeValidationIssues } from '@/services/apps'
@@ -69,8 +70,10 @@ const visibleApps = computed(() => shelf.value
   })
   .sort((left, right) => left.title.localeCompare(right.title)))
 
+// Settings > General > Home can take the Recommended row away.
+const { preferences: homePreferences } = useHomePreferences()
 const recommended = computed(() => {
-  if (terms.value.length || category.value !== 'All') return []
+  if (!homePreferences.recommendedApps || terms.value.length || category.value !== 'All') return []
   const ids = snapshot.value?.recommendedIds ?? []
   return shelf.value.filter((app) => ids.includes(app.id)).slice(0, 2)
 })

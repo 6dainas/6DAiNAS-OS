@@ -93,8 +93,9 @@ function openProfileDialog(): void {
   if (!account.profile.value) void account.loadAccount()
 }
 
+/** Settings > Profile and sign-in, with the password form unfolded and its first field focused. */
 async function openPasswordSettings(): Promise<void> {
-  if (route.name !== 'settings') await router.push({ name: 'settings' })
+  await router.push({ name: 'settings', query: { tab: 'profile', change: 'password' } })
   await nextTick()
   const field = document.getElementById('reset-password-current')
   field?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
@@ -116,6 +117,7 @@ watch(shellVisible, (visible) => {
 
 onMounted(() => {
   window.addEventListener('6dainas:session-expired', sessionExpired)
+  window.addEventListener('6dainas:edit-profile', openProfileDialog)
   wideQuery?.addEventListener?.('change', syncWideLayout)
   railQuery?.addEventListener?.('change', syncRailLayout)
 })
@@ -123,6 +125,7 @@ onBeforeUnmount(() => {
   stopDashboardPolling()
   stopAlertWatch()
   window.removeEventListener('6dainas:session-expired', sessionExpired)
+  window.removeEventListener('6dainas:edit-profile', openProfileDialog)
   wideQuery?.removeEventListener?.('change', syncWideLayout)
   railQuery?.removeEventListener?.('change', syncRailLayout)
 })

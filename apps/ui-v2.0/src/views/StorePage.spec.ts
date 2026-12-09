@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import StorePage from './StorePage.vue'
+import { HOME_PREFERENCES_STORAGE_KEY, reloadHomePreferences } from '@/composables/use-home-preferences'
 
 const service = vi.hoisted(() => ({ validateInstall: vi.fn(), install: vi.fn(), addSource: vi.fn(), removeSource: vi.fn() }))
 const refreshMock = vi.hoisted(() => vi.fn())
@@ -97,6 +98,18 @@ describe('StorePage', () => {
     await wrapper.get('.store-search input').setValue('j')
     expect(wrapper.find('.store-feature').exists()).toBe(false)
     wrapper.unmount()
+  })
+
+  it('leaves the recommended row out when Settings > General > Home switches it off', async () => {
+    localStorage.setItem(HOME_PREFERENCES_STORAGE_KEY, JSON.stringify({ recommendedApps: false, sidebarNotice: true }))
+    reloadHomePreferences()
+    const wrapper = mount(StorePage)
+    expect(wrapper.find('.store-feature').exists()).toBe(false)
+    // The app itself is still in the list.
+    expect(wrapper.text()).toContain('Jellyfin')
+    wrapper.unmount()
+    localStorage.removeItem(HOME_PREFERENCES_STORAGE_KEY)
+    reloadHomePreferences()
   })
 
   it('installs in one press, after the NAS has checked the app', async () => {

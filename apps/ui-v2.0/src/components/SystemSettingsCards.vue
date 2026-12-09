@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import {
-  AlertTriangle, CheckCircle2, Download, LoaderCircle, Network, Power, PowerOff, RefreshCw, RotateCcw, ShieldAlert, Usb, X,
-} from '@lucide/vue'
+import { AlertTriangle, Download, LoaderCircle, PowerOff, RefreshCw, RotateCcw, X } from '@lucide/vue'
 import { useModalFocus } from '@/composables/use-modal-focus'
 import {
   getDeviceModel,
@@ -23,6 +21,14 @@ import {
   urlAtPort,
 } from '@/services/system-settings'
 import type { PowerAction, SystemVersionInfo } from '@/types/system-settings'
+
+/*
+ * The settings that act on the NAS itself, drawn as the final design places
+ * them: "access" is the Access card of Settings > General (Web port, USB
+ * mounting); "system" is Updates, Power and About of Settings > System.
+ * Each part reads only what it shows.
+ */
+const props = defineProps<{ section: 'access' | 'system' }>()
 
 type Confirmation = { kind: 'update' } | { kind: 'port'; port: number } | { kind: 'power'; action: PowerAction }
 
@@ -127,6 +133,8 @@ const portError = ref('')
 const portStatus = ref('')
 const portBusy = ref(false)
 const portLoadError = ref('')
+/** The port form stays folded until "Change" is pressed, as in the design. */
+const portFormOpen = ref(false)
 let portTimer: number | null = null
 
 async function loadPort(): Promise<void> {
@@ -214,6 +222,14 @@ const usbNotice = ref('')
 const deviceModel = ref('')
 const isRaspberryPi = computed(() => deviceModel.value.toLowerCase().includes('raspberry'))
 
+async function loadDeviceModel(): Promise<void> {
+  try {
+    deviceModel.value = await getDeviceModel()
+  } catch {
+    deviceModel.value = ''
+  }
+}
+
 async function loadUsb(): Promise<void> {
   usbError.value = ''
   try {
@@ -221,11 +237,7 @@ async function loadUsb(): Promise<void> {
   } catch (reason) {
     usbError.value = message(reason, 'Unable to read the USB auto-mount setting.')
   }
-  try {
-    deviceModel.value = await getDeviceModel()
-  } catch {
-    deviceModel.value = ''
-  }
+  await loadDeviceModel()
 }
 
 async function toggleUsb(): Promise<void> {
@@ -339,174 +351,183 @@ function confirmPending(): void {
 const powerDialog = ref<HTMLElement | null>(null)
 useModalFocus(computed(() => Boolean(powerAction.value)), powerDialog, () => undefined, { canClose: () => false })
 
+const host = typeof window === 'undefined' ? '' : window.location.hostname
+
 onMounted(() => {
-  void checkForUpdate()
-  void loadPort()
-  void loadUsb()
+  if (props.section === 'system') {
+    void checkForUpdate()
+    void loadDeviceModel()
+  } else {
+    void loadPort()
+    void loadUsb()
+  }
 })
 </script>
 
 <template>
-  <section class="system-settings" aria-labelledby="system-settings-title">
-    <header class="system-settings-heading">
-      <p>NAS SYSTEM</p>
-      <h2 id="system-settings-title">System</h2>
-    </header>
-
-    <div class="system-settings-grid">
-      <article class="dashboard-card settings-card system-card system-update-card" :aria-busy="checkingVersion || updating">
-        <div class="settings-card-heading">
-          <span><Download :size="21" /></span>
-          <div><h3>System update</h3><p>Official 6DAiNAS-OS releases from the update server.</p></div>
-          <strong v-if="versionInfo?.updateAvailable" class="integration-status attention"><AlertTriangle :size="13" /> UPDATE AVAILABLE</strong>
-          <strong v-else-if="versionInfo" class="integration-status live"><CheckCircle2 :size="13" /> UP TO DATE</strong>
+  <div class="settings-system">
+    <article v-if="section === 'access'" class="ui-card settings-access-card" aria-labelledby="settings-access-title">
+      <div class="ui-card-head"><h2 id="settings-access-title">Access</h2></div>
+      <dl class="ui-kv">
+        <div>
+          <dt>Web port</dt>
+          <dd class="settings-value">
+            <code>{{ currentPort ?? 'Not reported' }}</code>
+            <button class="ui-button" type="button" :aria-expanded="portFormOpen" aria-controls="system-port-form" :disabled="currentPort === null" @click="portFormOpen = !portFormOpen">{{ portFormOpen ? 'Cancel' : 'Change' }}</button>
+          </dd>
         </div>
+      </dl>
+      <p v-if="portLoadError" class="ui-banner bad" role="alert">{{ portLoadError }}</p>
+      <form v-show="portFormOpen" id="system-port-form" class="settings-form" novalidate @submit.prevent="reviewPort">
+        <label for="system-port-input">New port</label>
+        <input
+          id="system-port-input"
+          v-model="portInput"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max="65535"
+          step="1"
+          required
+          :disabled="portBusy || currentPort === null"
+          :aria-invalid="Boolean(portError)"
+          aria-describedby="system-port-help"
+        >
+        <p id="system-port-help" class="ui-hint">1–65535 and not used by another service. The page reloads at the new port.</p>
+        <p v-if="portError" class="ui-banner bad" role="alert">{{ portError }}</p>
+        <p v-if="portStatus" class="ui-banner" role="status"><LoaderCircle :size="15" class="spinning" aria-hidden="true" /> {{ portStatus }}</p>
+        <button type="submit" class="ui-button primary" :disabled="portBusy || currentPort === null">
+          <LoaderCircle v-if="portBusy" :size="15" class="spinning" aria-hidden="true" />{{ portBusy ? 'Working…' : 'Change port' }}
+        </button>
+      </form>
+      <dl class="ui-kv">
+        <div>
+          <dt id="usb-auto-mount-label">Mount USB drives when they are plugged in</dt>
+          <dd class="settings-value">
+            <span>{{ usbAutoMount === null ? 'Not reported' : usbAutoMount ? 'on' : 'off' }}</span>
+            <button
+              type="button"
+              role="switch"
+              class="ui-switch"
+              :aria-checked="usbAutoMount === true"
+              aria-labelledby="usb-auto-mount-label"
+              :disabled="usbBusy || usbAutoMount === null"
+              @click="toggleUsb"
+            ><span aria-hidden="true" /></button>
+          </dd>
+        </div>
+      </dl>
+      <p v-if="usbError" class="ui-banner bad" role="alert">{{ usbError }}</p>
+      <p v-if="usbNotice" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> {{ usbNotice }}</p>
+    </article>
 
-        <dl class="system-facts">
-          <div><dt>Current version</dt><dd>{{ versionInfo ? `v${versionInfo.currentVersion}` : checkingVersion ? 'Checking…' : 'Not reported' }}</dd></div>
-          <div><dt>Latest release</dt><dd>{{ versionInfo?.latestVersion ? `v${versionInfo.latestVersion}` : 'Not reported' }}</dd></div>
-        </dl>
-
-        <p v-if="versionError" class="settings-message error" role="alert"><ShieldAlert :size="15" /> {{ versionError }}</p>
-        <div class="system-update-result" role="status" aria-live="polite">
-          <template v-if="updateChecked && versionInfo && !versionError">
-            <p v-if="!versionInfo.updateAvailable" class="settings-message success"><CheckCircle2 :size="15" /> 6DAiNAS-OS is up to date.</p>
-            <template v-else>
-              <p class="settings-message attention"><AlertTriangle :size="15" /> Version {{ versionInfo.latestVersion }} is available.</p>
-              <div class="system-release-notes">
-                <strong>Release notes</strong>
+    <template v-else>
+      <div class="settings-grid two">
+        <article class="ui-card settings-update-card" :aria-busy="checkingVersion || updating" aria-labelledby="settings-update-title">
+          <div class="ui-card-head">
+            <h2 id="settings-update-title">Updates</h2>
+            <span v-if="versionInfo?.updateAvailable" class="ui-card-note">1 update</span>
+          </div>
+          <dl class="ui-kv">
+            <div>
+              <dt>{{ versionInfo ? `6DAiNAS-OS v${versionInfo.currentVersion} is installed` : 'Installed version' }}</dt>
+              <dd>
+                <span v-if="versionInfo?.updateAvailable" class="ui-pill info">↑ v{{ versionInfo.latestVersion }} is ready</span>
+                <span v-else-if="versionInfo" class="ui-pill ok">✓ Up to date</span>
+                <span v-else class="ui-pill muted">{{ checkingVersion ? 'Checking…' : 'Not reported' }}</span>
+              </dd>
+            </div>
+          </dl>
+          <p v-if="versionError" class="ui-banner bad" role="alert">{{ versionError }}</p>
+          <div role="status" aria-live="polite">
+            <template v-if="updateChecked && versionInfo && !versionError">
+              <p v-if="!versionInfo.updateAvailable" class="ui-hint">6DAiNAS-OS is up to date.</p>
+              <div v-else class="settings-release-notes">
+                <strong>Version {{ versionInfo.latestVersion }} is available. What is new</strong>
                 <pre v-if="versionInfo.releaseNotes">{{ versionInfo.releaseNotes }}</pre>
                 <p v-else>No release notes were published for this version.</p>
               </div>
             </template>
-          </template>
-          <p v-if="updateStatus" class="settings-message"><LoaderCircle :size="15" class="spinning" /> {{ updateStatus }}</p>
-        </div>
-        <p v-if="updateError" class="settings-message error" role="alert"><ShieldAlert :size="15" /> {{ updateError }}</p>
-        <pre v-if="updateLog" class="system-update-log" aria-label="Update log" tabindex="0">{{ updateLog }}</pre>
+            <p v-if="updateStatus" class="ui-banner"><LoaderCircle :size="15" class="spinning" aria-hidden="true" /> {{ updateStatus }}</p>
+          </div>
+          <p v-if="updateError" class="ui-banner bad" role="alert">{{ updateError }}</p>
+          <pre v-if="updateLog" class="settings-update-log" aria-label="Update log" tabindex="0">{{ updateLog }}</pre>
+          <div class="settings-actions">
+            <button
+              v-if="versionInfo?.updateAvailable"
+              type="button"
+              class="ui-button primary"
+              data-action="install-update"
+              :disabled="updating || checkingVersion"
+              @click="openConfirmation({ kind: 'update' })"
+            >
+              <LoaderCircle v-if="updating" :size="15" class="spinning" aria-hidden="true" /><Download v-else :size="15" aria-hidden="true" />{{ updating ? 'Updating…' : 'Update now' }}
+            </button>
+            <button type="button" class="ui-button" data-action="check-update" :disabled="checkingVersion || updating" @click="checkForUpdate">
+              <RefreshCw :size="15" :class="{ spinning: checkingVersion }" aria-hidden="true" />{{ checkingVersion ? 'Checking…' : 'Check now' }}
+            </button>
+          </div>
+        </article>
 
-        <div class="system-card-actions">
-          <button type="button" class="system-secondary-button" :disabled="checkingVersion || updating" @click="checkForUpdate">
-            <RefreshCw :size="15" :class="{ spinning: checkingVersion }" />{{ checkingVersion ? 'Checking…' : 'Check for update' }}
-          </button>
-          <button
-            v-if="versionInfo?.updateAvailable"
-            type="button"
-            class="system-primary-button"
-            data-action="install-update"
-            :disabled="updating || checkingVersion"
-            @click="openConfirmation({ kind: 'update' })"
-          >
-            <LoaderCircle v-if="updating" :size="15" class="spinning" /><Download v-else :size="15" />{{ updating ? 'Updating…' : 'Install update' }}
-          </button>
-        </div>
+        <article class="ui-card settings-power-card" aria-labelledby="settings-power-title">
+          <div class="ui-card-head"><h2 id="settings-power-title">Power</h2></div>
+          <p class="ui-hint settings-lead">Both stop every app and end this session. Shut down needs someone at the NAS to switch it on again.</p>
+          <p v-if="powerError" class="ui-banner bad" role="alert">{{ powerError }}</p>
+          <div class="settings-actions">
+            <button type="button" class="ui-button" data-action="restart" :disabled="powerBusy" @click="openConfirmation({ kind: 'power', action: 'restart' })">
+              <RotateCcw :size="15" aria-hidden="true" /> Restart
+            </button>
+            <button type="button" class="ui-button danger" data-action="shutdown" :disabled="powerBusy" @click="openConfirmation({ kind: 'power', action: 'shutdown' })">
+              <PowerOff :size="15" aria-hidden="true" /> Shut down
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <slot />
+
+      <article class="ui-card settings-about-card" aria-labelledby="settings-about-title">
+        <div class="ui-card-head"><h2 id="settings-about-title">About</h2></div>
+        <dl class="ui-kv">
+          <div><dt>Device</dt><dd>{{ [deviceModel, host].filter(Boolean).join(' · ') || 'Not reported' }}</dd></div>
+          <div><dt>Version</dt><dd>{{ versionInfo ? `6DAiNAS-OS v${versionInfo.currentVersion}` : checkingVersion ? 'Checking…' : 'Not reported' }}</dd></div>
+        </dl>
       </article>
+    </template>
 
-      <article class="dashboard-card settings-card system-card system-port-card">
-        <div class="settings-card-heading">
-          <span><Network :size="21" /></span>
-          <div><h3>Web UI port</h3><p>The gateway port this interface is served on.</p></div>
-        </div>
-        <p v-if="portLoadError" class="settings-message error" role="alert"><ShieldAlert :size="15" /> {{ portLoadError }}</p>
-        <dl class="system-facts"><div><dt>Current port</dt><dd>{{ currentPort ?? 'Not reported' }}</dd></div></dl>
-        <form class="system-port-form" novalidate @submit.prevent="reviewPort">
-          <label for="system-port-input">New port</label>
-          <input
-            id="system-port-input"
-            v-model="portInput"
-            type="number"
-            inputmode="numeric"
-            min="1"
-            max="65535"
-            step="1"
-            required
-            :disabled="portBusy || currentPort === null"
-            :aria-invalid="Boolean(portError)"
-            aria-describedby="system-port-help"
-          >
-          <p id="system-port-help" class="system-hint">1–65535 and not used by another service. The page reloads at the new port.</p>
-          <p v-if="portError" class="settings-message error" role="alert"><ShieldAlert :size="15" /> {{ portError }}</p>
-          <p v-if="portStatus" class="settings-message" role="status"><LoaderCircle :size="15" class="spinning" /> {{ portStatus }}</p>
-          <button type="submit" class="system-primary-button" :disabled="portBusy || currentPort === null">
-            <LoaderCircle v-if="portBusy" :size="15" class="spinning" />{{ portBusy ? 'Working…' : 'Change port' }}
-          </button>
-        </form>
-      </article>
-
-      <article class="dashboard-card settings-card system-card system-usb-card">
-        <div class="settings-card-heading">
-          <span><Usb :size="21" /></span>
-          <div><h3 id="usb-auto-mount-label">USB auto-mount</h3><p id="usb-auto-mount-description">Mount USB drives automatically when they are plugged in.</p></div>
-        </div>
-        <div class="system-switch-row">
-          <span>{{ usbAutoMount === null ? 'Not reported' : usbAutoMount ? 'Enabled' : 'Disabled' }}</span>
-          <button
-            type="button"
-            role="switch"
-            class="system-switch"
-            :aria-checked="usbAutoMount === true"
-            aria-labelledby="usb-auto-mount-label"
-            aria-describedby="usb-auto-mount-description"
-            :disabled="usbBusy || usbAutoMount === null"
-            @click="toggleUsb"
-          ><span aria-hidden="true" /></button>
-        </div>
-        <p v-if="usbError" class="settings-message error" role="alert"><ShieldAlert :size="15" /> {{ usbError }}</p>
-        <p v-if="usbNotice" class="settings-message attention" role="status"><AlertTriangle :size="15" /> {{ usbNotice }}</p>
-      </article>
-
-      <article class="dashboard-card settings-card system-card system-power-card">
-        <div class="settings-card-heading">
-          <span><Power :size="21" /></span>
-          <div><h3>Power</h3><p>Restart or shut down this NAS. Both ask for confirmation.</p></div>
-        </div>
-        <p v-if="powerError" class="settings-message error" role="alert"><ShieldAlert :size="15" /> {{ powerError }}</p>
-        <div class="system-card-actions">
-          <button type="button" class="system-secondary-button" data-action="restart" :disabled="powerBusy" @click="openConfirmation({ kind: 'power', action: 'restart' })">
-            <RotateCcw :size="15" /> Restart
-          </button>
-          <button type="button" class="system-danger-button" data-action="shutdown" :disabled="powerBusy" @click="openConfirmation({ kind: 'power', action: 'shutdown' })">
-            <PowerOff :size="15" /> Shut down
-          </button>
-        </div>
-      </article>
-    </div>
-
-    <div v-if="confirmation && confirmCopy" class="app-modal-backdrop" role="presentation" @click.self="closeConfirmation">
+    <div v-if="confirmation && confirmCopy" class="ui-dialog-backdrop" role="presentation" @click.self="closeConfirmation">
       <section
         ref="confirmDialog"
-        class="app-modal dashboard-card system-confirm-modal"
+        class="ui-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="system-confirm-title"
         aria-describedby="system-confirm-description"
         tabindex="-1"
       >
-        <button class="app-modal-close" type="button" aria-label="Close confirmation" @click="closeConfirmation"><X :size="18" /></button>
-        <AlertTriangle :size="26" />
+        <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close confirmation" @click="closeConfirmation"><X :size="16" aria-hidden="true" /></button>
         <h2 id="system-confirm-title">{{ confirmCopy.title }}</h2>
         <p id="system-confirm-description">{{ confirmCopy.body }}</p>
-        <div class="app-modal-actions">
-          <button type="button" data-modal-initial-focus @click="closeConfirmation">Cancel</button>
-          <button type="button" :class="{ 'system-danger-confirm': confirmCopy.danger }" @click="confirmPending">{{ confirmCopy.confirm }}</button>
+        <div class="ui-dialog-actions">
+          <button class="ui-button" type="button" data-modal-initial-focus @click="closeConfirmation">Cancel</button>
+          <button class="ui-button" :class="confirmCopy.danger ? 'danger solid' : 'primary'" type="button" @click="confirmPending">{{ confirmCopy.confirm }}</button>
         </div>
       </section>
     </div>
 
-    <div v-if="powerAction" class="app-modal-backdrop" role="presentation">
+    <div v-if="powerAction" class="ui-dialog-backdrop" role="presentation">
       <section
         ref="powerDialog"
-        class="app-modal dashboard-card system-power-progress"
+        class="ui-dialog"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="system-power-title"
         aria-describedby="system-power-description"
         tabindex="-1"
       >
-        <LoaderCircle :size="26" class="spinning" />
-        <h2 id="system-power-title">{{ powerCopy[powerAction].progress }}</h2>
+        <h2 id="system-power-title"><LoaderCircle :size="18" class="spinning" aria-hidden="true" /> {{ powerCopy[powerAction].progress }}</h2>
         <p id="system-power-description">{{ powerMessage }}</p>
       </section>
     </div>
-  </section>
+  </div>
 </template>

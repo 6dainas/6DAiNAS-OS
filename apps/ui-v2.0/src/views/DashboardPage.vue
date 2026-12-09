@@ -15,7 +15,8 @@ import { attentionItems, dashboardSummary, greetingFor } from '@/utils/attention
 /*
  * Dashboard, UI 2.0 final design: one summary line, four live numbers, then
  * a row with what needs the owner and storage, and a row with health,
- * favourite apps and recent activity. A hidden card gives its room to its
+ * favourite apps and recent activity. Customise opens Settings > General,
+ * where each card can be hidden; a hidden card gives its room to its
  * neighbours. It shows only what the NAS really reports: no uptime, forecast
  * or 7-day comparison until the backend has them.
  */
@@ -23,9 +24,8 @@ import { attentionItems, dashboardSummary, greetingFor } from '@/utils/attention
 const props = withDefaults(defineProps<{ searchQuery?: string }>(), { searchQuery: '' })
 const { snapshot, loading, refreshing, error, refreshDashboard } = useDashboard()
 const { snapshot: alertsSnapshot, refreshAlerts } = useAlerts()
-const { cards, isShown, setShown } = useDashboardCards()
+const { cards, isShown } = useDashboardCards()
 const now = ref(new Date())
-const customiseOpen = ref(false)
 let clockTimer: ReturnType<typeof setInterval> | undefined
 
 const clock = computed(() => `${new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(now.value)} · ${new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(now.value)}`)
@@ -39,10 +39,6 @@ const filteredApps = computed(() => {
   return query ? apps.filter((app) => app.name.toLocaleLowerCase().includes(query)) : apps
 })
 
-function onDocumentKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') customiseOpen.value = false
-}
-
 onMounted(() => {
   if (!snapshot.value && !loading.value) void refreshDashboard()
   // The shell keeps alerts fresh; this covers a dashboard shown before its first answer.
@@ -50,17 +46,15 @@ onMounted(() => {
   clockTimer = setInterval(() => {
     now.value = new Date()
   }, 30_000)
-  document.addEventListener('keydown', onDocumentKeydown)
 })
 
 onBeforeUnmount(() => {
   if (clockTimer) clearInterval(clockTimer)
-  document.removeEventListener('keydown', onDocumentKeydown)
 })
 </script>
 
 <template>
-  <main class="dashboard-page" @click="customiseOpen = false">
+  <main class="dashboard-page">
     <div v-if="snapshot" class="dash">
       <header class="ui-title">
         <div>
@@ -69,21 +63,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="ui-title-actions">
           <span class="ui-pill muted">{{ clock }}</span>
-          <div class="ui-menu-anchor">
-            <button class="ui-button" type="button" aria-haspopup="menu" :aria-expanded="customiseOpen" @click.stop="customiseOpen = !customiseOpen">Customise</button>
-            <div v-if="customiseOpen" class="ui-menu ui-menu-right" role="menu" aria-label="Dashboard cards" @click.stop>
-              <button
-                v-for="card in cards"
-                :key="card.id"
-                type="button"
-                role="menuitemcheckbox"
-                :aria-checked="isShown(card.id)"
-                @click="setShown(card.id, !isShown(card.id))"
-              >
-                {{ card.label }}<span>{{ isShown(card.id) ? '✓ Shown' : 'Hidden' }}</span>
-              </button>
-            </div>
-          </div>
+          <a class="ui-button" href="/ui-v2/#/settings?tab=general">Customise</a>
         </div>
       </header>
 
@@ -100,7 +80,7 @@ onBeforeUnmount(() => {
         <FavoriteAppsCard v-if="isShown('apps')" :apps="filteredApps" :available="snapshot.favoriteAppsAvailable" :filter-active="Boolean(searchQuery.trim())" />
         <RecentActivityCard v-if="isShown('activity')" :alerts="alertsSnapshot?.alerts ?? []" :available="alertsSnapshot?.availability.storedEvents ?? false" />
       </section>
-      <p v-if="hiddenCount === cards.length" class="ui-empty">Every card is hidden. Use Customise to bring one back.</p>
+      <p v-if="hiddenCount === cards.length" class="ui-empty">Every card is hidden. Customise brings them back.</p>
     </div>
     <div v-else-if="error" class="ui-state" role="alert">
       <AlertTriangle :size="30" aria-hidden="true" />

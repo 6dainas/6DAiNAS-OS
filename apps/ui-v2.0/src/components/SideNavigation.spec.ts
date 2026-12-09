@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import SideNavigation from './SideNavigation.vue'
+import { HOME_PREFERENCES_STORAGE_KEY, reloadHomePreferences } from '@/composables/use-home-preferences'
 
 function render(props: Record<string, unknown> = {}) {
   return mount(SideNavigation, {
@@ -80,6 +81,16 @@ describe('curved sidebar', () => {
   it('names the notice with the running version', () => {
     const nav = render()
     expect(nav.get('.nav-notice').attributes('aria-label')).toContain('version 0.6.0-beta.9')
-    expect(nav.get('.nav-notice').attributes('href')).toBe('/ui-v2/#/settings')
+    // The notice opens Settings > System, where the version and updates are.
+    expect(nav.get('.nav-notice').attributes('href')).toBe('/ui-v2/#/settings?tab=system')
+  })
+
+  it('leaves the notice out when Settings > General > Home switches it off', () => {
+    localStorage.setItem(HOME_PREFERENCES_STORAGE_KEY, JSON.stringify({ recommendedApps: true, sidebarNotice: false }))
+    reloadHomePreferences()
+    expect(render().find('.nav-notice').exists()).toBe(false)
+    localStorage.removeItem(HOME_PREFERENCES_STORAGE_KEY)
+    reloadHomePreferences()
+    expect(render().find('.nav-notice').exists()).toBe(true)
   })
 })
