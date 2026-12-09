@@ -70,7 +70,8 @@
   </div>
   <p class="note">Names, emails, apps and numbers are sample data. Marketplace prices and limits are placeholders. What you change on the bench (files, themes, purchases, admin edits) is kept only in this page.</p>
   <ul class="note" style="padding-left:18px;margin:6px 0 0">
-    <li><b>Themes and background:</b> Proposed design › Settings › Appearance. Pick one of five themes and one of seven backgrounds, then try Glass effect and Edge glow.</li>
+    <li><b>Appearance:</b> Proposed design › Settings › Appearance. Themes, backgrounds, sliders for blur, opacity and corner radius, glow strength, pattern and colour, then Reset appearance.</li>
+    <li><b>6D AI source:</b> Marketplace › 6D AI: add the Standard local model (free), then get Plus. Settings › 6D AI: choose 6D AI NAS plan and Save, then open Ask 6D AI.</li>
     <li><b>Files:</b> New › Folder, type a name, Enter. Select a file, Cut, double-click a folder, Paste. Right-click any row. F2 renames, Del sends to the recycle bin with Undo.</li>
     <li><b>Notifications:</b> the bell opens the panel; Approve or Deny the request; Settings › Notifications › Send a test notification.</li>
     <li><b>6D AI:</b> Ask 6D AI in the header opens the drawer. The suggestions change with the page you are on.</li>
@@ -99,7 +100,9 @@
     <div class="card"><h3>Decisions in this revision</h3><ul>
       <li><b>Sidebar:</b> the curved glass sidebar from the supplied prototype and reference video: brand and collapse button on top, profile with a role badge, sub-menus drawn as a tree, a filled chip on the current item, a notice card, and a fold-to-icons mode that pinches on both sides and shows tooltips.</li>
       <li><b>Themes:</b> five built in, chosen in Settings › Appearance and saved per user: Silver Glass (the default, neutral like the reference), Arctic Glass, Violet Nebula, Emerald Circuit, Daylight. Glass can be Full, Reduced or Off.</li>
-      <li><b>Background and glow:</b> plain black is the default, with plain gray, five wallpapers (Ribbons, Aurora, Dunes, Grid, Night sky) and an upload for your own image. Glass edges carry a bright rim and a soft glow, as in the reference video, which can be turned off.</li>
+      <li><b>Background and glow:</b> plain black is the default, with plain gray, five wallpapers (Ribbons, Aurora, Dunes, Grid, Night sky) and an upload for your own image. Glass edges carry a bright rim and a soft glow, as in the reference video.</li>
+      <li><b>Fine controls:</b> sliders for glass blur, glass opacity and corner radius; glow strength, pattern (Corners, Full rim, Top light, Pulse) and colour; text size; reduced motion; and Reset appearance with Undo.</li>
+      <li><b>Where 6D AI runs:</b> Marketplace › 6D AI offers Local AI models (free) and the 6D AI NAS plan on ai.6dainas.cloud, both through checkout. Settings › 6D AI holds the choice between the two; the AI access router follows it once saved.</li>
       <li><b>6D AI:</b> a drawer that opens only from Ask 6D AI, with suggestions for the current page.</li>
       <li><b>App Store:</b> free and open-source apps only, licence on every card.</li>
       <li><b>Marketplace:</b> paid plans and add-ons from 6DAiNAS: access levels, sync control, number of sync devices, Connect for mail, cloud and remote access, and the device apps.</li>
@@ -245,7 +248,7 @@ services/*         Go services</pre></div>
   </div>
 
   <h3 style="margin:26px 0 10px">Routing</h3>
-  <div class="card"><p style="margin:0 0 8px">Copilot (UI 2.0) sends every request to the <b>core-api AI router</b>, which tries in order:</p><ol class="steps">
+  <div class="card"><p style="margin:0 0 8px"><b>Owner's choice (2026-12-09):</b> Settings › 6D AI holds a saved choice, Local AI or the 6D AI NAS plan, with an optional fall back to local. The router sends requests where that choice says. The order below is what it uses on a NAS where nobody has chosen yet.</p><p style="margin:0 0 8px">Copilot (UI 2.0) sends every request to the <b>core-api AI router</b>, which tries in order:</p><ol class="steps">
     <li><b>Local GPU model ready</b> → Ollama on 127.0.0.1 (GPU). Nothing leaves the NAS.</li>
     <li><b>Cloud enabled for this NAS and quota left</b> → <code>ai.6dainas.cloud</code> → Claude API, model chosen by the plan.</li>
     <li><b>Local CPU model ready</b> → Ollama on 127.0.0.1 (CPU).</li>

@@ -130,7 +130,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 /* ===== Proposed design: glass kit with five themes =====
    Tokens live on the device frame so the phone status bar follows the theme.
    --gl/--ga build the glass fill; --gb is the blur. Settings > Appearance switches data-th and data-gl. */
-.dev{--sbar:#030c19}
+.dev{--sbar:#030c19;--rad:14px;--gi:.6}
 .dev[data-th]{--sbar:var(--wb)}
 .dev,.w .pv[data-th=silver],.w .pv[data-th=arctic],.w .pv[data-th=violet],.w .pv[data-th=emerald]{
 --wt:#f4f5ff;--wt2:#d5daea;--wm:#a4acc2;--wg:#4ce7a1;--wy:#ffc35a;--wr:#ff6b81;
@@ -184,7 +184,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 .w .cs .surface{position:absolute;inset:0;background:linear-gradient(120deg,var(--hi),transparent 45%,rgba(211,220,255,.07)),var(--wp);backdrop-filter:blur(var(--gb)) saturate(140%);-webkit-backdrop-filter:blur(var(--gb)) saturate(140%);clip-path:url(#wcurve);pointer-events:none}
 .w .cs.mini .surface{clip-path:url(#wcurvem)}
 .w .cs .outline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.w .cs .outline{filter:drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 11px var(--glow))}
+.w .cs .outline{filter:drop-shadow(0 0 calc(1px + var(--gi)*3px) var(--glow)) drop-shadow(0 0 calc(3px + var(--gi)*14px) var(--glow))}
 .w .cs .outline path{fill:none;stroke:url(#wrim);stroke-width:1.4;vector-effect:non-scaling-stroke}
 .dev[data-glow=off] .w .cs .outline{filter:none}
 .dev[data-glow=off] .w .cs .outline path{stroke:var(--wl2);stroke-width:1.2}
@@ -261,6 +261,8 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 .w .ico b{position:absolute;top:-4px;right:-4px;background:var(--wr);color:#fff;border-radius:8px;font-size:9px;padding:0 4px}
 .w .av{width:30px;height:30px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--wa),var(--wg));display:grid;place-items:center;font-weight:700;font-size:10px;color:var(--wai);flex:none}
 .w .main{flex:1;overflow:auto;padding:1px;display:flex;flex-direction:column;gap:10px;min-width:0;scrollbar-width:thin}
+/* a long page scrolls; it must not squash rows that have their own overflow, such as the tab strip */
+.w .main>*{flex-shrink:0}
 .w .foot{flex:none;display:flex;align-items:center;gap:12px;padding:0 2px;color:var(--wm);font-size:10px}
 .w .foot i{width:7px;height:7px;border-radius:50%;background:var(--wg);display:inline-block;margin-right:5px}
 /* content */
@@ -271,8 +273,8 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 .w .c{background:linear-gradient(120deg,var(--hi),transparent 42%),var(--wp);border:1px solid var(--wl);border-radius:14px;padding:11px;min-width:0;backdrop-filter:blur(var(--gb)) saturate(140%);-webkit-backdrop-filter:blur(var(--gb)) saturate(140%)}
 .w .c .c{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(var(--gl),.08)}
 /* edge glow: a rim that is bright at the top-left corner and tinted at the bottom-right, plus a soft bloom */
-.w .c{position:relative;box-shadow:0 0 26px -12px var(--glow)}
-.w .c::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(135deg,var(--rim1),transparent 26%,transparent 64%,var(--rim2));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:.8}
+.w .c{position:relative;box-shadow:0 0 calc(8px + var(--gi)*30px) calc(-14px + var(--gi)*4px) var(--glow)}
+.w .c::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(135deg,var(--rim1),transparent 26%,transparent 64%,var(--rim2));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:min(1,calc(.25 + var(--gi)*.92))}
 .w .c .c{box-shadow:none}
 .w .c .c::before,.dev[data-glow=off] .w .c::before{content:none}
 .dev[data-glow=off] .w .c{box-shadow:none}
@@ -431,6 +433,46 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 .w .price{font-size:11px;color:var(--wm);border:1px dashed var(--wl2);border-radius:7px;padding:2px 7px;justify-self:start}
 .w.phone .ttl h4{font-size:19px}
 .w.phone .shell{padding:8px 12px 10px}
+/* glow patterns: Settings > Appearance > Edge glow sets data-gp */
+.dev[data-gp=rim] .w .c::before{background:linear-gradient(135deg,var(--rim1),var(--rim2) 50%,var(--rim1))}
+.dev[data-gp=rim] .w .cs .outline stop{stop-opacity:1!important}
+.dev[data-gp=top] .w .c::before{background:linear-gradient(180deg,var(--rim1),transparent 45%)}
+.dev[data-gp=top] .w .cs .outline stop:nth-child(n+3){stop-opacity:.1!important}
+@keyframes glowpulse{50%{opacity:.25}}
+@media(prefers-reduced-motion:no-preference){.dev[data-gp=pulse] .w .c::before,.dev[data-gp=pulse] .w .cs .outline{animation:glowpulse 3.4s ease-in-out infinite}}
+.dev[data-mo=off] .w *,.dev[data-mo=off] .w *::before{animation:none!important;transition:none!important}
+.dev[data-fs=s] .w .main{zoom:.92}.dev[data-fs=l] .w .main{zoom:1.12}
+/* corner radius: one token, scaled per kind of element */
+.w .c,.w .pop,.w .modal .box{border-radius:var(--rad)}
+.w .drawer{border-radius:calc(var(--rad) + 2px)}
+.w .tile,.w .th,.w .li,.w .nt,.w .cmd,.w .ntc,.w .opt{border-radius:max(2px,calc(var(--rad) - 2px))}
+.w .nb,.w .ico,.w .search,.w .ask,.w .menu,.w .toast,.w .sugg,.w .segc,.w .wpv,.w .pv{border-radius:calc(var(--rad)*.72)}
+.w .btn,.w .nic,.w .crumb,.w .fsearch,.w .ib,.w .subm button,.w .menu button,.w .segc button{border-radius:calc(var(--rad)*.57)}
+.w select,.w input:not([type=checkbox]):not([type=range]):not([type=color]),.w textarea{border-radius:calc(var(--rad)*.5)}
+/* sliders and swatches */
+.w .rng{display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:center;margin-top:9px}
+.w .rng span{color:var(--wt2)}
+.w .rng output{color:var(--wm);font-variant-numeric:tabular-nums}
+.w .rng input{grid-column:1/-1}
+.w input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;min-height:0;padding:0;border:0;border-radius:4px;background:var(--trk);cursor:pointer}
+.w input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--chip);border:2px solid var(--wl2);box-shadow:0 0 10px var(--glow)}
+.w input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--chip);border:2px solid var(--wl2)}
+.w input[type=range]:disabled{opacity:.4;cursor:not-allowed}
+.w .sw{width:24px;height:24px;border-radius:50%;border:2px solid var(--wl2);padding:0;font-size:7.5px;font-weight:700;display:grid;place-items:center;background:rgba(var(--gl),.12);position:relative;overflow:hidden;flex:none}
+.w .sw.on{box-shadow:0 0 0 2px var(--pop),0 0 0 4px var(--wt)}
+.w .sw.pick{background:conic-gradient(#ff6b81,#ffc35a,#4ce7a1,#6fe6fa,#b6a5ff,#ff6b81);cursor:pointer}
+.w .sw.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;padding:0;border:0;cursor:pointer}
+/* where 6D AI runs */
+.w .opt{border:1px solid var(--wl);background:rgba(var(--gl),.07);padding:10px;text-align:left;display:grid;gap:3px;align-content:start}
+.w .opt.on{border-color:var(--wa);box-shadow:0 0 0 1px var(--wa)}
+.w .opt small{color:var(--wm)}
+.w .rd{width:14px;height:14px;border-radius:50%;border:2px solid var(--wl2);display:inline-grid;place-items:center;flex:none}
+.w .opt.on .rd{border-color:var(--wa)}
+.w .opt.on .rd::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--wa)}
+.w .route{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;color:var(--wm)}
+.w .nd{border:1px solid var(--wl);border-radius:calc(var(--rad)*.57);padding:4px 8px;background:rgba(var(--gl),.07);color:var(--wt2)}
+.w .nd.on{border-color:var(--wa);background:color-mix(in srgb,var(--wa) 16%,transparent);color:var(--wt);font-weight:650}
+.w .nd.off{opacity:.45}
 /* V1 (CasaOS-derived) look */
 .v1{--wb:#2a3b55;flex:1;display:flex;flex-direction:column;color:#fff;font:12px/1.4 Inter,system-ui,sans-serif;background:linear-gradient(160deg,#3a5b85 0%,#28405f 45%,#1d2c43 100%);position:relative;overflow:hidden;min-height:0}
 .v1 button{font:inherit;color:inherit;cursor:pointer}
