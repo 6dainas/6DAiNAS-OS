@@ -1,5 +1,5 @@
 import { apiRequest, ApiError } from './http'
-import type { DashboardSnapshot, FavoriteApp, Insight, Metric, StorageDisk } from '@/types/dashboard'
+import type { DashboardSnapshot, FavoriteApp, HealthCheck, Insight, Metric, StorageDisk } from '@/types/dashboard'
 
 interface ApiEnvelope<T> {
   success?: number
@@ -131,6 +131,11 @@ function appUrl(app: AppGridPayload): string | undefined {
   return `${scheme}://${hostname}:${app.port}${index}`
 }
 
+/** Memory or storage this full is worth a look. The Alerts page warns at the same level, so the two never disagree. */
+const USAGE_WARNING_PERCENT = 80
+/** The dashboard card shows two rows of three. */
+const FAVOURITE_APPS_SHOWN = 6
+
 function unwrap<T>(result: PromiseSettledResult<T>, label: string, warnings: string[], fallback: T): T {
   if (result.status === 'fulfilled') return result.value
   if (result.reason instanceof ApiError && result.reason.status === 401) throw result.reason
@@ -209,23 +214,26 @@ export class LiveDashboardService implements DashboardService {
 
     const runningApps = applications.filter((app) => app.status === 'running')
     const unhealthyApps = applications.filter((app) => app.status && !['running', 'exited'].includes(app.status))
+    // 0 means the board has no sensor the service can read, not a cold CPU.
+    const cpuTemperature = numeric(utilization.cpu?.temperature)
+    const cpuCores = `${numeric(utilization.cpu?.num)} cores`
     const metrics: Metric[] = [
       {
         id: 'cpu', label: 'CPU', value: availability.system ? `${percent(cpuValue)}%` : '—',
-        detail: availability.system ? `${numeric(utilization.cpu?.temperature).toFixed(0)}°C · ${numeric(utilization.cpu?.num)} cores` : 'Telemetry unavailable',
+        detail: availability.system ? (cpuTemperature > 0 ? `${cpuTemperature.toFixed(0)}°C · ${cpuCores}` : cpuCores) : 'Telemetry unavailable',
         available: availability.system, icon: 'cpu', tone: 'blue',
         chart: availability.system ? this.history('cpu', cpuValue) : undefined,
       },
       {
-        id: 'ram', label: 'RAM', value: availability.system ? `${percent(memoryPercent)}%` : '—',
-        detail: availability.system ? `${formatBytes(numeric(utilization.mem?.used))} / ${formatBytes(numeric(utilization.mem?.total))}` : 'Telemetry unavailable',
+        id: 'ram', label: 'Memory', value: availability.system ? `${percent(memoryPercent)}%` : '—',
+        detail: availability.system ? `${formatBytes(numeric(utilization.mem?.used))} of ${formatBytes(numeric(utilization.mem?.total))}` : 'Telemetry unavailable',
         available: availability.system, icon: 'memory', tone: 'green',
         chart: availability.system ? this.history('ram', memoryPercent) : undefined,
       },
       {
         id: 'storage', label: 'Storage', value: availability.storage ? `${storagePercent}%` : '—',
-        detail: availability.storage ? `${formatBytes(storageUsed)} / ${formatBytes(storageTotal)}` : 'Capacity unavailable',
-        available: availability.storage, icon: 'storage', tone: storagePercent >= 85 ? 'amber' : 'blue',
+        detail: availability.storage ? `${formatBytes(storageUsed)} of ${formatBytes(storageTotal)}` : 'Capacity unavailable',
+        available: availability.storage, icon: 'storage', tone: storagePercent >= USAGE_WARNING_PERCENT ? 'amber' : 'blue',
         chart: availability.storage ? this.history('storage', storagePercent) : undefined,
       },
       {
@@ -233,11 +241,6 @@ export class LiveDashboardService implements DashboardService {
         detail: availability.system ? `↓ ${formatBytes(networkRates.received)}/s` : 'Counters unavailable',
         available: availability.system, icon: 'network', tone: 'violet',
         chart: availability.system ? this.history('network', networkRates.sent + networkRates.received) : undefined,
-      },
-      {
-        id: 'containers', label: 'Containers', value: availability.applications ? String(runningApps.length) : '—',
-        detail: availability.applications ? `${applications.length} installed` : 'Inventory unavailable',
-        available: availability.applications, icon: 'containers', tone: 'violet',
       },
     ]
 
@@ -257,7 +260,7 @@ export class LiveDashboardService implements DashboardService {
 
     const favoriteApps: FavoriteApp[] = (availability.applications ? applications : [])
       .filter((app) => app.status === 'running' || Boolean(app.port))
-      .slice(0, 9)
+      .slice(0, FAVOURITE_APPS_SHOWN)
       .map((app, index) => {
         const name = localizedTitle(app)
         return {
@@ -278,7 +281,7 @@ export class LiveDashboardService implements DashboardService {
             description: 'Storage data could not be loaded. Retry before making a capacity decision.',
             action: 'Data unavailable', tone: 'violet', icon: 'storage',
           }
-        : storagePercent >= 80
+        : storagePercent >= USAGE_WARNING_PERCENT
         ? {
             id: 'capacity', title: 'Storage capacity warning',
             description: `Storage is ${storagePercent}% used. Review large files before capacity becomes critical.`,
@@ -308,23 +311,25 @@ export class LiveDashboardService implements DashboardService {
           },
     ]
 
-    const checks = [
-      availability.system
-        ? { label: `CPU temperature ${numeric(utilization.cpu?.temperature).toFixed(0)}°C`, healthy: numeric(utilization.cpu?.temperature) < 85, available: true }
-        : { label: 'CPU temperature unavailable', healthy: false, available: false },
-      availability.system
-        ? { label: `Memory usage ${percent(memoryPercent)}%`, healthy: memoryPercent < 90, available: true }
-        : { label: 'Memory usage unavailable', healthy: false, available: false },
-      availability.storage
-        ? { label: `Storage usage ${storagePercent}%`, healthy: storagePercent < 90, available: true }
-        : { label: 'Storage usage unavailable', healthy: false, available: false },
+    const checks: HealthCheck[] = [
       availability.applications
-        ? { label: unhealthyApps.length ? `${unhealthyApps.length} application states need review` : 'Application states are stable', healthy: unhealthyApps.length === 0, available: true }
-        : { label: 'Application states unavailable', healthy: false, available: false },
+        ? unhealthyApps.length
+          ? { label: `${unhealthyApps.length} application states need review`, name: 'Apps', value: `${unhealthyApps.length} need a look`, healthy: false, available: true }
+          : { label: 'Application states are stable', name: 'Apps', value: applications.length ? `${runningApps.length} of ${applications.length} running` : 'None installed', healthy: true, available: true }
+        : { label: 'Application states unavailable', name: 'Apps', value: 'Did not load', healthy: false, available: false },
+      availability.system && cpuTemperature > 0
+        ? { label: `CPU temperature ${cpuTemperature.toFixed(0)}°C`, name: 'CPU temperature', value: `${cpuTemperature.toFixed(0)} °C`, healthy: cpuTemperature < 85, available: true }
+        : { label: 'CPU temperature unavailable', name: 'CPU temperature', value: availability.system ? 'No sensor' : 'Did not load', healthy: false, available: false },
+      availability.system
+        ? { label: `Memory usage ${percent(memoryPercent)}%`, name: 'Memory', value: `${percent(memoryPercent)}% used`, healthy: memoryPercent < USAGE_WARNING_PERCENT, available: true }
+        : { label: 'Memory usage unavailable', name: 'Memory', value: 'Did not load', healthy: false, available: false },
+      availability.storage
+        ? { label: `Storage usage ${storagePercent}%`, name: 'Storage', value: `${storagePercent}% used`, healthy: storagePercent < USAGE_WARNING_PERCENT, available: true }
+        : { label: 'Storage usage unavailable', name: 'Storage', value: 'Did not load', healthy: false, available: false },
     ]
     const healthComplete = availability.system && availability.storage && availability.applications
     const healthScore = healthComplete
-      ? Math.max(0, 100 - checks.filter((check) => !check.healthy).length * 20)
+      ? Math.max(0, 100 - checks.filter((check) => check.available && !check.healthy).length * 20)
       : null
 
     const rawEvents = Array.isArray(eventResponse)

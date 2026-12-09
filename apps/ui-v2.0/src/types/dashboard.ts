@@ -38,7 +38,11 @@ export interface Metric {
 }
 
 export interface HealthCheck {
+  /** The whole finding in one line, as "Needs attention" lists it. */
   label: string
+  /** What is checked and its reading, for the health card's two columns. */
+  name?: string
+  value?: string
   healthy: boolean
   available: boolean
 }
