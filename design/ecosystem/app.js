@@ -29,12 +29,14 @@ const IC = {
   exit:'<path d="M10 4H4v16h6M10 12h11m-4-4 4 4-4 4"/>',
   disk:'<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M12 7.5h5M12 16.5h5"/>',
   term:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
-  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  collapse:'<path d="M5 5v14M20 12H10m4-4-4 4 4 4"/>',
+  expand:'<path d="M19 5v14M4 12h10m-4-4 4 4-4 4"/>'
 };
 const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || ''}</svg>`;
 const SC = Object.fromEntries(E.screens.map(s => [s.id, s]));
 const PL = Object.fromEntries(E.platforms.map(p => [p.id, p]));
-const SZ = { desktop:[1100,760], tablet:[1080,790], phone:[392,800] };
+const SZ = { desktop:[1100,836], tablet:[1080,790], phone:[392,800] };
 const ROLE = { owner:'Owner', admin:'Admin', member:'Member', guest:'Guest' };
 const RPILL = { owner:'vi', admin:'in', member:'ok', guest:'mu' };
 const ADMIN_TABS = [['admin','Overview'],['users','Users'],['invites','Invitations'],['roles','Roles'],['audit','Audit log'],['sessions','Sessions']];
@@ -43,6 +45,7 @@ const NAV = [['Workspace',['dashboard','files','storage','apps']],['Monitor',['a
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('eco-bench') || '{}') || {}; } catch (e) { saved = {}; }
 if (saved.ver === 'v1') saved.ver = 'rel';
+if (saved.thv !== 2) saved.th = 'silver';
 const RL = window.REL, RS = Object.fromEntries(RL.screens.map(s => [s.id, s]));
 const U2 = window.UI2, US = Object.fromEntries(U2.screens.map(s => [s.id, s]));
 const NOTES0 = [
@@ -64,7 +67,7 @@ const ANSWERS = {
   'Is sdb failing?':'sdb reports 8 reallocated sectors. That is a warning, not a failure yet. Keep a second copy of anything stored only there and check again in a week.'
 };
 const CTXQ = { files:['Find files larger than 1 GB','Who can see the Projects folder?'], storage:['What is using my storage?','Is sdb failing?'], apps:['Which apps have updates?','Why did CPU spike at 06:45?'] };
-const S = Object.assign({ ver:'v2', plat:'web', dev:'desktop', scr:'dashboard', rs:'home', us:'dashboard', flow:'invite', nav:'rel', hs:true, th:'arctic', glass:'full', sb:'open' }, saved, {
+const S = Object.assign({ ver:'v2', plat:'web', dev:'desktop', scr:'dashboard', rs:'home', us:'dashboard', flow:'invite', nav:'rel', hs:true, th:'silver', glass:'full', sb:'open' }, saved, {
   notes:clone(NOTES0), fs:clone(FS0), cwd:0, sel:[], clip:null, ren:null, renv:null, fh:[], fview:'list', fdet:true, menu:null, ctx:null, am:false, np:false, cop:false, pal:false, chat:[], sbt:'mini', open:null,
   ntab:'all', nsev:'all', ncat:'all', nprefs:[[1,1,1,1],[1,1,1,0],[1,0,0,0],[1,1,1,1],[1,0,1,0],[1,0,0,0]], stab:'appearance', sttab:'pools', afil:'all', alog:'', llev:'all', ltab:'system', stor:'apps', scat:'All', mtab:'plans', plan:'free', addons:[], devs:[['Admin-PC','Windows','2 min ago'],['Pixel 8','Android','07:12']], hx:false,
   users:clone(E.users), invites:clone(E.invites), audit:clone(E.audit), sessions:clone(E.sessions), perms:clone(E.perms),
@@ -86,7 +89,7 @@ function normalize() {
   if (!['v2','u2'].includes(S.nav)) S.nav = 'rel';
   if (!devsFor(S.plat).includes(S.dev)) S.dev = devsFor(S.plat)[0];
   if (!avail().some(s => s.id === S.scr)) S.scr = 'dashboard';
-  if (!['arctic','violet','emerald','amber','day'].includes(S.th)) S.th = 'arctic';
+  if (!['silver','arctic','violet','emerald','day'].includes(S.th)) S.th = 'silver';
   if (!['full','reduced','off'].includes(S.glass)) S.glass = 'full';
 }
 function hm() { const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
@@ -119,25 +122,32 @@ const nativeP = () => S.plat !== 'web';
 const bio = () => ({ windows:'Windows Hello', ios:'Face ID', android:'fingerprint', linux:'' })[S.plat] || '';
 
 /* ---------- V2 shell: curved glass sidebar, header, tab bar ---------- */
-const THEMES = [['arctic','Arctic Glass','Slate and cyan. The default.'],['violet','Violet Nebula','Deep indigo, violet accent.'],['emerald','Emerald Circuit','Dark teal, green accent.'],['amber','Solar Amber','Warm charcoal, amber accent.'],['day','Daylight','Light frosted glass.']];
-const CURVE = 'M .06 0 H .92 Q 1 0 .99 .035 C .91 .29 .88 .58 .99 .965 Q 1 1 .92 1 H .06 Q 0 1 0 .975 V .025 Q 0 0 .06 0 Z';
+const THEMES = [['silver','Silver Glass','Neutral frosted glass. The default.'],['arctic','Arctic Glass','Slate with a cyan accent.'],['violet','Violet Nebula','Deep indigo, violet accent.'],['emerald','Emerald Circuit','Dark teal, green accent.'],['day','Daylight','Light frosted glass.']];
+const CURVE = 'M .07 .012 L .9 0 Q .995 0 .985 .035 C .91 .29 .88 .58 .985 .965 Q .995 1 .9 1 L .07 .988 Q 0 .988 0 .962 V .038 Q 0 .012 .07 .012 Z';
+const CURVEM = 'M .24 .006 H .76 Q 1 .006 .965 .04 C .86 .3 .86 .7 .965 .96 Q 1 .994 .76 .994 H .24 Q 0 .994 .035 .96 C .14 .7 .14 .3 .035 .04 Q 0 .006 .24 .006 Z';
+const GEM = '<svg viewBox="0 0 60 80" aria-hidden="true"><defs><linearGradient id="wgem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2fbff"/><stop offset=".45" stop-color="#8fb6ff"/><stop offset="1" stop-color="#6b4fd9"/></linearGradient></defs><ellipse cx="30" cy="48" rx="27" ry="7" fill="none" stroke="rgba(255,255,255,.28)" stroke-width=".7" transform="rotate(-16 30 48)"/><polygon points="30,6 45,38 30,74 15,38" fill="url(#wgem)"/><polygon points="30,6 30,74 15,38" fill="rgba(255,255,255,.22)"/><polygon points="30,6 45,38 30,45 15,38" fill="rgba(255,255,255,.38)"/><path d="M15 38l15 7 15-7M30 45v29" fill="none" stroke="rgba(255,255,255,.75)" stroke-width=".6"/><circle cx="8" cy="14" r=".9" fill="#fff"/><circle cx="52" cy="22" r=".7" fill="#fff"/><circle cx="50" cy="66" r=".8" fill="#fff"/><circle cx="11" cy="62" r=".6" fill="#fff"/></svg>';
 const LBL = { dashboard:'Dashboard',files:'Files',storage:'Storage',apps:'Apps',analytics:'Analytics',alerts:'Alerts',logs:'Logs',security:'Security',network:'Network',connect:'Connect',marketplace:'Marketplace',store:'App Store',sync:'Sync & drive',backup:'Photo backup',settings:'Settings',admin:'Admin' };
 const SUB = { storage:[['storage','pools','Storage pools'],['storage','drives','Drives and health']], apps:[['apps','','Installed apps'],['store','','App Store · free']] };
 const unread = () => S.notes.filter(n => n.u).length;
 const sbMini = () => S.dev === 'tablet' ? S.sbt !== 'open' : S.sb === 'mini';
 const navOn = id => S.scr === id || (id === 'admin' && cur().g === 'admin') || (id === 'apps' && S.scr === 'store');
 function side() {
-  const mini = sbMini(), ids = avail().map(s => s.id), n = unread();
+  const mini = sbMini(), ids = avail().map(s => s.id), n = unread(), an = S.sban || ''; S.sban = '';
+  const tip = l => mini ? `data-tip="${l}"` : '';
   const nb = i => {
-    const sub = !mini && SUB[i], open = sub && (S.open === i || (S.open == null && navOn(i)));
-    return `<button class="nb ${navOn(i) ? 'on' : ''}" ${SUB[i] ? `data-act="sub" data-arg="${i}" aria-expanded="${!!open}"` : `data-go="${i}"`} title="${LBL[i]}" ${navOn(i) ? 'aria-current="page"' : ''}><span class="nic">${ic(SC[i].icon)}</span><span class="lb">${LBL[i]}</span>${i === 'alerts' && n ? `<b class="cnt">${n}</b>` : ''}${sub ? `<span class="car">${open ? '⌃' : '⌄'}</span>` : ''}</button>` +
-      (open ? `<div class="subm">${sub.map(([scr, tab, l]) => `<button class="${S.scr === scr && (!tab || S.sttab === tab) ? 'on' : ''}" data-act="nav" data-arg="${scr}:${tab}">${l}</button>`).join('')}</div>` : '');
+    const has = !!SUB[i], open = !mini && has && (S.open === i || (S.open == null && navOn(i))), on = navOn(i);
+    return `<button class="nb ${on ? 'on' : ''} ${open ? 'par' : ''}" ${has ? `data-act="sub" data-arg="${i}" aria-expanded="${open}"` : `data-go="${i}"`} ${tip(LBL[i])} aria-label="${LBL[i]}" ${on ? 'aria-current="page"' : ''}><span class="nic">${ic(SC[i].icon)}</span><span class="lb">${LBL[i]}</span>${i === 'alerts' && n ? `<b class="cnt">${n}</b>` : ''}${has ? `<span class="car">${open ? '⌄' : '›'}</span>` : ''}</button>` +
+      (open ? `<div class="subm">${SUB[i].map(([scr, tab, l]) => `<button class="${S.scr === scr && (!tab || S.sttab === tab) ? 'on' : ''}" data-act="nav" data-arg="${scr}:${tab}">${l}</button>`).join('')}</div>` : '');
   };
-  return `<aside class="cs ${mini ? 'mini' : ''}" aria-label="Main navigation"><div class="surface"></div><svg class="outline" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="${CURVE}"/></svg>
-  <div class="csin"><div class="cst"><button class="nic tg" data-act="sb" aria-label="${mini ? 'Expand' : 'Collapse'} sidebar" aria-expanded="${!mini}" title="${mini ? 'Expand' : 'Collapse'} sidebar">${mini ? '›' : '‹'}</button><span class="lb bnd">6DAiNAS OS</span></div>
-  <button class="prof" data-act="stab" data-arg="profile" title="Admin · Owner"><span class="nic avt">AD</span><span class="lb">Admin<small>Owner · Home-NAS</small></span></button>
+  const head = mini ? `<div class="cst"><button class="nic tg" data-act="sb" aria-label="Expand sidebar" aria-expanded="false" data-tip="Expand">${ic('expand')}</button></div>`
+    : `<div class="cst"><span class="nic lg6" aria-hidden="true">6D</span><span class="lb bnd">6DAINAS</span><span class="sp"></span><button class="nic tg" data-act="sb" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse">${ic('collapse')}</button></div>`;
+  const notice = mini ? `<button class="ntc m" data-act="news" data-tip="What is new in 2.0" aria-label="Notice: what is new in 2.0">${GEM}</button>`
+    : `<button class="ntc" data-act="news" aria-label="Notice: what is new in 2.0. Read more"><span class="ntl"><small>Bulletin · 2.0</small><b>NOTICE</b><small>What is new</small><u>Read more</u></span><span class="ntr">${GEM}</span></button>`;
+  return `<aside class="cs ${mini ? 'mini' : ''} ${an ? 'an-' + an : ''}" aria-label="Main navigation"><div class="surface"></div><svg class="outline" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="${mini ? CURVEM : CURVE}"/></svg>
+  <div class="csin">${head}
+  <button class="prof" data-act="stab" data-arg="profile" ${tip('Admin · Owner')} aria-label="Admin, Owner. Open profile"><span class="avt">AD</span><span class="lb"><span class="pn">Admin <i class="bdg">Owner</i></span><small>Home-NAS · 192.168.1.100</small></span></button>
   <nav class="nv">${NAV.map(([g, list]) => { const l = list.filter(i => ids.includes(i)); return l.length ? `<div class="gl">${g}</div>` + l.map(nb).join('') : ''; }).join('')}</nav>
-  <div class="bot"><div class="stat" title="All core services are running"><span class="orb" aria-hidden="true"></span><span class="lb">System operational<small>6 of 6 services running</small></span></div>${['settings','admin'].filter(i => ids.includes(i)).map(nb).join('')}<button class="nb" data-go="login" title="Sign out"><span class="nic">${ic('exit')}</span><span class="lb">Sign out</span></button></div></div></aside>`;
+  <div class="bot">${notice}${['settings','admin'].filter(i => ids.includes(i)).map(nb).join('')}<button class="nb" data-go="login" ${tip('Sign out')} aria-label="Sign out"><span class="nic">${ic('exit')}</span><span class="lb">Sign out</span></button></div></div></aside>`;
 }
 function header() {
   const n = unread();
@@ -153,7 +163,7 @@ function v2() {
   const s = cur(), d = S.dev;
   if (['login','pair','accept'].includes(s.id)) return `<div class="w ${d}">${R[s.id]()}${overlays()}</div>`;
   const main = `<div class="main" id="w-main">${s.g === 'admin' ? adminTabs() : ''}${R[s.id]()}</div>`;
-  const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="wcurve" clipPathUnits="objectBoundingBox"><path d="${CURVE}"/></clipPath></defs></svg>`;
+  const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="wcurve" clipPathUnits="objectBoundingBox"><path d="${CURVE}"/></clipPath><clipPath id="wcurvem" clipPathUnits="objectBoundingBox"><path d="${CURVEM}"/></clipPath></defs></svg>`;
   let h;
   if (d === 'phone') h = `<div class="shell"><div class="col"><div class="hd"><div class="logo"><i></i>${esc(LBL[s.id] || s.t)}</div><span class="sp"></span><button class="ico" data-act="cop" aria-label="Ask 6D AI">${ic('spark')}</button><button class="ico" data-act="np" aria-label="Notifications">${ic('alert')}${unread() ? `<b>${unread()}</b>` : ''}</button><button class="av" data-act="am" aria-label="Account menu">AD</button></div>${main}</div></div>${tabbar()}`;
   else h = `${defs}<div class="shell">${side()}<div class="col">${header()}${main}<div class="foot"><span><i></i>Connected</span><span>6DAiNAS-OS 2.0</span><span class="sp"></span><span>${S.plat === 'web' ? 'Web' : esc(PL[S.plat].name) + ' app'} · 192.168.1.100</span></div></div></div>`;
@@ -420,6 +430,7 @@ function overlays() {
   }
   if (m && m.k === 'devlim') o += `<div class="modal" role="dialog" aria-label="Device limit"><div class="box"><h4>All ${devLimit()} sync devices are in use</h4><p style="margin:0;color:var(--wt2)">Remove a device you no longer use, move to a bigger plan, or add five more devices.</p>
       <div class="row"><span class="sp"></span>${btn('Cancel','', 'data-act="close"')}${btn('Add 5 devices','', 'data-act="buy" data-arg="addon:devices"')}${btn('See plans','pri','data-act="mtab" data-arg="plans"')}</div></div></div>`;
+  if (m && m.k === 'news') o += `<div class="modal" role="dialog" aria-label="What is new"><div class="box"><h4>What is new in 6DAiNAS-OS 2.0</h4><ul style="margin:0;padding-left:16px;color:var(--wt2);display:grid;gap:4px"><li>A curved glass sidebar that folds to icons.</li><li>Five themes, and a glass effect you can turn down.</li><li>Files: cut, copy, paste, rename and a recycle bin.</li><li>One place for notifications, with rules for each channel.</li><li>6D AI opens when you ask for it.</li></ul><div class="row"><span class="sp"></span>${btn('Open Appearance','', 'data-act="stab" data-arg="appearance"')}${btn('Close','pri','data-act="close"')}</div></div></div>`;
   if (S.pal) o += `<div class="modal" role="dialog" aria-label="Search" style="place-items:start center;padding-top:${isP() ? 50 : 70}px"><div class="box"><input id="w-pal" placeholder="Search files, apps and settings" aria-label="Search">
       ${[['Go to','Files','go:files'],['Go to','Storage › Drives and health','nav:storage:drives'],['Setting','Appearance: themes and glass','stab:appearance'],['Setting','Notifications','stab:notify'],['App','Jellyfin','go:apps'],['File','tax-2026.pdf in Home','go:files'],['Ask 6D AI','What is using my storage?','ask:What is using my storage?']].map(([k, l, a]) => `<button class="sugg" data-act="palgo" data-arg="${a}"><small>${k}</small>${l}</button>`).join('')}
       <div class="row"><span class="sp hint">Ctrl K opens search from any page. Esc closes it.</span>${btn('Close','', 'data-act="pal"')}</div></div></div>`;
@@ -470,14 +481,16 @@ const ed = () => S.ver === 'rel' ? relDev(RS[S.rs]) : S.ver === 'u2' ? u2Dev(US[
 const thAttr = () => S.ver === 'v2' ? `data-th="${S.th}" data-gl="${S.glass}"` : '';
 function frame() {
   const D = ed(), [w, h] = SZ[D], inner = S.ver === 'rel' ? rel() : S.ver === 'u2' ? u2() : v2();
+  /* The frame is born at its final scale. Scaling it after insertion would run the .dev transition on every render and move rows under the pointer. */
+  const st = $('#stage'), sc = st ? Math.min(1, (st.clientWidth - 36) / w) : 1, box = `width:${w}px;height:${h}px;transform:scale(${sc})`;
   if (D === 'desktop') {
     const top = S.plat === 'web' ? `<div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">${esc(url())}</div></div>`
       : S.plat === 'windows' ? '<div class="chrome win"><span>6DAiNAS</span><div class="wc"><span>–</span><span>□</span><span>×</span></div></div>'
       : '<div class="chrome lin"><span>6DAiNAS</span><div class="wc"><i></i><i></i><i></i></div></div>';
-    return `<div class="dev desktop" id="dev" ${thAttr()} style="width:${w}px;height:${h}px">${top}<div class="glass">${inner}</div></div>`;
+    return `<div class="dev desktop" id="dev" ${thAttr()} style="${box}">${top}<div class="glass">${inner}</div></div>`;
   }
   const sb = `<div class="sbar"><span>9:41</span>${S.plat === 'ios' ? (D === 'phone' ? '<span class="isl"></span>' : '') : D === 'phone' ? '<span class="cam"></span>' : ''}<span>${sig}</span></div>`;
-  return `<div class="dev ${D}" id="dev" ${thAttr()} style="width:${w}px;height:${h}px"><div class="glass">${sb}${S.plat === 'web' ? `<div class="chrome"><div class="url">${esc(url())}</div></div>` : ''}${inner}<div class="homebar"><i></i></div></div></div>`;
+  return `<div class="dev ${D}" id="dev" ${thAttr()} style="${box}"><div class="glass">${sb}${S.plat === 'web' ? `<div class="chrome"><div class="url">${esc(url())}</div></div>` : ''}${inner}<div class="homebar"><i></i></div></div></div>`;
 }
 function fit() {
   const st = $('#stage'), dv = $('#dev'); if (!st || !dv) return;
@@ -547,7 +560,7 @@ function renderBench() {
   const rn = $('#w-ren');
   if (rn) { rn.focus({ preventScroll:true }); if (S.renNew) { const d = rn.value.lastIndexOf('.'); rn.setSelectionRange(0, d > 0 ? d : rn.value.length); S.renNew = false; } }
   else if (S.kb && S.ver === 'v2' && S.scr === 'files' && !S.cop && !S.pal) { const r = $('#holder [data-fid][aria-selected=true], #holder .tile.sel, #holder [data-fid]'); if (r && r.focus) r.focus({ preventScroll:true }); }
-  try { localStorage.setItem('eco-bench', JSON.stringify({ ver:S.ver, plat:S.plat, dev:S.dev, scr:S.scr, rs:S.rs, us:S.us, hs:S.hs, flow:S.flow, nav:S.nav, th:S.th, glass:S.glass, sb:S.sb })); } catch (e) {}
+  try { localStorage.setItem('eco-bench', JSON.stringify({ ver:S.ver, plat:S.plat, dev:S.dev, scr:S.scr, rs:S.rs, us:S.us, hs:S.hs, flow:S.flow, nav:S.nav, th:S.th, thv:2, glass:S.glass, sb:S.sb })); } catch (e) {}
 }
 function go(id) {
   if (!SC[id]) return;
@@ -578,9 +591,10 @@ function addInvite(e, r, exp, scope) {
   log('invite.create', `${e} as ${ROLE[r]}`); return id;
 }
 const ACT = {
-  sb: () => { if (S.dev === 'tablet') S.sbt = S.sbt === 'open' ? 'mini' : 'open'; else S.sb = S.sb === 'mini' ? 'open' : 'mini'; renderBench(); },
-  sbset: a => { if (S.dev === 'tablet') S.sbt = a; else S.sb = a; renderBench(); },
-  sub: a => { const was = S.open === a || (S.open == null && navOn(a)); if (sbMini()) { if (S.dev === 'tablet') S.sbt = 'open'; else S.sb = 'open'; S.open = a; } else S.open = was ? '' : a; go(a); },
+  sb: () => { if (S.dev === 'tablet') S.sbt = S.sbt === 'open' ? 'mini' : 'open'; else S.sb = S.sb === 'mini' ? 'open' : 'mini'; S.sban = sbMini() ? 'close' : 'open'; renderBench(); },
+  sbset: a => { const was = sbMini(); if (S.dev === 'tablet') S.sbt = a; else S.sb = a; if (was !== sbMini()) S.sban = sbMini() ? 'close' : 'open'; renderBench(); },
+  news: () => { S.modal = { k:'news' }; renderBench(); },
+  sub: a => { const was = S.open === a || (S.open == null && navOn(a)); if (sbMini()) { if (S.dev === 'tablet') S.sbt = 'open'; else S.sb = 'open'; S.open = a; S.sban = 'open'; } else S.open = was ? '' : a; go(a); },
   nav: a => { const [scr, tab] = a.split(':'); if (tab) S.sttab = tab; S.pal = false; go(scr); },
   cop: () => { S.cop = !S.cop; S.np = false; S.am = false; S.drawer = null; renderBench(); if (S.cop) setTimeout(() => { const f = $('#w-ask'); if (f) f.focus({ preventScroll:true }); }, 0); },
   np: () => { S.np = !S.np; S.am = false; renderBench(); },
@@ -596,7 +610,7 @@ const ACT = {
   npref: a => { const [i, j] = a.split(',').map(Number); S.nprefs[i][j] = S.nprefs[i][j] ? 0 : 1; renderBench(); },
   ntab: SET('ntab'), nsev: SET('nsev'), afil: SET('afil'), alog: SET('alog'), llev: SET('llev'), ltab: SET('ltab'), stor: SET('stor'), scat: SET('scat'), sttab: SET('sttab'), fview: SET('fview'), glass: SET('glass'),
   mtab: a => { S.mtab = a; S.modal = null; if (S.scr !== 'marketplace') go('marketplace'); else renderBench(); },
-  stab: a => { S.stab = a; S.np = false; S.am = false; S.pal = false; if (S.scr !== 'settings') go('settings'); else renderBench(); },
+  stab: a => { S.stab = a; S.np = false; S.am = false; S.pal = false; S.modal = null; if (S.scr !== 'settings') go('settings'); else renderBench(); },
   th: a => { S.th = a; toast(`${THEMES.find(t => t[0] === a)[1]} is on. Saved to your account.`); },
   hx: () => { S.hx = !S.hx; renderBench(); },
   menu: a => { S.menu = S.menu === a ? null : a; S.ctx = null; renderBench(); },
