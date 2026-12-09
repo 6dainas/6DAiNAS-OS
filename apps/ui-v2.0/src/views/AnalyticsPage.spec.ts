@@ -24,16 +24,27 @@ vi.mock('@/composables/use-analytics', async () => {
 })
 
 describe('AnalyticsPage', () => {
-  it('renders live metrics and identifies session-only limitations', () => {
+  it('shows the figures of now and of this session, and says that nothing older is kept', () => {
     const wrapper = mount(AnalyticsPage)
 
-    expect(wrapper.text()).toContain('LIVE SESSION ANALYTICS')
-    expect(wrapper.text()).toContain('25.0%')
-    expect(wrapper.text()).toContain('Media Vault')
-    expect(wrapper.text()).toContain('no persistent time-series store')
-    expect(wrapper.text()).toContain('Anomaly detection needs a durable baseline')
-    expect(wrapper.text()).toContain('Live session')
-    expect(wrapper.text()).toContain('10 second samples')
-    expect(wrapper.findAll('.performance-y-axis span').map((item) => item.text())).toEqual(['100%', '75%', '50%', '25%', '0%'])
+    expect(wrapper.get('.ui-title h1').text()).toBe('Analytics')
+    expect(wrapper.get('.ui-title p').text()).toContain('since this page was opened')
+    expect(wrapper.get('.ui-title-actions .ui-pill').text()).toContain('Live session')
+
+    const kpis = wrapper.findAll('.kpi')
+    expect(kpis.map((kpi) => kpi.get('.kpi-label').text())).toEqual(['CPU', 'Memory', 'Storage', 'Network'])
+    expect(kpis[0].get('.kpi-value').text()).toBe('25.0%')
+    expect(kpis[2].get('.kpi-detail').text()).toBe('400 B of 1000 B')
+    expect(kpis[3].get('.kpi-value').text()).toBe('↓ 200 B/s')
+    expect(kpis[3].get('.kpi-detail').text()).toBe('↑ 100 B/s')
+
+    expect(wrapper.findAll('.analytics-y span').map((item) => item.text())).toEqual(['100%', '75%', '50%', '25%', '0%'])
+    expect(wrapper.get('.analytics-chart-card .ui-hint').text()).toContain('does not store history yet')
+    expect(wrapper.get('.analytics-apps').text()).toContain('Media Vault')
+    expect(wrapper.get('.analytics-apps').text()).toContain('256 B · CPU 4.0%')
+    expect(wrapper.text()).toContain('Growth over days cannot be shown')
+    // nothing the NAS cannot know is claimed
+    expect(wrapper.text()).not.toContain('last week')
+    expect(wrapper.text()).not.toContain('Uptime')
   })
 })
