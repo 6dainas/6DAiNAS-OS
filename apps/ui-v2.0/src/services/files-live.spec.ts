@@ -106,4 +106,21 @@ describe('LiveFilesService', () => {
     await service.download([{ name: 'hello.txt', path: '/DATA/hello.txt', isDirectory: false, size: 5, modifiedAt: '', kind: 'document', shared: false }])
     expect(apiRequestMock).toHaveBeenLastCalledWith('/v1/file-manager/download?path=%2FDATA%2Fhello.txt', expect.objectContaining({ responseType: 'blob' }))
   })
+
+  it('creates an empty file through the non-overwriting upload', async () => {
+    apiRequestMock.mockResolvedValue({ success: 200 })
+    const service = new LiveFilesService()
+    await service.createFile('/DATA/Documents', 'New text file.txt')
+
+    const [path, options] = apiRequestMock.mock.calls[0]
+    expect(path).toBe('/v1/file-manager/upload')
+    const form = options.body as FormData
+    const file = form.get('file') as File
+    expect(form.get('parent')).toBe('/DATA/Documents')
+    expect(file.name).toBe('New text file.txt')
+    expect(file.size).toBe(0)
+
+    await expect(service.createFile('/DATA', '.hidden')).rejects.toThrow('Use a visible name')
+    await expect(service.createFile('/etc', 'a.txt')).rejects.toThrow('restricted to /DATA')
+  })
 })

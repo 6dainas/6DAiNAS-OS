@@ -75,10 +75,8 @@ const REGION_SELECTORS = {
     traffic: '.network-traffic-card', lower: '.network-lower-grid', capabilities: '.network-capability-grid',
   },
   files: {
-    content: '.files-content', heading: '.files-heading', boundary: '.files-boundary',
-    summaries: '.files-summary-grid', toolbar: '.files-toolbar', pathbar: '.files-pathbar',
-    browser: '.files-browser-grid', locations: '.files-sidebar', list: '.files-list-panel',
-    details: '.files-details-panel', capabilityGates: '.files-capability-grid',
+    content: '.fm', heading: '.ui-title', toolbar: '.fm-commands', pathbar: '.fm-address',
+    browser: '.fm-body', locations: '.fm-tree', list: '.fm-list', details: '.fm-details',
   },
 }
 

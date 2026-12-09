@@ -214,6 +214,14 @@ export class LiveFilesService {
     assertSuccess(response)
   }
 
+  /**
+   * Creates an empty file. The upload endpoint creates the file exclusively,
+   * so an existing name is refused rather than overwritten.
+   */
+  async createFile(parent: string, name: string): Promise<void> {
+    await this.upload(parent, new File([], validEntryName(name), { type: 'text/plain' }))
+  }
+
   async download(entries: FileEntry[]): Promise<{ blob: Blob; filename: string }> {
     if (entries.length !== 1 || entries[0].isDirectory) throw new Error('Safe download currently supports one file at a time.')
     const path = `/v1/file-manager/download?path=${encodeURIComponent(assertDataPath(entries[0].path))}`

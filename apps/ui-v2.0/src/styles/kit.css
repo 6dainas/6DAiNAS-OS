@@ -89,3 +89,56 @@ html[data-glow-pattern='top'] .ui-card::before { background: linear-gradient(180
 .ui-state { display: grid; place-items: center; align-content: center; gap: 10px; min-height: 60%; padding: 24px; color: var(--text-muted); text-align: center; }
 .ui-state h1 { margin: 0; color: var(--text); font-size: 20px; }
 .ui-state p { margin: 0; max-width: 46ch; }
+
+/* ---------- more controls ---------- */
+.ui-button.danger.solid { border-color: var(--bad); background: var(--bad); color: #fff; font-weight: 650; }
+.ui-button[aria-pressed='true'] { border-color: var(--line-strong); background: rgba(var(--glass-rgb), 0.22); }
+.ui-icon-button {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-height-compact);
+  height: var(--control-height-compact);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: rgba(var(--glass-rgb), 0.1);
+  color: var(--text);
+  cursor: pointer;
+}
+.ui-icon-button:hover:not(:disabled) { border-color: var(--line-strong); }
+.ui-icon-button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.ui-icon-button:disabled { opacity: 0.4; cursor: not-allowed; }
+.ui-segment { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); }
+.ui-segment button { padding: 5px 11px; border: 0; border-radius: calc(var(--radius-base) * 0.5); background: transparent; color: var(--text-soft); font: inherit; font-size: var(--font-size-body-small); cursor: pointer; }
+.ui-segment button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); font-weight: 650; }
+.ui-segment button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* ---------- banner: one line that says what happened ---------- */
+.ui-banner { display: flex; align-items: center; gap: 9px; margin: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: rgba(var(--glass-rgb), 0.08); color: var(--text); font-size: var(--font-size-body-small); }
+.ui-banner > span { flex: 1; min-width: 0; }
+.ui-banner > svg { flex: none; }
+.ui-banner .ui-icon-button { width: 26px; height: 26px; margin-left: auto; }
+.ui-banner.ok { border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.ui-banner.warn { border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
+.ui-banner.warn > svg { color: var(--warn); }
+.ui-banner.bad { border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
+.ui-banner.bad > svg { color: var(--bad); }
+
+/* ---------- menu ---------- */
+.ui-menu-anchor { position: relative; }
+.ui-menu { position: absolute; z-index: 80; top: calc(100% + 5px); left: 0; display: grid; gap: 1px; min-width: 200px; padding: 5px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--popover); box-shadow: 0 18px 40px var(--shadow); }
+.ui-menu button { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; font-size: var(--font-size-body-small); text-align: left; white-space: nowrap; cursor: pointer; }
+.ui-menu button:hover:not(:disabled), .ui-menu button:focus-visible { outline: none; background: rgba(var(--glass-rgb), 0.16); }
+.ui-menu button:disabled { opacity: 0.4; cursor: not-allowed; }
+.ui-menu button span { margin-left: auto; padding-left: 18px; color: var(--text-muted); font-size: var(--font-size-caption); }
+.ui-menu button.danger { color: var(--bad); }
+.ui-menu hr { width: 100%; margin: 3px 0; border: 0; border-top: 1px solid var(--line); }
+
+/* ---------- dialog ---------- */
+.ui-dialog-backdrop { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: var(--scrim); }
+.ui-dialog { position: relative; display: grid; gap: 12px; width: min(460px, 100%); max-height: 100%; padding: 20px; overflow: auto; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--popover); box-shadow: 0 30px 60px var(--shadow); color: var(--text); }
+.ui-dialog h2 { margin: 0 34px 0 0; font-size: 18px; font-weight: 650; overflow-wrap: anywhere; text-wrap: balance; }
+.ui-dialog p { margin: 0; color: var(--text-soft); font-size: var(--font-size-body); line-height: var(--line-height-body); }
+.ui-dialog-close { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; }
+.ui-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
