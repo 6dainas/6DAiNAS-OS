@@ -43,20 +43,37 @@ vi.mock('@/composables/use-security', async () => {
 })
 
 describe('SecurityPage', () => {
-  it('states the evidence boundary and gates unsupported security operations', () => {
+  it('states the evidence boundary and offers nothing it cannot do', () => {
     const wrapper = mount(SecurityPage)
 
-    expect(wrapper.text()).toContain('OBSERVATION MODE')
+    expect(wrapper.get('.ui-title h1').text()).toBe('Security')
+    expect(wrapper.get('.ui-title-actions').text()).toContain('Read only')
     expect(wrapper.text()).toContain('not attribution, a firewall audit or a penetration test')
     expect(wrapper.text()).toContain('Not firewall-verified exposure')
-    expect(wrapper.text()).toContain('Cyber Attack Map')
+    expect(wrapper.get('#cyber-attack-map-title').text()).toBe('Attack map')
+    expect(wrapper.findAll('.ui-tabs button').map((tab) => tab.text().split(' · ')[0])).toEqual(['Attacks', 'Checks'])
+    expect(wrapper.get('#security-panel-attacks').isVisible()).toBe(true)
     expect(wrapper.text()).toContain('Suricata IDS')
     expect(wrapper.text()).toContain('Privacy protected')
-    expect(wrapper.text()).toContain('Suricata signature 2001219')
+    expect(wrapper.get('.attack-table tbody tr').text()).toContain('SSH scan')
     expect(wrapper.text()).toContain('3')
     expect(wrapper.text()).toContain('Unverified')
-    expect(wrapper.findAll('.security-action-grid button')).toHaveLength(4)
-    expect(wrapper.findAll('.security-action-grid button').every((button) => button.attributes('disabled') !== undefined)).toBe(true)
+    // no button that pretends to ban, harden or block
+    expect(wrapper.text()).not.toContain('Manage banned IPs')
+    expect(wrapper.text()).not.toContain('Create firewall rule')
+    expect(wrapper.findAll('.security-v2 > .security-columns button[disabled]')).toHaveLength(0)
+    expect(wrapper.get('.security-score-card a[href="/ui-v2/#/settings"]').text()).toContain('Change password')
+  })
+
+  it('filters the checks by state, with a count on every chip', async () => {
+    const wrapper = mount(SecurityPage)
+    const chips = wrapper.findAll('.security-controls-card .ui-chips button')
+    expect(chips.map((chip) => chip.text().replace(/\s*\d+$/, ''))).toEqual(['All', 'Pass', 'Needs review', 'Not reported'])
+    const all = wrapper.findAll('.security-controls-card .security-list li').length
+    await chips[1]!.trigger('click')
+    const passing = wrapper.findAll('.security-controls-card .security-list li')
+    expect(passing.length).toBeLessThanOrEqual(all)
+    expect(passing.every((item) => item.classes().includes('pass'))).toBe(true)
   })
 
   it('filters controls and services using the shared header query', () => {
@@ -66,12 +83,17 @@ describe('SecurityPage', () => {
     expect(wrapper.text()).toContain('Media Vault')
   })
 
-  it('does not force supporting security cards to match the controls card height', () => {
-    const wrapper = mount(SecurityPage)
+  it('keeps the checks, the posture and the declared ports in a second tab', async () => {
+    const wrapper = mount(SecurityPage, { attachTo: document.body })
 
-    expect(wrapper.get('.security-top-grid').classes()).toContain('security-top-grid')
+    expect(wrapper.get('#security-panel-checks').isVisible()).toBe(false)
+    await wrapper.get('#security-tab-checks').trigger('click')
+    expect(wrapper.get('#security-panel-checks').isVisible()).toBe(true)
+    expect(wrapper.get('#security-panel-attacks').isVisible()).toBe(false)
+    expect(wrapper.find('.security-controls-card').exists()).toBe(true)
+    expect(wrapper.find('.security-services-card').exists()).toBe(true)
     expect(wrapper.find('.security-score-card').exists()).toBe(true)
-    expect(wrapper.find('.security-events-card').exists()).toBe(true)
+    wrapper.unmount()
   })
 
   it('keeps the last successful snapshot visible when a background refresh fails', () => {
@@ -81,7 +103,7 @@ describe('SecurityPage', () => {
     expect(wrapper.get('.security-refresh-error').text()).toContain('Latest refresh failed:')
     expect(wrapper.get('.security-refresh-error').text()).toContain('Background refresh unavailable.')
     expect(wrapper.get('.security-refresh-error').text()).toContain('Showing the last successful snapshot')
-    expect(wrapper.text()).toContain('Cyber Attack Map')
-    expect(wrapper.text()).toContain('Suricata signature 2001219')
+    expect(wrapper.get('#cyber-attack-map-title').text()).toBe('Attack map')
+    expect(wrapper.get('.attack-table tbody tr').text()).toContain('src-a1b2c3d4e5f6')
   })
 })

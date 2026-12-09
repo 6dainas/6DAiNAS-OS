@@ -14,6 +14,8 @@ import './styles/alerts.css'
 import './styles/logs.css'
 import './styles/analytics.css'
 import './styles/network.css'
+import './styles/security.css'
+import './styles/connect.css'
 
 // Theme, background and glass are applied before the app mounts, so the first paint is already right.
 initAppearance()

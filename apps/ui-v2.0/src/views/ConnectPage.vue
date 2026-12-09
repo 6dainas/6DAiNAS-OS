@@ -1,33 +1,28 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from 'vue'
-import {
-  AlertTriangle,
-  Activity,
-  Cable,
-  CheckCircle2,
-  CircleHelp,
-  FolderOpen,
-  HardDrive,
-  Link2,
-  LockKeyhole,
-  Network,
-  RefreshCw,
-  Server,
-  ShieldCheck,
-  UserPlus,
-  Wifi,
-} from '@lucide/vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { AlertTriangle, FolderOpen, HardDrive, RefreshCw } from '@lucide/vue'
 import { useConnect } from '@/composables/use-connect'
-import ConnectTopology from '@/components/ConnectTopology.vue'
+import ConnectPeers from '@/components/ConnectPeers.vue'
+
+/*
+ * Connect, UI 2.0 final design. Read only: the devices, saved SMB
+ * connections and shares this NAS has on record. It is not a scan of the
+ * network, and the page keeps saying what a record does and does not prove.
+ */
 
 const props = withDefaults(defineProps<{ searchQuery?: string }>(), { searchQuery: '' })
 const { snapshot, refreshing, error, refreshConnect, startConnectPolling, stopConnectPolling } = useConnect()
+/** The first tab is the design's page. What the NAS has on record about devices and SMB is the second. */
+const tab = ref<'peers' | 'records'>('peers')
 const query = computed(() => props.searchQuery.trim().toLocaleLowerCase())
 const filteredConnections = computed(() => (snapshot.value?.remoteConnections ?? []).filter((connection) => !query.value
   || `${connection.host} ${connection.port ?? ''} ${connection.username}`.toLocaleLowerCase().includes(query.value)))
 const filteredShares = computed(() => (snapshot.value?.localShares ?? []).filter((share) => !query.value
   || `${share.name} ${share.anonymous ? 'anonymous guest' : 'authenticated private'}`.toLocaleLowerCase().includes(query.value)))
-function formatTime(value?: string): string {
+const filteredPeers = computed(() => (snapshot.value?.peers ?? []).filter((peer) => !query.value
+  || `${peer.displayName} ${peer.deviceName} ${peer.model} ${peer.operatingSystem} ${peer.client}`.toLocaleLowerCase().includes(query.value)))
+
+function lastSeen(value?: string): string {
   if (!value || !Number.isFinite(Date.parse(value))) return 'Not reported'
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(Date.parse(value))
 }
@@ -36,78 +31,136 @@ function sambaLabel(value?: boolean): string {
   return value === true ? 'Running' : value === false ? 'Stopped' : 'Unknown'
 }
 
-function availableValue(available: boolean, value: string | number): string | number {
-  return available ? value : '—'
-}
+const summary = computed(() => {
+  const current = snapshot.value
+  if (!current) return ''
+  const parts: string[] = []
+  if (current.availability.peers) parts.push(`${current.onlinePeerCount} of ${current.peers.length} ${current.peers.length === 1 ? 'device' : 'devices'} online`)
+  if (current.availability.localShares) parts.push(`${current.localShares.length} ${current.localShares.length === 1 ? 'share' : 'shares'}`)
+  if (current.availability.sambaRuntime) parts.push(`SMB ${sambaLabel(current.sambaRunning).toLocaleLowerCase()}`)
+  return parts.join(' · ') || 'Devices and shares were not reported'
+})
 
 onMounted(startConnectPolling)
 onBeforeUnmount(stopConnectPolling)
 </script>
 
 <template>
-  <main class="dashboard-page connect-page">
-    <div v-if="snapshot" class="connect-content">
-      <header class="connect-heading">
-        <div><p>LOCAL CONNECTION CONSOLE</p><h1><Network :size="24" /> 6D AI Connect</h1><span>Live, read-only visibility into file peers and SMB resources known to this NAS.</span></div>
-        <button type="button" :disabled="refreshing" @click="refreshConnect(true)"><RefreshCw :size="15" :class="{ spinning: refreshing }" /> Refresh</button>
+  <main class="dashboard-page">
+    <div v-if="snapshot" class="connect-v2">
+      <header class="ui-title">
+        <div>
+          <h1>Connect</h1>
+          <p>{{ summary }}</p>
+        </div>
+        <div class="ui-title-actions">
+          <span v-if="snapshot.anonymousShareCount" class="ui-pill warn">▲ {{ snapshot.anonymousShareCount }} open to guests</span>
+          <span class="ui-pill muted" title="Remote access, pairing and tunnels cannot be set up from here yet">Read only</span>
+          <button class="ui-button" type="button" :disabled="refreshing" @click="refreshConnect(true)"><RefreshCw :size="14" :class="{ spinning: refreshing }" aria-hidden="true" /> Refresh</button>
+        </div>
       </header>
 
-      <div class="connect-boundary"><ShieldCheck :size="15" /><span>Observation mode: topology uses local interface, registered peer, remote SMB configuration and local share records. It is not a LAN scan; peer registration does not prove a route, and configuration does not prove an active mount.</span></div>
-      <div v-if="snapshot.warnings.length" class="apps-notice warning"><AlertTriangle :size="15" /> {{ snapshot.warnings.join(' ') }}</div>
+      <p v-for="warning in snapshot.warnings" :key="warning" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> {{ warning }}</p>
 
-      <section class="connect-summary-grid" aria-label="Connection summary">
-        <article class="dashboard-card" :class="{ unavailable: !snapshot.availability.peers }"><span class="tone-green"><Wifi :size="21" /></span><div><small>Online File Peers</small><strong>{{ availableValue(snapshot.availability.peers, snapshot.onlinePeerCount) }}</strong><p>{{ snapshot.availability.peers ? `of ${snapshot.peers.length} known peers` : 'Peer data unavailable' }}</p></div></article>
-        <article class="dashboard-card" :class="{ unavailable: !snapshot.availability.remoteConnections }"><span class="tone-blue"><Cable :size="21" /></span><div><small>Remote SMB Configs</small><strong>{{ availableValue(snapshot.availability.remoteConnections, snapshot.remoteConnections.length) }}</strong><p>{{ snapshot.availability.remoteConnections ? 'Configuration records only' : 'Configuration unavailable' }}</p></div></article>
-        <article class="dashboard-card" :class="{ unavailable: !snapshot.availability.localShares }"><span class="tone-violet"><FolderOpen :size="21" /></span><div><small>Local Shares</small><strong>{{ availableValue(snapshot.availability.localShares, snapshot.localShares.length) }}</strong><p>{{ snapshot.availability.localShares ? `${snapshot.anonymousShareCount} permit guest access` : 'Share data unavailable' }}</p></div></article>
-        <article class="dashboard-card" :class="{ unavailable: !snapshot.availability.sambaRuntime }"><span class="tone-amber"><Server :size="21" /></span><div><small>SMB Runtime</small><strong>{{ snapshot.availability.sambaRuntime ? sambaLabel(snapshot.sambaRunning) : 'Unavailable' }}</strong><p>{{ snapshot.availability.sambaRuntime ? 'Core service observation' : 'Runtime unavailable' }}</p></div></article>
-        <article class="dashboard-card unavailable"><span class="tone-cyan"><Activity :size="21" /></span><div><small>Connection Events</small><strong>—</strong><p>{{ snapshot.availability.eventStore ? 'Unsupported by local-storage feed' : 'Event store unavailable' }}</p></div></article>
+      <div class="ui-tabs" role="tablist" aria-label="Connect">
+        <button id="connect-tab-peers" type="button" role="tab" :aria-selected="tab === 'peers'" aria-controls="connect-panel-peers" @click="tab = 'peers'">Peers</button>
+        <button id="connect-tab-records" type="button" role="tab" :aria-selected="tab === 'records'" aria-controls="connect-panel-records" @click="tab = 'records'">Devices and shares</button>
+      </div>
+
+      <section v-show="tab === 'peers'" id="connect-panel-peers" class="connect-panel" role="tabpanel" aria-labelledby="connect-tab-peers">
+        <ConnectPeers :peers="snapshot.peers" :available="snapshot.availability.peers" :search-query="searchQuery" />
+
+        <div class="connect-pair">
+          <section class="ui-card connect-card" aria-labelledby="connect-remote-access-title">
+            <div class="ui-card-head"><h2 id="connect-remote-access-title">Remote access</h2></div>
+            <dl class="connect-kv">
+              <div><dt>Relay</dt><dd><span class="ui-pill muted">Planned</span></dd></div>
+              <div><dt>Direct P2P when possible</dt><dd><span class="ui-pill muted">Planned</span></dd></div>
+            </dl>
+            <p class="ui-hint">Reaching this NAS from outside your network is not built yet. Mail, cloud copy and more devices will be add-ons in <a class="ui-button" href="/ui-v2/#/marketplace">Marketplace</a></p>
+          </section>
+
+          <section class="ui-card connect-card" aria-labelledby="connect-pair-title">
+            <div class="ui-card-head"><h2 id="connect-pair-title">Pair a device</h2><span class="ui-pill muted">Planned</span></div>
+            <p class="ui-hint">Pairing a phone or tablet by scanning a code is not built yet, so no code is shown. A device that already uses this NAS's file service appears under Peers.</p>
+          </section>
+        </div>
+
+        <section class="ui-card connect-card" aria-labelledby="connect-address-title">
+          <div class="ui-card-head"><h2 id="connect-address-title">Your own address</h2><span class="connect-head-note">not built yet</span></div>
+          <dl class="connect-kv">
+            <div><dt>Custom domain</dt><dd><span class="ui-pill muted">Planned</span></dd></div>
+            <div><dt>Cloudflare Tunnel</dt><dd><span class="ui-pill muted">Planned</span></dd></div>
+          </dl>
+        </section>
       </section>
 
-      <section class="connect-main-grid">
-        <ConnectTopology
-          :interfaces="snapshot.interfaces"
-          :peers="snapshot.peers"
-          :remote-connections="snapshot.remoteConnections"
-          :shares="snapshot.localShares"
-          :interface-available="snapshot.availability.interfaces"
-          :peer-available="snapshot.availability.peers"
-          :remote-available="snapshot.availability.remoteConnections"
-          :share-available="snapshot.availability.localShares"
-          :samba-running="snapshot.sambaRunning"
-          :search-query="searchQuery"
-        />
+      <section v-show="tab === 'records'" id="connect-panel-records" class="connect-panel" role="tabpanel" aria-labelledby="connect-tab-records">
+        <p class="ui-hint connect-boundary">These are records this NAS holds: registered devices, saved SMB connections and its own shares. It is not a LAN scan; peer registration does not prove a route, and configuration does not prove an active mount.</p>
 
-        <aside class="connect-capability-card dashboard-card">
-          <div class="card-heading-row"><div><h2>Capability Boundary</h2><p>What the current OS can verify.</p></div><span>EXPLICIT</span></div>
-          <ul><li v-for="capability in snapshot.capabilities" :key="capability.id" :class="capability.state"><CheckCircle2 v-if="capability.state === 'observed'" :size="15" /><CircleHelp v-else :size="15" /><span><strong>{{ capability.label }}</strong>{{ capability.description }}</span></li></ul>
-        </aside>
-      </section>
+        <section class="ui-card connect-card" aria-labelledby="connect-devices-title">
+          <div class="ui-card-head"><h2 id="connect-devices-title">Devices</h2><span v-if="snapshot.availability.peers" class="ui-pill muted">{{ filteredPeers.length }} shown</span></div>
+          <table v-if="filteredPeers.length" class="ui-table">
+            <thead><tr><th scope="col">Device</th><th scope="col">Model</th><th scope="col">System</th><th scope="col">State</th><th scope="col">Last seen</th></tr></thead>
+            <tbody>
+              <tr v-for="peer in filteredPeers" :key="peer.id">
+                <th scope="row" data-label="Device"><span class="connect-two"><strong>{{ peer.displayName }}</strong><small>{{ peer.deviceName }}</small></span></th>
+                <td data-label="Model">{{ peer.model || 'Not reported' }}</td>
+                <td data-label="System">{{ [peer.operatingSystem, peer.client].filter(Boolean).join(' · ') || 'Not reported' }}</td>
+                <td data-label="State"><span class="ui-pill" :class="peer.online === true ? 'ok' : 'muted'">{{ peer.online === true ? '✓ Online' : peer.online === false ? '■ Offline' : 'Not reported' }}</span></td>
+                <td data-label="Last seen">{{ lastSeen(peer.updatedAt) }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-else class="ui-empty">{{ snapshot.availability.peers ? 'No device matches.' : 'Devices were not reported.' }}</p>
+        </section>
 
-      <section class="connect-resource-grid">
-        <article class="dashboard-card connect-resource-card">
-          <div class="card-heading-row"><div><h2>Remote SMB Configurations</h2><p>Sanitized connection records; mount activity is not reported.</p></div><span>{{ snapshot.availability.remoteConnections ? `${filteredConnections.length} SHOWN` : 'UNAVAILABLE' }}</span></div>
-          <ul v-if="filteredConnections.length"><li v-for="connection in filteredConnections" :key="connection.id"><span><HardDrive :size="17" /></span><div><strong>{{ connection.host }}<template v-if="connection.port">:{{ connection.port }}</template></strong><p>User {{ connection.username }} · record #{{ connection.id }}</p></div><em>Configured</em></li></ul>
-          <div v-else class="connect-empty compact" :class="{ unavailable: !snapshot.availability.remoteConnections }"><Cable :size="22" /><strong>{{ snapshot.availability.remoteConnections ? 'No matching remote configurations' : 'Remote configuration unavailable' }}</strong><span>{{ snapshot.availability.remoteConnections ? 'No SMB connection records are currently visible.' : 'The remote SMB configuration service could not be read.' }}</span></div>
-        </article>
+        <div class="connect-columns">
+          <section class="ui-card connect-card" aria-labelledby="connect-remote-title">
+            <div class="ui-card-head"><h2 id="connect-remote-title">Saved SMB connections</h2><span v-if="snapshot.availability.remoteConnections" class="ui-pill muted">{{ filteredConnections.length }} shown</span></div>
+            <ul v-if="filteredConnections.length" class="connect-list">
+              <li v-for="connection in filteredConnections" :key="connection.id">
+                <span class="connect-icon"><HardDrive :size="16" aria-hidden="true" /></span>
+                <div><strong>{{ connection.host }}<template v-if="connection.port">:{{ connection.port }}</template></strong><small>User {{ connection.username }} · record #{{ connection.id }}</small></div>
+                <span class="ui-pill muted">Saved</span>
+              </li>
+            </ul>
+            <p v-else class="ui-empty">{{ snapshot.availability.remoteConnections ? 'No saved SMB connection matches.' : 'Saved connections were not reported.' }}</p>
+            <p class="ui-hint">A saved connection is a record. Whether it is mounted right now is not reported.</p>
+          </section>
 
-        <article class="dashboard-card connect-resource-card">
-          <div class="card-heading-row"><div><h2>Local SMB Shares</h2><p>Safe display names; absolute share paths remain private.</p></div><span>{{ snapshot.availability.localShares ? `${filteredShares.length} SHOWN` : 'UNAVAILABLE' }}</span></div>
-          <ul v-if="filteredShares.length"><li v-for="share in filteredShares" :key="share.id"><span><FolderOpen :size="17" /></span><div><strong>{{ share.name }}</strong><p>Share #{{ share.id }} · {{ share.anonymous === true ? 'guest access configured' : share.anonymous === false ? 'authentication required' : 'access mode not reported' }}</p></div><em :class="{ warning: share.anonymous === true }">{{ share.anonymous === true ? 'Anonymous' : share.anonymous === false ? 'Private' : 'Unknown' }}</em></li></ul>
-          <div v-else class="connect-empty compact" :class="{ unavailable: !snapshot.availability.localShares }"><FolderOpen :size="22" /><strong>{{ snapshot.availability.localShares ? 'No matching local shares' : 'Local shares unavailable' }}</strong><span>{{ snapshot.availability.localShares ? 'No SMB share records are currently visible.' : 'The local SMB share service could not be read.' }}</span></div>
-        </article>
+          <section class="ui-card connect-card" aria-labelledby="connect-shares-title">
+            <div class="ui-card-head"><h2 id="connect-shares-title">Shares on this NAS</h2><span v-if="snapshot.availability.localShares" class="ui-pill muted">{{ filteredShares.length }} shown</span></div>
+            <ul v-if="filteredShares.length" class="connect-list">
+              <li v-for="share in filteredShares" :key="share.id">
+                <span class="connect-icon"><FolderOpen :size="16" aria-hidden="true" /></span>
+                <div><strong>{{ share.name }}</strong><small>Share #{{ share.id }} · {{ share.anonymous === true ? 'guest access configured' : share.anonymous === false ? 'authentication required' : 'access mode not reported' }}</small></div>
+                <span class="ui-pill" :class="share.anonymous === true ? 'warn' : share.anonymous === false ? 'ok' : 'muted'">{{ share.anonymous === true ? '▲ Anonymous' : share.anonymous === false ? '✓ Private' : 'Unknown' }}</span>
+              </li>
+            </ul>
+            <p v-else class="ui-empty">{{ snapshot.availability.localShares ? 'No share matches.' : 'Shares were not reported.' }}</p>
+            <p class="ui-hint">Names only. The folder each share points to stays private.</p>
+          </section>
 
-        <article class="dashboard-card connect-events-card">
-          <div class="card-heading-row"><div><h2>Connection Events</h2><p>The legacy stored-event endpoint subscribes only to local-storage events.</p></div><span>{{ snapshot.availability.eventStore ? 'UNSUPPORTED' : 'UNAVAILABLE' }}</span></div>
-          <div class="connect-empty compact unavailable"><Link2 :size="22" /><strong>{{ snapshot.availability.eventStore ? 'Connection telemetry unsupported' : 'Stored-event feed unavailable' }}</strong><span>{{ snapshot.availability.eventStore ? 'This endpoint cannot prove peer, share, sync or transfer activity.' : 'The limited stored-event feed could not be read.' }}</span></div>
-        </article>
-      </section>
-
-      <section class="dashboard-card connect-operations-card">
-        <div><p>FUTURE CONNECTION OPERATIONS</p><h2>Write controls remain gated</h2><span>The current mockup actions need narrowly scoped authorization, validation, audit history and revocation contracts before they can be production controls.</span></div>
-        <section><button type="button" disabled><UserPlus :size="14" /> Invite user</button><button type="button" disabled><Link2 :size="14" /> Create secure link</button><button type="button" disabled><Network :size="14" /> Configure tunnel</button><button type="button" disabled><LockKeyhole :size="14" /> Revoke remote session</button></section>
+          <section class="ui-card connect-card connect-capability-card" aria-labelledby="connect-verify-title">
+            <div class="ui-card-head"><h2 id="connect-verify-title">What this page can verify</h2></div>
+            <ul class="connect-list">
+              <li v-for="capability in snapshot.capabilities" :key="capability.id" :class="capability.state">
+                <span class="note-mark" :class="capability.state === 'observed' ? 'ok' : 'muted'" :title="capability.state === 'observed' ? 'Observed' : 'Not reported'" aria-hidden="true">{{ capability.state === 'observed' ? '✓' : '?' }}</span>
+                <div><strong>{{ capability.label }}</strong><small>{{ capability.description }}</small></div>
+              </li>
+            </ul>
+            <p class="ui-hint">Connection telemetry unsupported: the NAS records no history of who connected, synced or transferred, so none is shown.</p>
+          </section>
+        </div>
       </section>
     </div>
-    <div v-else-if="error" class="dashboard-state dashboard-error" role="alert"><AlertTriangle :size="30" /><h1>Connection console unavailable</h1><p>{{ error }}</p><button class="secondary-button" type="button" @click="refreshConnect()">Try again</button></div>
-    <div v-else class="dashboard-loading" role="status">Loading connection observations…</div>
+    <div v-else-if="error" class="ui-state" role="alert">
+      <AlertTriangle :size="30" aria-hidden="true" />
+      <h1>Connect did not load</h1>
+      <p>{{ error }}</p>
+      <button class="ui-button primary" type="button" @click="refreshConnect()">Try again</button>
+    </div>
+    <div v-else class="ui-state" role="status">Loading what this NAS has on record…</div>
   </main>
 </template>
