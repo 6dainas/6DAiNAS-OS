@@ -1,19 +1,51 @@
+/*
+ * UI 2.0 design tokens.
+ *
+ * Settings > Appearance sets data-theme, data-wallpaper, data-glass, data-glow,
+ * data-glow-pattern, data-text-size and data-motion on the root element, plus
+ * --glass-blur, --glass-alpha, --radius-base and --glow-strength
+ * (see composables/use-appearance.ts).
+ *
+ * The first block holds what every dark theme shares. Each theme block below
+ * sets its own canvas, ribbons, accent and tints. The --color-* names at the
+ * end are the older tokens the pages still use; they now follow the theme.
+ */
 :root {
-  --color-canvas: #030c19;
-  --color-panel: linear-gradient(145deg, rgba(11, 36, 64, 0.87), rgba(8, 28, 51, 0.77));
-  --color-border: rgba(110, 166, 220, 0.22);
-  --color-border-strong: rgba(119, 180, 235, 0.28);
-  --color-text: #f2f7ff;
-  --color-text-soft: #c5d5ea;
-  --color-text-muted: #8fa7c3;
-  --color-success: #27dd8b;
-  --color-warning: #f2a52a;
-  --color-accent: #2c9dff;
-  --radius-sm: 9px;
-  --radius-md: 12px;
-  --radius-lg: 15px;
-  --shadow-panel: 0 14px 34px rgba(0, 5, 16, 0.24);
-  --focus-ring: 0 0 0 3px rgba(103, 198, 255, 0.92), 0 0 0 6px rgba(2, 10, 24, 0.88);
+  /* text */
+  --text: #f4f5ff;
+  --text-soft: #d5daea;
+  --text-muted: #a4acc2;
+  /* state colours, separate from the accent */
+  --ok: #4ce7a1;
+  --warn: #ffc35a;
+  --bad: #ff6b81;
+  /* glass */
+  --glass-alpha: 0.13;
+  --glass-blur: 22px;
+  --highlight: rgba(255, 255, 255, 0.16);
+  --line: rgba(230, 238, 255, 0.18);
+  --line-strong: rgba(230, 238, 255, 0.46);
+  --field: rgba(8, 12, 26, 0.42);
+  --track: rgba(255, 255, 255, 0.13);
+  --shadow: rgba(0, 0, 0, 0.45);
+  --scrim: rgba(4, 6, 14, 0.6);
+  --chip: #ffffff;
+  --chip-ink: #171a26;
+  /* plain backgrounds */
+  --plain-black: #07070a;
+  --plain-gray: #26272e;
+  /* edge glow */
+  --rim-1: #ffffff;
+  --rim-2: #ffd3e6;
+  --edge: rgba(255, 255, 255, 0.5);
+  --glow: rgba(255, 255, 255, 0.34);
+  --glow-strength: 0.6;
+  /* shape and type */
+  --radius-base: 14px;
+  --radius-sm: calc(var(--radius-base) * 0.64);
+  --radius-md: calc(var(--radius-base) * 0.86);
+  --radius-lg: calc(var(--radius-base) * 1.07);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 85%, transparent), 0 0 0 6px rgba(2, 10, 24, 0.88);
   --font-size-caption: 12px;
   --font-size-body-small: 13px;
   --font-size-body: 14px;
@@ -25,4 +57,98 @@
   --control-height-default: 40px;
   --transition-fast: 140ms ease;
   --transition-normal: 220ms ease;
+}
+
+/* Silver Glass: neutral, the default */
+:root,
+:root[data-theme='silver'] {
+  --canvas: #0c0c10;
+  --ribbon-1: #9a9ca6;
+  --ribbon-2: #3b3d47;
+  --ribbon-3: #111216;
+  --accent: #f1f3f8;
+  --accent-ink: #15161c;
+  /* a visible mid-tone for pages that still use the accent as a line or text colour */
+  --accent-legacy: #9cc0ff;
+  --ai: #cdc6ff;
+  --glass-rgb: 226, 230, 240;
+  --solid: #24252d;
+  --popover: #1c1d24;
+}
+
+:root[data-theme='arctic'] {
+  --canvas: #101321;
+  --ribbon-1: #74788c;
+  --ribbon-2: #252a3e;
+  --ribbon-3: #11131d;
+  --accent: #6fe6fa;
+  --accent-ink: #04222b;
+  --accent-legacy: #6fe6fa;
+  --ai: #b6a5ff;
+  --glass-rgb: 200, 215, 245;
+  --solid: #1d2233;
+  --popover: #1a1f30;
+  --plain-gray: #232838;
+  --rim-2: #8fefff;
+  --glow: rgba(140, 230, 255, 0.3);
+}
+
+:root[data-theme='violet'] {
+  --canvas: #120f24;
+  --ribbon-1: #7d74a8;
+  --ribbon-2: #2b2447;
+  --ribbon-3: #120f1f;
+  --accent: #b6a5ff;
+  --accent-ink: #170f3a;
+  --accent-legacy: #b6a5ff;
+  --ai: #8fd3ff;
+  --glass-rgb: 214, 205, 250;
+  --solid: #221d3a;
+  --popover: #1d1833;
+  --plain-gray: #26223a;
+  --rim-2: #e0d2ff;
+  --glow: rgba(190, 170, 255, 0.32);
+}
+
+:root[data-theme='emerald'] {
+  --canvas: #0b1a17;
+  --ribbon-1: #5f8a7e;
+  --ribbon-2: #1d3a33;
+  --ribbon-3: #0a1513;
+  --accent: #5ff0b5;
+  --accent-ink: #04271a;
+  --accent-legacy: #5ff0b5;
+  --ai: #b6a5ff;
+  --ok: #8be28c;
+  --glass-rgb: 200, 240, 226;
+  --solid: #16292a;
+  --popover: #122423;
+  --plain-gray: #1c2b2a;
+  --rim-2: #b0ffdf;
+  --glow: rgba(120, 240, 190, 0.28);
+}
+
+/* Glass presets. A value chosen with the sliders arrives as an inline property and wins. */
+:root[data-glass='reduced'] { --glass-alpha: 0.3; }
+:root[data-glass='solid'] { --glass-blur: 0px; }
+:root[data-glow='off'] { --edge: transparent; --glow: transparent; --glow-strength: 0; }
+
+/* The glass fill itself, and the older token names mapped onto the theme. */
+:root {
+  --glass: rgba(var(--glass-rgb), var(--glass-alpha));
+  --color-canvas: var(--canvas);
+  --color-panel: linear-gradient(120deg, var(--highlight), transparent 42%), var(--glass);
+  --color-border: var(--line);
+  --color-border-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-text-soft: var(--text-soft);
+  --color-text-muted: var(--text-muted);
+  --color-success: var(--ok);
+  --color-warning: var(--warn);
+  --color-accent: var(--accent-legacy);
+  --shadow-panel: 0 14px 34px var(--shadow);
+}
+:root[data-glass='solid'] {
+  --glass: var(--solid);
+  --color-panel: var(--solid);
 }

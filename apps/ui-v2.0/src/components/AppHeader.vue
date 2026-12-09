@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Activity, Bell, Command, KeyRound, LogOut, Menu, Moon, PanelRightOpen, Search, Settings, UserRoundPen } from '@lucide/vue'
+import { Bell, Command, KeyRound, LogOut, Menu, Search, Sparkles, UserRoundPen } from '@lucide/vue'
 import logoUrl from '../../../../docs/6DAINAS-Assets/Logo/logo/6dainas-white.svg'
 
 const props = defineProps<{
@@ -109,21 +109,12 @@ onBeforeUnmount(() => {
     </label>
 
     <div class="header-actions">
-      <button class="icon-button notification-button" type="button" aria-label="Notifications" disabled title="Notification center is planned">
+      <button class="ask-ai-button" type="button" aria-label="Ask 6D AI" :aria-expanded="copilotOpen" @click="emit('toggleCopilot')">
+        <Sparkles :size="17" aria-hidden="true" /><span>Ask 6D AI</span>
+      </button>
+      <button class="icon-button notification-button" type="button" aria-label="Notifications" disabled title="The notification centre comes with the Alerts rebuild">
         <Bell :size="20" />
         <span v-if="notificationCount" class="notification-badge">{{ Math.min(notificationCount, 99) }}</span>
-      </button>
-      <button class="icon-button optional-action" type="button" aria-label="Use light theme" disabled title="Theme switching is planned">
-        <Moon :size="20" />
-      </button>
-      <button class="icon-button optional-action" type="button" aria-label="System activity" disabled title="Activity history is planned">
-        <Activity :size="20" />
-      </button>
-      <a class="icon-button settings-link" href="/ui-v2/#/settings" aria-label="Settings" title="Settings">
-        <Settings :size="20" />
-      </a>
-      <button class="icon-button copilot-toggle" type="button" :aria-pressed="copilotOpen" aria-label="Toggle AI Copilot" @click="emit('toggleCopilot')">
-        <PanelRightOpen :size="20" />
       </button>
       <div ref="accountMenu" class="account-menu" @keydown="handleAccountKeydown" @focusout="handleAccountFocusOut">
         <button

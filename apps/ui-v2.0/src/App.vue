@@ -8,6 +8,7 @@ import ProfileDialog from '@/components/ProfileDialog.vue'
 import SideNavigation from '@/components/SideNavigation.vue'
 import SystemStatusBar from '@/components/SystemStatusBar.vue'
 import { useAccount } from '@/composables/use-account'
+import { useAppearance } from '@/composables/use-appearance'
 import { useDashboard } from '@/composables/use-dashboard'
 import { authService } from '@/services/auth'
 
@@ -15,11 +16,20 @@ const route = useRoute()
 const router = useRouter()
 const navigationOpen = ref(false)
 const searchQuery = ref('')
-const copilotOpen = ref(
-  typeof window === 'undefined'
-  || typeof window.matchMedia !== 'function'
-  || !window.matchMedia('(max-width: 1360px)').matches,
-)
+// 6D AI is a drawer: it opens from Ask 6D AI and starts closed at every width.
+const copilotOpen = ref(false)
+const { appearance, update: updateAppearance } = useAppearance()
+// 901px and up: the sidebar follows the saved choice. 681 to 900px: always the icon rail.
+// Below that it is a slide-in drawer that always shows its labels.
+const canMatch = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+const wideQuery = canMatch ? window.matchMedia('(min-width: 901px)') : null
+const railQuery = canMatch ? window.matchMedia('(min-width: 681px) and (max-width: 900px)') : null
+const wideLayout = ref(wideQuery ? wideQuery.matches : true)
+const railLayout = ref(railQuery ? railQuery.matches : false)
+const navigationCollapsed = computed(() => railLayout.value || (appearance.sidebar === 'icons' && wideLayout.value))
+function syncWideLayout(event: MediaQueryListEvent): void { wideLayout.value = event.matches }
+function syncRailLayout(event: MediaQueryListEvent): void { railLayout.value = event.matches }
+function toggleSidebar(): void { updateAppearance({ sidebar: appearance.sidebar === 'icons' ? 'expanded' : 'icons' }) }
 const shellVisible = computed(() => route.meta.shell === true)
 const searchEnabled = computed(() => ['dashboard', 'files', 'apps', 'alerts', 'network', 'security', 'store', 'marketplace', 'connect'].includes(String(route.name)))
 const searchPlaceholder = computed(() => route.name === 'apps'
@@ -73,15 +83,21 @@ watch(shellVisible, (visible) => {
   } else stopDashboardPolling()
 }, { immediate: true })
 
-onMounted(() => window.addEventListener('6dainas:session-expired', sessionExpired))
+onMounted(() => {
+  window.addEventListener('6dainas:session-expired', sessionExpired)
+  wideQuery?.addEventListener?.('change', syncWideLayout)
+  railQuery?.addEventListener?.('change', syncRailLayout)
+})
 onBeforeUnmount(() => {
   stopDashboardPolling()
   window.removeEventListener('6dainas:session-expired', sessionExpired)
+  wideQuery?.removeEventListener?.('change', syncWideLayout)
+  railQuery?.removeEventListener?.('change', syncRailLayout)
 })
 </script>
 
 <template>
-  <div v-if="shellVisible" class="app-shell" :class="{ 'copilot-collapsed': !copilotOpen }">
+  <div v-if="shellVisible" class="app-shell shell-v2 copilot-collapsed" :class="{ 'nav-collapsed': navigationCollapsed }">
     <AppHeader
       :copilot-open="copilotOpen"
       :notification-count="snapshot?.notificationCount ?? 0"
@@ -106,15 +122,18 @@ onBeforeUnmount(() => {
       @updated="(profile, avatarChanged) => account.applyProfile(profile, avatarChanged)"
     />
     <SideNavigation
-      v-if="snapshot"
       :open="navigationOpen"
       :current-path="route.path"
-      :system-health-status="snapshot.health.status"
-      :storage-available="snapshot.storage.available"
-      :storage-percent="snapshot.storage.percent"
-      :storage-used="snapshot.storage.used"
-      :storage-total="snapshot.storage.total"
+      :collapsed="navigationCollapsed"
+      :user-name="headerUserName"
+      user-role="Admin"
+      :avatar-url="account.avatarUrl.value"
+      :lan-address="snapshot?.lanAddress"
+      :version="snapshot?.version"
       @close="navigationOpen = false"
+      @toggle-collapse="toggleSidebar"
+      @edit-profile="openProfileDialog"
+      @logout="signOut"
     />
     <RouterView v-slot="{ Component }">
       <component :is="Component" v-bind="searchEnabled ? { searchQuery } : {}" />
