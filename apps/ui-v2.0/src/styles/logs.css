@@ -4,7 +4,7 @@
 .log-panel { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .log-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .log-spacer { flex: 1; }
-.log-search { flex: 1 1 200px; box-sizing: border-box; max-width: 300px; display: flex; align-items: center; gap: 7px; height: var(--control-height-compact); margin-left: auto; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--text-muted); }
+.log-search { flex: 1 1 160px; box-sizing: border-box; max-width: 220px; display: flex; align-items: center; gap: 7px; height: var(--control-height-compact); padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--text-muted); }
 .log-search:focus-within { border-color: var(--accent); box-shadow: var(--focus-ring); }
 .log-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: var(--font-size-body-small); }
 .log-search input::placeholder { color: var(--text-muted); }
@@ -12,13 +12,24 @@
 .log-lines select { height: var(--control-height-compact); max-width: 220px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--text); font: inherit; font-size: var(--font-size-body-small); }
 .log-lines select:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .log-lines option { background: var(--popover); color: var(--text); }
-.log-count { color: var(--text-muted); font-size: var(--font-size-caption); min-height: 1em; }
-.log-view { flex: 1; min-height: 260px; max-height: calc(100vh - 330px); margin: 0; padding: 14px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--field); color: var(--text-soft); font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-.log-view:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
-.log-view:fullscreen { max-height: none; border: 0; border-radius: 0; background: var(--canvas); font-size: 13px; }
+.log-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: var(--control-height-compact); }
+.log-count { color: var(--text-muted); font-size: var(--font-size-caption); }
+/* The card is the frame and the lines scroll inside it, so the card's edge glow stays put. */
+.log-card { flex: 1; display: flex; min-height: 260px; max-height: calc(100vh - 318px); padding: 0; overflow: hidden; }
+.log-card:has(.log-view:focus-visible) { border-color: var(--accent); box-shadow: var(--focus-ring); }
+.log-view { flex: 1; min-width: 0; margin: 0; padding: 14px 16px; overflow: auto; outline: none; color: var(--text-soft); font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.log-view:fullscreen { padding: 18px 22px; background: var(--canvas); font-size: 13px; }
+.log-line { min-height: 1.6em; }
+.log-time, .log-fields { color: var(--text-muted); }
+/* The level is the word itself; colour only repeats it. */
+.log-level { color: var(--text); font-weight: 700; }
+.log-level.warn { color: var(--warn); }
+.log-level.error { color: var(--bad); }
+.log-source { color: var(--text); }
+.log-empty { margin: 0; color: var(--text-muted); }
 @media (max-width: 680px) {
-  .log-search { max-width: none; margin-left: 0; }
-  .log-view { max-height: none; }
+  .log-search { max-width: none; }
+  .log-card { max-height: none; }
 }
 
 .system-terminal { display: flex; flex-direction: column; gap: 12px; }

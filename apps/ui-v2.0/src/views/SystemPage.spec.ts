@@ -130,6 +130,63 @@ describe('SystemPage', () => {
     expect(wrapper.get('#system-panel-logs [role="log"]').text()).toBe('No log lines match the filter.')
   })
 
+  it('sets the time, level and service of a service line apart, and marks the level in any other line', async () => {
+    service.getLogs.mockResolvedValue([
+      '2026-12-07T09:39:47.771+0530\terror\tBan 203.0.113.7 after 5 failed SSH logins\t{"service": "fail2ban"}',
+      '2026-12-07 WARN rule set is 2 days old',
+      'plain line without a level',
+    ].join('\n'))
+    const wrapper = mount(SystemPage)
+    await flushPromises()
+    const lines = wrapper.findAll('#system-panel-logs .log-line')
+
+    expect(lines.map((line) => line.text())).toEqual([
+      '2026-12-07 09:39:47 ERROR fail2ban  Ban 203.0.113.7 after 5 failed SSH logins',
+      '2026-12-07 WARN rule set is 2 days old',
+      'plain line without a level',
+    ])
+    expect(lines[0]!.get('.log-time').attributes('title')).toBe('2026-12-07T09:39:47.771+0530')
+    expect(lines[0]!.get('.log-level').classes()).toContain('error')
+    expect(lines[0]!.get('.log-source').text()).toBe('fail2ban')
+    expect(lines[1]!.get('.log-level').classes()).toContain('warn')
+    expect(lines[2]!.find('.log-level').exists()).toBe(false)
+  })
+
+  it('offers the lines shown or every service log from one Download button', async () => {
+    service.downloadLogArchive.mockResolvedValue({ blob: new Blob(['zip']), fileName: 'logs.zip' })
+    // jsdom has no object URLs and does not download: stand in for both, for this test only.
+    const objectUrls = URL as unknown as { createObjectURL?: unknown; revokeObjectURL?: unknown }
+    objectUrls.createObjectURL = vi.fn(() => 'blob:log-archive')
+    objectUrls.revokeObjectURL = vi.fn()
+    const saved = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    const wrapper = mount(SystemPage, { attachTo: document.body })
+    await flushPromises()
+    const panel = wrapper.get('#system-panel-logs')
+    const button = panel.get('.ui-menu-anchor > button')
+
+    expect(panel.find('[role="menu"]').exists()).toBe(false)
+    await button.trigger('click')
+    expect(button.attributes('aria-expanded')).toBe('true')
+    expect(panel.findAll('[role="menuitem"]').map((item) => item.text())).toEqual(['The lines showntext file', 'Every service logzip archive'])
+
+    // A click elsewhere closes the menu without downloading.
+    document.body.click()
+    await flushPromises()
+    expect(panel.find('[role="menu"]').exists()).toBe(false)
+    expect(service.downloadLogArchive).not.toHaveBeenCalled()
+
+    await button.trigger('click')
+    await panel.findAll('[role="menuitem"]')[1]!.trigger('click')
+    await flushPromises()
+    expect(service.downloadLogArchive).toHaveBeenCalledTimes(1)
+    expect(saved).toHaveBeenCalledTimes(1)
+    expect(panel.find('[role="menu"]').exists()).toBe(false)
+    wrapper.unmount()
+    saved.mockRestore()
+    delete objectUrls.createObjectURL
+    delete objectUrls.revokeObjectURL
+  })
+
   it('pauses and resumes the live system log', async () => {
     const wrapper = mount(SystemPage)
     await flushPromises()
@@ -138,6 +195,13 @@ describe('SystemPage', () => {
     await panel.findAll('button').find((item) => item.text().trim() === 'Pause')!.trigger('click')
     expect(panel.get('.ui-pill').text()).toBe('■ Paused')
     expect(panel.findAll('button').some((item) => item.text().trim() === 'Resume')).toBe(true)
+
+    // Resuming reads the log at once: what was written during the pause shows without waiting.
+    const reads = service.getLogs.mock.calls.length
+    await panel.findAll('button').find((item) => item.text().trim() === 'Resume')!.trigger('click')
+    await flushPromises()
+    expect(service.getLogs.mock.calls.length).toBe(reads + 1)
+    expect(panel.get('.ui-pill').text()).toBe('● Live')
   })
 
   it('reads the log of the chosen app only when the App logs tab is opened', async () => {
@@ -158,6 +222,16 @@ describe('SystemPage', () => {
     expect(appLogs.getLogs).toHaveBeenLastCalledWith('media', 200)
     expect(panel.get('[role="log"]').text()).toContain('media scan done')
     expect(panel.text()).toContain('2 of 2 lines')
+
+    // The same level chips as the system log: a line counts only when it states a level.
+    appLogs.getLogs.mockResolvedValue('INFO scan started\nWARN 2 items had no metadata\nlistening on :8096')
+    await panel.findAll('button').find((item) => item.text().trim() === 'Reload')!.trigger('click')
+    await flushPromises()
+    const chips = panel.findAll('.ui-chips button')
+    expect(chips.map((chip) => chip.text())).toEqual(['All levels 3', 'Errors 0', 'Warnings 1', 'Info 1'])
+    await chips[2]!.trigger('click')
+    expect(panel.get('[role="log"]').text()).toBe('WARN 2 items had no metadata')
+    expect(panel.text()).toContain('1 of 3 lines')
   })
 
   it('filters log lines and reports the visible count', async () => {
