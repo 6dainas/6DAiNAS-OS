@@ -32,8 +32,8 @@ const ROUTES = [
 
 const REGION_SELECTORS = {
   dashboard: {
-    content: '.dashboard-content', hero: '.dashboard-hero', summaries: '.metric-grid',
-    primaryRow: '.dashboard-grid-top', secondaryRow: '.dashboard-grid-bottom',
+    content: '.dash', hero: '.ui-title', summaries: '.dash-kpis',
+    primaryRow: '.dash-column', secondaryRow: '.dash-column + .dash-column',
   },
   analytics: {
     content: '.analytics-content', heading: '.analytics-heading', summaries: '.analytics-summary-grid',

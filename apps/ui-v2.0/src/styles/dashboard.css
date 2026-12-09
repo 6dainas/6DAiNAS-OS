@@ -1,0 +1,58 @@
+/* Dashboard, UI 2.0 final design. Uses kit.css and the tokens only. */
+.dash { display: flex; flex-direction: column; gap: 14px; padding: 2px; }
+.dash-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 12px; }
+.dash-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
+.dash-column { display: grid; gap: 12px; min-width: 0; }
+
+/* live numbers */
+.kpi { display: flex; flex-direction: column; gap: 2px; padding: 14px 14px 0; overflow: hidden; color: var(--accent); }
+.kpi.tone-green { color: var(--ok); }
+.kpi.tone-amber { color: var(--warn); }
+.kpi.tone-violet { color: var(--ai); }
+.kpi-label { display: flex; align-items: center; gap: 7px; color: var(--text-muted); font-size: var(--font-size-body-small); }
+.kpi-label svg { flex: none; color: currentColor; }
+.kpi-value { color: var(--text); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.kpi-detail { margin: 0 0 10px; color: var(--text-soft); font-size: var(--font-size-caption); }
+.kpi-chart { display: block; width: calc(100% + 28px); height: 34px; margin: auto -14px 0; }
+.kpi.unavailable { color: var(--text-muted); }
+.kpi.unavailable .kpi-value { color: var(--text-muted); }
+
+/* needs attention */
+.attention-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.attention-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-md); background: rgba(var(--glass-rgb), 0.06); }
+.attention-mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); font-size: 12px; font-weight: 800; }
+.attention-item.bad .attention-mark { background: color-mix(in srgb, var(--bad) 20%, transparent); color: var(--bad); }
+.attention-copy { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.attention-copy strong { color: var(--text); font-size: var(--font-size-body); font-weight: 600; }
+.attention-copy small { color: var(--text-muted); font-size: var(--font-size-body-small); line-height: var(--line-height-compact); }
+
+/* storage */
+.pool-total { margin: 0 0 8px; color: var(--text-muted); font-size: var(--font-size-body); }
+.pool-total strong { color: var(--text); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.pool-note { margin: 7px 0 12px; color: var(--text-soft); font-size: var(--font-size-body-small); }
+.pool-disks { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.pool-disks li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.pool-disk-icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: rgba(var(--glass-rgb), 0.1); color: var(--text-soft); }
+.pool-disk-name { flex: 1; min-width: 0; display: grid; }
+.pool-disk-name strong { color: var(--text); font-size: var(--font-size-body); font-weight: 600; overflow-wrap: anywhere; }
+.pool-disk-name small { color: var(--text-muted); font-size: var(--font-size-caption); }
+.pool-disk-capacity { color: var(--text-soft); font-size: var(--font-size-body-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* health */
+.health-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.health-list li { display: flex; align-items: center; gap: 9px; color: var(--text-soft); font-size: var(--font-size-body); }
+.health-mark { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); font-size: 11px; font-weight: 800; }
+.health-list li.failing { color: var(--text); }
+.health-list li.failing .health-mark { background: color-mix(in srgb, var(--bad) 20%, transparent); color: var(--bad); }
+.health-list li.unknown .health-mark { background: rgba(var(--glass-rgb), 0.14); color: var(--text-muted); }
+
+/* favourite apps */
+.app-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.app-tile-v2 { display: grid; justify-items: center; gap: 6px; padding: 10px 6px; border: 1px solid var(--line); border-radius: var(--radius-md); background: rgba(var(--glass-rgb), 0.06); color: var(--text); font-size: var(--font-size-body-small); text-align: center; text-decoration: none; }
+.app-tile-v2:hover { border-color: var(--line-strong); }
+.app-tile-v2:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.app-tile-v2.disabled { opacity: 0.55; cursor: default; }
+.app-tile-icon { display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 12px; background: color-mix(in srgb, var(--app-color, var(--accent)) 30%, transparent); color: var(--text); font-size: 13px; }
+.app-tile-icon img { width: 100%; height: 100%; object-fit: contain; }
+/* Two lines, then an ellipsis: the full name is in the tile's title. */
+.app-tile-name { display: -webkit-box; max-width: 100%; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }

@@ -1,0 +1,91 @@
+/*
+ * UI 2.0 final design: shared pieces for rebuilt pages.
+ *
+ * A page that has been rebuilt uses these ui-* classes and the tokens in
+ * tokens.css, and nothing from main.css except the page container.
+ * State is always a shape and a word, never colour alone.
+ */
+
+/* ---------- card ---------- */
+.ui-card {
+  position: relative;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--color-panel);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  box-shadow: 0 0 calc(8px + var(--glow-strength) * 30px) calc(-14px + var(--glow-strength) * 4px) var(--glow);
+}
+/* edge glow: bright at the top-left corner, tinted at the bottom-right */
+.ui-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, var(--rim-1), transparent 26%, transparent 64%, var(--rim-2));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: min(1, calc(0.25 + var(--glow-strength) * 0.92));
+  pointer-events: none;
+}
+html[data-glow='off'] .ui-card::before { content: none; }
+html[data-glow-pattern='rim'] .ui-card::before { background: linear-gradient(135deg, var(--rim-1), var(--rim-2) 50%, var(--rim-1)); }
+html[data-glow-pattern='top'] .ui-card::before { background: linear-gradient(180deg, var(--rim-1), transparent 45%); }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-glow-pattern='pulse'][data-motion='full'] .ui-card::before { animation: glow-pulse 3.4s ease-in-out infinite; }
+}
+.ui-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.ui-card-head h2 { margin: 0; color: var(--text); font-size: var(--font-size-section); font-weight: 650; }
+
+/* ---------- page title ---------- */
+.ui-title { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; }
+.ui-title h1 { margin: 0; color: var(--text); font-size: var(--font-size-page-title); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
+.ui-title p { margin: 4px 0 0; color: var(--text-muted); font-size: var(--font-size-body); }
+.ui-title-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* ---------- controls ---------- */
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--control-height-compact);
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: rgba(var(--glass-rgb), 0.1);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-size-body-small);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ui-button:hover:not(:disabled) { border-color: var(--line-strong); }
+.ui-button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.ui-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.ui-button.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 650; }
+.ui-button.danger { border-color: color-mix(in srgb, var(--bad) 50%, transparent); color: var(--bad); }
+
+.ui-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: var(--font-size-caption); font-weight: 600; white-space: nowrap; }
+.ui-pill.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.ui-pill.warn { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); }
+.ui-pill.bad { background: color-mix(in srgb, var(--bad) 20%, transparent); color: var(--bad); }
+.ui-pill.info { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.ui-pill.muted { background: rgba(var(--glass-rgb), 0.14); color: var(--text-muted); }
+
+.ui-meter { height: 7px; overflow: hidden; border-radius: 4px; background: var(--track); }
+.ui-meter i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.ui-meter.warn i { background: var(--warn); }
+
+/* ---------- text states ---------- */
+.ui-hint { margin: 10px 0 0; color: var(--text-muted); font-size: var(--font-size-body-small); line-height: var(--line-height-body); }
+.ui-empty { display: grid; gap: 4px; margin: 0; padding: 18px 8px; color: var(--text-muted); font-size: var(--font-size-body-small); text-align: center; }
+.ui-empty strong { color: var(--text-soft); font-size: var(--font-size-body); }
+.ui-state { display: grid; place-items: center; align-content: center; gap: 10px; min-height: 60%; padding: 24px; color: var(--text-muted); text-align: center; }
+.ui-state h1 { margin: 0; color: var(--text); font-size: 20px; }
+.ui-state p { margin: 0; max-width: 46ch; }
