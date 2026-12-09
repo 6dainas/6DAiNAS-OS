@@ -12,7 +12,6 @@ vi.mock('@/services/account', () => ({
 
 const headerProps = {
   copilotOpen: true,
-  notificationCount: 0,
   searchEnabled: false,
   searchPlaceholder: '',
   searchQuery: '',
