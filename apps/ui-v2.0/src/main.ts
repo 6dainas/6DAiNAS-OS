@@ -17,6 +17,7 @@ import './styles/network.css'
 import './styles/security.css'
 import './styles/connect.css'
 import './styles/settings.css'
+import './styles/marketplace.css'
 
 // Theme, background and glass are applied before the app mounts, so the first paint is already right.
 initAppearance()

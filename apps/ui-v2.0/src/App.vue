@@ -33,7 +33,7 @@ function syncWideLayout(event: MediaQueryListEvent): void { wideLayout.value = e
 function syncRailLayout(event: MediaQueryListEvent): void { railLayout.value = event.matches }
 function toggleSidebar(): void { updateAppearance({ sidebar: appearance.sidebar === 'icons' ? 'expanded' : 'icons' }) }
 const shellVisible = computed(() => route.meta.shell === true)
-const searchEnabled = computed(() => ['dashboard', 'files', 'apps', 'alerts', 'network', 'security', 'store', 'marketplace', 'connect'].includes(String(route.name)))
+const searchEnabled = computed(() => ['dashboard', 'files', 'apps', 'alerts', 'network', 'security', 'store', 'connect'].includes(String(route.name)))
 const searchPlaceholder = computed(() => route.name === 'apps'
   ? 'Filter installed applications...'
   : route.name === 'files' ? 'Filter files and folders in this directory...'
@@ -41,7 +41,6 @@ const searchPlaceholder = computed(() => route.name === 'apps'
     : route.name === 'network' ? 'Filter adapters, services or ports...'
       : route.name === 'security' ? 'Filter controls, events or services...'
         : route.name === 'store' ? 'Search the App Store...'
-          : route.name === 'marketplace' ? 'Search marketplace applications...'
             : route.name === 'connect' ? 'Filter peers, connections, shares or events...'
     : route.name === 'dashboard' ? 'Filter running applications...' : 'Search is unavailable on this page')
 const { snapshot, startDashboardPolling, stopDashboardPolling, resetDashboard } = useDashboard()
