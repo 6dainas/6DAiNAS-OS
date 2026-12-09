@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Bell, Command, KeyRound, LogOut, Menu, Search, Sparkles, UserRoundPen } from '@lucide/vue'
+import { Command, KeyRound, LogOut, Menu, Search, Sparkles, UserRoundPen } from '@lucide/vue'
+import NotificationBell from './NotificationBell.vue'
+import type { SystemAlert } from '@/types/alerts'
 import logoUrl from '../../../../docs/6DAINAS-Assets/Logo/logo/6dainas-white.svg'
 
 const props = defineProps<{
   copilotOpen: boolean
-  notificationCount: number
+  /** Alerts for the bell, newest first, the ids of those not read yet, and whether every source answered. */
+  notifications?: SystemAlert[]
+  unreadNotificationIds?: string[]
+  notificationsComplete?: boolean
   searchEnabled: boolean
   searchPlaceholder: string
   searchQuery: string
@@ -24,6 +29,7 @@ const emit = defineEmits<{
   toggleNavigation: []
   toggleCopilot: []
   'update:searchQuery': [value: string]
+  readNotifications: [ids: string[]]
   logout: []
   editProfile: []
   changePassword: []
@@ -112,10 +118,7 @@ onBeforeUnmount(() => {
       <button class="ask-ai-button" type="button" aria-label="Ask 6D AI" :aria-expanded="copilotOpen" @click="emit('toggleCopilot')">
         <Sparkles :size="17" aria-hidden="true" /><span>Ask 6D AI</span>
       </button>
-      <button class="icon-button notification-button" type="button" aria-label="Notifications" disabled title="The notification centre comes with the Alerts rebuild">
-        <Bell :size="20" />
-        <span v-if="notificationCount" class="notification-badge">{{ Math.min(notificationCount, 99) }}</span>
-      </button>
+      <NotificationBell :alerts="notifications ?? []" :unread-ids="unreadNotificationIds ?? []" :complete="notificationsComplete ?? true" @read="emit('readNotifications', $event)" />
       <div ref="accountMenu" class="account-menu" @keydown="handleAccountKeydown" @focusout="handleAccountFocusOut">
         <button
           ref="accountButton"

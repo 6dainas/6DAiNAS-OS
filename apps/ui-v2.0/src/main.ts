@@ -9,6 +9,8 @@ import './styles/dashboard.css'
 import './styles/files.css'
 import './styles/apps.css'
 import './styles/store.css'
+import './styles/storage.css'
+import './styles/alerts.css'
 
 // Theme, background and glass are applied before the app mounts, so the first paint is already right.
 initAppearance()

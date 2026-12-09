@@ -1,46 +1,70 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { AlertCircle, AlertTriangle, Bell, CheckCircle2, Info, RefreshCw, Trash2, X } from '@lucide/vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { AlertTriangle, CheckCheck, RefreshCw, X } from '@lucide/vue'
+import { useAlertReadState } from '@/composables/use-alert-read-state'
 import { useAlerts } from '@/composables/use-alerts'
+import { useModalFocus } from '@/composables/use-modal-focus'
 import { alertsService } from '@/services/alerts'
 import type { AlertCategory, AlertSeverity, SystemAlert } from '@/types/alerts'
+import { SEVERITY, TOPICS, alertDestination, alertWhen } from '@/utils/alerts'
+
+/*
+ * Alerts, UI 2.0 final design: one list, newest first, of what the NAS
+ * reports now and the events it stored. Unread is kept on this browser.
+ * A stored event can be dismissed, which deletes it on the NAS, so that
+ * asks first. A current condition cannot be dismissed: it goes when the
+ * cause does.
+ */
 
 const props = withDefaults(defineProps<{ searchQuery?: string }>(), { searchQuery: '' })
 const { snapshot, loading, refreshing, error, refreshAlerts, startAlertsPolling, stopAlertsPolling } = useAlerts()
+const { isRead, markRead, unreadOf } = useAlertReadState()
+
 const severity = ref<'all' | AlertSeverity>('all')
-const category = ref<'all' | AlertCategory>('all')
-const query = ref(props.searchQuery)
+const topic = ref<'all' | AlertCategory>('all')
 const pendingDismiss = ref<SystemAlert | null>(null)
 const dismissing = ref(false)
-const actionError = ref('')
-const actionMessage = ref('')
+const failure = ref('')
+const notice = ref('')
 const dismissDialog = ref<HTMLElement | null>(null)
-const lastDismissTrigger = ref<HTMLElement | null>(null)
 
-const filteredAlerts = computed(() => {
-  const normalizedQuery = query.value.trim().toLocaleLowerCase()
-  return (snapshot.value?.alerts ?? []).filter((alert) => {
-    const matchesQuery = !normalizedQuery || `${alert.title} ${alert.message} ${alert.category} ${alert.severity} ${alert.source}`.toLocaleLowerCase().includes(normalizedQuery)
-    return matchesQuery && (severity.value === 'all' || alert.severity === severity.value)
-      && (category.value === 'all' || alert.category === category.value)
-  })
+const alerts = computed(() => snapshot.value?.alerts ?? [])
+const unreadCount = computed(() => unreadOf(alerts.value).length)
+const counts = computed(() => ({
+  all: alerts.value.length,
+  critical: alerts.value.filter((alert) => alert.severity === 'critical').length,
+  warning: alerts.value.filter((alert) => alert.severity === 'warning').length,
+  info: alerts.value.filter((alert) => alert.severity === 'info').length,
+}))
+const severities: Array<{ id: 'all' | AlertSeverity; name: string }> = [
+  { id: 'all', name: 'All' },
+  { id: 'critical', name: 'Critical' },
+  { id: 'warning', name: 'Warning' },
+  { id: 'info', name: 'Info' },
+]
+const topics = computed(() => (Object.keys(TOPICS) as AlertCategory[]).filter((id) => alerts.value.some((alert) => alert.category === id)))
+
+const terms = computed(() => props.searchQuery.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean))
+const visibleAlerts = computed(() => alerts.value.filter((alert) => {
+  if (severity.value !== 'all' && alert.severity !== severity.value) return false
+  if (topic.value !== 'all' && alert.category !== topic.value) return false
+  const text = `${alert.title} ${alert.message} ${TOPICS[alert.category]} ${SEVERITY[alert.severity].name}`.toLocaleLowerCase()
+  return terms.value.every((term) => text.includes(term))
+}))
+
+const summary = computed(() => {
+  const current = snapshot.value
+  if (!current) return ''
+  const line = `${unreadCount.value} unread · newest first`
+  return current.countsComplete ? line : `${line} · some sources did not answer`
 })
 
-watch(() => props.searchQuery, (value) => { query.value = value })
+function markAllRead(): void {
+  markRead(alerts.value.map((alert) => alert.id))
+}
 
-watch(pendingDismiss, async (alert) => {
-  await nextTick()
-  if (alert) {
-    dismissDialog.value?.querySelector<HTMLButtonElement>('.app-modal-close')?.focus()
-  } else if (lastDismissTrigger.value?.isConnected) {
-    lastDismissTrigger.value.focus()
-  } else {
-    document.querySelector<HTMLInputElement>('.alerts-toolbar input[type="search"]')?.focus()
-  }
-})
-
-function requestDismiss(alert: SystemAlert, event: MouseEvent): void {
-  lastDismissTrigger.value = event.currentTarget as HTMLElement
+function requestDismiss(alert: SystemAlert): void {
+  failure.value = ''
   pendingDismiss.value = alert
 }
 
@@ -48,135 +72,105 @@ function closeDismiss(): void {
   if (!dismissing.value) pendingDismiss.value = null
 }
 
-function handleDialogKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    closeDismiss()
-    return
-  }
-  if (event.key !== 'Tab' || !dismissDialog.value) return
-  const controls = [...dismissDialog.value.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')]
-  if (!controls.length) return
-  const first = controls[0]!
-  const last = controls[controls.length - 1]!
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault()
-    last.focus()
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault()
-    first.focus()
-  }
-}
-
-const activity = computed(() => {
-  const alerts = snapshot.value?.alerts ?? []
-  return ['critical', 'warning', 'info'].map((level) => ({
-    label: level,
-    value: snapshot.value?.countsComplete ? alerts.filter((alert) => alert.severity === level).length : null,
-  }))
-})
-
-function relativeTime(value: string): string {
-  const timestamp = Date.parse(value)
-  if (!Number.isFinite(timestamp)) return 'Unknown time'
-  const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000))
-  if (seconds < 60) return 'Just now'
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`
-  if (seconds < 86_400) return `${Math.floor(seconds / 3600)}h ago`
-  return new Date(timestamp).toLocaleDateString()
-}
-
 async function confirmDismiss(): Promise<void> {
-  if (!pendingDismiss.value) return
+  const alert = pendingDismiss.value
+  if (!alert || dismissing.value) return
   dismissing.value = true
-  actionError.value = ''
+  failure.value = ''
+  notice.value = ''
   try {
-    await alertsService.dismiss(pendingDismiss.value.id)
-    actionMessage.value = 'Stored event dismissed.'
+    await alertsService.dismiss(alert.id)
+    notice.value = `“${alert.title}” was dismissed.`
     pendingDismiss.value = null
     await refreshAlerts(true)
   } catch (reason) {
-    actionError.value = reason instanceof Error ? reason.message : 'Unable to dismiss the stored event.'
+    failure.value = reason instanceof Error ? reason.message : 'The event could not be dismissed.'
   } finally {
     dismissing.value = false
   }
 }
+
+useModalFocus(computed(() => Boolean(pendingDismiss.value)), dismissDialog, closeDismiss, {
+  canClose: () => !dismissing.value,
+  initialFocus: '[data-modal-initial-focus]',
+})
 
 onMounted(startAlertsPolling)
 onBeforeUnmount(stopAlertsPolling)
 </script>
 
 <template>
-  <main class="dashboard-page alerts-page">
-    <div v-if="snapshot" class="alerts-content">
-      <header class="alerts-heading">
-        <div><p>HEALTH AND EVENTS</p><h1>Alerts & Notifications</h1><span>Current system warnings and stored service events.</span></div>
-        <button type="button" :disabled="refreshing" @click="refreshAlerts(true)"><RefreshCw :size="15" :class="{ spinning: refreshing }" /> Refresh</button>
+  <main class="dashboard-page">
+    <div v-if="snapshot" class="alerts-v2">
+      <header class="ui-title">
+        <div>
+          <h1>Alerts</h1>
+          <p>{{ summary }}</p>
+        </div>
+        <div class="ui-title-actions">
+          <button class="ui-button" type="button" :disabled="refreshing || loading" @click="refreshAlerts(true)"><RefreshCw :size="14" :class="{ spinning: refreshing }" aria-hidden="true" /> Refresh</button>
+          <button class="ui-button" type="button" :disabled="!unreadCount" @click="markAllRead"><CheckCheck :size="15" aria-hidden="true" /> Mark all read</button>
+        </div>
       </header>
 
-      <div v-if="snapshot.warnings.length" class="apps-notice warning"><AlertTriangle :size="15" /> {{ snapshot.warnings.join(' ') }}</div>
-      <div v-if="actionMessage" class="apps-notice success"><CheckCircle2 :size="15" /> {{ actionMessage }}</div>
-      <div v-if="actionError" class="apps-notice error"><AlertTriangle :size="15" /> {{ actionError }}</div>
+      <p v-for="warning in snapshot.warnings" :key="warning" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> {{ warning }}</p>
+      <p v-if="notice" class="ui-banner ok" role="status">
+        <span>✓ {{ notice }}</span>
+        <button class="ui-icon-button" type="button" aria-label="Dismiss this message" @click="notice = ''"><X :size="14" aria-hidden="true" /></button>
+      </p>
 
-      <section class="alert-summary-grid">
-        <article class="dashboard-card severity-critical" :class="{ unavailable: !snapshot.countsComplete }"><span><AlertCircle :size="24" /></span><div><small>Critical</small><strong>{{ snapshot.countsComplete ? snapshot.criticalCount : '—' }}</strong><p>{{ snapshot.countsComplete ? 'Requires immediate attention' : 'Source coverage incomplete' }}</p></div></article>
-        <article class="dashboard-card severity-warning" :class="{ unavailable: !snapshot.countsComplete }"><span><AlertTriangle :size="24" /></span><div><small>Warning</small><strong>{{ snapshot.countsComplete ? snapshot.warningCount : '—' }}</strong><p>{{ snapshot.countsComplete ? 'Needs review' : 'Source coverage incomplete' }}</p></div></article>
-        <article class="dashboard-card severity-info" :class="{ unavailable: !snapshot.countsComplete }"><span><Info :size="24" /></span><div><small>Information</small><strong>{{ snapshot.countsComplete ? snapshot.infoCount : '—' }}</strong><p>{{ snapshot.countsComplete ? 'System and application notices' : 'Source coverage incomplete' }}</p></div></article>
-        <article class="dashboard-card severity-stored" :class="{ unavailable: !snapshot.availability.storedEvents }"><span><Bell :size="24" /></span><div><small>Stored Events</small><strong>{{ snapshot.availability.storedEvents ? snapshot.storedEventCount : '—' }}</strong><p>{{ snapshot.availability.storedEvents ? 'May be dismissed individually' : 'Event history unavailable' }}</p></div></article>
-      </section>
+      <div class="alerts-toolbar-v2">
+        <div class="ui-chips" role="group" aria-label="Severity">
+          <button v-for="item in severities" :key="item.id" type="button" :aria-pressed="severity === item.id" @click="severity = item.id">{{ item.name }} {{ counts[item.id] }}</button>
+        </div>
+        <label class="alerts-topic">
+          <span class="sr-only">Topic</span>
+          <select v-model="topic">
+            <option value="all">All topics</option>
+            <option v-for="id in topics" :key="id" :value="id">{{ TOPICS[id] }}</option>
+          </select>
+        </label>
+      </div>
 
-      <section class="alerts-main-grid">
-        <article class="dashboard-card alerts-list-panel">
-          <div class="alerts-toolbar">
-            <label class="alerts-search"><span class="sr-only">Search alerts</span><input v-model="query" type="search" placeholder="Title, message, source…" autocomplete="off"></label>
-            <label><span>Severity</span><select v-model="severity"><option value="all">All</option><option value="critical">Critical</option><option value="warning">Warning</option><option value="info">Information</option></select></label>
-            <label><span>Category</span><select v-model="category"><option value="all">All</option><option value="system">System</option><option value="storage">Storage</option><option value="applications">Applications</option><option value="event">Other Events</option></select></label>
-            <div class="alerts-time-context" title="No historical time-range API is available"><small>Time context</small><strong>Current + stored history</strong></div>
-            <span>{{ filteredAlerts.length }} shown</span>
+      <ul v-if="visibleAlerts.length" class="note-list" aria-label="Alerts">
+        <li v-for="alert in visibleAlerts" :key="alert.id" class="ui-card note-row" :class="{ unread: !isRead(alert.id) }">
+          <span class="note-mark" :class="SEVERITY[alert.severity].tone" :title="SEVERITY[alert.severity].name" aria-hidden="true">{{ SEVERITY[alert.severity].mark }}</span>
+          <div class="note-text">
+            <strong>{{ alert.title }}</strong>
+            <p>{{ alert.message }}</p>
+            <small>{{ SEVERITY[alert.severity].name }} · {{ TOPICS[alert.category] }} · {{ alertWhen(alert) }}{{ isRead(alert.id) ? '' : ' · unread' }}</small>
           </div>
-
-          <div class="alerts-list-heading">
-            <h2>Alerts <span>{{ filteredAlerts.length }}</span></h2>
-            <span>Severity, then newest</span>
+          <div class="note-actions">
+            <a v-if="alertDestination(alert)" class="ui-button" :href="alertDestination(alert)!.href" @click="markRead(alert.id)">Open {{ alertDestination(alert)!.label }}</a>
+            <button v-if="!isRead(alert.id)" class="ui-button" type="button" :aria-label="`Mark ${alert.title} as read`" @click="markRead(alert.id)">Mark read</button>
+            <button v-if="alert.dismissible" class="ui-icon-button" type="button" :aria-label="`Dismiss ${alert.title}`" title="Dismiss: deletes this event on the NAS" @click="requestDismiss(alert)"><X :size="15" aria-hidden="true" /></button>
           </div>
-
-          <div class="alert-list">
-            <article v-for="alert in filteredAlerts" :key="alert.id" class="alert-row" :class="`severity-${alert.severity}`">
-              <span class="alert-severity-cell"><span class="alert-severity-icon"><AlertCircle v-if="alert.severity === 'critical'" :size="17" /><AlertTriangle v-else-if="alert.severity === 'warning'" :size="17" /><Info v-else :size="17" /></span><strong>{{ alert.severity === 'info' ? 'Information' : alert.severity }}</strong></span>
-              <div class="alert-copy"><div><strong>{{ alert.title }}</strong><span>{{ alert.category }}</span><em>{{ alert.source === 'derived-current' ? 'CURRENT STATE' : 'STORED EVENT' }}</em></div><p>{{ alert.message }}</p></div>
-              <time :datetime="alert.timestamp">{{ relativeTime(alert.timestamp) }}</time>
-              <button v-if="alert.dismissible" class="dismiss-alert-button" type="button" :aria-label="`Dismiss ${alert.title}`" title="Dismiss stored event" @click="requestDismiss(alert, $event)"><Trash2 :size="17" /></button>
-              <span v-else class="current-alert-lock" title="This alert clears automatically when the current condition improves">LIVE</span>
-            </article>
-            <div v-if="!filteredAlerts.length" class="alerts-empty" :class="{ unavailable: !snapshot.countsComplete }"><AlertTriangle v-if="!snapshot.countsComplete" :size="28" /><CheckCircle2 v-else :size="28" /><strong>{{ snapshot.countsComplete ? 'No alerts match these filters.' : 'Alert status is incomplete.' }}</strong><span>{{ snapshot.countsComplete ? 'All supported live checks and stored events responded.' : 'One or more alert sources are unavailable. Retry before treating the system as clear.' }}</span></div>
-          </div>
-        </article>
-
-        <aside class="alerts-sidebar">
-          <article class="dashboard-card alert-activity-card">
-            <div class="card-heading-row"><h2>Current Activity</h2><span>LIVE</span></div>
-            <div class="alert-activity-bars"><div v-for="item in activity" :key="item.label" :class="`severity-${item.label}`"><span>{{ item.label }}</span><i><b :style="{ width: `${item.value === null ? 0 : Math.min(100, item.value * 12)}%` }" /></i><strong>{{ item.value ?? '—' }}</strong></div></div>
-            <p>{{ snapshot.countsComplete ? 'Counts reflect current derived conditions plus stored service events—not invented historical trends.' : 'Activity counts are unavailable until every supported alert source responds.' }}</p>
-          </article>
-          <article class="dashboard-card alert-actions-card">
-            <h2>Supported Actions</h2>
-            <a href="/ui-v2/#/apps">Review application states</a>
-            <a href="/ui-v2/#/settings">Open security settings</a>
-            <button type="button" disabled title="Requires a future alert workflow API">Acknowledge selected</button>
-            <button type="button" disabled title="Requires a future alert workflow API">Assign or silence alerts</button>
-            <p>Acknowledge, assignment, resolution and silence controls remain disabled until the backend can persist and audit them.</p>
-          </article>
-        </aside>
-      </section>
+        </li>
+      </ul>
+      <div v-else class="ui-card ui-empty">
+        <strong>{{ alerts.length ? 'No alerts match these filters' : snapshot.countsComplete ? 'No alerts' : 'No alerts were reported' }}</strong>
+        <span>{{ alerts.length ? 'Choose another severity or topic, or clear the search.' : snapshot.countsComplete ? 'Nothing needs you right now.' : 'Some sources did not answer, so this may be incomplete. Refresh to try again.' }}</span>
+      </div>
     </div>
-    <div v-else-if="error" class="dashboard-state dashboard-error" role="alert"><AlertTriangle :size="30" /><h1>Alerts unavailable</h1><p>{{ error }}</p><button class="secondary-button" type="button" @click="refreshAlerts()">Try again</button></div>
-    <div v-else class="dashboard-loading" role="status">Loading alerts and notifications…</div>
+    <div v-else-if="error" class="ui-state" role="alert">
+      <AlertTriangle :size="30" aria-hidden="true" />
+      <h1>Alerts did not load</h1>
+      <p>{{ error }}</p>
+      <button class="ui-button primary" type="button" @click="refreshAlerts()">Try again</button>
+    </div>
+    <div v-else class="ui-state" role="status">Loading alerts…</div>
 
-    <div v-if="pendingDismiss" class="app-modal-backdrop" @click.self="closeDismiss">
-      <section ref="dismissDialog" class="app-modal dashboard-card" role="dialog" aria-modal="true" aria-labelledby="dismiss-title" aria-describedby="dismiss-description" @keydown="handleDialogKeydown">
-        <button class="app-modal-close" type="button" :disabled="dismissing" aria-label="Close confirmation" @click="closeDismiss"><X :size="18" /></button>
-        <Trash2 :size="26" /><h2 id="dismiss-title">Dismiss stored event?</h2><p id="dismiss-description">Remove <strong>{{ pendingDismiss.title }}</strong> from the stored notification history. This cannot resolve a live system condition.</p>
-        <div class="app-modal-actions"><button type="button" :disabled="dismissing" @click="closeDismiss">Cancel</button><button type="button" :disabled="dismissing" @click="confirmDismiss">Dismiss event</button></div>
+    <div v-if="pendingDismiss" class="ui-dialog-backdrop" role="presentation" @click.self="closeDismiss">
+      <section ref="dismissDialog" class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="alerts-dismiss-title">
+        <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" :disabled="dismissing" @click="closeDismiss"><X :size="16" aria-hidden="true" /></button>
+        <h2 id="alerts-dismiss-title">Dismiss this event?</h2>
+        <p><strong>{{ pendingDismiss.title }}</strong></p>
+        <p>It is deleted from the events stored on the NAS, for everyone, and cannot be brought back.</p>
+        <p v-if="failure" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> <span>{{ failure }}</span></p>
+        <div class="ui-dialog-actions">
+          <button class="ui-button" type="button" :disabled="dismissing" data-modal-initial-focus @click="closeDismiss">Cancel</button>
+          <button class="ui-button danger solid" type="button" :disabled="dismissing" @click="confirmDismiss">{{ dismissing ? 'Dismissing…' : 'Dismiss' }}</button>
+        </div>
       </section>
     </div>
   </main>

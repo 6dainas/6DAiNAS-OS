@@ -9,6 +9,8 @@ import SideNavigation from '@/components/SideNavigation.vue'
 import SystemStatusBar from '@/components/SystemStatusBar.vue'
 import { useAccount } from '@/composables/use-account'
 import { useAppearance } from '@/composables/use-appearance'
+import { useAlertReadState } from '@/composables/use-alert-read-state'
+import { useAlerts } from '@/composables/use-alerts'
 import { useDashboard } from '@/composables/use-dashboard'
 import { authService } from '@/services/auth'
 
@@ -43,6 +45,31 @@ const searchPlaceholder = computed(() => route.name === 'apps'
             : route.name === 'connect' ? 'Filter peers, connections, shares or events...'
     : route.name === 'dashboard' ? 'Filter running applications...' : 'Search is unavailable on this page')
 const { snapshot, startDashboardPolling, stopDashboardPolling, resetDashboard } = useDashboard()
+
+// The bell and the phone tab bar count unread alerts. The Alerts page polls
+// faster while it is open; everywhere else once a minute is enough.
+const { snapshot: alertsSnapshot, refreshAlerts } = useAlerts()
+const alertReadState = useAlertReadState()
+const notifications = computed(() => alertsSnapshot.value?.alerts ?? [])
+const unreadNotificationIds = computed(() => alertReadState.unreadOf(notifications.value).map((alert) => alert.id))
+let alertsTimer: ReturnType<typeof setInterval> | undefined
+
+function startAlertWatch(): void {
+  if (alertsTimer) return
+  void refreshAlerts(Boolean(alertsSnapshot.value))
+  alertsTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') void refreshAlerts(true)
+  }, 60_000)
+}
+
+function stopAlertWatch(): void {
+  if (alertsTimer) clearInterval(alertsTimer)
+  alertsTimer = undefined
+}
+
+watch(alertsSnapshot, (current) => {
+  if (current) alertReadState.forgetCleared(current.alerts.map((alert) => alert.id), current.countsComplete)
+})
 
 const account = useAccount()
 const profileDialogOpen = ref(false)
@@ -79,8 +106,12 @@ watch(() => route.fullPath, () => { navigationOpen.value = false })
 watch(shellVisible, (visible) => {
   if (visible) {
     startDashboardPolling()
+    startAlertWatch()
     void account.loadAccount()
-  } else stopDashboardPolling()
+  } else {
+    stopDashboardPolling()
+    stopAlertWatch()
+  }
 }, { immediate: true })
 
 onMounted(() => {
@@ -90,6 +121,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   stopDashboardPolling()
+  stopAlertWatch()
   window.removeEventListener('6dainas:session-expired', sessionExpired)
   wideQuery?.removeEventListener?.('change', syncWideLayout)
   railQuery?.removeEventListener?.('change', syncRailLayout)
@@ -100,7 +132,9 @@ onBeforeUnmount(() => {
   <div v-if="shellVisible" class="app-shell shell-v2 copilot-collapsed" :class="{ 'nav-collapsed': navigationCollapsed }">
     <AppHeader
       :copilot-open="copilotOpen"
-      :notification-count="snapshot?.notificationCount ?? 0"
+      :notifications="notifications"
+      :unread-notification-ids="unreadNotificationIds"
+      :notifications-complete="alertsSnapshot?.countsComplete ?? true"
       :search-enabled="searchEnabled"
       :search-placeholder="searchPlaceholder"
       :search-query="searchQuery"
@@ -109,6 +143,7 @@ onBeforeUnmount(() => {
       :avatar-url="account.avatarUrl.value"
       @toggle-navigation="navigationOpen = !navigationOpen"
       @toggle-copilot="copilotOpen = !copilotOpen"
+      @read-notifications="alertReadState.markRead($event)"
       @update:search-query="searchQuery = $event"
       @logout="signOut"
       @edit-profile="openProfileDialog"
@@ -148,7 +183,7 @@ onBeforeUnmount(() => {
     />
     <MobileTabBar
       :current-path="route.path"
-      :alert-count="snapshot?.notificationCount ?? 0"
+      :alert-count="unreadNotificationIds.length"
       :more-open="navigationOpen"
       @more="navigationOpen = !navigationOpen"
     />
