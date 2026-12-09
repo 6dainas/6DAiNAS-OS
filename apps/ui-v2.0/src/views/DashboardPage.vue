@@ -1,29 +1,30 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { AlertTriangle, RefreshCw, Wifi } from '@lucide/vue'
-import AiInsightsCard from '@/components/AiInsightsCard.vue'
+import { AlertTriangle, RefreshCw } from '@lucide/vue'
 import FavoriteAppsCard from '@/components/FavoriteAppsCard.vue'
 import MetricCard from '@/components/MetricCard.vue'
+import NeedsAttentionCard from '@/components/NeedsAttentionCard.vue'
 import StorageOverviewCard from '@/components/StorageOverviewCard.vue'
 import SystemHealthCard from '@/components/SystemHealthCard.vue'
 import { useDashboard } from '@/composables/use-dashboard'
+import { attentionItems, dashboardSummary, greetingFor } from '@/utils/attention'
+
+/*
+ * Dashboard, UI 2.0 final design: one summary line, the live numbers, then
+ * what needs the owner, storage, health and favourite apps. It shows only
+ * what the snapshot really carries: no uptime, forecast or 7-day comparison
+ * until the backend has them.
+ */
 
 const props = withDefaults(defineProps<{ searchQuery?: string }>(), { searchQuery: '' })
 const { snapshot, loading, refreshing, error, refreshDashboard } = useDashboard()
 const now = ref(new Date())
 let clockTimer: ReturnType<typeof setInterval> | undefined
 
-const time = computed(() => new Intl.DateTimeFormat('en-US', {
-  hour: '2-digit',
-  minute: '2-digit',
-}).format(now.value))
-
-const date = computed(() => new Intl.DateTimeFormat('en-US', {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-}).format(now.value))
+const clock = computed(() => `${new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(now.value)} · ${new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(now.value)}`)
+const items = computed(() => (snapshot.value ? attentionItems(snapshot.value) : []))
+const summary = computed(() => (snapshot.value ? dashboardSummary(snapshot.value, items.value.length) : ''))
+const updated = computed(() => (snapshot.value ? new Date(snapshot.value.refreshedAt).toLocaleTimeString() : ''))
 
 const filteredApps = computed(() => {
   const apps = snapshot.value?.favoriteApps ?? []
@@ -45,45 +46,42 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="dashboard-page">
-    <div v-if="snapshot" class="dashboard-content">
-      <section class="dashboard-hero dashboard-card">
-        <div class="welcome-copy">
-          <h1>Welcome back, {{ snapshot.userName }} <span aria-hidden="true">👋</span></h1>
-          <p>Live status from your 6DAiNAS system.</p>
+    <div v-if="snapshot" class="dash">
+      <header class="ui-title">
+        <div>
+          <h1>{{ greetingFor(now) }}, {{ snapshot.userName }}</h1>
+          <p role="status">{{ summary }}</p>
         </div>
-        <div class="dashboard-clock">
-          <strong>{{ time }}</strong>
-          <span>{{ date }}</span>
-        </div>
-        <div class="live-data-strip" :class="{ warning: snapshot.warnings.length }" role="status">
-          <span><Wifi :size="14" /> Updated {{ new Date(snapshot.refreshedAt).toLocaleTimeString() }}</span>
-          <span v-if="snapshot.warnings.length" :title="snapshot.warnings.join(' ')" :aria-label="snapshot.warnings.join(' ')"><AlertTriangle :size="14" /> {{ snapshot.warnings.length }} data source{{ snapshot.warnings.length === 1 ? '' : 's' }} unavailable. Affected widgets are marked below.</span>
-          <span v-else>All dashboard data sources responded.</span>
-          <button type="button" :disabled="refreshing" @click="refreshDashboard(true)">
-            <RefreshCw :size="14" :class="{ spinning: refreshing }" /> Refresh
+        <div class="ui-title-actions">
+          <span class="ui-pill muted">{{ clock }}</span>
+          <button class="ui-button" type="button" :disabled="refreshing" :title="`Updated ${updated}`" @click="refreshDashboard(true)">
+            <RefreshCw :size="14" :class="{ spinning: refreshing }" aria-hidden="true" /> Refresh
           </button>
         </div>
-        <div class="metric-grid">
-          <MetricCard v-for="metric in snapshot.metrics" :key="metric.id" :metric="metric" />
+      </header>
+
+      <section class="dash-kpis" aria-label="Live numbers">
+        <MetricCard v-for="metric in snapshot.metrics" :key="metric.id" :metric="metric" />
+      </section>
+
+      <!-- Two stacks, so a short card never leaves a hole beside a tall one. -->
+      <section class="dash-columns">
+        <div class="dash-column">
+          <NeedsAttentionCard :items="items" :refreshing="refreshing" @refresh="refreshDashboard(true)" />
+          <SystemHealthCard :health="snapshot.health" />
+        </div>
+        <div class="dash-column">
+          <StorageOverviewCard :storage="snapshot.storage" />
+          <FavoriteAppsCard :apps="filteredApps" :available="snapshot.favoriteAppsAvailable" :filter-active="Boolean(searchQuery.trim())" />
         </div>
       </section>
-
-      <section class="dashboard-grid dashboard-grid-top">
-        <SystemHealthCard :health="snapshot.health" :refreshing="refreshing" @refresh="refreshDashboard(true)" />
-        <StorageOverviewCard :storage="snapshot.storage" />
-      </section>
-
-      <section class="dashboard-grid dashboard-grid-bottom">
-        <FavoriteAppsCard :apps="filteredApps" :available="snapshot.favoriteAppsAvailable" :filter-active="Boolean(searchQuery.trim())" />
-        <AiInsightsCard :insights="snapshot.insights" />
-      </section>
     </div>
-    <div v-else-if="error" class="dashboard-state dashboard-error" role="alert">
-      <AlertTriangle :size="30" />
-      <h1>Dashboard unavailable</h1>
+    <div v-else-if="error" class="ui-state" role="alert">
+      <AlertTriangle :size="30" aria-hidden="true" />
+      <h1>The dashboard did not load</h1>
       <p>{{ error }}</p>
-      <button class="secondary-button" type="button" @click="refreshDashboard()">Try again</button>
+      <button class="ui-button primary" type="button" @click="refreshDashboard()">Try again</button>
     </div>
-    <div v-else class="dashboard-loading" role="status">Loading live system data…</div>
+    <div v-else class="ui-state" role="status">Loading live system data…</div>
   </main>
 </template>

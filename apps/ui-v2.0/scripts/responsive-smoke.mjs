@@ -96,25 +96,25 @@ async function measure(page) {
 
 async function exerciseDrawers(page, width) {
   const result = { navigation: 'not-applicable', copilot: 'not-applicable' }
-  if (width <= 900) {
-    await page.locator('.mobile-menu').click()
+  // Up to 680px the sidebar is a drawer opened from the tab bar. From 681px it is in the layout.
+  if (width <= 680) {
+    await page.locator('.mobile-tab-bar button[aria-label="More pages"]').click()
     const nav = page.locator('.side-navigation')
     await nav.waitFor({ state: 'visible' })
     await page.waitForTimeout(260)
     const rect = await nav.boundingBox()
     result.navigation = Boolean(rect && rect.x >= 0 && rect.x + rect.width <= width)
-    await page.locator('.mobile-nav-heading button[aria-label="Close navigation"]').click()
+    await page.locator('.curved-nav .nav-close').click()
     await page.waitForTimeout(260)
   }
-  if (width <= 1360) {
-    await page.locator('.copilot-toggle').click()
-    const copilot = page.locator('.copilot-panel')
-    await page.waitForTimeout(260)
-    const rect = await copilot.boundingBox()
-    result.copilot = Boolean(rect && rect.x >= 0 && rect.x + rect.width <= width)
-    await page.locator('.mobile-copilot-close').click()
-    await page.waitForTimeout(260)
-  }
+  // 6D AI is a drawer at every width.
+  await page.locator('.ask-ai-button').click()
+  const copilot = page.locator('.copilot-panel')
+  await page.waitForTimeout(260)
+  const rect = await copilot.boundingBox()
+  result.copilot = Boolean(rect && rect.x >= 0 && rect.x + rect.width <= width)
+  await page.locator('.mobile-copilot-close').click()
+  await page.waitForTimeout(260)
   return result
 }
 
