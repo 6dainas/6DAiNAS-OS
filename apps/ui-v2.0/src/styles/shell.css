@@ -476,6 +476,10 @@ html[data-glow-pattern='top'] .curved-nav-outline stop:last-child { stop-opacity
 .shell-v2 .global-search input::placeholder { color: var(--text-muted); }
 .shell-v2 .app-header .icon-button { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--glass); color: var(--text-soft); }
 .shell-v2 .app-header .icon-button:hover:not(:disabled) { border-color: var(--line-strong); color: var(--text); }
+.shell-v2 .app-header a.icon-button { text-decoration: none; }
+.shell-v2 .app-header a.icon-button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+/* phone: the tab bar's More sheet reaches Settings, so the header keeps the search, 6D AI, the bell and the account */
+@media (max-width: 680px) { .shell-v2 .app-header .power-button { display: none; } }
 .shell-v2 .notification-badge { background: var(--bad); color: #fff; }
 .shell-v2 .avatar-button { border: 2px solid var(--line-strong); background: linear-gradient(150deg, rgba(var(--glass-rgb), 0.5), rgba(var(--glass-rgb), 0.12)); color: var(--text); }
 .shell-v2 .account-menu-panel { border: 1px solid var(--line-strong); background: var(--popover); box-shadow: 0 18px 40px var(--shadow); }

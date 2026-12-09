@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Command, KeyRound, LogOut, Menu, Search, Sparkles, UserRoundPen } from '@lucide/vue'
+import { Command, KeyRound, LogOut, Menu, Power, Search, Sparkles, UserRoundPen } from '@lucide/vue'
 import NotificationBell from './NotificationBell.vue'
 import type { SystemAlert } from '@/types/alerts'
 import logoUrl from '../../../../docs/6DAINAS-Assets/Logo/logo/6dainas-white.svg'
@@ -119,6 +119,8 @@ onBeforeUnmount(() => {
         <Sparkles :size="17" aria-hidden="true" /><span>Ask 6D AI</span>
       </button>
       <NotificationBell :alerts="notifications ?? []" :unread-ids="unreadNotificationIds ?? []" :complete="notificationsComplete ?? true" @read="emit('readNotifications', $event)" />
+      <!-- Power, where the design has it. It opens Settings > System: restart and shut down ask there before they act. -->
+      <a class="icon-button power-button" href="/ui-v2/#/settings?tab=system" aria-label="Power: restart or shut down" title="Power"><Power :size="18" aria-hidden="true" /></a>
       <div ref="accountMenu" class="account-menu" @keydown="handleAccountKeydown" @focusout="handleAccountFocusOut">
         <button
           ref="accountButton"

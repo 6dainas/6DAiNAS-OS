@@ -48,6 +48,11 @@ describe('application shell interactions', () => {
 
     expect(header.emitted('toggleNavigation')).toHaveLength(1)
     expect(header.emitted('toggleCopilot')).toHaveLength(1)
+
+    // Power is a link to Settings > System, where restart and shut down ask before they act.
+    const power = header.get('a.power-button')
+    expect(power.attributes('href')).toBe('/ui-v2/#/settings?tab=system')
+    expect(power.attributes('aria-label')).toBe('Power: restart or shut down')
     header.unmount()
   })
 
