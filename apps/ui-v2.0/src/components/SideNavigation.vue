@@ -1,90 +1,214 @@
 <script setup lang="ts">
-import { X } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
+import { ChevronDown, ChevronRight, LogOut, PanelLeftClose, PanelLeftOpen, Settings, X } from '@lucide/vue'
 import AppIcon from './AppIcon.vue'
-import { aiNavigation, primaryNavigation } from '@/data/navigation'
+import { navigationGroups, navigationPath, type NavigationEntry } from '@/data/navigation'
+import logoUrl from '../../../../docs/6DAINAS-Assets/Logo/logo/6dainas-white.svg'
 
-defineProps<{
+/*
+ * The curved glass sidebar of the UI 2.0 final design. Expanded it is a bent
+ * sheet with the brand, the profile, grouped links with tree sub-menus, a
+ * notice card and the account links. Collapsed it is an icon rail that pinches
+ * on both sides and names each icon in a tooltip. Below 901px it is the same
+ * panel as a slide-in drawer.
+ */
+
+const props = defineProps<{
   open: boolean
   currentPath: string
-  systemHealthStatus: string
-  storageAvailable: boolean
-  storagePercent: number
-  storageUsed: string
-  storageTotal: string
+  collapsed: boolean
+  userName: string
+  userRole?: string
+  avatarUrl?: string | null
+  lanAddress?: string
+  version?: string
 }>()
 
 const emit = defineEmits<{
   close: []
+  toggleCollapse: []
+  editProfile: []
+  logout: []
 }>()
+
+// Outlines in objectBoundingBox units, so they stretch with the panel.
+const CURVE = 'M .07 .012 L .9 0 Q .995 0 .985 .035 C .91 .29 .88 .58 .985 .965 Q .995 1 .9 1 L .07 .988 Q 0 .988 0 .962 V .038 Q 0 .012 .07 .012 Z'
+const CURVE_RAIL = 'M .24 .006 H .76 Q 1 .006 .965 .04 C .86 .3 .86 .7 .965 .96 Q 1 .994 .76 .994 H .24 Q 0 .994 .035 .96 C .14 .7 .14 .3 .035 .04 Q 0 .006 .24 .006 Z'
+
+const initial = computed(() => props.userName.trim().charAt(0).toUpperCase() || 'A')
+const outline = computed(() => (props.collapsed ? CURVE_RAIL : CURVE))
+
+function entryActive(entry: NavigationEntry): boolean {
+  if (navigationPath(entry.href) === props.currentPath) return true
+  return Boolean(entry.children?.some((child) => navigationPath(child.href) === props.currentPath))
+}
+
+// A sub-menu opens by itself for the page you are on; after that it stays as you leave it.
+const openEntry = ref<string | null>(null)
+watch(() => props.currentPath, () => {
+  const owner = navigationGroups.flatMap((group) => group.items).find((entry) => entry.children && entryActive(entry))
+  if (owner) openEntry.value = owner.label
+}, { immediate: true })
+
+function toggleEntry(entry: NavigationEntry): void {
+  openEntry.value = openEntry.value === entry.label ? null : entry.label
+}
 </script>
 
 <template>
   <div class="navigation-roots">
     <button v-if="open" class="navigation-backdrop" type="button" aria-label="Close navigation" @click="emit('close')" />
-    <aside class="side-navigation glass-panel" :class="{ open }" aria-label="Main navigation">
-      <div class="mobile-nav-heading">
-        <strong>Navigation</strong>
-        <button class="icon-button" type="button" aria-label="Close navigation" @click="emit('close')">
-          <X :size="20" />
+    <aside class="side-navigation curved-nav" :class="{ open, collapsed }" aria-label="Main navigation">
+      <svg class="curved-nav-defs" width="0" height="0" aria-hidden="true">
+        <defs>
+          <clipPath id="nav-curve" clipPathUnits="objectBoundingBox"><path :d="CURVE" /></clipPath>
+          <clipPath id="nav-curve-rail" clipPathUnits="objectBoundingBox"><path :d="CURVE_RAIL" /></clipPath>
+        </defs>
+      </svg>
+      <div class="curved-nav-surface" />
+      <svg class="curved-nav-outline" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="nav-rim" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" class="rim-bright" />
+            <stop offset=".3" class="rim-faint" />
+            <stop offset=".62" class="rim-tint" />
+            <stop offset="1" class="rim-bright" />
+          </linearGradient>
+        </defs>
+        <path :d="outline" />
+      </svg>
+
+      <div class="curved-nav-content">
+        <div class="curved-nav-top">
+          <span class="nav-chip nav-logo" aria-hidden="true"><img :src="logoUrl" alt=""></span>
+          <strong class="nav-brand nav-label">6DAINAS</strong>
+          <button
+            class="nav-chip nav-toggle"
+            type="button"
+            :aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+            :aria-expanded="!collapsed"
+            :data-tip="collapsed ? 'Expand' : undefined"
+            :title="collapsed ? undefined : 'Collapse'"
+            @click="emit('toggleCollapse')"
+          >
+            <PanelLeftOpen v-if="collapsed" :size="17" aria-hidden="true" />
+            <PanelLeftClose v-else :size="17" aria-hidden="true" />
+          </button>
+          <button class="nav-chip nav-close" type="button" aria-label="Close navigation" @click="emit('close')">
+            <X :size="17" aria-hidden="true" />
+          </button>
+        </div>
+
+        <button
+          class="nav-profile"
+          type="button"
+          :aria-label="`${userName}. Edit profile`"
+          :data-tip="collapsed ? userName : undefined"
+          @click="emit('editProfile')"
+        >
+          <span class="nav-avatar">
+            <img v-if="avatarUrl" :src="avatarUrl" alt="">
+            <template v-else>{{ initial }}</template>
+          </span>
+          <span class="nav-label nav-identity">
+            <span class="nav-name"><span class="nav-name-text">{{ userName }}</span><i v-if="userRole" class="nav-badge">{{ userRole }}</i></span>
+            <small v-if="lanAddress">{{ lanAddress }}</small>
+          </span>
         </button>
-      </div>
 
-      <nav>
-        <component
-          v-for="item in primaryNavigation"
-          :key="item.label"
-          :is="item.disabled ? 'button' : 'a'"
-          :href="item.href"
-          :type="item.disabled ? 'button' : undefined"
-          class="navigation-item"
-          :class="{ active: item.href?.endsWith(`#${currentPath}`), disabled: item.disabled }"
-          :aria-current="item.href?.endsWith(`#${currentPath}`) ? 'page' : undefined"
-          :aria-disabled="item.disabled || undefined"
-          :title="item.disabled ? `${item.label} is planned for a later milestone` : item.label"
-        >
-          <AppIcon :name="item.icon" :size="19" />
-          <span>{{ item.label }}</span>
-        </component>
+        <nav class="curved-nav-list">
+          <template v-for="group in navigationGroups" :key="group.label">
+            <div class="nav-group-label"><span>{{ group.label }}</span></div>
+            <template v-for="entry in group.items" :key="entry.label">
+              <button
+                v-if="entry.children && !collapsed"
+                type="button"
+                class="navigation-item nav-item"
+                :class="{ active: entryActive(entry), parent: openEntry === entry.label }"
+                :aria-expanded="openEntry === entry.label"
+                @click="toggleEntry(entry)"
+              >
+                <span class="nav-chip"><AppIcon :name="entry.icon" :size="17" /></span>
+                <span class="nav-label">{{ entry.label }}</span>
+                <ChevronDown v-if="openEntry === entry.label" class="nav-caret" :size="15" aria-hidden="true" />
+                <ChevronRight v-else class="nav-caret" :size="15" aria-hidden="true" />
+              </button>
+              <a
+                v-else
+                :href="entry.href"
+                class="navigation-item nav-item"
+                :class="{ active: entryActive(entry) }"
+                :aria-current="entryActive(entry) ? 'page' : undefined"
+                :aria-label="collapsed ? entry.label : undefined"
+                :data-tip="collapsed ? entry.label : undefined"
+              >
+                <span class="nav-chip"><AppIcon :name="entry.icon" :size="17" /></span>
+                <span class="nav-label">{{ entry.label }}</span>
+              </a>
+              <div v-if="entry.children && !collapsed && openEntry === entry.label" class="nav-tree">
+                <a
+                  v-for="child in entry.children"
+                  :key="child.label"
+                  :href="child.href"
+                  :class="{ active: navigationPath(child.href) === currentPath }"
+                  :aria-current="navigationPath(child.href) === currentPath ? 'page' : undefined"
+                >{{ child.label }}</a>
+              </div>
+            </template>
+          </template>
+        </nav>
 
-        <div class="navigation-divider" />
-
-        <component
-          v-for="item in aiNavigation"
-          :key="item.label"
-          :is="item.disabled ? 'button' : 'a'"
-          :href="item.href"
-          :type="item.disabled ? 'button' : undefined"
-          class="navigation-item"
-          :class="{ active: item.href?.endsWith(`#${currentPath}`), disabled: item.disabled }"
-          :aria-current="item.href?.endsWith(`#${currentPath}`) ? 'page' : undefined"
-          :aria-disabled="item.disabled || undefined"
-          :title="item.disabled ? `${item.label} requires a configured backend service` : item.label"
-        >
-          <AppIcon :name="item.icon" :size="19" />
-          <span>{{ item.label }}</span>
-        </component>
-      </nav>
-
-      <div class="navigation-summary">
-        <a class="mini-status-card storage-summary storage-summary-link" href="/ui-v2/#/storage" title="Open Storage Manager">
-          <div class="summary-heading">
-            <span class="summary-icon"><AppIcon name="storage" :size="22" /></span>
-            <div>
-              <small>Main Storage Pool</small>
-              <strong>{{ storageAvailable ? `${storagePercent}%` : '—' }}</strong>
-            </div>
-          </div>
-          <p>{{ storageAvailable ? `Used ${storageUsed} / ${storageTotal}` : 'Capacity unavailable' }}</p>
-          <div class="progress-track" :class="{ unavailable: !storageAvailable }"><span :style="{ width: storageAvailable ? `${storagePercent}%` : '0%' }" /></div>
-        </a>
-
-        <article class="mini-status-card operational-summary" :class="systemHealthStatus.toLowerCase()">
-          <span class="status-shield"><AppIcon name="security" :size="19" /></span>
-          <div>
-            <strong>System Status</strong>
-            <p>{{ systemHealthStatus }}</p>
-          </div>
-        </article>
+        <div class="curved-nav-bottom">
+          <a
+            class="nav-notice"
+            href="/ui-v2/#/settings"
+            :aria-label="`Notice: UI 2.0 is in preview${version ? `, version ${version}` : ''}. Open settings`"
+            :data-tip="collapsed ? 'UI 2.0 is in preview' : undefined"
+          >
+            <span class="nav-notice-text nav-label">
+              <small>{{ version || '6DAiNAS-OS' }}</small>
+              <b>NOTICE</b>
+              <small>UI 2.0 preview</small>
+              <u>Open settings</u>
+            </span>
+            <span class="nav-notice-art" aria-hidden="true">
+              <svg viewBox="0 0 60 80">
+                <defs>
+                  <linearGradient id="nav-gem" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#f2fbff" /><stop offset=".45" stop-color="#8fb6ff" /><stop offset="1" stop-color="#6b4fd9" />
+                  </linearGradient>
+                </defs>
+                <ellipse cx="30" cy="48" rx="27" ry="7" fill="none" stroke="rgba(255,255,255,.28)" stroke-width=".7" transform="rotate(-16 30 48)" />
+                <polygon points="30,6 45,38 30,74 15,38" fill="url(#nav-gem)" />
+                <polygon points="30,6 30,74 15,38" fill="rgba(255,255,255,.22)" />
+                <polygon points="30,6 45,38 30,45 15,38" fill="rgba(255,255,255,.38)" />
+                <path d="M15 38l15 7 15-7M30 45v29" fill="none" stroke="rgba(255,255,255,.75)" stroke-width=".6" />
+                <circle cx="8" cy="14" r=".9" fill="#fff" /><circle cx="52" cy="22" r=".7" fill="#fff" /><circle cx="50" cy="66" r=".8" fill="#fff" />
+              </svg>
+            </span>
+          </a>
+          <a
+            href="/ui-v2/#/settings"
+            class="navigation-item nav-item"
+            :class="{ active: currentPath === '/settings' }"
+            :aria-current="currentPath === '/settings' ? 'page' : undefined"
+            :aria-label="collapsed ? 'Settings' : undefined"
+            :data-tip="collapsed ? 'Settings' : undefined"
+          >
+            <span class="nav-chip"><Settings :size="17" aria-hidden="true" /></span>
+            <span class="nav-label">Settings</span>
+          </a>
+          <button
+            type="button"
+            class="navigation-item nav-item"
+            :aria-label="collapsed ? 'Sign out' : undefined"
+            :data-tip="collapsed ? 'Sign out' : undefined"
+            @click="emit('logout')"
+          >
+            <span class="nav-chip"><LogOut :size="17" aria-hidden="true" /></span>
+            <span class="nav-label">Sign out</span>
+          </button>
+        </div>
       </div>
     </aside>
   </div>

@@ -41,7 +41,10 @@ describe('application shell interactions', () => {
     })
 
     await header.get('button[aria-label="Open navigation"]').trigger('click')
-    await header.get('button[aria-label="Toggle AI Copilot"]').trigger('click')
+    const ask = header.get('button[aria-label="Ask 6D AI"]')
+    expect(ask.text()).toBe('Ask 6D AI')
+    expect(ask.attributes('aria-expanded')).toBe('true')
+    await ask.trigger('click')
 
     expect(header.emitted('toggleNavigation')).toHaveLength(1)
     expect(header.emitted('toggleCopilot')).toHaveLength(1)
@@ -53,11 +56,8 @@ describe('application shell interactions', () => {
       props: {
         open: true,
         currentPath: '/',
-        systemHealthStatus: 'Good',
-        storageAvailable: true,
-        storagePercent: dashboardFixture.storage.percent,
-        storageUsed: dashboardFixture.storage.used,
-        storageTotal: dashboardFixture.storage.total,
+        collapsed: false,
+        userName: dashboardFixture.userName,
       },
     })
     await navigation.get('button[aria-label="Close navigation"]').trigger('click')

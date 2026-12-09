@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { Bot, CheckCircle2, Cloud, Cpu, Globe2, KeyRound, Mail, RefreshCw, ShieldAlert, WifiOff } from '@lucide/vue'
+import AppearanceSettings from '@/components/AppearanceSettings.vue'
 import SystemSettingsCards from '@/components/SystemSettingsCards.vue'
 import { getCopilotStatus } from '@/services/copilot'
 import { changePassword } from '@/services/settings'
@@ -187,6 +188,7 @@ onMounted(() => void refreshCopilotStatus())
         </div>
       </section>
 
+      <AppearanceSettings />
       <SystemSettingsCards />
     </div>
   </main>
