@@ -42,6 +42,19 @@ describe('curved sidebar', () => {
     expect(nav.find('.nav-tree').exists()).toBe(false)
   })
 
+  it('opens the Storage tree on the Storage page and lights the tab that is open', () => {
+    const plain = render({ currentPath: '/storage' })
+    expect(plain.findAll('.nav-tree a').map((link) => [link.text(), link.attributes('href')])).toEqual([
+      ['Storage pools', '/ui-v2/#/storage?tab=pools'], ['Drives and health', '/ui-v2/#/storage?tab=drives'],
+    ])
+    // No tab in the address is the first tab.
+    expect(plain.get('.nav-tree a[aria-current="page"]').text()).toBe('Storage pools')
+
+    const drives = render({ currentPath: '/storage', currentTab: 'drives' })
+    expect(drives.get('.nav-tree a[aria-current="page"]').text()).toBe('Drives and health')
+    expect(drives.findAll('button').find((button) => button.text() === 'Storage')!.classes()).toContain('active')
+  })
+
   it('keeps the Apps tree closed on other pages until asked', async () => {
     const nav = render({ currentPath: '/' })
     expect(nav.find('.nav-tree').exists()).toBe(false)

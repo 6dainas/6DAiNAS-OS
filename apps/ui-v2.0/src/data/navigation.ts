@@ -23,7 +23,16 @@ export const navigationGroups: NavigationGroup[] = [
     items: [
       { label: 'Dashboard', icon: 'dashboard', href: '/ui-v2/#/' },
       { label: 'Files', icon: 'files', href: '/ui-v2/#/files' },
-      { label: 'Storage', icon: 'storage', href: '/ui-v2/#/storage' },
+      {
+        label: 'Storage',
+        icon: 'storage',
+        href: '/ui-v2/#/storage',
+        // The Storage page's two tabs; the first is the one a plain /storage opens.
+        children: [
+          { label: 'Storage pools', href: '/ui-v2/#/storage?tab=pools' },
+          { label: 'Drives and health', href: '/ui-v2/#/storage?tab=drives' },
+        ],
+      },
       {
         label: 'Apps',
         icon: 'apps',
@@ -54,8 +63,15 @@ export const navigationGroups: NavigationGroup[] = [
   },
 ]
 
-/** The route path of a sidebar link: '/ui-v2/#/files' gives '/files'. */
+/** The route path of a sidebar link: '/ui-v2/#/files' gives '/files', and '/ui-v2/#/storage?tab=drives' gives '/storage'. */
 export function navigationPath(href: string): string {
   const index = href.indexOf('#')
-  return index >= 0 ? href.slice(index + 1) || '/' : href
+  const route = index >= 0 ? href.slice(index + 1) || '/' : href
+  return route.split('?')[0] || '/'
+}
+
+/** The tab a sidebar link opens, if it names one: '/ui-v2/#/storage?tab=drives' gives 'drives'. */
+export function navigationTab(href: string): string | undefined {
+  const query = href.split('?')[1]
+  return query ? new URLSearchParams(query).get('tab') ?? undefined : undefined
 }

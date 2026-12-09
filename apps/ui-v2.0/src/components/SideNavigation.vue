@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { ChevronDown, ChevronRight, LogOut, PanelLeftClose, PanelLeftOpen, Settings, X } from '@lucide/vue'
 import AppIcon from './AppIcon.vue'
-import { navigationGroups, navigationPath, type NavigationEntry } from '@/data/navigation'
+import { navigationGroups, navigationPath, navigationTab, type NavigationChild, type NavigationEntry } from '@/data/navigation'
 import logoUrl from '../../../../docs/6DAINAS-Assets/Logo/logo/6dainas-white.svg'
 
 /*
@@ -16,6 +16,8 @@ import logoUrl from '../../../../docs/6DAINAS-Assets/Logo/logo/6dainas-white.svg
 const props = defineProps<{
   open: boolean
   currentPath: string
+  /** The page's ?tab=, for sub-items that open one tab of a page. */
+  currentTab?: string
   collapsed: boolean
   userName: string
   userRole?: string
@@ -41,6 +43,14 @@ const outline = computed(() => (props.collapsed ? CURVE_RAIL : CURVE))
 function entryActive(entry: NavigationEntry): boolean {
   if (navigationPath(entry.href) === props.currentPath) return true
   return Boolean(entry.children?.some((child) => navigationPath(child.href) === props.currentPath))
+}
+
+/** A sub-item is lit for its page, and when it names a tab, for that tab; no tab in the address means the first. */
+function childActive(entry: NavigationEntry, child: NavigationChild): boolean {
+  if (navigationPath(child.href) !== props.currentPath) return false
+  const tab = navigationTab(child.href)
+  if (!tab) return true
+  return tab === (props.currentTab ?? navigationTab(entry.children?.[0]?.href ?? ''))
 }
 
 // A sub-menu opens by itself for the page you are on; after that it stays as you leave it.
@@ -150,8 +160,8 @@ function toggleEntry(entry: NavigationEntry): void {
                   v-for="child in entry.children"
                   :key="child.label"
                   :href="child.href"
-                  :class="{ active: navigationPath(child.href) === currentPath }"
-                  :aria-current="navigationPath(child.href) === currentPath ? 'page' : undefined"
+                  :class="{ active: childActive(entry, child) }"
+                  :aria-current="childActive(entry, child) ? 'page' : undefined"
                 >{{ child.label }}</a>
               </div>
             </template>

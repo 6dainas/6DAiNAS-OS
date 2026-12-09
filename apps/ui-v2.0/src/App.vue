@@ -159,6 +159,7 @@ onBeforeUnmount(() => {
     <SideNavigation
       :open="navigationOpen"
       :current-path="route.path"
+      :current-tab="typeof route.query.tab === 'string' ? route.query.tab : undefined"
       :collapsed="navigationCollapsed"
       :user-name="headerUserName"
       user-role="Admin"
