@@ -24,28 +24,55 @@ const IC = {
   sync:'<path d="M20 11a8 8 0 0 0-14-5L4 8M4 13a8 8 0 0 0 14 5l2-2"/><path d="M4 3v5h5M20 21v-5h-5"/>',
   backup:'<rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-5-8 9"/>',
   more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
-  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  exit:'<path d="M10 4H4v16h6M10 12h11m-4-4 4 4-4 4"/>',
+  disk:'<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M12 7.5h5M12 16.5h5"/>',
+  term:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'
 };
 const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || ''}</svg>`;
 const SC = Object.fromEntries(E.screens.map(s => [s.id, s]));
 const PL = Object.fromEntries(E.platforms.map(p => [p.id, p]));
-const SZ = { desktop:[1060,700], tablet:[1080,790], phone:[392,800] };
+const SZ = { desktop:[1100,760], tablet:[1080,790], phone:[392,800] };
 const ROLE = { owner:'Owner', admin:'Admin', member:'Member', guest:'Guest' };
 const RPILL = { owner:'vi', admin:'in', member:'ok', guest:'mu' };
 const ADMIN_TABS = [['admin','Overview'],['users','Users'],['invites','Invitations'],['roles','Roles'],['audit','Audit log'],['sessions','Sessions']];
-const NAV = [['Workspace',['dashboard','files','apps','analytics','alerts']],['6D AI',['security','network','store','marketplace','connect']],['This device',['sync','backup']],['System',['settings','admin']]];
-const SHORT = { dashboard:'Home',files:'Files',apps:'Apps',analytics:'Stats',alerts:'Alerts',security:'Security',network:'Network',store:'Store',marketplace:'Market',connect:'Connect',sync:'Sync',backup:'Backup',settings:'Settings',admin:'Admin' };
+const NAV = [['Workspace',['dashboard','files','storage','apps']],['Monitor',['analytics','alerts','logs']],['6D AI',['security','network','connect','marketplace']],['This device',['sync','backup']]];
 
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('eco-bench') || '{}') || {}; } catch (e) { saved = {}; }
 if (saved.ver === 'v1') saved.ver = 'rel';
 const RL = window.REL, RS = Object.fromEntries(RL.screens.map(s => [s.id, s]));
 const U2 = window.UI2, US = Object.fromEntries(U2.screens.map(s => [s.id, s]));
-const S = Object.assign({ ver:'rel', plat:'web', dev:'desktop', scr:'dashboard', rs:'home', us:'dashboard', flow:'invite', nav:'rel', hs:true }, saved, {
+const NOTES0 = [
+  { id:1, sev:'wa', cat:'access', t:'Arjun Raman asks to install Audiobookshelf', s:'Member, needs apps.manage', at:'4 min ago', u:1, req:1 },
+  { id:2, sev:'er', cat:'security', t:'Blocked 203.0.113.7', s:'SSH brute force, fail2ban', at:'08:57', u:1, go:'security' },
+  { id:3, sev:'wa', cat:'storage', t:'sdb reports 8 reallocated sectors', s:'Seagate IronWolf 4 TB, SMART', at:'07:30', u:1, go:'storage', tab:'drives' },
+  { id:4, sev:'wa', cat:'security', t:'Suricata rules are 2 days old', s:'Update them in Security', at:'Yesterday', u:0, go:'security' },
+  { id:5, sev:'in', cat:'apps', t:'Nextcloud 29.0.4 is available', s:'1 app update', at:'Yesterday', u:0, go:'apps' },
+  { id:6, sev:'ok', cat:'backup', t:'Photo backup finished', s:'Pixel 8, 214 photos', at:'Yesterday', u:0, go:'files' },
+  { id:7, sev:'ok', cat:'access', t:'Meera K accepted your invitation', s:'Member', at:'4 days ago', u:0, go:'users' }
+];
+const FS0 = [[1,0,'Photos',1,'','Today 08:12','Family · 4'],[2,0,'Projects',1,'','Yesterday','Studio · 3'],[3,0,'Media',1,'','Mon','Everyone'],[4,0,'Backups',1,'','Sun','Admins'],[5,0,'tax-2026.pdf',0,'2.4 MB','30 Nov','Only me'],[6,0,'holiday-goa.mp4',0,'1.8 GB','28 Nov','Family · 4'],[7,0,'notes.md',0,'4 KB','27 Nov','Only me'],[8,1,'2026-Goa',1,'','28 Nov','Family · 4'],[9,1,'IMG_2041.HEIC',0,'3.1 MB','Today 08:12','Family · 4'],[10,2,'studio-site',1,'','Yesterday','Studio · 3'],[11,2,'invoice-template.docx',0,'48 KB','12 Nov','Studio · 3'],[12,3,'Films',1,'','Mon','Everyone'],[13,4,'nas-config-2026-12-07.tar.gz',0,'18 MB','Sun','Admins']].map(([id, p, n, d, z, m, sh]) => ({ id, p, n, d, z, m, sh }));
+const ANSWERS = {
+  'What is using my storage?':'Media is the largest at 3.1 TB, 56% of the pool. It grew 610 GB this week, mostly in Media/Films. Photos is next at 1.4 TB.',
+  'Why did CPU spike at 06:45?':'Jellyfin transcoded a 4K film for the living-room TV from 06:41 to 06:52. CPU peaked at 78% and is back to 18%.',
+  'Who can see the Projects folder?':'Three people: Priya Raman, Arjun Raman and you. One pending invitation also includes Projects.',
+  'Find files larger than 1 GB':'I found 14 files over 1 GB in Home. The largest here is holiday-goa.mp4 at 1.8 GB.',
+  'Which apps have updates?':'One: Nextcloud 29.0.4. It is a patch release, and the app stays up until the new image is ready.',
+  'Is sdb failing?':'sdb reports 8 reallocated sectors. That is a warning, not a failure yet. Keep a second copy of anything stored only there and check again in a week.'
+};
+const CTXQ = { files:['Find files larger than 1 GB','Who can see the Projects folder?'], storage:['What is using my storage?','Is sdb failing?'], apps:['Which apps have updates?','Why did CPU spike at 06:45?'] };
+const S = Object.assign({ ver:'v2', plat:'web', dev:'desktop', scr:'dashboard', rs:'home', us:'dashboard', flow:'invite', nav:'rel', hs:true, th:'arctic', glass:'full', sb:'open' }, saved, {
+  notes:clone(NOTES0), fs:clone(FS0), cwd:0, sel:[], clip:null, ren:null, renv:null, fh:[], fview:'list', fdet:true, menu:null, ctx:null, am:false, np:false, cop:false, pal:false, chat:[], sbt:'mini', open:null,
+  ntab:'all', nsev:'all', ncat:'all', nprefs:[[1,1,1,1],[1,1,1,0],[1,0,0,0],[1,1,1,1],[1,0,1,0],[1,0,0,0]], stab:'appearance', sttab:'pools', afil:'all', alog:'', llev:'all', ltab:'system', stor:'apps', scat:'All', mtab:'plans', plan:'free', addons:[], devs:[['Admin-PC','Windows','2 min ago'],['Pixel 8','Android','07:12']], hx:false,
   users:clone(E.users), invites:clone(E.invites), audit:clone(E.audit), sessions:clone(E.sessions), perms:clone(E.perms),
   dirty:false, q:'', rf:'all', sf:'all', af:'all', itab:'pending', modal:null, drawer:null, toast:'', step:0, form:{}, req:true, v1tab:'users', v1err:''
 });
-let tt = 0;
+let tt = 0, rendering = false, lastScr = '';
+const SET = k => a => { S[k] = a; renderBench(); };
+function setClip(mode) { if (!S.sel.length || S.cwd === -1) return; S.clip = { mode, ids:[...S.sel] }; S.ctx = null; toast(`${S.sel.length} item${S.sel.length === 1 ? '' : 's'} ${mode === 'cut' ? 'cut' : 'copied'}. Open a folder and paste.`); }
 
 /* ---------- helpers ---------- */
 const devsFor = p => p === 'web' ? ['desktop','tablet','phone'] : PL[p].devices;
@@ -59,15 +86,17 @@ function normalize() {
   if (!['v2','u2'].includes(S.nav)) S.nav = 'rel';
   if (!devsFor(S.plat).includes(S.dev)) S.dev = devsFor(S.plat)[0];
   if (!avail().some(s => s.id === S.scr)) S.scr = 'dashboard';
+  if (!['arctic','violet','emerald','amber','day'].includes(S.th)) S.th = 'arctic';
+  if (!['full','reduced','off'].includes(S.glass)) S.glass = 'full';
 }
 function hm() { const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
 function log(action, detail) { S.audit.unshift([hm(), 'Admin', action, detail]); }
-function toast(m) { S.toast = m; renderBench(); clearTimeout(tt); tt = setTimeout(() => { S.toast = ''; renderBench(); }, 2200); }
+function toast(m, act) { S.toast = m; S.tact = act || null; renderBench(); clearTimeout(tt); tt = setTimeout(() => { S.toast = ''; S.tact = null; renderBench(); }, act ? 6000 : 2600); }
 function seeded(n) { let s = n * 9301 + 49297; return () => (s = s * 16807 % 2147483647) / 2147483647; }
 function spark(seed, col, h = 26) {
   const r = seeded(seed); let y = 50; const pts = [];
   for (let i = 0; i <= 40; i++) { y = Math.max(8, Math.min(92, y + (r() - .5) * 26)); pts.push(`${i * 2.5},${y.toFixed(1)}`); }
-  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:${h}px;display:block"><polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`;
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:${h}px;display:block"><polyline points="${pts.join(' ')}" fill="none" style="stroke:${col}" stroke-width="2.4" vector-effect="non-scaling-stroke"/></svg>`;
 }
 function qr(seed) {
   const r = seeded(seed.split('').reduce((a, c) => a + c.charCodeAt(0), 7)); let h = '';
@@ -80,92 +109,210 @@ function qr(seed) {
 }
 const gc = (d, t, p) => `grid-template-columns:repeat(${S.dev === 'phone' ? p : S.dev === 'tablet' ? t : d},minmax(0,1fr))`;
 const card = (t, body, extra = '') => `<div class="c"><h5>${t}<span>${extra}</span></h5>${body}</div>`;
-const kpi = (l, v, d, seed, col = '#2c9dff') => `<div class="c kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div>${spark(seed, col, 22)}</div>`;
+const kpi = (l, v, d, seed, col = 'var(--wa)') => `<div class="c kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div>${spark(seed, col, 22)}</div>`;
 const btn = (t, cls = '', attr = '') => `<button type="button" class="btn ${cls}" ${attr}>${t}</button>`;
 const title = (t, sub, act = '') => `<div class="ttl"><div><h4>${t}</h4><p>${sub}</p></div><div class="row">${act}</div></div>`;
-const meter = (p, col = '#2c9dff') => `<div class="meter"><i style="width:${Math.min(100, p)}%;background:${col}"></i></div>`;
+const meter = (p, col = 'var(--wa)') => `<div class="meter"><i style="width:${Math.min(100, p)}%;background:${col}"></i></div>`;
 const av = n => `<span class="av">${esc(n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span>`;
 const isP = () => S.dev === 'phone';
 const nativeP = () => S.plat !== 'web';
 const bio = () => ({ windows:'Windows Hello', ios:'Face ID', android:'fingerprint', linux:'' })[S.plat] || '';
 
-/* ---------- V2 shell ---------- */
-function header() {
-  const pend = S.invites.filter(i => i.s === 'pending').length;
-  return `<div class="hd"><div class="logo"><i></i>6DAiNAS-OS</div><div class="search">${ic('search')}&nbsp; Search apps, files, settings or ask 6D AI…</div>
-  <div class="hicons"><button class="ico" data-go="alerts" aria-label="Alerts">${ic('alert')}<b>${S.req ? 3 : 2}</b></button><button class="ico" data-go="invites" aria-label="Invitations">${ic('invite')}${pend ? `<b>${pend}</b>` : ''}</button><button class="av" data-go="settings" aria-label="Account">AD</button></div></div>`;
-}
-const navOn = id => S.scr === id || (id === 'admin' && cur().g === 'admin') || (id === 'settings' && S.scr === 'settings');
+/* ---------- V2 shell: curved glass sidebar, header, tab bar ---------- */
+const THEMES = [['arctic','Arctic Glass','Slate and cyan. The default.'],['violet','Violet Nebula','Deep indigo, violet accent.'],['emerald','Emerald Circuit','Dark teal, green accent.'],['amber','Solar Amber','Warm charcoal, amber accent.'],['day','Daylight','Light frosted glass.']];
+const CURVE = 'M .06 0 H .92 Q 1 0 .99 .035 C .91 .29 .88 .58 .99 .965 Q 1 1 .92 1 H .06 Q 0 1 0 .975 V .025 Q 0 0 .06 0 Z';
+const LBL = { dashboard:'Dashboard',files:'Files',storage:'Storage',apps:'Apps',analytics:'Analytics',alerts:'Alerts',logs:'Logs',security:'Security',network:'Network',connect:'Connect',marketplace:'Marketplace',store:'App Store',sync:'Sync & drive',backup:'Photo backup',settings:'Settings',admin:'Admin' };
+const SUB = { storage:[['storage','pools','Storage pools'],['storage','drives','Drives and health']], apps:[['apps','','Installed apps'],['store','','App Store · free']] };
+const unread = () => S.notes.filter(n => n.u).length;
+const sbMini = () => S.dev === 'tablet' ? S.sbt !== 'open' : S.sb === 'mini';
+const navOn = id => S.scr === id || (id === 'admin' && cur().g === 'admin') || (id === 'apps' && S.scr === 'store');
 function side() {
-  const ids = avail().map(s => s.id);
-  return `<nav class="side" aria-label="Main">${NAV.map(([g, list]) => {
-    const l = list.filter(i => ids.includes(i)); if (!l.length) return '';
-    return `<div class="gl">${g}</div>` + l.map(i => `<button class="ni ${navOn(i) ? 'on' : ''}" data-go="${i}">${ic(SC[i].icon)}${esc(SC[i].t)}</button>`).join('');
-  }).join('')}<div class="pool">Main storage pool<div style="font-size:16px;color:#fff;font-weight:700;margin:2px 0">78%</div>${meter(78)}<div style="margin-top:4px">5.56 of 7.14 TB</div></div></nav>`;
+  const mini = sbMini(), ids = avail().map(s => s.id), n = unread();
+  const nb = i => {
+    const sub = !mini && SUB[i], open = sub && (S.open === i || (S.open == null && navOn(i)));
+    return `<button class="nb ${navOn(i) ? 'on' : ''}" ${SUB[i] ? `data-act="sub" data-arg="${i}" aria-expanded="${!!open}"` : `data-go="${i}"`} title="${LBL[i]}" ${navOn(i) ? 'aria-current="page"' : ''}><span class="nic">${ic(SC[i].icon)}</span><span class="lb">${LBL[i]}</span>${i === 'alerts' && n ? `<b class="cnt">${n}</b>` : ''}${sub ? `<span class="car">${open ? '⌃' : '⌄'}</span>` : ''}</button>` +
+      (open ? `<div class="subm">${sub.map(([scr, tab, l]) => `<button class="${S.scr === scr && (!tab || S.sttab === tab) ? 'on' : ''}" data-act="nav" data-arg="${scr}:${tab}">${l}</button>`).join('')}</div>` : '');
+  };
+  return `<aside class="cs ${mini ? 'mini' : ''}" aria-label="Main navigation"><div class="surface"></div><svg class="outline" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="${CURVE}"/></svg>
+  <div class="csin"><div class="cst"><button class="nic tg" data-act="sb" aria-label="${mini ? 'Expand' : 'Collapse'} sidebar" aria-expanded="${!mini}" title="${mini ? 'Expand' : 'Collapse'} sidebar">${mini ? '›' : '‹'}</button><span class="lb bnd">6DAiNAS OS</span></div>
+  <button class="prof" data-act="stab" data-arg="profile" title="Admin · Owner"><span class="nic avt">AD</span><span class="lb">Admin<small>Owner · Home-NAS</small></span></button>
+  <nav class="nv">${NAV.map(([g, list]) => { const l = list.filter(i => ids.includes(i)); return l.length ? `<div class="gl">${g}</div>` + l.map(nb).join('') : ''; }).join('')}</nav>
+  <div class="bot"><div class="stat" title="All core services are running"><span class="orb" aria-hidden="true"></span><span class="lb">System operational<small>6 of 6 services running</small></span></div>${['settings','admin'].filter(i => ids.includes(i)).map(nb).join('')}<button class="nb" data-go="login" title="Sign out"><span class="nic">${ic('exit')}</span><span class="lb">Sign out</span></button></div></div></aside>`;
 }
-function rail() {
-  const ids = avail().map(s => s.id);
-  return `<nav class="rail" aria-label="Main">${NAV.flatMap(x => x[1]).filter(i => ids.includes(i)).map(i => `<button class="${navOn(i) ? 'on' : ''}" data-go="${i}">${ic(SC[i].icon)}${SHORT[i]}</button>`).join('')}</nav>`;
+function header() {
+  const n = unread();
+  return `<div class="hd"><button class="search" data-act="pal" aria-label="Search files, apps and settings">${ic('search')}<span>Search files, apps and settings</span><kbd>Ctrl K</kbd></button><span class="sp"></span>
+  <button class="ask" data-act="cop" aria-expanded="${!!S.cop}">${ic('spark')}Ask 6D AI</button><button class="ico" data-act="np" aria-label="Notifications, ${n} unread" aria-expanded="${!!S.np}">${ic('alert')}${n ? `<b>${n}</b>` : ''}</button><button class="av" data-act="am" aria-label="Account menu" aria-expanded="${!!S.am}">AD</button></div>`;
 }
 function tabbar() {
   const t = [['dashboard','Home'],['files','Files'],['apps','Apps'],['alerts','Alerts'],['more','More']];
-  const inFour = t.slice(0, 4).some(x => x[0] === S.scr);
-  return `<nav class="tabbar" aria-label="Tabs">${t.map(([i, l]) => `<button class="${S.scr === i || (i === 'more' && !inFour) ? 'on' : ''}" data-go="${i}">${ic(SC[i].icon)}${l}</button>`).join('')}</nav>`;
-}
-function copilot() {
-  return `<aside class="cop"><h5 style="margin:0;font-size:13px">6D AI Copilot <span class="pill vi">Local</span></h5><div style="color:#c5d5ea">Hello Admin. Ollama is running on this NAS; nothing leaves the box.</div><div class="q">Ask about your system…</div>
-  ${[['Explain this spike','CPU 78% at 06:45'],['Forecast storage','Full around 28 Jun'],['Who has access to Projects?','3 users, 1 pending invite'],['Review weak accounts','2 members without 2FA']].map(([a, b]) => `<div class="sugg">${a}<small>${b}</small></div>`).join('')}</aside>`;
+  const inFour = t.slice(0, 4).some(x => x[0] === S.scr), n = unread();
+  return `<nav class="tabbar" aria-label="Tabs">${t.map(([i, l]) => `<button class="${S.scr === i || (i === 'more' && !inFour) ? 'on' : ''}" data-go="${i}">${ic(SC[i].icon)}${l}${i === 'alerts' && n ? `<b>${n}</b>` : ''}</button>`).join('')}</nav>`;
 }
 function v2() {
   const s = cur(), d = S.dev;
   if (['login','pair','accept'].includes(s.id)) return `<div class="w ${d}">${R[s.id]()}${overlays()}</div>`;
-  const main = `<div class="main">${s.g === 'admin' ? adminTabs() : ''}${R[s.id]()}</div>`;
+  const main = `<div class="main" id="w-main">${s.g === 'admin' ? adminTabs() : ''}${R[s.id]()}</div>`;
+  const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="wcurve" clipPathUnits="objectBoundingBox"><path d="${CURVE}"/></clipPath></defs></svg>`;
   let h;
-  if (d === 'phone') h = `<div class="hd"><div class="logo"><i></i>${esc(s.t)}</div><span class="sp"></span><button class="ico" data-go="alerts" aria-label="Alerts">${ic('alert')}<b>${S.req ? 3 : 2}</b></button><button class="av" data-go="settings" aria-label="Account">AD</button></div><div class="body">${main}</div>${tabbar()}`;
-  else if (d === 'tablet') h = `${header()}<div class="body">${rail()}${main}</div>`;
-  else h = `${header()}<div class="body">${side()}${main}${['dashboard','analytics'].includes(s.id) ? copilot() : ''}</div><div class="foot"><span><i></i>System online</span><span>6DAiNAS-OS v2.0 · ${esc(PL[S.plat].shell)}</span><span class="sp"></span><span>LAN 192.168.1.100</span></div>`;
+  if (d === 'phone') h = `<div class="shell"><div class="col"><div class="hd"><div class="logo"><i></i>${esc(LBL[s.id] || s.t)}</div><span class="sp"></span><button class="ico" data-act="cop" aria-label="Ask 6D AI">${ic('spark')}</button><button class="ico" data-act="np" aria-label="Notifications">${ic('alert')}${unread() ? `<b>${unread()}</b>` : ''}</button><button class="av" data-act="am" aria-label="Account menu">AD</button></div>${main}</div></div>${tabbar()}`;
+  else h = `${defs}<div class="shell">${side()}<div class="col">${header()}${main}<div class="foot"><span><i></i>Connected</span><span>6DAiNAS-OS 2.0</span><span class="sp"></span><span>${S.plat === 'web' ? 'Web' : esc(PL[S.plat].name) + ' app'} · 192.168.1.100</span></div></div></div>`;
   return `<div class="w ${d}">${h}${overlays()}</div>`;
 }
 function adminTabs() { return `<div class="tabs" style="overflow-x:auto">${ADMIN_TABS.map(([i, l]) => `<button class="${S.scr === i ? 'on' : ''}" data-go="${i}" style="flex:none">${l}</button>`).join('')}</div>`; }
 
 /* ---------- V2 screens ---------- */
-const APPS = [['Jellyfin','#7b4fd8','running'],['Immich','#e8743b','running'],['Home Assistant','#18a7e0','running'],['qBittorrent','#2f67ba','stopped'],['Portainer','#0f9ec9','running'],['Nextcloud','#0082c9','update']];
+const APPS = [['Jellyfin','#7b4fd8','running','3.1%','1.3 GB'],['Immich','#e8743b','running','1.9%','829 MB'],['Home Assistant','#18a7e0','running','0.8%','410 MB'],['qBittorrent','#2f67ba','stopped','0%','0 MB'],['Portainer','#0f9ec9','running','0.2%','96 MB'],['Nextcloud','#0082c9','update','2.4%','1.0 GB']];
+const STORE = [['Jellyfin','#7b4fd8','Media','Stream your films and music','GPL-2.0'],['Immich','#e8743b','Photos','Back up photos and videos','AGPL-3.0'],['Audiobookshelf','#b5651d','Media','Audiobooks and podcasts','GPL-3.0'],['Syncthing','#0891b2','Tools','Sync folders between devices','MPL-2.0'],['Paperless-ngx','#17541f','Tools','Scan and search paperwork','GPL-3.0'],['Vaultwarden','#175ddc','Security','Password manager server','AGPL-3.0'],['Frigate','#334155','Home','Camera recorder with detection','MIT'],['PhotoPrism','#5b3fd0','Photos','Browse and tag photos','AGPL-3.0'],['Kavita','#4ac694','Media','Comics and e-books','GPL-3.0'],['Uptime Kuma','#3ba55d','Tools','Uptime monitoring','MIT'],['Pi-hole','#96060c','Security','Network-wide ad blocking','EUPL-1.2'],['Home Assistant','#18a7e0','Home','Home automation','Apache-2.0']];
+const PLANS = [['free','Free',['Local 6D AI on this NAS','2 sync devices','3 users']],['plus','Plus',['Cloud 6D AI: Haiku 5.5','5 sync devices','10 users','Remote access relay']],['pro','Pro',['Haiku and Sonnet 5.5','15 sync devices','25 users','Access levels and sync control']],['max','Max',['Adds Opus 5.5','Unlimited sync devices','Unlimited users','Priority support']]];
+const ADDONS = [['access','Access levels pack','Custom roles, per-folder permissions and guest links that expire.','pro'],['syncctl','Sync control','Selective sync, schedules, bandwidth limits and file version history.','pro'],['devices','Extra sync devices','Five more devices that can sync with this NAS.',''],['mail','Connect Mail','Send and receive mail in the built-in mail app through the 6DAiNAS relay.',''],['cloud','Connect Cloud','Encrypted off-site copy of the folders you choose, and two-way links to cloud drives.',''],['remote','Connect Remote access','Reach the NAS away from home without opening ports.','plus']];
+const PRANK = { free:0, plus:1, pro:2, max:3 };
+const DEVLIM = { free:2, plus:5, pro:15, max:Infinity };
+const PNAME = { free:'Free', plus:'Plus', pro:'Pro', max:'Max' };
+const devLimit = () => DEVLIM[S.plan] + (S.addons.includes('devices') ? 5 : 0);
+const hasAddon = a => S.addons.includes(a[0]) || (a[3] && PRANK[S.plan] >= PRANK[a[3]]);
 const appTile = ([n, c, st], extra = '') => `<div class="tile"><span class="appi" style="background:${c}">${n[0]}</span><b style="font-size:11px">${n}</b>${st ? `<span class="pill ${st === 'running' ? 'ok' : st === 'update' ? 'in' : 'mu'}">${st}</span>` : ''}${extra}</div>`;
+const kv = (l, r) => `<div class="kv"><span>${l}</span><span>${r}</span></div>`;
+const segc = (items, curv, act) => `<div class="segc" role="group">${items.map(([v, l]) => `<button class="${v === curv ? 'on' : ''}" data-act="${act}" data-arg="${v}" aria-pressed="${v === curv}">${l}</button>`).join('')}</div>`;
+const chips = (items, curv, act) => `<div class="chipset">${items.map(([v, l]) => `<button class="${v === curv ? 'on' : ''}" data-act="${act}" data-arg="${v}" aria-pressed="${v === curv}">${l}</button>`).join('')}</div>`;
+const SEVG = { er:'!', wa:'▲', in:'i', ok:'✓' };
+const SEVN = { er:'Critical', wa:'Warning', in:'Info', ok:'Done' };
+const noteRow = (n, big) => `<div class="nt ${n.u ? 'u' : ''}"><span class="sv ${n.sev}" title="${SEVN[n.sev]}">${SEVG[n.sev]}</span><div class="sp"><b>${esc(n.t)}</b><small>${SEVN[n.sev]} · ${esc(n.s)} · ${esc(n.at)}</small>${n.req ? `<div class="row">${btn('Deny','dan','data-act="req" data-arg="0"')}${btn('Approve','pri','data-act="req" data-arg="1"')}</div>` : ''}</div>${n.req ? '' : btn(big ? 'Open ' + (LBL[n.go] || '') : 'Open','', `data-act="nopen" data-arg="${n.id}"`)}<button class="x" data-act="ndis" data-arg="${n.id}" aria-label="Dismiss ${esc(n.t)}" title="Dismiss">×</button></div>`;
+/* file manager model: an in-memory tree so cut, copy, paste, rename and delete really work on the bench */
+const kids = p => S.fs.filter(f => f.p === p && !f.bin).sort((a, b) => b.d - a.d || a.n.localeCompare(b.n));
+const fnode = id => S.fs.find(f => f.id === id);
+const fpath = id => { const o = []; for (let n = fnode(id); n; n = fnode(n.p)) o.unshift(n); return o; };
+const fext = f => f.n.includes('.') ? f.n.split('.').pop().toLowerCase() : '';
+const ftype = f => f.d ? 'Folder' : ({ pdf:'PDF document', mp4:'MP4 video', md:'Markdown file', txt:'Text file', heic:'HEIC image', docx:'Word document', gz:'Archive' })[fext(f)] || 'File';
+const ficon = f => f.d ? `<span class="fi">${ic('files')}</span>` : `<span class="fi f">${esc((fext(f) || 'file').slice(0, 3).toUpperCase())}</span>`;
+const fuid = () => Math.max(0, ...S.fs.map(f => f.id)) + 1;
+function funiq(name, p, skip) {
+  const names = kids(p).filter(f => f.id !== skip).map(f => f.n.toLowerCase()); if (!names.includes(name.toLowerCase())) return name;
+  const dot = name.lastIndexOf('.'), base = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : ''; let i = 2;
+  while (names.includes(`${base} (${i})${ext}`.toLowerCase())) i++; return `${base} (${i})${ext}`;
+}
+const fwhere = () => S.cwd === -1 ? 'Recycle bin' : S.cwd === 0 ? 'Home' : fnode(S.cwd).n;
 const R = {
-  dashboard: () => title('Good morning, Admin', 'Everything is running. 3 items need a look.', btn('Ask 6D AI','pri')) +
-    `<div class="g" style="${gc(4,4,2)}">${kpi('CPU','18%','5% below 7-day avg',1)}${kpi('Memory','42%','13.4 of 32 GB',2,'#27dd8b')}${kpi('Storage pool','78%','5.56 of 7.14 TB',3,'#f2a52a')}${kpi('Network','9.6 MB/s','LAN in',4,'#a08cff')}</div>
-    <div class="g" style="${gc(3,2,1)}">${card('Main storage pool', `<div style="font-size:22px;font-weight:700">5.56 TB</div><p style="margin:0 0 6px;color:#8fa7c3">of 7.14 TB · full around 28 Jun at 88 GB/day</p>${meter(78,'#f2a52a')}`, 'mergerfs')}
-    ${card('System health', ['gateway','user-service','app-management','storage-service','core-api','message-bus'].map(n => `<div class="row" style="justify-content:space-between;padding:2px 0"><span>${n}</span><span class="pill ok">healthy</span></div>`).join('') + `<div class="row" style="justify-content:space-between;padding:2px 0"><span>suricata</span><span class="pill wa">rules 2 d old</span></div>`)}
-    ${card('Favourite apps', `<div class="g" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${APPS.slice(0, 6).map(a => appTile([a[0], a[1], ''])).join('')}</div>`, `<button class="btn" data-go="apps">All</button>`)}</div>
-    ${card('AI insights', `<div class="row" style="justify-content:space-between"><span>Arjun asked to install Plex. Approve or deny in Alerts.</span>${btn('Review','', 'data-go="alerts"')}</div><div class="row" style="justify-content:space-between;margin-top:6px"><span>2 members have no two-factor sign-in.</span>${btn('Open users','', 'data-go="users"')}</div>`, 'from 6D AI Copilot')}`,
-  files: () => {
-    const rows = [['Photos','—','Today 08:12','Family · 4'],['Projects','—','Yesterday','Studio · 3'],['Media','—','Mon','Everyone'],['Backups','—','Sun','Admins'],['tax-2026.pdf','2.4 MB','30 Nov','Only me'],['holiday-goa.mp4','1.8 GB','28 Nov','Family · 4']];
-    const tb = `<div class="tbar"><span class="pill mu">/DATA</span>›<span class="pill in">Users</span>›<b>admin</b><span class="sp"></span>${btn('New folder')}${btn('Share','','data-act="toast" data-arg="Share sheet: Samba share or link, choose users"')}${btn('Upload','pri','data-act="toast" data-arg="Chunked upload started (resumable)"')}</div>`;
-    const list = isP() ? `<div class="list">${rows.map(r => `<div class="li"><span class="appi" style="background:${r[1] === '—' ? '#1d4a80' : '#24194d'};width:30px;height:30px">${r[1] === '—' ? ic('files') : '·'}</span><div class="sp">${r[0]}<small>${r[2]} · ${r[3]}</small></div></div>`).join('')}</div>`
-      : `<div class="c"><table><thead><tr><th>Name</th><th>Size</th><th>Modified</th><th>Shared with</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><span class="pill ${r[3] === 'Only me' ? 'mu' : 'in'}">${r[3]}</span></td></tr>`).join('')}</tbody></table></div>`;
-    return title('File Manager', 'Members see their home and folders shared with them.') + tb + list + card('Upload queue', `<div class="row" style="justify-content:space-between"><span>IMG_2041.HEIC</span><span>78%</span></div>${meter(78)}<div class="row" style="justify-content:space-between;margin-top:6px"><span>drone-footage.mov</span><span class="pill mu">paused on metered</span></div>`, '2 items');
+  dashboard: () => {
+    const todo = S.notes.filter(n => n.u).slice(0, 3);
+    return title('Good morning, Admin', todo.length ? `Everything is running. ${unread()} item${unread() === 1 ? '' : 's'} need${unread() === 1 ? 's' : ''} a look.` : 'Everything is running. Nothing needs you right now.') +
+    `<div class="g" style="${gc(4,4,2)}">${kpi('CPU','18%','5% below the 7-day average',1)}${kpi('Memory','42%','13.4 of 32 GB',2,'var(--wg)')}${kpi('Storage pool','78%','5.56 of 7.14 TB',3,'var(--wy)')}${kpi('Network','9.6 MB/s','incoming on LAN',4,'var(--wv)')}</div>
+    <div class="g" style="${gc(2,2,1)}">${card('Needs attention', todo.length ? `<div class="nl">${todo.map(n => noteRow(n)).join('')}</div>` : '<div class="empty">Nothing is waiting for you.</div>', `<button class="btn" data-go="alerts">All alerts</button>`)}
+    ${card('Main storage pool', `<div style="font-size:22px;font-weight:700">5.56 TB <span style="font-size:12px;font-weight:500;color:var(--wm)">of 7.14 TB</span></div>${meter(78,'var(--wy)')}<p style="margin:6px 0 8px;color:var(--wt2)">At 88 GB a day it fills up around 28 June.</p>${[['Media','3.1 TB',56],['Photos','1.4 TB',25],['Backups','0.7 TB',13],['Projects','0.36 TB',6]].map(([n, v]) => kv(n, v)).join('')}`, `<button class="btn" data-go="storage">Open Storage</button>`)}</div>
+    <div class="g" style="${gc(3,2,1)}">${card('System health', kv('Core services', `<button class="pill ok" data-act="hx" style="border:0" aria-expanded="${!!S.hx}">✓ 6 of 6 running ${S.hx ? '⌃' : '⌄'}</button>`) + (S.hx ? `<div style="color:var(--wm);padding:0 0 4px">gateway, user-service, app-management, storage-service, core-api, message-bus</div>` : '') + kv('Security sensors', '<span class="pill wa">▲ rules 2 days old</span>') + kv('Temperature', '<span class="pill ok">✓ 52 °C</span>') + kv('Uptime', '14 days'))}
+    ${card('Favourite apps', `<div class="fav">${APPS.slice(0, 6).map(a => appTile([a[0], a[1], ''])).join('')}</div>`, `<button class="btn" data-go="apps">All apps</button>`)}
+    ${card('Recent activity', S.audit.slice(0, 5).map(a => kv(`${esc(a[1])} · ${esc(a[2])}`, `<span style="color:var(--wm)">${esc(a[0])}</span>`)).join(''))}</div>`;
   },
-  apps: () => title('Apps', '6 installed · 1 update', btn('Open Store','pri','data-go="store"')) + `<div class="g" style="${gc(6,4,3)}">${APPS.map(a => appTile(a, `<div class="row">${btn('Open')}${isP() ? '' : btn('Logs')}</div>`)).join('')}</div>` +
-    card('Logs · jellyfin', `<pre style="margin:0;font:10px ui-monospace,monospace;color:#8fa7c3;white-space:pre-wrap">[09:40:12] Transcode started h264 → hevc\n[09:40:13] Hardware acceleration: VAAPI\n[09:41:02] Client connected 192.168.1.44</pre>`, 'compose/jellyfin/logs'),
-  analytics: () => title('Analytics', 'System performance and resource use', `<span class="pill mu">12–19 May</span>`) + `<div class="g" style="${gc(5,3,2)}">${kpi('CPU trend','18%','avg, 5% below',5)}${kpi('Memory','42%','avg',6,'#27dd8b')}${kpi('Storage growth','+1.24 TB','this week',7,'#f2a52a')}${kpi('Network','9.6 KB/s','avg in',8,'#a08cff')}${isP() ? '' : kpi('Containers','92%','healthy',9,'#a08cff')}</div>` +
-    card('System performance over time', spark(11,'#2c9dff',90) + spark(12,'#27dd8b',40), 'CPU · Memory') + `<div class="g" style="${gc(2,2,1)}">${card('Container usage', APPS.slice(0,5).map((a, i) => `<div class="row" style="justify-content:space-between"><span>${a[0]}</span><span>${[1.62,1.24,.98,.76,.64][i]} GB</span></div>${meter([90,70,55,42,35][i],'#a08cff')}`).join(''))}${card('Uptime this week', `<div style="font-size:24px;font-weight:700;color:#27dd8b">99.98%</div><p style="color:#8fa7c3;margin:0">Downtime 8 m 32 s · 0 incidents</p>`)}</div>`,
-  alerts: () => title('Alerts', 'System, security, updates and access requests', btn('Mark all read')) + `<div class="list">${S.req ? `<div class="li" style="border-color:#1d4a80;cursor:default">${av('Arjun Raman')}<div class="sp"><b>Arjun Raman asks to install Plex</b><small>Member · needs apps.manage · 4 min ago</small></div>${btn('Deny','dan','data-act="req" data-arg="0"')}${btn('Approve','pri','data-act="req" data-arg="1"')}</div>` : ''}
-    ${[['er','Blocked 203.0.113.7','SSH brute force · fail2ban · 08:57','security'],['wa','Suricata rules are 2 days old','Run update in 6D AI Security','security'],['in','Nextcloud 29.0.4 available','Apps · 1 update','apps'],['ok','Meera K accepted your invitation','Member · 4 days ago','users']].map(([c, t, s, g]) => `<div class="li" data-go="${g}"><span class="pill ${c}" style="width:10px;height:10px;padding:0;border-radius:50%"></span><div class="sp">${t}<small>${s}</small></div></div>`).join('')}</div>`,
-  security: () => title('6D AI Security', 'Suricata + fail2ban telemetry · last 7 days', `<span class="pill er">12 high</span><span class="pill wa">48 medium</span>`) +
-    card('Attack map', `<svg viewBox="0 0 400 150" style="width:100%;height:${isP() ? 120 : 170}px;display:block">${(() => { const r = seeded(4); let o = ''; for (let i = 0; i < 260; i++) { const x = r() * 400, y = 20 + r() * 110; if (Math.sin(x / 40) + Math.cos(y / 30) > .2) o += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="1.2" fill="#18304f"/>`; } return o + [[60,50],[120,90],[300,40],[340,100],[210,120]].map(([x, y]) => `<path d="M${x} ${y} Q${(x + 250) / 2} 10 250 70" fill="none" stroke="#ff5d73" stroke-width="1" opacity=".8"/><circle cx="${x}" cy="${y}" r="3" fill="#ff5d73"/>`).join('') + '<circle cx="250" cy="70" r="5" fill="#2c9dff"/>'; })()}</svg>`, 'window 7d') +
-    `<div class="c"><table><thead><tr><th>Source</th><th>Signature</th><th>Hits</th>${isP() ? '' : '<th></th>'}</tr></thead><tbody>${[['203.0.113.7','SSH brute force',412],['198.51.100.23','SMB scan',96],['192.0.2.55','HTTP path traversal',31]].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td>${isP() ? '' : `<td>${btn('Block','dan','data-act="toast" data-arg="Blocked ' + r[0] + ' · audit written"')}</td>`}</tr>`).join('')}</tbody></table></div>`,
-  network: () => title('6D AI Network', 'Interfaces, ZeroTier, Samba') + `<div class="g" style="${gc(3,2,1)}">${card('Interfaces', [['eth0','192.168.1.100','1 Gb/s'],['eth1','—','down'],['zt0','10.147.17.5','ZeroTier']].map(r => `<div class="row" style="justify-content:space-between"><span>${r[0]}</span><span>${r[1]}</span><span class="pill ${r[2] === 'down' ? 'mu' : 'ok'}">${r[2]}</span></div>`).join(''))}${card('Samba connections', '<div style="font-size:22px;font-weight:700">4</div><p style="margin:0;color:#8fa7c3">Priya (Windows), Arjun (iPad), TV, Admin</p>')}${card('Open ports', '<div class="row" style="justify-content:space-between"><span>80, 443</span><span class="pill ok">gateway</span></div><div class="row" style="justify-content:space-between"><span>8096</span><span class="pill wa">exposed: Jellyfin</span></div>')}</div>`,
-  store: () => title('6D AI Store', 'Curated apps · installs run a dry run first') + `<div class="tabs">${['All','Media','AI','Backup','Home'].map((t, i) => `<button class="${i ? '' : 'on'}">${t}</button>`).join('')}</div><div class="g" style="${gc(4,4,2)}">${[['Plex','#e5a00d'],['Ollama WebUI','#111827'],['Syncthing','#0891b2'],['Paperless','#17541f'],['Vaultwarden','#175ddc'],['Frigate','#334155'],['Photoprism','#5b3fd0'],['Kavita','#4ac694']].map(a => appTile([a[0], a[1], ''], btn('Install', 'pri', `data-act="install" data-arg="${a[0]}"`))).join('')}</div>`,
-  marketplace: () => title('6D AI Marketplace', 'App sources and local AI models') + `<div class="g" style="${gc(2,2,1)}">${card('App sources', ['6DAiNAS official · 142 apps','CasaOS community · 310 apps','BigBear · 180 apps'].map(t => `<div class="row" style="justify-content:space-between;padding:3px 0"><span>${t}</span><span class="pill ok">synced</span></div>`).join('') + btn('Add source'))}${card('Local AI models (Ollama)', ['llama3.2 3B · installed','qwen2.5 7B · available','nomic-embed · installed'].map(t => `<div class="row" style="justify-content:space-between;padding:3px 0"><span>${t}</span>${t.includes('available') ? btn('Pull') : '<span class="pill vi">ready</span>'}</div>`).join(''))}</div>`,
-  connect: () => title('6D AI Connect', 'Reach this NAS from anywhere') + card('Peers', `<svg viewBox="0 0 400 170" style="width:100%;height:${isP() ? 140 : 190}px;display:block"><circle cx="200" cy="85" r="26" fill="#0f2c52" stroke="#2c9dff" stroke-width="2"/><text x="200" y="89" fill="#fff" font-size="11" text-anchor="middle">NAS</text>${[[60,40,'Pixel 8'],[340,40,'iPhone'],[60,135,'Laptop'],[340,135,'Office NAS']].map(([x, y, t]) => `<line x1="200" y1="85" x2="${x}" y2="${y}" stroke="#27dd8b" stroke-dasharray="4 4"/><circle cx="${x}" cy="${y}" r="16" fill="#08182e" stroke="#27dd8b"/><text x="${x}" y="${y + 30}" fill="#c5d5ea" font-size="10" text-anchor="middle">${t}</text>`).join('')}</svg>`, '4 online') + `<div class="g" style="${gc(2,2,1)}">${card('Remote access', '<div class="row" style="justify-content:space-between"><span>Relay</span><span class="pill ok">on</span></div><div class="row" style="justify-content:space-between"><span>Direct P2P when possible</span><span class="pill ok">on</span></div>')}${card('Pair a device', `<div class="row">${qr('pair')}<span style="flex:1">Scan with the 6DAiNAS app on a phone or tablet. Code rotates every 5 minutes.</span></div>`)}</div>`,
-  settings: () => title('Settings', 'Profile, security, AI and updates') + `<div class="g" style="${gc(2,2,1)}">${card('Profile', '<div class="row">' + av('Admin') + '<div class="sp">Admin<br><span style="color:#8fa7c3">admin@home.lan · Owner</span></div>' + btn('Edit') + '</div>')}${card('Sign-in & security', `<div class="row" style="justify-content:space-between"><span>Password</span>${btn('Reset')}</div><div class="row" style="justify-content:space-between;margin-top:4px"><span>Two-factor (TOTP)</span><span class="pill ok">on</span></div>`)}${card('6D AI Copilot', '<div class="row" style="justify-content:space-between"><span>Model llama3.2 3B on CPU</span><span class="pill ok">ready</span></div>')}${card('Updates', '<div class="row" style="justify-content:space-between"><span>v2.0.0 · Stable channel</span><span class="pill ok">up to date</span></div>')}${card('Pair a device', `<div class="row">${qr('pair2')}<span style="flex:1">Desktop and mobile apps scan or type this code.</span>${btn('Pair','', 'data-go="' + (nativeP() ? 'pair' : 'connect') + '"')}</div>`)}${card('Administration', `<p style="margin:0 0 6px;color:#c5d5ea">${S.users.length} users · ${S.invites.filter(i => i.s === 'pending').length} pending invitations</p><div class="row">${btn('Admin console','pri','data-go="admin"')}${btn('Invite user','','data-act="newinv"')}</div>`)}</div>`,
+  files: () => {
+    const inBin = S.cwd === -1, items = inBin ? S.fs.filter(f => f.bin) : kids(S.cwd), sel = S.sel.filter(id => items.some(f => f.id === id)), one = sel.length === 1 ? fnode(sel[0]) : null, can = sel.length > 0, clip = S.clip;
+    const tb = (l, act, on, cls = '', tip = '') => `<button class="btn ${cls}" data-act="${act}" ${tip ? `title="${tip}"` : ''} ${on ? '' : 'disabled'}>${l}</button>`;
+    const newMenu = S.menu === 'new' ? `<div class="menu" role="menu">${[['fnew','dir','Folder',''],['fnew','txt','Text file','.txt'],['fnew','md','Markdown file','.md']].map(([a, g, l, k]) => `<button role="menuitem" data-act="${a}" data-arg="${g}">${l}<span>${k}</span></button>`).join('')}<hr><button role="menuitem" data-act="toast" data-arg="Upload started: chunked and resumable">Upload files</button><button role="menuitem" data-act="toast" data-arg="Folder upload started">Upload a folder</button></div>` : '';
+    const cmd = `<div class="cmd"><div class="mw"><button class="btn pri" data-act="menu" data-arg="new" aria-haspopup="menu" aria-expanded="${S.menu === 'new'}" ${inBin ? 'disabled' : ''}>+ New ⌄</button>${newMenu}</div><i class="vr"></i>${tb('Cut','fcut',can && !inBin,'','Ctrl+X')}${tb('Copy','fcopy',can && !inBin,'','Ctrl+C')}${tb('Paste','fpaste',!!clip && !inBin,'','Ctrl+V')}<i class="vr"></i>${tb('Rename','fren',!!one && !inBin,'','F2')}${isP() ? '' : tb('Share','fshare',!!one && !inBin)}${isP() ? '' : tb('Download','fdl',can && !inBin)}${inBin ? tb('Restore','frest',can) : ''}${tb(inBin ? 'Delete forever' : 'Delete','fdel',can,'dan','Delete')}<span class="sp"></span>${isP() ? '' : segc([['list','List'],['grid','Tiles']], S.fview, 'fview') + tb(S.fdet ? 'Hide details' : 'Details','fdett',true)}</div>`;
+    const crumb = inBin ? '<button data-act="fgo" data-arg="-1">Recycle bin</button>' : `<button data-act="fgo" data-arg="0">Home</button>` + fpath(S.cwd).map(n => `<span>›</span><button data-act="fgo" data-arg="${n.id}">${esc(n.n)}</button>`).join('');
+    const addr = `<div class="addr"><button class="ib" data-act="fback" aria-label="Back" title="Back" ${S.fh.length ? '' : 'disabled'}>←</button><button class="ib" data-act="fup" aria-label="Up one level" title="Up one level" ${S.cwd > 0 ? '' : 'disabled'}>↑</button><div class="crumb">${crumb}</div>${isP() ? '' : `<div class="fsearch">${ic('search')}Search in ${esc(fwhere())}</div>`}</div>`;
+    const nameCell = f => S.ren === f.id ? `<div class="fname">${ficon(f)}<input id="w-ren" data-ren="${f.id}" value="${esc(S.renv != null ? S.renv : f.n)}" aria-label="New name" style="flex:1;min-width:60px"></div>` : `<div class="fname">${ficon(f)}<span>${esc(f.n)}</span></div>`;
+    const cutIds = clip && clip.mode === 'cut' ? clip.ids : [];
+    const share = f => `<span class="pill ${f.sh === 'Only me' ? 'mu' : 'in'}">${esc(f.sh)}</span>`;
+    const emptyMsg = inBin ? 'The recycle bin is empty.' : 'This folder is empty. Use New to add a folder or a file, or drop files here.';
+    let list;
+    if (!items.length) list = `<div class="empty" style="flex:1;display:grid;place-items:center">${emptyMsg}</div>`;
+    else if (isP()) list = `<div class="list">${items.map(f => `<div class="li ${sel.includes(f.id) ? 'sel' : ''}" data-act="${f.d ? 'fopen' : 'fsel'}" data-arg="${f.id}" data-fid="${f.id}" style="${sel.includes(f.id) ? 'border-color:var(--wa)' : ''}${cutIds.includes(f.id) ? ';opacity:.5' : ''}"><input type="checkbox" data-act="fchk" data-arg="${f.id}" ${sel.includes(f.id) ? 'checked' : ''} aria-label="Select ${esc(f.n)}">${ficon(f)}<div class="sp">${S.ren === f.id ? `<input id="w-ren" data-ren="${f.id}" value="${esc(S.renv != null ? S.renv : f.n)}" aria-label="New name" style="width:100%">` : esc(f.n)}<small>${f.d ? 'Folder' : esc(f.z)} · ${esc(f.m)} · ${esc(f.sh)}</small></div>${f.d ? '›' : ''}</div>`).join('')}</div>`;
+    else if (S.fview === 'grid') list = `<div class="fgrid">${items.map(f => `<div class="tile ${sel.includes(f.id) ? 'sel' : ''}" data-act="fsel" data-arg="${f.id}" data-fid="${f.id}" tabindex="0" style="${cutIds.includes(f.id) ? 'opacity:.5' : ''}">${ficon(f)}${S.ren === f.id ? `<input id="w-ren" data-ren="${f.id}" value="${esc(S.renv != null ? S.renv : f.n)}" aria-label="New name" style="width:100%">` : `<span>${esc(f.n)}</span>`}</div>`).join('')}</div>`;
+    else list = `<table><thead><tr><th style="width:22px"><input type="checkbox" data-act="fall" ${sel.length === items.length ? 'checked' : ''} aria-label="Select all"></th><th>Name</th><th>Modified</th><th>Type</th><th>Size</th><th>Shared with</th></tr></thead><tbody>${items.map(f => `<tr class="fr ${sel.includes(f.id) ? 'sel' : ''} ${cutIds.includes(f.id) ? 'cut' : ''}" data-act="fsel" data-arg="${f.id}" data-fid="${f.id}" tabindex="0" aria-selected="${sel.includes(f.id)}"><td><input type="checkbox" data-act="fchk" data-arg="${f.id}" ${sel.includes(f.id) ? 'checked' : ''} aria-label="Select ${esc(f.n)}"></td><td>${nameCell(f)}</td><td>${esc(f.m)}</td><td>${ftype(f)}</td><td>${f.d ? '—' : esc(f.z)}</td><td>${share(f)}</td></tr>`).join('')}</tbody></table>`;
+    const roots = kids(0).filter(f => f.d), binN = S.fs.filter(f => f.bin).length;
+    const nav = `<div class="c fnav"><div class="gl">This NAS</div><button class="${S.cwd === 0 ? 'on' : ''}" data-act="fgo" data-arg="0">${ic('dashboard')}Home</button>${roots.map(f => `<button class="lv2 ${S.cwd === f.id || fpath(S.cwd).some(n => n.id === f.id) ? 'on' : ''}" data-act="fgo" data-arg="${f.id}">${ic('files')}${esc(f.n)}</button>`).join('')}<div class="gl">Shared</div><button data-act="toast" data-arg="Shared with me: folders other people gave you">${ic('users')}Shared with me</button><button data-act="toast" data-arg="Network shares: SMB shares this NAS serves">${ic('network')}Network shares</button><div class="gl">Deleted</div><button class="${inBin ? 'on' : ''}" data-act="fgo" data-arg="-1">${ic('trash')}Recycle bin${binN ? ` · ${binN}` : ''}</button></div>`;
+    const det = one ? `<div class="c fdet"><div class="row">${ficon(one)}<b class="sp" style="overflow-wrap:anywhere">${esc(one.n)}</b></div><dl><div><dt>Type</dt><dd>${ftype(one)}</dd></div><div><dt>Size</dt><dd>${one.d ? kids(one.id).length + ' items' : esc(one.z)}</dd></div><div><dt>Modified</dt><dd>${esc(one.m)}</dd></div><div><dt>Shared with</dt><dd>${share(one)}</dd></div><div><dt>Path</dt><dd class="mono">/DATA/Users/admin${fpath(one.id).map(n => '/' + esc(n.n)).join('')}</dd></div></dl>${inBin ? '' : `<div class="row">${btn(one.d ? 'Open' : 'Preview','pri', `data-act="fopen" data-arg="${one.id}"`)}${btn('Manage access','', 'data-act="fshare"')}</div>`}</div>`
+      : `<div class="c fdet"><b>${esc(fwhere())}</b><dl><div><dt>Contains</dt><dd>${items.length} item${items.length === 1 ? '' : 's'}</dd></div><div><dt>Selected</dt><dd>${sel.length || 'Nothing'}</dd></div><div><dt>Shortcuts</dt><dd>Ctrl+X cut · Ctrl+C copy · Ctrl+V paste · F2 rename · Del delete · Enter open</dd></div></dl></div>`;
+    const clipChip = clip ? `<span class="clipb">${clip.ids.length} item${clip.ids.length === 1 ? '' : 's'} ${clip.mode === 'cut' ? 'cut' : 'copied'}${btn('Paste here','pri','data-act="fpaste"' + (inBin ? ' disabled' : ''))}<button class="x" data-act="fclipx" aria-label="Clear clipboard">×</button></span>` : '';
+    const st = `<div class="fst"><span>${items.length} item${items.length === 1 ? '' : 's'}${sel.length ? ` · ${sel.length} selected` : ''}</span>${clipChip}<span class="sp"></span>${isP() ? '' : '<span>Double-click a folder to open it. Right-click for the menu.</span>'}<button class="btn" data-act="toast" data-arg="Transfers: IMG_2041.HEIC 78%, drone-footage.mov paused on metered">2 transfers · 78%</button></div>`;
+    return isP() ? cmd + addr + list + st
+      : cmd + addr + `<div class="fm">${S.dev === 'desktop' ? nav : ''}<div class="c fl">${list}</div>${S.fdet ? det : ''}</div>` + st;
+  },
+  storage: () => {
+    const drives = [['sda','WD Red Plus 4 TB','SATA HDD','4 TB','3.0 TB','ok','Good','34 °C'],['sdb','Seagate IronWolf 4 TB','SATA HDD','4 TB','2.56 TB','wa','Watch: 8 reallocated sectors','37 °C'],['nvme0n1','Samsung 990 PRO 1 TB','NVMe SSD · system','1 TB','212 GB','ok','Good','41 °C']];
+    const tabs = `<div class="tabs">${[['pools','Storage pools'],['drives','Drives and health']].map(([i, l]) => `<button class="${S.sttab === i ? 'on' : ''}" data-act="sttab" data-arg="${i}">${l}</button>`).join('')}</div>`;
+    const pools = `<div class="g" style="${gc(2,2,1)}">${card('Main storage pool', `<div style="font-size:22px;font-weight:700">5.56 TB <span style="font-size:12px;font-weight:500;color:var(--wm)">of 7.14 TB · 78%</span></div>${meter(78,'var(--wy)')}<p style="margin:6px 0;color:var(--wt2)">Two drives joined with mergerfs. At 88 GB a day it fills up around 28 June.</p><div class="row">${btn('Add a drive','pri','data-act="toast" data-arg="Pick a free drive to add to the pool"')}${btn('Ask 6D AI what is growing','', 'data-act="ask" data-arg="What is using my storage?"')}</div>`, 'mergerfs')}
+      ${card('What uses the space', [['Media','3.1 TB',56,'var(--wa)'],['Photos','1.4 TB',25,'var(--wg)'],['Backups','0.7 TB',13,'var(--wv)'],['Projects','0.36 TB',6,'var(--wy)']].map(([n, v, p, c]) => `${kv(n, v)}${meter(p, c)}`).join(''))}</div>
+      ${card('System drive', kv('Samsung 990 PRO 1 TB', '212 GB of 1 TB') + meter(21) + `<p style="margin:6px 0 0;color:var(--wm)">Holds 6DAiNAS-OS and app data. It is not part of the pool.</p>`)}`;
+    const dr = isP() ? `<div class="list">${drives.map(d => `<div class="li" style="cursor:default"><span class="appi" style="background:var(--trk);color:var(--wt)">${ic('disk')}</span><div class="sp">${d[1]}<small>${d[2]} · ${d[4]} of ${d[3]} · ${d[7]}</small></div><span class="pill ${d[5]}">${d[5] === 'ok' ? '✓' : '▲'} ${d[6].split(':')[0]}</span></div>`).join('')}</div>`
+      : `<div class="c" style="padding:4px"><table><thead><tr><th>Drive</th><th>Type</th><th>Used</th><th>Health (SMART)</th><th>Temperature</th><th></th></tr></thead><tbody>${drives.map(d => `<tr><td><b>${d[1]}</b><div class="mono" style="color:var(--wm)">/dev/${d[0]}</div></td><td>${d[2]}</td><td style="min-width:110px">${d[4]} of ${d[3]}${meter(parseFloat(d[4]) / (d[3] === '1 TB' ? 1000 : parseFloat(d[3])) * 100)}</td><td><span class="pill ${d[5]}">${d[5] === 'ok' ? '✓' : '▲'} ${d[6]}</span></td><td>${d[7]}</td><td>${btn('SMART report','', `data-act="toast" data-arg="SMART report for ${d[0]}"`)}</td></tr>`).join('')}</tbody></table></div>`;
+    return title('Storage', 'Pools, drives and what fills them', btn('Create a pool','', 'data-act="toast" data-arg="Create a pool: choose free drives"')) + tabs + (S.sttab === 'drives' ? dr : pools);
+  },
+  apps: () => {
+    const f = S.afil, list = APPS.filter(a => f === 'all' || (f === 'updates' ? a[2] === 'update' : f === 'running' ? a[2] !== 'stopped' : a[2] === 'stopped'));
+    const cardA = a => `<div class="c"><div class="row" style="flex-wrap:nowrap"><span class="appi" style="background:${a[1]}">${a[0][0]}</span><div class="sp"><b>${a[0]}</b><div style="color:var(--wm);font-size:10px">CPU ${a[3]} · RAM ${a[4]}</div></div><span class="pill ${a[2] === 'stopped' ? 'mu' : 'ok'}">${a[2] === 'stopped' ? '■ Stopped' : '✓ Running'}</span></div>
+      <div class="row" style="margin-top:8px">${btn('Open', a[2] === 'stopped' ? '' : 'pri', a[2] === 'stopped' ? 'disabled' : `data-act="toast" data-arg="${a[0]} opens in a new tab"`)}${btn(a[2] === 'stopped' ? 'Start' : 'Restart','', `data-act="toast" data-arg="${a[0]}: ${a[2] === 'stopped' ? 'starting' : 'restarting'}"`)}${btn('Logs','', `data-act="alog" data-arg="${a[0]}"`)}${a[2] === 'update' ? btn('Update to 29.0.4','', `data-act="toast" data-arg="${a[0]}: update started, the app stays up until the new image is ready"`) : ''}<span class="sp"></span>${btn('⋯','', `data-act="toast" data-arg="${a[0]}: settings, compose file, uninstall" aria-label="More actions for ${a[0]}"`)}</div></div>`;
+    const nRun = APPS.filter(a => a[2] !== 'stopped').length, nUp = APPS.filter(a => a[2] === 'update').length;
+    return title('Apps', `${APPS.length} installed · ${nRun} running · ${nUp} update${nUp === 1 ? '' : 's'}`, btn('Add a custom app','', 'data-act="toast" data-arg="Paste a Docker Compose file. A dry run checks ports and volumes first."') + btn('Open App Store','pri','data-go="store"')) +
+      chips([['all','All ' + APPS.length],['running','Running ' + nRun],['stopped','Stopped ' + (APPS.length - nRun)],['updates','Updates ' + nUp]], f, 'afil') +
+      `<div class="g" style="${gc(3,2,1)}">${list.map(cardA).join('')}</div>` +
+      (S.alog ? card(`Logs · ${esc(S.alog)}`, `<pre class="logv">09:40:12 <b style="color:var(--wa)">INFO</b>  Transcode started h264 → hevc\n09:40:13 <b style="color:var(--wa)">INFO</b>  Hardware acceleration: VAAPI\n09:41:02 <b style="color:var(--wa)">INFO</b>  Client connected 192.168.1.44</pre>`, `<button class="btn" data-act="alog" data-arg="">Close</button>`) : '');
+  },
+  analytics: () => title('Analytics', 'System performance and resource use', `<span class="pill mu">12–19 May</span>`) + `<div class="g" style="${gc(4,4,2)}">${kpi('CPU','18%','average, 5% below last week',5)}${kpi('Memory','42%','average',6,'var(--wg)')}${kpi('Storage growth','+1.24 TB','this week',7,'var(--wy)')}${kpi('Network','9.6 MB/s','average incoming',8,'var(--wv)')}</div>` +
+    card('System performance over time', spark(11,'var(--wa)',90) + spark(12,'var(--wg)',40), 'CPU · Memory') + `<div class="g" style="${gc(2,2,1)}">${card('Memory by app', APPS.slice(0,5).map((a, i) => `${kv(a[0], [1.62,1.24,.98,.76,.64][i] + ' GB')}${meter([90,70,55,42,35][i],'var(--wv)')}`).join(''))}${card('Uptime this week', `<div style="font-size:24px;font-weight:700;color:var(--wg)">99.98%</div><p style="color:var(--wm);margin:0">Down for 8 min 32 s · 0 incidents</p>`)}</div>`,
+  alerts: () => {
+    const list = S.notes.filter(n => (S.nsev === 'all' || n.sev === S.nsev) && (S.ncat === 'all' || n.cat === S.ncat));
+    const cats = [['all','All topics'],['security','Security'],['storage','Storage'],['apps','Apps'],['access','Access'],['backup','Backup'],['system','System']];
+    return title('Alerts', `${unread()} unread · newest first`, btn('Mark all read','', 'data-act="nread"') + btn('Notification settings','', 'data-act="stab" data-arg="notify"')) +
+      `<div class="tbar">${chips([['all','All'],['er','Critical'],['wa','Warning'],['in','Info'],['ok','Done']], S.nsev, 'nsev')}<span class="sp"></span><select data-chg="ncat" aria-label="Topic">${cats.map(([v, l]) => `<option value="${v}" ${S.ncat === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` +
+      (list.length ? `<div class="nl">${list.map(n => noteRow(n, true)).join('')}</div>` : `<div class="c empty">No alerts match these filters.</div>`);
+  },
+  logs: () => {
+    const L = [['09:41:02','info','gateway','GET /v1/sys/utilization 200 in 4 ms'],['09:40:58','warn','suricata','Rule set is 2 days old, run update'],['09:40:13','info','app-management','jellyfin: container healthy'],['09:39:47','error','fail2ban','Ban 203.0.113.7 after 5 failed SSH logins'],['09:38:20','info','storage-service','SMART poll finished for 3 drives'],['09:36:02','warn','storage-service','sdb: 8 reallocated sectors'],['09:35:10','info','user-service','admin signed in from 192.168.1.44']];
+    const col = { info:'var(--wa)', warn:'var(--wy)', error:'var(--wr)' }, list = L.filter(l => S.llev === 'all' || l[1] === S.llev);
+    const tabs = `<div class="tabs">${[['system','System logs'],['apps','App logs'],['term','Terminal']].map(([i, l]) => `<button class="${S.ltab === i ? 'on' : ''}" data-act="ltab" data-arg="${i}">${l}</button>`).join('')}</div>`;
+    const body = S.ltab === 'term' ? `<div class="c" style="flex:1;display:flex;flex-direction:column;gap:6px"><div class="row"><span class="pill wa">▲ Owner and admins only</span><span class="sp" style="color:var(--wm)">Every session is written to the audit log.</span></div><pre class="logv">admin@home-nas:~$ df -h /DATA\nFilesystem      Size  Used Avail Use% Mounted on\nmergerfs        7.2T  5.6T  1.6T  78% /DATA\nadmin@home-nas:~$ <span style="background:var(--wt);color:var(--wb)"> </span></pre></div>`
+      : `<div class="tbar">${chips([['all','All levels'],['error','Errors'],['warn','Warnings'],['info','Info']], S.llev, 'llev')}<span class="sp"></span><select aria-label="Source"><option>${S.ltab === 'apps' ? 'All apps' : 'All services'}</option><option>${S.ltab === 'apps' ? 'jellyfin' : 'gateway'}</option></select><span class="pill ok">● Live</span>${btn('Pause')}${btn('Download','', 'data-act="toast" data-arg="Log file download started"')}</div>
+      <div class="c" style="flex:1;display:flex;min-height:120px"><pre class="logv">${list.map(l => `${l[0]} <b style="color:${col[l[1]]}">${l[1].toUpperCase().padEnd(5)}</b> ${S.ltab === 'apps' ? 'jellyfin' : l[2]}  ${esc(l[3])}`).join('\n') || 'No lines at this level.'}</pre></div>`;
+    return title('Logs', 'Service logs, app logs and a terminal') + tabs + body;
+  },
+  security: () => title('Security', 'Suricata and fail2ban · last 7 days', `<span class="pill er">! 12 high</span><span class="pill wa">▲ 48 medium</span>`) +
+    card('Attack map', `<svg viewBox="0 0 400 150" style="width:100%;height:${isP() ? 120 : 170}px;display:block">${(() => { const r = seeded(4); let o = ''; for (let i = 0; i < 260; i++) { const x = r() * 400, y = 20 + r() * 110; if (Math.sin(x / 40) + Math.cos(y / 30) > .2) o += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="1.2" style="fill:var(--wl2)"/>`; } return o + [[60,50],[120,90],[300,40],[340,100],[210,120]].map(([x, y]) => `<path d="M${x} ${y} Q${(x + 250) / 2} 10 250 70" fill="none" style="stroke:var(--wr)" stroke-width="1" opacity=".8"/><circle cx="${x}" cy="${y}" r="3" style="fill:var(--wr)"/>`).join('') + '<circle cx="250" cy="70" r="5" style="fill:var(--wa)"/>'; })()}</svg>`, 'last 7 days') +
+    `<div class="c"><table><thead><tr><th>Source</th><th>Signature</th><th>Hits</th>${isP() ? '' : '<th></th>'}</tr></thead><tbody>${[['203.0.113.7','SSH brute force',412],['198.51.100.23','SMB scan',96],['192.0.2.55','HTTP path traversal',31]].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td>${isP() ? '' : `<td>${btn('Block','dan','data-act="toast" data-arg="Blocked ' + r[0] + ' · written to the audit log"')}</td>`}</tr>`).join('')}</tbody></table></div>`,
+  network: () => title('Network', 'Interfaces, ZeroTier and Samba') + `<div class="g" style="${gc(3,2,1)}">${card('Interfaces', [['eth0','192.168.1.100','1 Gb/s'],['eth1','—','down'],['zt0','10.147.17.5','ZeroTier']].map(r => `<div class="row" style="justify-content:space-between"><span>${r[0]}</span><span>${r[1]}</span><span class="pill ${r[2] === 'down' ? 'mu' : 'ok'}">${r[2]}</span></div>`).join(''))}${card('Samba connections', '<div style="font-size:22px;font-weight:700">4</div><p style="margin:0;color:var(--wm)">Priya (Windows), Arjun (iPad), TV, Admin</p>')}${card('Open ports', kv('80, 443', '<span class="pill ok">✓ gateway</span>') + kv('8096', '<span class="pill wa">▲ exposed: Jellyfin</span>'))}</div>`,
+  store: () => {
+    const cats = ['All','Media','Photos','Home','Security','Tools'], inst = APPS.map(a => a[0]), list = STORE.filter(a => S.scat === 'All' || a[2] === S.scat);
+    const tabs = `<div class="tabs">${[['apps','Apps'],['models','AI models'],['sources','Sources']].map(([i, l]) => `<button class="${S.stor === i ? 'on' : ''}" data-act="stor" data-arg="${i}">${l}</button>`).join('')}</div>`;
+    const apps = chips(cats.map(c => [c, c]), S.scat, 'scat') + `<div class="g" style="${gc(4,3,1)}">${list.map(a => `<div class="c" style="display:grid;gap:6px;align-content:start"><div class="row" style="flex-wrap:nowrap"><span class="appi" style="background:${a[1]}">${a[0][0]}</span><div class="sp"><b>${a[0]}</b><div style="color:var(--wm);font-size:10px">${a[2]}</div></div></div><span style="color:var(--wt2)">${a[3]}</span><div class="row"><span class="pill mu" title="Licence">${a[4]}</span><span class="sp"></span>${inst.includes(a[0]) ? '<span class="pill ok">✓ Installed</span>' : btn('Install','pri', `data-act="install" data-arg="${a[0]}"`)}</div></div>`).join('')}</div>`;
+    const models = card('Local AI models (Ollama)', [['qwen3 0.6B','in use by 6D AI on CPU','ready'],['llama3.2 3B','2.0 GB','ready'],['qwen2.5 7B','4.7 GB · needs 8 GB RAM free','pull']].map(([n, d, s]) => kv(`${n} <span style="color:var(--wm)">· ${d}</span>`, s === 'pull' ? btn('Download','', 'data-act="toast" data-arg="Model download started"') : '<span class="pill vi">✓ Ready</span>')).join(''));
+    const sources = card('App sources', ['6DAiNAS official · 142 apps','CasaOS community · 310 apps','BigBear · 180 apps'].map(t => kv(t, '<span class="pill ok">✓ Synced</span>')).join('') + `<div class="row" style="margin-top:6px">${btn('Add a source','', 'data-act="toast" data-arg="Paste the URL of an app store"')}</div>`);
+    return title('App Store', 'Free and open-source apps. No account and no payment.', `<span class="pill ok">Free · open source</span>`) + tabs + (S.stor === 'models' ? models : S.stor === 'sources' ? sources : apps);
+  },
+  marketplace: () => {
+    const lim = devLimit(), used = S.devs.length;
+    const strip = `<div class="c"><div class="row"><div class="sp"><b>Your plan: ${PNAME[S.plan]}</b><div style="color:var(--wm)">${S.plan === 'free' ? 'No payment method on file.' : 'Renews on 9 Jan 2027. Cancel any time in Purchases.'}</div></div><div style="min-width:130px">${kv('Sync devices', `${used} of ${lim === Infinity ? 'unlimited' : lim}`)}${meter(lim === Infinity ? 8 : used / lim * 100, used >= lim ? 'var(--wy)' : 'var(--wa)')}</div><span class="pill mu">Prices are placeholders</span></div></div>`;
+    const tabs = `<div class="tabs" style="overflow-x:auto">${[['plans','Plans'],['addons','Add-ons'],['devices','Device apps'],['purchases','Purchases']].map(([i, l]) => `<button class="${S.mtab === i ? 'on' : ''}" data-act="mtab" data-arg="${i}" style="flex:none">${l}</button>`).join('')}</div>`;
+    const price = '<span class="price">Price not set</span>';
+    const plans = `<div class="g" style="${gc(4,2,1)}">${PLANS.map(([id, n, f]) => `<div class="c plan ${S.plan === id ? 'on' : ''}"><div class="row"><b class="sp" style="font-size:14px">${n}</b>${S.plan === id ? '<span class="pill ok">✓ Current</span>' : ''}</div>${id === 'free' ? '<span class="price">Free</span>' : price}<ul>${f.map(x => `<li>${x}</li>`).join('')}</ul>${S.plan === id ? '' : btn(PRANK[id] > PRANK[S.plan] ? 'Upgrade to ' + n : 'Switch to ' + n, PRANK[id] > PRANK[S.plan] ? 'pri' : '', `data-act="buy" data-arg="plan:${id}"`)}</div>`).join('')}</div>`;
+    const addons = `<div class="g" style="${gc(3,2,1)}">${ADDONS.map(a => `<div class="c plan"><div class="row"><b class="sp">${a[1]}</b>${hasAddon(a) ? '<span class="pill ok">✓ Active</span>' : ''}</div><span style="color:var(--wt2)">${a[2]}</span><div class="row">${a[3] ? `<span class="pill vi">Included in ${PNAME[a[3]]}${a[3] === 'max' ? '' : ' and up'}</span>` : '<span class="pill mu">Monthly add-on</span>'}<span class="sp"></span>${hasAddon(a) ? '' : price + btn('Add','pri', `data-act="buy" data-arg="addon:${a[0]}"`)}</div></div>`).join('')}</div>`;
+    const plat = [['Windows','Sync folders, mount the NAS as a drive, tray status'],['Linux','Sync folders, mount the NAS, top-bar indicator'],['Android','Photo backup, file sync, push notifications'],['iPhone and iPad','Photo backup, Files app, push notifications']];
+    const devices = `<div class="g" style="${gc(2,2,1)}">${card('Devices that sync with this NAS', S.devs.map((d, i) => `<div class="kv"><span><b>${esc(d[0])}</b> <span style="color:var(--wm)">· ${d[1]} · last sync ${d[2]}</span></span>${btn('Remove','dan', `data-act="devrm" data-arg="${i}"`)}</div>`).join('') + `<div class="row" style="margin-top:8px">${btn('Add a device','pri','data-act="devadd"')}<span style="color:var(--wm)">${used} of ${lim === Infinity ? 'unlimited' : lim} used on ${PNAME[S.plan]}</span></div>`, `${used} paired`)}
+      ${card('Get the apps', plat.map(([n, d]) => kv(`<b>${n}</b><div style="color:var(--wm)">${d}</div>`, btn('Get', '', `data-act="toast" data-arg="${n} app: download link and pairing QR"`))).join(''), 'free to install')}</div>`;
+    const bought = [...(S.plan === 'free' ? [] : [[PNAME[S.plan] + ' plan','Subscription','Renews 9 Jan 2027']]), ...ADDONS.filter(a => S.addons.includes(a[0])).map(a => [a[1],'Add-on','Renews 9 Jan 2027'])];
+    const purchases = bought.length ? `<div class="c" style="padding:4px"><table><thead><tr><th>Item</th><th>Type</th><th>Status</th><th></th></tr></thead><tbody>${bought.map(b => `<tr><td><b>${b[0]}</b></td><td>${b[1]}</td><td><span class="pill ok">✓ Active</span> ${b[2]}</td><td>${btn('Cancel','dan', 'data-act="toast" data-arg="Cancel opens your 6DAiNAS account. The item stays active until the renewal date."')}</td></tr>`).join('')}</tbody></table></div><div class="row">${btn('Manage billing and invoices','', 'data-act="toast" data-arg="Opens account.6dainas.cloud in your browser"')}</div>` : `<div class="c empty">Nothing bought yet. You are on the Free plan.</div>`;
+    return title('Marketplace', 'Paid plans and add-ons from 6DAiNAS. Only the owner can buy.', btn('Restore purchases','', 'data-act="toast" data-arg="Licences re-checked with your 6DAiNAS account"')) + strip + tabs + (S.mtab === 'addons' ? addons : S.mtab === 'devices' ? devices : S.mtab === 'purchases' ? purchases : plans);
+  },
+  connect: () => title('Connect', 'Reach this NAS from anywhere') + card('Peers', `<svg viewBox="0 0 400 170" style="width:100%;height:${isP() ? 140 : 190}px;display:block"><circle cx="200" cy="85" r="26" style="fill:var(--inp);stroke:var(--wa)" stroke-width="2"/><text x="200" y="89" style="fill:var(--wt)" font-size="11" text-anchor="middle">NAS</text>${[[60,40,'Pixel 8'],[340,40,'iPhone'],[60,135,'Laptop'],[340,135,'Office NAS']].map(([x, y, t]) => `<line x1="200" y1="85" x2="${x}" y2="${y}" style="stroke:var(--wg)" stroke-dasharray="4 4"/><circle cx="${x}" cy="${y}" r="16" style="fill:var(--inp);stroke:var(--wg)"/><text x="${x}" y="${y + 30}" style="fill:var(--wt2)" font-size="10" text-anchor="middle">${t}</text>`).join('')}</svg>`, '4 online') + `<div class="g" style="${gc(2,2,1)}">${card('Remote access', kv('Relay', '<span class="pill ok">✓ on</span>') + kv('Direct P2P when possible', '<span class="pill ok">✓ on</span>') + `<p style="margin:6px 0 0;color:var(--wm)">Mail, cloud copy and more devices are add-ons in ${`<button class="btn" data-go="marketplace">Marketplace</button>`}</p>`)}${card('Pair a device', `<div class="row" style="flex-wrap:nowrap">${qr('pair')}<span style="flex:1">Scan with the 6DAiNAS app on a phone or tablet. The code changes every 5 minutes.</span></div>`)}</div>`,
+  settings: () => {
+    const tabs = `<div class="tabs" style="overflow-x:auto">${[['profile','Profile and sign-in'],['appearance','Appearance'],['notify','Notifications'],['ai','6D AI'],['system','System']].map(([i, l]) => `<button class="${S.stab === i ? 'on' : ''}" data-act="stab" data-arg="${i}" style="flex:none">${l}</button>`).join('')}</div>`;
+    const profile = `<div class="g" style="${gc(2,2,1)}">${card('Profile', '<div class="row">' + av('Admin') + '<div class="sp">Admin<br><span style="color:var(--wm)">admin@home.lan · Owner</span></div>' + btn('Edit') + '</div>')}${card('Sign-in and security', kv('Password', btn('Change')) + kv('Two-factor sign-in (TOTP)', '<span class="pill ok">✓ on</span>') + kv('Signed-in devices', btn('Review','', 'data-go="sessions"')))}</div>`;
+    const appearance = card('Theme', `<div class="ths">${THEMES.map(([id, n, d]) => `<button class="th ${S.th === id ? 'on' : ''}" data-act="th" data-arg="${id}" aria-pressed="${S.th === id}"><span class="pv" data-th="${id}"><i></i><u></u><b></b></span><b>${n}</b><small>${d}</small>${S.th === id ? '<span class="pill ok" style="justify-self:start">✓ In use</span>' : ''}</button>`).join('')}</div>`, 'saved to your account') +
+      `<div class="g" style="${gc(2,2,1)}">${card('Glass effect', `<div class="row">${segc([['full','Full'],['reduced','Reduced'],['off','Off']], S.glass, 'glass')}</div><p style="margin:6px 0 0;color:var(--wm)">Reduced and Off are easier to read and lighter on old tablets. Off also follows the system setting for reduced transparency.</p>`)}${card('Sidebar', `<div class="row">${segc([['open','Expanded'],['mini','Icons only']], sbMini() ? 'mini' : 'open', 'sbset')}</div><p style="margin:6px 0 0;color:var(--wm)">Tablets start with icons only. Phones use the tab bar instead.</p>`)}</div>`;
+    const cats = ['Security','Storage and drives','Apps and updates','Access requests and users','Backup and sync','System'], chan = ['In-app','Email','Phone push','Desktop app'];
+    const notify = `<div class="c" style="padding:4px;overflow-x:auto"><table class="mtx"><thead><tr><th>Tell me about</th>${chan.map(c => `<th style="text-align:center">${c}</th>`).join('')}</tr></thead><tbody>${cats.map((c, i) => `<tr><td>${c}</td>${chan.map((ch, j) => `<td><input type="checkbox" data-act="npref" data-arg="${i},${j}" ${S.nprefs[i][j] ? 'checked' : ''} ${j === 0 ? 'disabled' : ''} aria-label="${c} by ${ch}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="g" style="${gc(2,2,1)}">${card('Delivery rules', kv('Email and push start at', `<select aria-label="Minimum level"><option>Warning</option><option>Critical only</option><option>Everything</option></select>`) + kv('Quiet hours 22:00 to 07:00', `<label class="chk"><input type="checkbox" checked aria-label="Quiet hours"> on</label>`) + kv('Daily summary at 08:00', `<label class="chk"><input type="checkbox" aria-label="Daily summary"> off</label>`) + `<p style="margin:6px 0 0;color:var(--wm)">Critical alerts always come through, even in quiet hours.</p>`)}
+      ${card('Channels', kv('In-app', '<span class="pill ok">✓ Always on</span>') + kv('Email', `<span class="pill wa">▲ SMTP not set up</span> ${btn('Set up','', 'data-act="toast" data-arg="SMTP: server, port, sender address, then a test mail"')}`) + kv('Phone push', '<span class="pill ok">✓ 2 phones paired</span>') + kv('Desktop app', '<span class="pill ok">✓ Admin-PC</span>') + `<div class="row" style="margin-top:6px">${btn('Send a test notification','pri','data-act="ntest"')}</div>`)}</div>`;
+    const ai = `<div class="g" style="${gc(2,2,1)}">${card('6D AI model', kv('In use', S.plan === 'free' ? '<span class="pill vi">Local · qwen3 0.6B on CPU</span>' : `<span class="pill vi">Cloud · ${{ plus:'Haiku 5.5', pro:'Sonnet 5.5', max:'Opus 5.5' }[S.plan]}</span>`) + kv('Order', 'GPU on this NAS, then cloud, then CPU') + kv('Send prompts to the cloud model', `<label class="chk"><input type="checkbox" ${S.plan === 'free' ? '' : 'checked'} ${S.plan === 'free' ? 'disabled' : ''} aria-label="Cloud model"> ${S.plan === 'free' ? 'needs a plan' : 'on'}</label>`))}${card('Plan', kv(PNAME[S.plan], btn('Open Marketplace','', 'data-go="marketplace"')) + `<p style="margin:6px 0 0;color:var(--wm)">The local model is free and never leaves this NAS.</p>`)}</div>`;
+    const system = `<div class="g" style="${gc(2,2,1)}">${card('Updates', kv('6DAiNAS-OS 2.0.0 · Stable channel', '<span class="pill ok">✓ Up to date</span>') + kv('Signed releases only', '<span class="pill ok">✓ on</span>'))}${card('Pair a device', `<div class="row" style="flex-wrap:nowrap">${qr('pair2')}<span style="flex:1">Desktop and mobile apps scan or type this code.</span>${btn('Pair','', 'data-go="' + (nativeP() ? 'pair' : 'connect') + '"')}</div>`)}${card('Administration', `<p style="margin:0 0 6px;color:var(--wt2)">${S.users.length} users · ${S.invites.filter(i => i.s === 'pending').length} pending invitations</p><div class="row">${btn('Admin console','pri','data-go="admin"')}${btn('Invite user','','data-act="newinv"')}</div>`)}</div>`;
+    return title('Settings', 'Your account, how the app looks and what it tells you') + tabs + ({ profile, appearance, notify, ai, system })[S.stab];
+  },
   admin: () => {
     const act = S.users.filter(u => u.s === 'active').length, pend = S.invites.filter(i => i.s === 'pending').length;
     return title('Admin console', 'People, access and activity on Home-NAS', btn('Invite user','pri','data-act="newinv"')) +
-      `<div class="g" style="${gc(4,4,2)}">${kpi('Users', S.users.length, act + ' active', 21)}${kpi('Pending invites', pend, 'oldest 6 d left', 22, '#f2a52a')}${kpi('Signed-in devices', S.sessions.length, 'across 5 users', 23, '#27dd8b')}${kpi('Storage allocated', '2.0 TB', '759 GB used', 24, '#a08cff')}</div>
-      <div class="g" style="${gc(2,2,1)}">${card('Recent activity', S.audit.slice(0, 5).map(a => `<div class="row" style="justify-content:space-between;padding:2px 0"><span>${esc(a[1])} · ${esc(a[2])}</span><span style="color:#8fa7c3">${esc(a[0])}</span></div>`).join(''), `<button class="btn" data-go="audit">All</button>`)}
+      `<div class="g" style="${gc(4,4,2)}">${kpi('Users', S.users.length, act + ' active', 21)}${kpi('Pending invites', pend, 'oldest 6 d left', 22, 'var(--wy)')}${kpi('Signed-in devices', S.sessions.length, 'across 5 users', 23, 'var(--wg)')}${kpi('Storage allocated', '2.0 TB', '759 GB used', 24, 'var(--wv)')}</div>
+      <div class="g" style="${gc(2,2,1)}">${card('Recent activity', S.audit.slice(0, 5).map(a => `<div class="row" style="justify-content:space-between;padding:2px 0"><span>${esc(a[1])} · ${esc(a[2])}</span><span style="color:var(--wm)">${esc(a[0])}</span></div>`).join(''), `<button class="btn" data-go="audit">All</button>`)}
       ${card('Needs attention', `<div class="row" style="justify-content:space-between;padding:3px 0"><span>Karthik S suspended 21 days</span>${btn('Review','', 'data-go="users"')}</div><div class="row" style="justify-content:space-between;padding:3px 0"><span>2 members without 2FA</span>${btn('Remind','', 'data-act="toast" data-arg="Reminder sent to 2 members"')}</div><div class="row" style="justify-content:space-between;padding:3px 0"><span>SMTP not set: invites are links only</span>${btn('Set up')}</div><div class="row" style="justify-content:space-between;padding:3px 0"><span>Only 1 owner</span>${btn('Roles','', 'data-go="roles"')}</div>`)}</div>
-      ${card('Storage per user', S.users.filter(u => u.q[1]).map(u => `<div class="row" style="justify-content:space-between"><span>${esc(u.n)}</span><span>${u.q[0]} of ${u.q[1]} GB</span></div>${meter(u.q[0] / u.q[1] * 100, '#a08cff')}`).join(''))}`;
+      ${card('Storage per user', S.users.filter(u => u.q[1]).map(u => `<div class="row" style="justify-content:space-between"><span>${esc(u.n)}</span><span>${u.q[0]} of ${u.q[1]} GB</span></div>${meter(u.q[0] / u.q[1] * 100, 'var(--wv)')}`).join(''))}`;
   },
   users: () => {
     const q = S.q.toLowerCase();
@@ -175,9 +322,9 @@ const R = {
       <select data-chg="sf" aria-label="Status filter">${['all','active','suspended'].map(s => `<option value="${s}" ${S.sf === s ? 'selected' : ''}>${s === 'all' ? 'Any status' : s[0].toUpperCase() + s.slice(1)}</option>`).join('')}</select>${btn('Invite user','pri','data-act="newinv"')}</div>`;
     const roleSel = u => u.r === 'owner' ? `<span class="pill vi">Owner</span>` : `<select data-chg="role" data-id="${u.id}" aria-label="Role for ${esc(u.n)}">${['admin','member','guest'].map(r => `<option value="${r}" ${u.r === r ? 'selected' : ''}>${ROLE[r]}</option>`).join('')}</select>`;
     const st = u => `<span class="pill ${u.s === 'active' ? 'ok' : 'er'}">${u.s}</span>`;
-    if (!list.length) return title('Users', `${S.users.length} people`) + tb + `<div class="c ctr" style="flex:0"><b>No users match</b><span style="color:#8fa7c3">Try another name, role or status.</span>${btn('Clear filters','', 'data-act="clearf"')}</div>`;
+    if (!list.length) return title('Users', `${S.users.length} people`) + tb + `<div class="c ctr" style="flex:0"><b>No users match</b><span style="color:var(--wm)">Try another name, role or status.</span>${btn('Clear filters','', 'data-act="clearf"')}</div>`;
     const body = isP() ? `<div class="list">${list.map(u => `<div class="li" data-act="drawer" data-arg="${u.id}">${av(u.n)}<div class="sp">${esc(u.n)}<small>${esc(u.e)} · ${u.last}</small></div><span class="pill ${RPILL[u.r]}">${ROLE[u.r]}</span>${u.s === 'suspended' ? st(u) : ''}</div>`).join('')}</div>`
-      : `<div class="c" style="padding:4px"><table><thead><tr><th>User</th><th>Role</th><th>Status</th><th>2FA</th><th>Last active</th>${S.dev === 'tablet' ? '' : '<th>Storage</th>'}<th></th></tr></thead><tbody>${list.map(u => `<tr class="cl" data-act="drawer" data-arg="${u.id}"><td><div class="who">${av(u.n)}<div>${esc(u.n)}<small>${esc(u.e)}</small></div></div></td><td>${roleSel(u)}</td><td>${st(u)}</td><td>${u.mfa ? '<span class="pill ok">on</span>' : '<span class="pill wa">off</span>'}</td><td>${u.last}</td>${S.dev === 'tablet' ? '' : `<td style="min-width:90px">${u.q[1] ? `${u.q[0]} / ${u.q[1]} GB${meter(u.q[0] / u.q[1] * 100, '#a08cff')}` : '<span style="color:#8fa7c3">no quota</span>'}</td>`}<td>${u.r === 'owner' ? '' : btn(u.s === 'active' ? 'Suspend' : 'Reactivate', u.s === 'active' ? 'dan' : '', `data-act="susp" data-arg="${u.id}"`)}</td></tr>`).join('')}</tbody></table></div>`;
+      : `<div class="c" style="padding:4px"><table><thead><tr><th>User</th><th>Role</th><th>Status</th><th>2FA</th><th>Last active</th>${S.dev === 'tablet' ? '' : '<th>Storage</th>'}<th></th></tr></thead><tbody>${list.map(u => `<tr class="cl" data-act="drawer" data-arg="${u.id}"><td><div class="who">${av(u.n)}<div>${esc(u.n)}<small>${esc(u.e)}</small></div></div></td><td>${roleSel(u)}</td><td>${st(u)}</td><td>${u.mfa ? '<span class="pill ok">on</span>' : '<span class="pill wa">off</span>'}</td><td>${u.last}</td>${S.dev === 'tablet' ? '' : `<td style="min-width:90px">${u.q[1] ? `${u.q[0]} / ${u.q[1]} GB${meter(u.q[0] / u.q[1] * 100, 'var(--wv)')}` : '<span style="color:var(--wm)">no quota</span>'}</td>`}<td>${u.r === 'owner' ? '' : btn(u.s === 'active' ? 'Suspend' : 'Reactivate', u.s === 'active' ? 'dan' : '', `data-act="susp" data-arg="${u.id}"`)}</td></tr>`).join('')}</tbody></table></div>`;
     return title('Users', `${S.users.length} people · ${S.users.filter(u => u.s === 'active').length} active`) + tb + body;
   },
   invites: () => {
@@ -196,7 +343,7 @@ const R = {
     const kinds = ['all','auth','user','invite','role','session','security'];
     const list = S.audit.filter(a => S.af === 'all' || a[2].startsWith(S.af + '.'));
     return title('Audit log', 'Append-only. Kept 365 days.', `<select data-chg="af" aria-label="Action filter">${kinds.map(k => `<option value="${k}" ${S.af === k ? 'selected' : ''}>${k === 'all' ? 'All actions' : k}</option>`).join('')}</select>` + btn('Export CSV','', 'data-act="toast" data-arg="GET /v2/audit.csv started"')) +
-      `<div class="c" style="padding:4px"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th>${isP() ? '' : '<th>Detail</th>'}</tr></thead><tbody>${list.map(a => `<tr><td style="white-space:nowrap">${esc(a[0])}</td><td>${esc(a[1])}</td><td><span class="pill ${a[2].startsWith('security') ? 'er' : a[2].startsWith('invite') ? 'in' : 'mu'}">${esc(a[2])}</span>${isP() ? `<div style="color:#8fa7c3">${esc(a[3])}</div>` : ''}</td>${isP() ? '' : `<td>${esc(a[3])}</td>`}</tr>`).join('') || '<tr><td colspan="4">No events for this filter.</td></tr>'}</tbody></table></div>`;
+      `<div class="c" style="padding:4px"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th>${isP() ? '' : '<th>Detail</th>'}</tr></thead><tbody>${list.map(a => `<tr><td style="white-space:nowrap">${esc(a[0])}</td><td>${esc(a[1])}</td><td><span class="pill ${a[2].startsWith('security') ? 'er' : a[2].startsWith('invite') ? 'in' : 'mu'}">${esc(a[2])}</span>${isP() ? `<div style="color:var(--wm)">${esc(a[3])}</div>` : ''}</td>${isP() ? '' : `<td>${esc(a[3])}</td>`}</tr>`).join('') || '<tr><td colspan="4">No events for this filter.</td></tr>'}</tbody></table></div>`;
   },
   sessions: () => title('Devices & sessions', `${S.sessions.length} signed in`, btn('Sign out all others','dan','data-act="revall"')) +
     `<div class="list">${S.sessions.map((s, i) => `<div class="li" style="cursor:default">${av(s[0])}<div class="sp">${esc(s[1])}<small>${esc(s[0])} · ${esc(s[2])} · ${esc(s[3])}</small></div>${s[4] ? '<span class="pill ok">this device</span>' : btn('Revoke','dan', `data-act="revoke-s" data-arg="${i}"`)}</div>`).join('')}</div>`,
@@ -204,25 +351,25 @@ const R = {
     const win = S.plat === 'windows';
     return title('Sync & drive', 'Runs in the background from the ' + (win ? 'system tray' : 'top-bar indicator'), btn('Add folder pair','pri')) +
       `<div class="c" style="padding:4px"><table><thead><tr><th>On this computer</th><th>On the NAS</th><th>Status</th></tr></thead><tbody>${[[win ? 'C:\\Users\\Admin\\Documents' : '~/Documents','/DATA/Users/admin/Documents','ok','Up to date'],[win ? 'D:\\Camera' : '~/Pictures','/DATA/Photos/Admin','in','Syncing 214 files'],[win ? 'C:\\Users\\Admin\\Desktop' : '~/Desktop','/DATA/Users/admin/Desktop','wa','1 conflict copy']].map(r => `<tr><td class="mono">${r[0]}</td><td class="mono">${r[1]}</td><td><span class="pill ${r[2]}">${r[3]}</span></td></tr>`).join('')}</tbody></table></div>
-      <div class="g" style="${gc(3,2,1)}">${card('Network drive', `<div style="font-size:20px;font-weight:700">${win ? 'Z:' : '~/6DAiNAS'}</div><p style="margin:0;color:#8fa7c3">${win ? 'SMB on LAN, WebDAV via Connect' : 'gvfs SMB mount, WebDAV via Connect'}</p>`, 'mounted')}${card('Bandwidth', '<div class="row" style="justify-content:space-between"><span>Upload limit</span><span>20 MB/s</span></div><div class="row" style="justify-content:space-between"><span>Pause on metered</span><span class="pill ok">on</span></div>')}${card((win ? 'Tray' : 'Indicator') + ' menu', '<div>Open 6DAiNAS<br>Pause sync<br>Open Z: drive<br>Quit</div>')}</div>`;
+      <div class="g" style="${gc(3,2,1)}">${card('Network drive', `<div style="font-size:20px;font-weight:700">${win ? 'Z:' : '~/6DAiNAS'}</div><p style="margin:0;color:var(--wm)">${win ? 'SMB on LAN, WebDAV via Connect' : 'gvfs SMB mount, WebDAV via Connect'}</p>`, 'mounted')}${card('Bandwidth', '<div class="row" style="justify-content:space-between"><span>Upload limit</span><span>20 MB/s</span></div><div class="row" style="justify-content:space-between"><span>Pause on metered</span><span class="pill ok">on</span></div>')}${card((win ? 'Tray' : 'Indicator') + ' menu', '<div>Open 6DAiNAS<br>Pause sync<br>Open Z: drive<br>Quit</div>')}</div>`;
   },
-  backup: () => title('Photo backup', 'To /DATA/Users/priya/Camera') + `<div class="c ctr" style="flex:0"><svg viewBox="0 0 120 120" width="130" height="130"><circle cx="60" cy="60" r="50" fill="none" stroke="#14294a" stroke-width="10"/><circle cx="60" cy="60" r="50" fill="none" stroke="#27dd8b" stroke-width="10" stroke-dasharray="314" stroke-dashoffset="8" transform="rotate(-90 60 60)" stroke-linecap="round"/><text x="60" y="58" fill="#fff" font-size="15" font-weight="700" text-anchor="middle">Up to date</text><text x="60" y="76" fill="#8fa7c3" font-size="10" text-anchor="middle">12,480 photos</text></svg><span style="color:#8fa7c3">1,106 videos · last run 07:12 on Wi-Fi</span></div>` +
+  backup: () => title('Photo backup', 'To /DATA/Users/priya/Camera') + `<div class="c ctr" style="flex:0"><svg viewBox="0 0 120 120" width="130" height="130"><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--trk)" stroke-width="10"/><circle cx="60" cy="60" r="50" fill="none" style="stroke:var(--wg)" stroke-width="10" stroke-dasharray="314" stroke-dashoffset="8" transform="rotate(-90 60 60)" stroke-linecap="round"/><text x="60" y="58" style="fill:var(--wt)" font-size="15" font-weight="700" text-anchor="middle">Up to date</text><text x="60" y="76" style="fill:var(--wm)" font-size="10" text-anchor="middle">12,480 photos</text></svg><span style="color:var(--wm)">1,106 videos · last run 07:12 on Wi-Fi</span></div>` +
     card('Rules', [['Wi-Fi only',1],['Only while charging',0],['Include videos',1],['Keep HEIC originals',1]].map(([t, on]) => `<label class="chk" style="justify-content:space-between;padding:4px 0"><span>${t}</span><input type="checkbox" ${on ? 'checked' : ''}></label>`).join('')) + card('Albums', ['Camera · 11,920','WhatsApp Images · 1,402','Screenshots · 264'].map(t => `<div style="padding:2px 0">${t}</div>`).join('')),
-  more: () => title('More', 'Everything else') + `<div class="g" style="grid-template-columns:repeat(3,minmax(0,1fr))">${['analytics','security','network','store','marketplace','connect','backup','settings','admin'].filter(i => avail().some(s => s.id === i)).map(i => `<button class="tile" data-go="${i}" style="border:1px solid #18304f">${ic(SC[i].icon).replace('<svg', '<svg width="22" height="22"')}<span>${SHORT[i]}</span></button>`).join('')}</div>`,
+  more: () => title('More', 'Everything that is not on the tab bar') + `<div class="g" style="grid-template-columns:repeat(3,minmax(0,1fr))">${['storage','analytics','logs','security','network','connect','store','marketplace','backup','settings','admin'].filter(i => avail().some(s => s.id === i)).map(i => `<button class="tile" data-go="${i}">${ic(SC[i].icon).replace('<svg', '<svg width="22" height="22"')}<span>${LBL[i]}</span></button>`).join('')}</div>`,
   login: () => `<div class="ctr"><div class="c" style="width:min(320px,100%);display:grid;gap:9px;text-align:left;padding:18px"><div class="logo" style="font-size:16px"><i></i>6DAiNAS-OS</div><h4 style="margin:4px 0 0;font-size:18px">Sign in to Home-NAS</h4><span class="pill in" style="justify-self:start">6dainas.local · 192.168.1.100</span>
     <label class="fld"><span>Username</span><input value="admin" autocomplete="off"></label><label class="fld"><span>Password</span><input type="password" value="sample-pass"></label>${btn('Sign in','pri','data-go="dashboard"')}
     ${nativeP() && bio() ? btn('Unlock with ' + bio(), '', 'data-go="dashboard"') : ''}${btn('I have an invitation','', 'data-go="accept"')}${nativeP() ? btn('Use another NAS','', 'data-go="pair"') : ''}</div></div>`,
-  pair: () => `<div class="ctr"><div class="stepper"><i class="on"></i><i></i><i></i></div><h4 style="margin:0;font-size:20px">Find your NAS</h4><p style="margin:0;color:#8fa7c3">Searching this network for 6DAiNAS-OS…</p>
-    <div class="list" style="width:min(340px,100%);text-align:left">${[['Home-NAS','192.168.1.100 · v2.0 · ready'],['Studio-NAS','10.0.0.12 · v2.0 · needs setup']].map(([n, d]) => `<div class="li" data-go="login"><span class="appi" style="background:#123a6b;width:30px;height:30px">${ic('device')}</span><div class="sp">${n}<small>${d}</small></div>›</div>`).join('')}</div>
+  pair: () => `<div class="ctr"><div class="stepper"><i class="on"></i><i></i><i></i></div><h4 style="margin:0;font-size:20px">Find your NAS</h4><p style="margin:0;color:var(--wm)">Searching this network for 6DAiNAS-OS…</p>
+    <div class="list" style="width:min(340px,100%);text-align:left">${[['Home-NAS','192.168.1.100 · v2.0 · ready'],['Studio-NAS','10.0.0.12 · v2.0 · needs setup']].map(([n, d]) => `<div class="li" data-go="login"><span class="appi" style="background:var(--trk);width:30px;height:30px">${ic('device')}</span><div class="sp">${n}<small>${d}</small></div>›</div>`).join('')}</div>
     <div class="row" style="justify-content:center">${S.plat === 'android' || S.plat === 'ios' ? btn('Scan QR code','pri','data-act="toast" data-arg="Camera opens: scan Settings › Pair a device"') : ''}${btn('Enter address')}</div></div>`,
   accept: () => {
     const st = S.step;
     const head = `<div class="stepper">${[0,1,2].map(i => `<i class="${i <= st ? 'on' : ''}"></i>`).join('')}</div>`;
     const box = inner => `<div class="ctr">${head}<div class="c" style="width:min(360px,100%);display:grid;gap:9px;text-align:left;padding:16px">${inner}</div></div>`;
-    if (st === 0) return box(`<div class="row">${av('Priya Raman')}<div class="sp"><b>Priya Raman invited you</b><br><span style="color:#8fa7c3">to Home-NAS · expires in 6 days</span></div></div>
+    if (st === 0) return box(`<div class="row">${av('Priya Raman')}<div class="sp"><b>Priya Raman invited you</b><br><span style="color:var(--wm)">to Home-NAS · expires in 6 days</span></div></div>
       <div class="row" style="justify-content:space-between"><span>Role</span><span class="pill ok">Member</span></div><div class="row" style="justify-content:space-between"><span>Folders</span><span>Family Photos, Projects</span></div><div class="row" style="justify-content:space-between"><span>Apps</span><span>Jellyfin, Immich</span></div><div class="row" style="justify-content:space-between"><span>Storage</span><span>250 GB</span></div>${btn('Continue','pri','data-act="astep" data-arg="1"')}${btn('This is not me','', 'data-go="login"')}`);
     if (st === 1) return box(`<h4 style="margin:0;font-size:16px">Create your account</h4><label class="fld"><span>Name</span><input value="Ravi Kumar"></label><label class="fld"><span>Email (from invitation)</span><input value="ravi@studio.in" readonly></label><label class="fld"><span>Password</span><input type="password" value="sample-pass"></label><label class="chk"><input type="checkbox" checked> Turn on two-factor sign-in</label><div class="row">${btn('Back','', 'data-act="astep" data-arg="0"')}<span class="sp"></span>${btn('Create account','pri','data-act="astep" data-arg="2"')}</div>`);
-    return box(`<h4 style="margin:0;font-size:18px;color:#27dd8b">You are in</h4><p style="margin:0;color:#c5d5ea">Your account is ready. Get the app on your phone to back up photos.</p><div class="row">${qr('app')}<span class="sp" style="color:#8fa7c3">Android, iPhone, iPad, Windows, Linux</span></div>${btn('Go to dashboard','pri','data-act="adone"')}`);
+    return box(`<h4 style="margin:0;font-size:18px;color:var(--wg)">You are in</h4><p style="margin:0;color:var(--wt2)">Your account is ready. Get the app on your phone to back up photos.</p><div class="row">${qr('app')}<span class="sp" style="color:var(--wm)">Android, iPhone, iPad, Windows, Linux</span></div>${btn('Go to dashboard','pri','data-act="adone"')}`);
   }
 };
 
@@ -241,30 +388,63 @@ function overlays() {
       <div class="fld"><span>Shared folders</span><div class="row">${ck('fold', ['Family Photos','Projects','Media','Backups'])}</div></div>
       <div class="fld"><span>Apps they can open</span><div class="row">${ck('apps', ['Jellyfin','Immich','Home Assistant','Nextcloud'])}</div></div>
       <label class="fld"><span>Personal note (optional)</span><textarea id="f-note" rows="2">${esc(f.note || '')}</textarea></label>
-      ${m.err ? `<div style="color:#ff5d73">${esc(m.err)}</div>` : ''}
-      <div class="row"><span class="sp" style="color:#8fa7c3">SMTP not set: you will get a link and QR</span>${btn('Cancel','', 'data-act="close"')}${btn('Create invitation','pri','data-act="createinv"')}</div></div></div>`;
+      ${m.err ? `<div style="color:var(--wr)">${esc(m.err)}</div>` : ''}
+      <div class="row"><span class="sp" style="color:var(--wm)">SMTP not set: you will get a link and QR</span>${btn('Cancel','', 'data-act="close"')}${btn('Create invitation','pri','data-act="createinv"')}</div></div></div>`;
   }
   if (m && m.k === 'link') {
     const i = S.invites.find(x => x.id === m.id); if (i) {
       const link = `https://6dainas.local/ui-v2/#/invite/${i.id}${i.tok || 'Xk29fQ'}`;
-      o += `<div class="modal" role="dialog" aria-label="Invitation link"><div class="box"><h4>Invitation ready for ${esc(i.e)}</h4><p style="margin:0;color:#8fa7c3">${ROLE[i.r]} · ${esc(i.scope)} · ${esc(i.exp)}</p>
-      <div class="row">${qr(i.id)}<div class="sp" style="display:grid;gap:6px"><input readonly value="${esc(link)}" aria-label="Invitation link">${btn('Copy link','pri', `data-act="copy" data-arg="${esc(link)}"`)}<span style="color:#8fa7c3">Works once. Apps open it as 6dainas://invite.</span></div></div>
+      o += `<div class="modal" role="dialog" aria-label="Invitation link"><div class="box"><h4>Invitation ready for ${esc(i.e)}</h4><p style="margin:0;color:var(--wm)">${ROLE[i.r]} · ${esc(i.scope)} · ${esc(i.exp)}</p>
+      <div class="row">${qr(i.id)}<div class="sp" style="display:grid;gap:6px"><input readonly value="${esc(link)}" aria-label="Invitation link">${btn('Copy link','pri', `data-act="copy" data-arg="${esc(link)}"`)}<span style="color:var(--wm)">Works once. Apps open it as 6dainas://invite.</span></div></div>
       <div class="row"><span class="sp"></span>${btn('Preview as invitee','', 'data-act="preview"')}${btn('Done','', 'data-act="close"')}</div></div></div>`;
     }
   }
   if (S.drawer != null) {
     const u = S.users.find(x => x.id === S.drawer);
-    if (u) o += `<aside class="drawer" aria-label="User details"><div class="row">${av(u.n)}<div class="sp"><b>${esc(u.n)}</b><br><span style="color:#8fa7c3">${esc(u.e)}</span></div><button class="btn" data-act="closed" aria-label="Close">Close</button></div>
+    if (u) o += `<aside class="drawer" aria-label="User details"><div class="row">${av(u.n)}<div class="sp"><b>${esc(u.n)}</b><br><span style="color:var(--wm)">${esc(u.e)}</span></div><button class="btn" data-act="closed" aria-label="Close">Close</button></div>
       <div class="row" style="justify-content:space-between"><span>Role</span>${u.r === 'owner' ? '<span class="pill vi">Owner</span>' : `<select data-chg="role" data-id="${u.id}">${['admin','member','guest'].map(r => `<option value="${r}" ${u.r === r ? 'selected' : ''}>${ROLE[r]}</option>`).join('')}</select>`}</div>
       <div class="row" style="justify-content:space-between"><span>Status</span><span class="pill ${u.s === 'active' ? 'ok' : 'er'}">${u.s}</span></div>
       <div class="row" style="justify-content:space-between"><span>Two-factor</span><span class="pill ${u.mfa ? 'ok' : 'wa'}">${u.mfa ? 'on' : 'off'}</span></div>
       <div class="fld"><span>Shared folders</span>${['Family Photos','Projects','Media'].map((x, k) => `<label class="chk"><input type="checkbox" ${(u.id + k) % 2 || u.r === 'admin' || u.r === 'owner' ? 'checked' : ''}> ${x}</label>`).join('')}</div>
-      <div class="fld"><span>Storage</span>${u.q[1] ? `${u.q[0]} of ${u.q[1]} GB${meter(u.q[0] / u.q[1] * 100, '#a08cff')}` : 'No quota'}</div>
+      <div class="fld"><span>Storage</span>${u.q[1] ? `${u.q[0]} of ${u.q[1]} GB${meter(u.q[0] / u.q[1] * 100, 'var(--wv)')}` : 'No quota'}</div>
       <div class="row" style="justify-content:space-between"><span>${u.dev} signed-in device${u.dev === 1 ? '' : 's'}</span>${btn('Sessions','', 'data-go="sessions"')}</div>
-      ${u.r === 'owner' ? '<p style="color:#8fa7c3;margin:0">The only owner cannot be suspended or removed.</p>' : `<div class="row">${btn('Reset password','', `data-act="toast" data-arg="Reset link created for ${esc(u.n)}"`)}${btn(u.s === 'active' ? 'Suspend' : 'Reactivate', u.s === 'active' ? 'dan' : '', `data-act="susp" data-arg="${u.id}"`)}</div>
-      ${S.confirm === u.id ? `<div class="c" style="border-color:#5a2030">Remove ${esc(u.n)}? Their files move to /DATA/Archive/${esc(u.n.split(' ')[0].toLowerCase())}.<div class="row" style="margin-top:6px">${btn('Cancel','', 'data-act="noconf"')}${btn('Remove user','dan', `data-act="del" data-arg="${u.id}"`)}</div></div>` : btn('Remove user…','dan', `data-act="askdel" data-arg="${u.id}"`)}`}</aside>`;
+      ${u.r === 'owner' ? '<p style="color:var(--wm);margin:0">The only owner cannot be suspended or removed.</p>' : `<div class="row">${btn('Reset password','', `data-act="toast" data-arg="Reset link created for ${esc(u.n)}"`)}${btn(u.s === 'active' ? 'Suspend' : 'Reactivate', u.s === 'active' ? 'dan' : '', `data-act="susp" data-arg="${u.id}"`)}</div>
+      ${S.confirm === u.id ? `<div class="c" style="border-color:color-mix(in srgb,var(--wr) 50%,transparent)">Remove ${esc(u.n)}? Their files move to /DATA/Archive/${esc(u.n.split(' ')[0].toLowerCase())}.<div class="row" style="margin-top:6px">${btn('Cancel','', 'data-act="noconf"')}${btn('Remove user','dan', `data-act="del" data-arg="${u.id}"`)}</div></div>` : btn('Remove user…','dan', `data-act="askdel" data-arg="${u.id}"`)}`}</aside>`;
   }
-  if (S.toast) o += `<div class="toast" role="status">${esc(S.toast)}</div>`;
+  if (m && m.k === 'buy') {
+    const [k, id] = m.what.split(':'), name = k === 'plan' ? PNAME[id] + ' plan' : ADDONS.find(a => a[0] === id)[1];
+    o += `<div class="modal" role="dialog" aria-label="Checkout"><div class="box"><h4>${k === 'plan' && PRANK[id] < PRANK[S.plan] ? 'Switch to the' : 'Get'} ${esc(name)}</h4>
+      ${kv('Billed to', '6DAiNAS account admin@home.lan')}${kv('Price', '<span class="price">Price not set</span>')}${kv('Renews', 'Monthly. Cancel any time.')}
+      <ol style="margin:0;padding-left:16px;color:var(--wt2);display:grid;gap:3px"><li>Checkout opens in your browser on 6dainas.cloud.</li><li>You pay there. Card details never reach this NAS.</li><li>The licence activates here within a few seconds.</li></ol>
+      <div class="row"><span class="sp"></span>${btn('Cancel','', 'data-act="close"')}${btn('Continue to checkout','pri','data-act="buyok"')}</div></div></div>`;
+  }
+  if (m && m.k === 'devlim') o += `<div class="modal" role="dialog" aria-label="Device limit"><div class="box"><h4>All ${devLimit()} sync devices are in use</h4><p style="margin:0;color:var(--wt2)">Remove a device you no longer use, move to a bigger plan, or add five more devices.</p>
+      <div class="row"><span class="sp"></span>${btn('Cancel','', 'data-act="close"')}${btn('Add 5 devices','', 'data-act="buy" data-arg="addon:devices"')}${btn('See plans','pri','data-act="mtab" data-arg="plans"')}</div></div></div>`;
+  if (S.pal) o += `<div class="modal" role="dialog" aria-label="Search" style="place-items:start center;padding-top:${isP() ? 50 : 70}px"><div class="box"><input id="w-pal" placeholder="Search files, apps and settings" aria-label="Search">
+      ${[['Go to','Files','go:files'],['Go to','Storage › Drives and health','nav:storage:drives'],['Setting','Appearance: themes and glass','stab:appearance'],['Setting','Notifications','stab:notify'],['App','Jellyfin','go:apps'],['File','tax-2026.pdf in Home','go:files'],['Ask 6D AI','What is using my storage?','ask:What is using my storage?']].map(([k, l, a]) => `<button class="sugg" data-act="palgo" data-arg="${a}"><small>${k}</small>${l}</button>`).join('')}
+      <div class="row"><span class="sp hint">Ctrl K opens search from any page. Esc closes it.</span>${btn('Close','', 'data-act="pal"')}</div></div></div>`;
+  if (S.cop) {
+    const qs = CTXQ[S.scr] || ['What is using my storage?','Why did CPU spike at 06:45?','Which apps have updates?'], cloud = S.plan !== 'free';
+    o += `<aside class="drawer cop" aria-label="6D AI"><div class="row"><b class="sp" style="font-size:14px">6D AI</b><span class="pill vi">${cloud ? 'Cloud · ' + { plus:'Haiku 5.5', pro:'Sonnet 5.5', max:'Opus 5.5' }[S.plan] : 'Local · on this NAS'}</span><button class="btn" data-act="cop">Close</button></div>
+      <p class="hint">${cloud ? 'Your plan sends prompts to the hosted model. Your files stay on the NAS.' : 'Runs on this NAS. Nothing leaves it.'}</p>
+      <div class="chat" id="w-chat">${S.chat.length ? S.chat.map(([w, t]) => `<div class="msg ${w}">${esc(t)}</div>`).join('') : '<div class="empty">Ask a question, or pick one below.</div>'}</div>
+      <div class="fld"><span>Suggested for ${esc(LBL[S.scr] || 'this page')}</span>${qs.map(q => `<button class="sugg" data-act="ask" data-arg="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+      <div class="row" style="flex-wrap:nowrap"><input id="w-ask" class="sp" placeholder="Ask about your NAS" aria-label="Ask 6D AI">${btn('Send','pri','data-act="asksend"')}</div></aside>`;
+  }
+  if (S.np) {
+    const cnt = k => S.notes.filter(n => k === 'all' || (k === 'unread' ? n.u : n.req)).length, list = S.notes.filter(n => S.ntab === 'all' || (S.ntab === 'unread' ? n.u : n.req));
+    o += `<div class="pop np" role="dialog" aria-label="Notifications"><div class="row"><b class="sp" style="font-size:13px">Notifications</b>${btn('Mark all read','', 'data-act="nread"')}${btn('Settings','', 'data-act="stab" data-arg="notify"')}</div>
+      <div class="tabs">${[['all','All'],['unread','Unread'],['req','Requests']].map(([k, l]) => `<button class="${S.ntab === k ? 'on' : ''}" data-act="ntab" data-arg="${k}">${l} ${cnt(k)}</button>`).join('')}</div>
+      <div class="nl">${list.map(n => noteRow(n)).join('') || '<div class="empty">You are all caught up.</div>'}</div>
+      <button class="btn" data-go="alerts">Open all alerts</button></div>`;
+  }
+  if (S.am) o += `<div class="menu am" role="menu"><div style="padding:6px 9px"><b>Admin</b><div style="color:var(--wm)">admin@home.lan · Owner</div></div><hr>${[['profile','Profile and sign-in'],['appearance','Appearance'],['notify','Notifications']].map(([g, l]) => `<button role="menuitem" data-act="stab" data-arg="${g}">${l}</button>`).join('')}<button role="menuitem" data-go="sessions">Devices and sessions</button><hr><button role="menuitem" data-go="login">Sign out</button></div>`;
+  if (S.ctx && S.scr === 'files') {
+    const one = S.sel.length === 1, bin = S.cwd === -1, mi = (l, a, on = true, k = '', cls = '') => `<button role="menuitem" class="${cls}" data-act="${a}" ${on ? '' : 'disabled'}>${l}<span>${k}</span></button>`;
+    o += `<div class="menu" role="menu" style="left:${S.ctx.x}px;top:${S.ctx.y}px">${bin ? mi('Restore','frest') + '<hr>' + mi('Delete forever','fdel',true,'','dan')
+      : mi('Open','fopenSel',one,'Enter') + '<hr>' + mi('Cut','fcut',true,'Ctrl+X') + mi('Copy','fcopy',true,'Ctrl+C') + mi('Paste','fpaste',!!S.clip,'Ctrl+V') + '<hr>' + mi('Rename','fren',one,'F2') + mi('Share','fshare',one) + mi('Download','fdl') + '<hr>' + mi('Delete','fdel',true,'Del','dan')}</div>`;
+  }
+  if (S.toast) o += `<div class="toast" role="status"><span>${esc(S.toast)}</span>${S.tact ? `<button class="btn" data-act="${S.tact[1]}">${S.tact[0]}</button>` : ''}</div>`;
   return o;
 }
 
@@ -284,19 +464,20 @@ function u2() {
   return `<div class="shot ${S.hs ? 'show' : ''}"><div class="pic" style="aspect-ratio:${v.w}/${v.h}"><img src="ui2/${v.img}.webp" alt="${esc(s.t)} in UI 2.0" width="${v.w}" height="${v.h}">${hs}</div></div>`;
 }
 /* ---------- frame + bench ---------- */
-const sig = '<svg width="44" height="11" viewBox="0 0 44 11" aria-hidden="true"><rect x="0" y="7" width="3" height="4" fill="#f2f7ff"/><rect x="5" y="5" width="3" height="6" fill="#f2f7ff"/><rect x="10" y="2" width="3" height="9" fill="#f2f7ff"/><rect x="20" y="1" width="20" height="9" rx="2.5" fill="none" stroke="#f2f7ff"/><rect x="22" y="3" width="13" height="5" rx="1" fill="#f2f7ff"/></svg>';
+const sig = '<svg width="44" height="11" viewBox="0 0 44 11" aria-hidden="true"><rect x="0" y="7" width="3" height="4" fill="currentColor"/><rect x="5" y="5" width="3" height="6" fill="currentColor"/><rect x="10" y="2" width="3" height="9" fill="currentColor"/><rect x="20" y="1" width="20" height="9" rx="2.5" fill="none" stroke="currentColor"/><rect x="22" y="3" width="13" height="5" rx="1" fill="currentColor"/></svg>';
 function url() { return S.ver === 'u2' ? '6dainas.local/ui-v2/' + (US[S.us].route.startsWith('#') ? US[S.us].route.split(' ')[0] : '#/') : S.ver === 'rel' ? '6dainas.local/' + (RS[S.rs].route.startsWith('#') ? RS[S.rs].route.split(' ')[0] : '#/') : `6dainas.local/ui-v2/${SC[S.scr].r.startsWith('#') ? SC[S.scr].r : '#/'}`; }
 const ed = () => S.ver === 'rel' ? relDev(RS[S.rs]) : S.ver === 'u2' ? u2Dev(US[S.us]) : S.dev;
+const thAttr = () => S.ver === 'v2' ? `data-th="${S.th}" data-gl="${S.glass}"` : '';
 function frame() {
   const D = ed(), [w, h] = SZ[D], inner = S.ver === 'rel' ? rel() : S.ver === 'u2' ? u2() : v2();
   if (D === 'desktop') {
     const top = S.plat === 'web' ? `<div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">${esc(url())}</div></div>`
       : S.plat === 'windows' ? '<div class="chrome win"><span>6DAiNAS</span><div class="wc"><span>–</span><span>□</span><span>×</span></div></div>'
       : '<div class="chrome lin"><span>6DAiNAS</span><div class="wc"><i></i><i></i><i></i></div></div>';
-    return `<div class="dev desktop" id="dev" style="width:${w}px;height:${h}px">${top}<div class="glass">${inner}</div></div>`;
+    return `<div class="dev desktop" id="dev" ${thAttr()} style="width:${w}px;height:${h}px">${top}<div class="glass">${inner}</div></div>`;
   }
   const sb = `<div class="sbar"><span>9:41</span>${S.plat === 'ios' ? (D === 'phone' ? '<span class="isl"></span>' : '') : D === 'phone' ? '<span class="cam"></span>' : ''}<span>${sig}</span></div>`;
-  return `<div class="dev ${D}" id="dev" style="width:${w}px;height:${h}px"><div class="glass">${sb}${S.plat === 'web' ? `<div class="chrome"><div class="url">${esc(url())}</div></div>` : ''}${inner}<div class="homebar"><i></i></div></div></div>`;
+  return `<div class="dev ${D}" id="dev" ${thAttr()} style="width:${w}px;height:${h}px"><div class="glass">${sb}${S.plat === 'web' ? `<div class="chrome"><div class="url">${esc(url())}</div></div>` : ''}${inner}<div class="homebar"><i></i></div></div></div>`;
 }
 function fit() {
   const st = $('#stage'), dv = $('#dev'); if (!st || !dv) return;
@@ -307,7 +488,7 @@ function fit() {
 function seg(el, items, curv, key) { el.innerHTML = items.map(([v, l, dis]) => `<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${v === curv}" ${dis ? `disabled title="${dis}"` : ''}>${l}</button>`).join(''); }
 const PNOTE = {
   'web-desktop':'Served by the gateway; no install. Push is in-page only; sync and drive mount need the desktop app.',
-  'web-tablet':'Mobile browser: the rail layout kicks in from 700 to 1099 px. Suggest the native app with a smart banner.',
+  'web-tablet':'Mobile browser: the sidebar starts as icons only from 700 to 1099 px and expands on tap. Suggest the native app with a smart banner.',
   'web-phone':'Mobile browser: tab bar layout. Background backup and push need the native app.',
   'windows-desktop':'Tauri 2 window on WebView2. Tray icon, Windows Hello unlock, toast notifications, Z: drive, MSI and winget.',
   'linux-desktop':'Tauri 2 on WebKitGTK. Top-bar indicator, libsecret, libnotify, gvfs SMB mount; AppImage, deb, rpm, Flatpak.',
@@ -316,6 +497,7 @@ const PNOTE = {
   'ios-phone':'Capacitor 6 on WKWebView. Face ID, APNs push, BGProcessingTask backup, Files app provider, share extension.',
   'ios-tablet':'iPadOS: icon rail, Stage Manager friendly, pointer and keyboard shortcuts, drag files from Files.'
 };
+const u2id = id => ({ logs:'system-logs' })[id] || id;
 function spec() {
   if (S.ver === 'u2') {
     const s = US[S.us], d = u2Dev(s), links = [...new Set(Object.values(s.dev).flatMap(v => v.hs.map(x => x[4])))];
@@ -340,7 +522,7 @@ function spec() {
   }
   const s = cur();
   return `<h3>${esc(s.t)}</h3><p class="note">${E.groups[s.g]} · ${s.role ? 'needs ' + ROLE[s.role] + ' role' : s.g === 'entry' ? 'public' : 'any signed-in user, scoped by role'}</p>
-    <dl><dt>Route</dt><dd><code>${esc(s.r)}</code></dd><dt>In release v0.6.0-beta.7</dt><dd><code>${esc(s.v1)}</code></dd><dt>UI 2.0 as built</dt><dd class="chips">${US[s.id] ? `<button class="chip" data-act="tou2" data-arg="${s.id}">See ${esc(US[s.id].t)} as built</button>` : 'Not built yet'}</dd><dt>Purpose</dt><dd>${esc(s.p)}</dd>
+    <dl><dt>Route</dt><dd><code>${esc(s.r)}</code></dd><dt>In release v0.6.0-beta.7</dt><dd><code>${esc(s.v1)}</code></dd><dt>UI 2.0 as built</dt><dd class="chips">${US[u2id(s.id)] ? `<button class="chip" data-act="tou2" data-arg="${u2id(s.id)}">See ${esc(US[u2id(s.id)].t)} as built</button>` : 'Not built yet'}</dd><dt>Purpose</dt><dd>${esc(s.p)}</dd>
     ${s.api.length ? `<dt>Data and actions</dt><dd><ul class="api">${s.api.map(([m, p, t]) => `<li><span class="m">${m}</span><code>${esc(p)}</code><span class="tag t-${t}">${t === 'live' ? 'Live' : t === 'new' ? 'New' : 'Native'}</span></li>`).join('')}</ul></dd>` : ''}
     ${s.st.length ? `<dt>States to design</dt><dd><ul style="margin:0;padding-left:18px">${s.st.map(x => `<li>${esc(x)}</li>`).join('')}</ul></dd>` : ''}
     <dt>Links to</dt><dd class="chips">${s.ln.filter(i => avail().some(a => a.id === i)).map(i => `<button class="chip" data-go="${i}">${esc(SC[i].t)}</button>`).join('')}</dd>
@@ -356,15 +538,21 @@ function renderBench() {
   if (S.ver === 'u2') sel.innerHTML = [...new Set(U2.screens.map(s => s.g))].map(g => `<optgroup label="${g}">${U2.screens.filter(s => s.g === g && s.dev[S.dev]).map(s => `<option value="${s.id}" ${s.id === S.us ? 'selected' : ''}>${esc(s.t)}</option>`).join('')}</optgroup>`).join('');
   else if (S.ver === 'rel') sel.innerHTML = [...new Set(RL.screens.map(s => s.g))].map(g => `<optgroup label="${g}">${RL.screens.filter(s => s.g === g && (!s.only || s.only === S.dev)).map(s => `<option value="${s.id}" ${s.id === S.rs ? 'selected' : ''}>${esc(s.t)}</option>`).join('')}</optgroup>`).join('');
   else sel.innerHTML = Object.keys(E.groups).map(g => { const l = avail().filter(s => s.g === g); return l.length ? `<optgroup label="${E.groups[g]}">${l.map(s => `<option value="${s.id}" ${s.id === S.scr ? 'selected' : ''}>${esc(s.t)}</option>`).join('')}</optgroup>` : ''; }).join('');
-  $('#holder').innerHTML = frame();
+  const om = $('#w-main'), here = S.ver + S.dev + S.scr, top = om && lastScr === here ? om.scrollTop : 0, orn = $('#w-ren');
+  S.renv = orn && S.ren != null ? orn.value : null;
+  rendering = true; $('#holder').innerHTML = frame(); rendering = false;
   $('#spec').innerHTML = spec();
   fit();
-  try { localStorage.setItem('eco-bench', JSON.stringify({ ver:S.ver, plat:S.plat, dev:S.dev, scr:S.scr, rs:S.rs, us:S.us, hs:S.hs, flow:S.flow, nav:S.nav })); } catch (e) {}
+  lastScr = here; const nm = $('#w-main'); if (nm && top) nm.scrollTop = top;
+  const rn = $('#w-ren');
+  if (rn) { rn.focus({ preventScroll:true }); if (S.renNew) { const d = rn.value.lastIndexOf('.'); rn.setSelectionRange(0, d > 0 ? d : rn.value.length); S.renNew = false; } }
+  else if (S.kb && S.ver === 'v2' && S.scr === 'files' && !S.cop && !S.pal) { const r = $('#holder [data-fid][aria-selected=true], #holder .tile.sel, #holder [data-fid]'); if (r && r.focus) r.focus({ preventScroll:true }); }
+  try { localStorage.setItem('eco-bench', JSON.stringify({ ver:S.ver, plat:S.plat, dev:S.dev, scr:S.scr, rs:S.rs, us:S.us, hs:S.hs, flow:S.flow, nav:S.nav, th:S.th, glass:S.glass, sb:S.sb })); } catch (e) {}
 }
 function go(id) {
   if (!SC[id]) return;
   if (!avail().some(s => s.id === id)) { toast(`${SC[id].t} is not part of the ${PL[S.plat].name} ${S.dev} build`); return; }
-  S.scr = id; S.modal = null; S.drawer = null; S.confirm = null; if (id !== 'accept') S.step = S.step; renderBench();
+  S.scr = id; S.modal = null; S.drawer = null; S.confirm = null; S.np = false; S.am = false; S.pal = false; S.menu = null; S.ctx = null; S.ren = null; S.kb = false; if (isP()) S.cop = false; if (id !== 'accept') S.step = S.step; renderBench();
 }
 function openOnBench(ver, id) {
   S.ver = ver; if (ver === 'u2') { S.us = id; S.plat = 'web'; if (!US[id].dev[S.dev]) S.dev = Object.keys(US[id].dev)[0]; } else if (ver === 'rel') { S.rs = id; S.plat = 'web'; if (RS[id].only) S.dev = RS[id].only; } else { S.scr = id; if (!avail().some(s => s.id === id)) S.plat = SC[id].only ? SC[id].only[0] : S.plat; }
@@ -390,6 +578,64 @@ function addInvite(e, r, exp, scope) {
   log('invite.create', `${e} as ${ROLE[r]}`); return id;
 }
 const ACT = {
+  sb: () => { if (S.dev === 'tablet') S.sbt = S.sbt === 'open' ? 'mini' : 'open'; else S.sb = S.sb === 'mini' ? 'open' : 'mini'; renderBench(); },
+  sbset: a => { if (S.dev === 'tablet') S.sbt = a; else S.sb = a; renderBench(); },
+  sub: a => { const was = S.open === a || (S.open == null && navOn(a)); if (sbMini()) { if (S.dev === 'tablet') S.sbt = 'open'; else S.sb = 'open'; S.open = a; } else S.open = was ? '' : a; go(a); },
+  nav: a => { const [scr, tab] = a.split(':'); if (tab) S.sttab = tab; S.pal = false; go(scr); },
+  cop: () => { S.cop = !S.cop; S.np = false; S.am = false; S.drawer = null; renderBench(); if (S.cop) setTimeout(() => { const f = $('#w-ask'); if (f) f.focus({ preventScroll:true }); }, 0); },
+  np: () => { S.np = !S.np; S.am = false; renderBench(); },
+  am: () => { S.am = !S.am; S.np = false; renderBench(); },
+  pal: () => { S.pal = !S.pal; S.np = false; S.am = false; renderBench(); if (S.pal) setTimeout(() => { const f = $('#w-pal'); if (f) f.focus({ preventScroll:true }); }, 0); },
+  palgo: a => { const i = a.indexOf(':'), k = a.slice(0, i), v = a.slice(i + 1); S.pal = false; if (k === 'go') go(v); else ACT[k](v); },
+  ask: q => { S.cop = true; S.pal = false; S.chat.push(['me', q], ['ai', ANSWERS[q] || 'This bench only answers the suggested questions. In the product, 6D AI answers from live system data.']); renderBench(); const c = $('#w-chat'); if (c) c.scrollTop = c.scrollHeight; },
+  asksend: () => { const f = $('#w-ask'); if (f && f.value.trim()) ACT.ask(f.value.trim()); },
+  nread: () => { S.notes.forEach(n => { n.u = 0; }); renderBench(); },
+  nopen: a => { const n = S.notes.find(x => x.id === +a); if (!n) return; n.u = 0; S.np = false; if (n.go === 'storage') S.sttab = n.tab || 'pools'; if (n.go === 'settings') S.stab = 'notify'; go(n.go); },
+  ndis: a => { S.notes = S.notes.filter(x => x.id !== +a); renderBench(); },
+  ntest: () => { S.notes.unshift({ id: Date.now(), sev:'in', cat:'system', t:'Test notification', s:'Sent from Settings', at:'just now', u:1, go:'settings' }); toast('Test sent to in-app, 2 phones and Admin-PC'); },
+  npref: a => { const [i, j] = a.split(',').map(Number); S.nprefs[i][j] = S.nprefs[i][j] ? 0 : 1; renderBench(); },
+  ntab: SET('ntab'), nsev: SET('nsev'), afil: SET('afil'), alog: SET('alog'), llev: SET('llev'), ltab: SET('ltab'), stor: SET('stor'), scat: SET('scat'), sttab: SET('sttab'), fview: SET('fview'), glass: SET('glass'),
+  mtab: a => { S.mtab = a; S.modal = null; if (S.scr !== 'marketplace') go('marketplace'); else renderBench(); },
+  stab: a => { S.stab = a; S.np = false; S.am = false; S.pal = false; if (S.scr !== 'settings') go('settings'); else renderBench(); },
+  th: a => { S.th = a; toast(`${THEMES.find(t => t[0] === a)[1]} is on. Saved to your account.`); },
+  hx: () => { S.hx = !S.hx; renderBench(); },
+  menu: a => { S.menu = S.menu === a ? null : a; S.ctx = null; renderBench(); },
+  fgo: a => { const id = +a; if (id !== S.cwd) { S.fh.push(S.cwd); S.cwd = id; S.sel = []; S.ren = null; } renderBench(); },
+  fback: () => { if (S.fh.length) { S.cwd = S.fh.pop(); S.sel = []; S.ren = null; } renderBench(); },
+  fup: () => { if (S.cwd > 0) ACT.fgo(fnode(S.cwd).p); },
+  fopen: a => { const f = fnode(+a); if (!f) return; if (f.bin) return toast('Restore it first to open it'); if (f.d) return ACT.fgo(f.id); toast(`${f.n}: the preview opens here`); },
+  fopenSel: () => { if (S.sel.length === 1) ACT.fopen(S.sel[0]); },
+  fsel: a => { const id = +a, now = Date.now(); if (S.lc && S.lc.id === id && now - S.lc.t < 450) { S.lc = null; return ACT.fopen(id); } S.lc = { id, t: now }; S.sel = [id]; S.ren = null; S.kb = true; renderBench(); },
+  fchk: a => { const id = +a; S.sel = S.sel.includes(id) ? S.sel.filter(x => x !== id) : [...S.sel, id]; S.ren = null; renderBench(); },
+  fall: () => { const items = S.cwd === -1 ? S.fs.filter(f => f.bin) : kids(S.cwd); S.sel = S.sel.length === items.length ? [] : items.map(f => f.id); renderBench(); },
+  fnew: k => { if (S.cwd === -1) return; const id = fuid(), n = funiq(k === 'dir' ? 'New folder' : k === 'md' ? 'New file.md' : 'New text file.txt', S.cwd); S.fs.push({ id, p:S.cwd, n, d:k === 'dir' ? 1 : 0, z:k === 'dir' ? '' : '0 KB', m:'Just now', sh:'Only me' }); S.sel = [id]; S.ren = id; S.renNew = true; S.menu = null; renderBench(); },
+  fren: () => { if (S.sel.length === 1 && S.cwd !== -1) { S.ren = S.sel[0]; S.renNew = true; S.ctx = null; renderBench(); } },
+  frenok: v => { const f = fnode(S.ren); S.ren = null; S.renv = null; if (!f) return renderBench(); v = (v || '').trim(); if (!v || v === f.n) return renderBench(); if (/[\\/]/.test(v)) return toast('A name cannot contain / or \\'); if (kids(f.p).some(x => x.id !== f.id && x.n.toLowerCase() === v.toLowerCase())) return toast(`“${v}” already exists here. Pick another name.`); f.n = v; f.m = 'Just now'; renderBench(); },
+  fcut: () => setClip('cut'),
+  fcopy: () => setClip('copy'),
+  fpaste: () => {
+    const c = S.clip; if (!c || S.cwd === -1) return; const dest = S.cwd, nodes = c.ids.map(fnode).filter(Boolean), inside = n => n.d && (n.id === dest || fpath(dest).some(x => x.id === n.id)), s = nodes.length === 1 ? '' : 's';
+    if (nodes.some(inside)) return toast(`A folder cannot be ${c.mode === 'cut' ? 'moved' : 'copied'} into itself`);
+    if (c.mode === 'cut') { if (nodes.every(n => n.p === dest)) { S.clip = null; return toast('These items are already here'); } nodes.forEach(n => { n.n = funiq(n.n, dest, n.id); n.p = dest; }); S.clip = null; S.sel = nodes.map(n => n.id); return toast(`Moved ${nodes.length} item${s} to ${fwhere()}`); }
+    const made = [], cp = (n, p, top) => { const id = fuid(), ch = S.fs.filter(k => k.p === n.id && !k.bin); S.fs.push({ ...n, id, p, n: top ? funiq(n.n, dest) : n.n, m:'Just now' }); if (top) made.push(id); ch.forEach(k => cp(k, id, false)); };
+    nodes.forEach(n => cp(n, dest, true)); S.sel = made; toast(`Copied ${nodes.length} item${s} to ${fwhere()}`);
+  },
+  fclipx: () => { S.clip = null; renderBench(); },
+  fdel: () => {
+    const ids = [...S.sel], s = ids.length === 1 ? '' : 's'; if (!ids.length) return; S.ctx = null;
+    if (S.cwd === -1) { const all = new Set(), mark = id => { all.add(id); S.fs.filter(k => k.p === id).forEach(k => mark(k.id)); }; ids.forEach(mark); S.fs = S.fs.filter(f => !all.has(f.id)); S.sel = []; return toast(`Deleted ${ids.length} item${s} for good`); }
+    ids.forEach(id => { const f = fnode(id); if (f) f.bin = 1; }); if (S.clip) { S.clip.ids = S.clip.ids.filter(i => !ids.includes(i)); if (!S.clip.ids.length) S.clip = null; }
+    S.undo = ids; S.sel = []; toast(`Moved ${ids.length} item${s} to the recycle bin`, ['Undo','fundo']);
+  },
+  fundo: () => { (S.undo || []).forEach(id => { const f = fnode(id); if (f) f.bin = 0; }); S.sel = S.undo || []; S.undo = null; S.toast = ''; renderBench(); },
+  frest: () => { const n = S.sel.length; S.sel.forEach(id => { const f = fnode(id); if (f) { f.bin = 0; if (f.p !== 0 && (!fnode(f.p) || fnode(f.p).bin)) f.p = 0; f.n = funiq(f.n, f.p, f.id); } }); S.sel = []; S.ctx = null; toast(`Restored ${n} item${n === 1 ? '' : 's'}`); },
+  fshare: () => { S.ctx = null; toast('Share: pick people or groups, or make an SMB share'); },
+  fdl: () => { S.ctx = null; toast(`Download started for ${S.sel.length} item${S.sel.length === 1 ? '' : 's'}`); },
+  fdett: () => { S.fdet = !S.fdet; renderBench(); },
+  buy: a => { S.modal = { k:'buy', what:a }; renderBench(); },
+  buyok: () => { const [k, id] = S.modal.what.split(':'); S.modal = null; if (k === 'plan') { S.plan = id; log('billing.plan', `Plan changed to ${PNAME[id]}`); toast(`${PNAME[id]} is active on this NAS`); } else { const a = ADDONS.find(x => x[0] === id); if (!S.addons.includes(id)) S.addons.push(id); log('billing.addon', `${a[1]} added`); toast(`${a[1]} is active on this NAS`); } },
+  devadd: () => { if (S.devs.length >= devLimit()) { S.modal = { k:'devlim' }; return renderBench(); } S.devs.push(['New phone','Android','just now']); toast('Device paired. It starts syncing now.'); },
+  devrm: a => { const d = S.devs.splice(+a, 1)[0]; if (d) toast(`${d[0]} removed. It stops syncing now.`); },
   toast: a => toast(a),
   newinv: () => { S.form = { role:'member', exp:'7 days', quota:'250 GB', fold:['Family Photos'], apps:['Jellyfin'] }; S.modal = { k:'inv' }; S.drawer = null; if (cur().g !== 'admin' && S.scr !== 'settings') S.scr = 'invites'; renderBench(); setTimeout(() => { const f = $('#f-email'); if (f) f.focus(); }, 0); },
   createinv: () => {
@@ -417,8 +663,8 @@ const ACT = {
   pdiscard: () => { S.perms = clone(E.perms); S.dirty = false; renderBench(); },
   'revoke-s': a => { const s = S.sessions[+a]; if (!s) return; S.sessions.splice(+a, 1); log('session.revoke', `${s[0]} · ${s[1]}`); toast(`${s[1]} signed out within a second (message-bus)`); },
   revall: () => { const n = S.sessions.filter(s => !s[4]).length; S.sessions = S.sessions.filter(s => s[4]); log('session.revoke', `${n} sessions`); toast(`${n} sessions signed out`); },
-  req: a => { S.req = false; log('user.approve', a === '1' ? 'Plex install for Arjun Raman approved' : 'Plex install for Arjun Raman denied'); toast(a === '1' ? 'Approved · install starts on Arjun\u2019s behalf' : 'Denied · Arjun is notified'); },
-  install: a => toast(`${a}: dry run passed, compose up started`),
+  req: a => { S.req = false; S.notes = S.notes.filter(n => !n.req); if (a === '1' && !APPS.some(x => x[0] === 'Audiobookshelf')) APPS.push(['Audiobookshelf','#b5651d','running','0.1%','64 MB']); log('user.approve', a === '1' ? 'Audiobookshelf install for Arjun Raman approved' : 'Audiobookshelf install for Arjun Raman denied'); toast(a === '1' ? 'Approved · install starts on Arjun\u2019s behalf' : 'Denied · Arjun is notified'); },
+  install: a => { const s = STORE.find(x => x[0] === a); if (s && !APPS.some(x => x[0] === a)) APPS.push([s[0], s[1], 'running', '0.1%', '64 MB']); toast(`${a}: dry run passed, installing now`); },
   astep: a => { S.step = +a; renderBench(); },
   adone: () => { S.step = 0; S.scr = 'dashboard'; renderBench(); },
   tov2: a => { S.ver = 'v2'; S.plat = 'web'; S.scr = a; renderBench(); },
@@ -428,8 +674,8 @@ const ACT = {
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-k],[data-go],[data-act],[data-rs],[data-us],[data-jump],[data-open],[data-flow],[data-nav]');
   if (!t || t.disabled) return;
-  if (t.matches('tr,.li') && e.target.closest('select,input,textarea,button:not(.li)') && e.target.closest('select,input,textarea,button') !== t) return;
-  if (t.dataset.k) { S[t.dataset.k] = t.dataset.v; S.modal = null; S.drawer = null; renderBench(); return; }
+  if (t.matches('tr,.li,.tile') && e.target.closest('select,input,textarea,button:not(.li)') && e.target.closest('select,input,textarea,button') !== t) return;
+  if (t.dataset.k) { S[t.dataset.k] = t.dataset.v; S.modal = null; S.drawer = null; S.np = false; S.am = false; S.pal = false; S.menu = null; S.ctx = null; S.cop = false; renderBench(); return; }
   if (t.dataset.go) return go(t.dataset.go);
   if (t.dataset.us) { if (t.closest('#ui2sec')) return openOnBench('u2', t.dataset.us); S.us = t.dataset.us; if (!US[S.us].dev[S.dev]) S.dev = Object.keys(US[S.us].dev)[0]; renderBench(); return; }
   if (t.dataset.rs) { if (t.closest('#release')) return openOnBench('rel', t.dataset.rs); S.rs = t.dataset.rs; renderBench(); return; }
@@ -456,6 +702,48 @@ document.addEventListener('input', e => {
   S.q = t.value; const p = t.selectionStart; renderBench();
   const n = document.getElementById('w-q'); if (n) { n.focus(); n.setSelectionRange(p, p); }
 });
+
+/* ---------- proposed design: menus, right-click, keyboard, inline rename ---------- */
+/* A click re-renders the row, so the browser cannot pair two clicks into a dblclick on it. The second mousedown still reports detail 2. */
+let swallowUntil = 0;
+document.addEventListener('mousedown', e => {
+  if (S.ver !== 'v2' || S.scr !== 'files' || e.detail !== 2 || e.button !== 0) return;
+  const row = e.target.closest('#holder [data-fid]'); if (!row || e.target.closest('input,button')) return;
+  e.preventDefault(); swallowUntil = Date.now() + 500; S.lc = null; S.kb = true; ACT.fopen(row.dataset.fid);
+});
+document.addEventListener('click', e => {
+  if (S.ver !== 'v2') return;
+  if (Date.now() < swallowUntil && e.detail === 2) { swallowUntil = 0; e.stopPropagation(); return; }
+  const t = e.target.closest('[data-act],[data-go],[data-k]'), act = t && t.dataset.act;
+  let dirty = false;
+  if ((S.menu || S.ctx || S.am) && !['menu','am'].includes(act)) { S.menu = null; S.ctx = null; S.am = false; dirty = true; }
+  if (S.np && !e.target.closest('.np') && act !== 'np') { S.np = false; dirty = true; }
+  if (dirty && !t) renderBench();
+}, true);
+document.addEventListener('contextmenu', e => {
+  const row = e.target.closest && e.target.closest('#holder [data-fid]'); if (!row || S.ver !== 'v2' || S.scr !== 'files') return;
+  e.preventDefault();
+  const w = $('#holder .w'), r = w.getBoundingClientRect(), sc = r.width / w.offsetWidth, id = +row.dataset.fid;
+  if (!S.sel.includes(id)) S.sel = [id];
+  S.ctx = { x: Math.max(4, Math.min((e.clientX - r.left) / sc, w.offsetWidth - 190)), y: Math.max(4, Math.min((e.clientY - r.top) / sc, w.offsetHeight - 270)) };
+  S.menu = null; S.ren = null; S.kb = true; renderBench();
+});
+document.addEventListener('keydown', e => {
+  if (S.ver !== 'v2') return;
+  const t = e.target, k = e.key;
+  if (t.id === 'w-ren') { if (k === 'Enter') { e.preventDefault(); ACT.frenok(t.value); } else if (k === 'Escape') { e.stopPropagation(); S.ren = null; S.renv = null; renderBench(); } return; }
+  if (t.id === 'w-ask' && k === 'Enter') { e.preventDefault(); return ACT.asksend(); }
+  if (k === 'Escape' && (S.cop || S.np || S.am || S.pal || S.menu || S.ctx)) { S.cop = false; S.np = false; S.am = false; S.pal = false; S.menu = null; S.ctx = null; return renderBench(); }
+  if (!t.closest || !t.closest('#holder') || t.matches('input,textarea,select')) return;
+  const c = e.ctrlKey || e.metaKey, key = k.toLowerCase(), run = a => { e.preventDefault(); S.kb = true; ACT[a](); };
+  if (c && key === 'k') return run('pal');
+  if (S.scr !== 'files') return;
+  if (c && key === 'x') run('fcut'); else if (c && key === 'c') run('fcopy'); else if (c && key === 'v') run('fpaste');
+  else if (k === 'F2') run('fren'); else if (k === 'Delete') run('fdel');
+  else if (k === 'Enter' && t.matches('[data-fid]')) { e.preventDefault(); S.kb = true; ACT.fopen(t.dataset.fid); }
+  else if ((k === 'ArrowDown' || k === 'ArrowUp') && t.matches('[data-fid]')) { const n = k === 'ArrowDown' ? t.nextElementSibling : t.previousElementSibling; if (n && n.dataset.fid) { e.preventDefault(); S.sel = [+n.dataset.fid]; S.kb = true; renderBench(); } }
+});
+document.addEventListener('focusout', e => { if (!rendering && e.target.id === 'w-ren' && S.ren != null && +e.target.dataset.ren === S.ren) ACT.frenok(e.target.value); });
 
 /* ---------- static diagrams ---------- */
 function svgEl(w, h, label, inner, minw) { return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}" style="${minw ? `min-width:${minw}px` : ''}"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-mute"/></marker><marker id="ahA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="f-acc"/></marker></defs>${inner}</svg>`; }
@@ -537,7 +825,7 @@ function drawSitemap() {
   if (S.nav === 'v2') {
     const gl = ['core','ai','system','admin','native'];
     groups = gl.map(g => ({ t: E.groups[g], leaves: E.screens.filter(s => s.g === g && !s.hidden).map(s => ({ t: s.t, sub: s.r + (s.only ? '  (' + s.only.map(p => PL[p].name.split(' ')[0]).join(', ') + ')' : ''), open: 'v2:' + s.id })) }));
-    entry = [['Find your NAS','v2:pair'],['Sign in','v2:login'],['Accept invitation','v2:accept']]; shell = ['App shell','sidebar · rail · tab bar'];
+    entry = [['Find your NAS','v2:pair'],['Sign in','v2:login'],['Accept invitation','v2:accept']]; shell = ['App shell','curved sidebar · tab bar'];
   } else if (S.nav === 'u2') {
     const L = (id, sub) => ({ t: US[id].t, sub: sub || '/ui-v2/' + US[id].route, open: 'u2:' + id });
     groups = [{ t:'Main', leaves:['dashboard','files','storage','apps','analytics','alerts','system'].map(i => L(i)) },

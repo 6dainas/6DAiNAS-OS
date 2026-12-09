@@ -12,7 +12,7 @@
 <header class="top"><div class="in">
   <div class="brand"><i></i>6DAiNAS-OS</div>
   <nav class="scroll" id="secnav" aria-label="Sections">
-    <a href="#ecosystem">Ecosystem</a><a href="#release">Latest release</a><a href="#ui2sec">UI 2.0</a><a href="#bench">Screens</a><a href="#admin">Admin &amp; invites</a>
+    <a href="#ecosystem">Ecosystem</a><a href="#release">Latest release</a><a href="#ui2sec">UI 2.0</a><a href="#bench">Screens</a><a href="#review">Design review</a><a href="#notify">Notifications</a><a href="#admin">Admin &amp; invites</a>
     <a href="#architecture">Architecture</a><a href="#platforms">Platforms</a><a href="#flows">Flows</a>
     <a href="#navigation">Navigation map</a><a href="#v1v2">Inventory</a><a href="#ai">6D AI</a><a href="#roadmap">Roadmap</a>
   </nav>
@@ -56,7 +56,7 @@
 </div></section>
 
 <section class="band alt" id="bench"><div class="wrap">
-  <div class="sec-head"><div><h2>Screen bench</h2><p>Three modes. <b>Released v0.6.0-beta.7</b> and <b>UI 2.0 as built</b> are real screenshots whose click areas follow each interface&rsquo;s own navigation. <b>Proposed design</b> is my clickable wireframe set for every platform, including the admin console, which neither build has yet.</p></div></div>
+  <div class="sec-head"><div><h2>Screen bench</h2><p>Three modes. <b>Released v0.6.0-beta.7</b> and <b>UI 2.0 as built</b> are real screenshots whose click areas follow each interface&rsquo;s own navigation. <b>Proposed design</b> is the clickable design for every platform, revised on 9 December 2026: a curved glass sidebar, five themes, 6D AI as a drawer, a desktop-style file manager, a notification centre, and a free App Store kept apart from the paid Marketplace.</p></div></div>
   <div class="ctrls">
     <div class="seg" id="c-ver" role="group" aria-label="UI version"></div>
     <div class="seg" id="c-plat" role="group" aria-label="Platform"></div>
@@ -68,7 +68,87 @@
     <div class="stage" id="stage"><div class="holder" id="holder"></div></div>
     <aside class="spec" id="spec" aria-live="polite"></aside>
   </div>
-  <p class="note">Names, emails, apps and numbers are sample data in both modes. Admin changes you make in V2 are kept only in this page.</p>
+  <p class="note">Names, emails, apps and numbers are sample data. Marketplace prices and limits are placeholders. What you change on the bench (files, themes, purchases, admin edits) is kept only in this page.</p>
+  <ul class="note" style="padding-left:18px;margin:6px 0 0">
+    <li><b>Themes:</b> Proposed design › Settings › Appearance. Pick one of five, then try Glass effect Full, Reduced and Off.</li>
+    <li><b>Files:</b> New › Folder, type a name, Enter. Select a file, Cut, double-click a folder, Paste. Right-click any row. F2 renames, Del sends to the recycle bin with Undo.</li>
+    <li><b>Notifications:</b> the bell opens the panel; Approve or Deny the request; Settings › Notifications › Send a test notification.</li>
+    <li><b>6D AI:</b> Ask 6D AI in the header opens the drawer. The suggestions change with the page you are on.</li>
+    <li><b>Marketplace:</b> Device apps › Add a device shows what happens at the plan limit; Plans › Upgrade walks through checkout.</li>
+  </ul>
+</div></section>
+
+<section class="band" id="review"><div class="wrap">
+  <div class="sec-head"><div><h2>Design review <span class="tag t-new" style="vertical-align:middle">2026-12-09</span></h2><p>UI 2.0 as built was rendered from generated mock-up images. It has the features; the proposed design has the clearer layout. This revision keeps the first and applies the second.</p></div></div>
+  <div class="grid2">
+    <div class="card"><h3>Kept from UI 2.0 as built</h3><ul>
+      <li>Live data wiring for CPU, memory, drives and containers.</li>
+      <li>The Apps feature set: filters, CPU and RAM per app, Restart, Logs, Update, custom Compose installs with a dry run.</li>
+      <li>File operations confined to <code>/DATA</code>, with the server refusing traversal and symlinks.</li>
+      <li>Storage and Terminal &amp; Logs, which the earlier proposal had dropped. Both are back as Storage and Logs.</li>
+    </ul></div>
+    <div class="card"><h3>Changed, and why</h3><ul>
+      <li><b>Copilot column on every page</b> took a fifth of the width and repeated the same greeting. Now a drawer behind Ask 6D AI.</li>
+      <li><b>The same number in four places</b> (storage 51% in the sidebar, a tile, a card and the status bar). Each fact now appears once.</li>
+      <li><b>Five stat tiles on every page</b>, including "Folders 4". Tiles stay only on Dashboard and Analytics.</li>
+      <li><b>"Not reported" and developer text</b> on the dashboard. A value that is missing is left out, and said once where it matters.</li>
+      <li><b>Disabled features shown as large cards and greyed toolbars.</b> A control appears when it can be used.</li>
+      <li><b>Truncated names</b> ("Open W…", "Paperle…"). Names wrap or get the room.</li>
+      <li><b>Status by colour alone.</b> Every state now has a shape and a word: ✓ Running, ▲ Warning, ! Critical.</li>
+    </ul></div>
+    <div class="card"><h3>Decisions in this revision</h3><ul>
+      <li><b>Sidebar:</b> the curved glass sidebar from the supplied prototype, with profile, expandable Storage and Apps, a system status tile, and an icons-only mode.</li>
+      <li><b>Themes:</b> five built in, chosen in Settings › Appearance and saved per user: Arctic Glass, Violet Nebula, Emerald Circuit, Solar Amber, Daylight. Glass can be Full, Reduced or Off.</li>
+      <li><b>6D AI:</b> a drawer that opens only from Ask 6D AI, with suggestions for the current page.</li>
+      <li><b>App Store:</b> free and open-source apps only, licence on every card.</li>
+      <li><b>Marketplace:</b> paid plans and add-ons from 6DAiNAS: access levels, sync control, number of sync devices, Connect for mail, cloud and remote access, and the device apps.</li>
+      <li><b>Files:</b> works like a desktop file manager: New folder and file, Cut, Copy, Paste, Rename, right-click menu, recycle bin with Undo.</li>
+      <li><b>Notifications:</b> one bell, one panel, one history page, per-topic channel settings. See the next section.</li>
+    </ul></div>
+    <div class="card"><h3>Build order, once this is approved</h3><ol class="steps">
+      <li><b>Tokens and themes:</b> the five palettes, type scale, one card style, state shapes.</li>
+      <li><b>Shell:</b> curved sidebar, header, 6D AI drawer, account menu, search.</li>
+      <li><b>Dashboard</b> on live data.</li>
+      <li><b>Files:</b> command bar, clipboard, inline rename, context menu. Recycle bin needs a new backend endpoint.</li>
+      <li><b>Notifications:</b> panel and Alerts first on the existing event store, then preferences and channels.</li>
+      <li><b>Apps, App Store, Storage, Logs, Settings.</b></li>
+      <li><b>Marketplace:</b> last, because it needs the account service and entitlements.</li>
+      <li><b>Phone and tablet layouts, then an accessibility pass</b> (contrast per theme, keyboard, reduced motion and transparency).</li>
+    </ol>
+    <p class="note">Still to decide: prices and limits for each plan, which add-ons ship first, and whether Daylight is offered at launch or after the contrast audit.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="notify"><div class="wrap">
+  <div class="sec-head"><div><h2>Notifications: one pipeline, four channels</h2><p>Today the built UI reads stored events and has no read state, no preferences and no delivery outside the page. This is the proposed path from an event to the person.</p></div></div>
+  <div class="grid3">
+    <div class="card"><h3>1. Event</h3><p>Services already publish to the message bus: app state, storage, sign-ins, security sensors. <span class="tag t-live">Live</span></p><p class="note"><code>/v2/message_bus/event/:source/:name</code></p></div>
+    <div class="card"><h3>2. Rule</h3><p>A notification service maps each event to a topic, a level and one action, merges repeats (one alert for 400 failed logins) and decides who may see it by role. <span class="tag t-new">New</span></p></div>
+    <div class="card"><h3>3. Delivery</h3><p>In-app over the existing socket; email through SMTP; phone push through the Connect relay; desktop app toast. Each person chooses topics per channel, with quiet hours and a daily summary. <span class="tag t-new">New</span></p></div>
+  </div>
+  <div class="tw" style="margin-top:18px"><table class="stack"><thead><tr><th>Topic</th><th>Example</th><th>Level</th><th>Default channels</th></tr></thead><tbody>
+    <tr><td data-l="Topic"><b>Security</b></td><td data-l="Example">Address blocked after failed sign-ins; sensor rules out of date</td><td data-l="Level">Critical or Warning</td><td data-l="Channels">In-app, email, push, desktop</td></tr>
+    <tr><td data-l="Topic"><b>Storage and drives</b></td><td data-l="Example">Drive reports reallocated sectors; pool above 90%</td><td data-l="Level">Warning, Critical when failing</td><td data-l="Channels">In-app, email, push</td></tr>
+    <tr><td data-l="Topic"><b>Apps and updates</b></td><td data-l="Example">Update available; app stopped unexpectedly</td><td data-l="Level">Info or Warning</td><td data-l="Channels">In-app</td></tr>
+    <tr><td data-l="Topic"><b>Access requests and users</b></td><td data-l="Example">A member asks to install an app; invitation accepted</td><td data-l="Level">Warning (needs an answer) or Done</td><td data-l="Channels">In-app, email, push, desktop</td></tr>
+    <tr><td data-l="Topic"><b>Backup and sync</b></td><td data-l="Example">Photo backup finished; sync conflict copy created</td><td data-l="Level">Done or Warning</td><td data-l="Channels">In-app, push</td></tr>
+    <tr><td data-l="Topic"><b>System</b></td><td data-l="Example">Update installed; service restarted</td><td data-l="Level">Info</td><td data-l="Channels">In-app</td></tr>
+  </tbody></table></div>
+  <div class="grid2" style="margin-top:18px">
+    <div class="card"><h3>In the interface</h3><ul>
+      <li><b>Bell:</b> unread count; panel with All, Unread and Requests; every row has one action and a dismiss.</li>
+      <li><b>Toast:</b> for what happens while you watch, with Undo where it applies.</li>
+      <li><b>Banner:</b> Critical alerts stay at the top of the page until acknowledged.</li>
+      <li><b>Alerts page:</b> the full history with level and topic filters.</li>
+      <li><b>Settings › Notifications:</b> topic by channel grid, quiet hours, daily summary, test button. Critical always comes through.</li>
+    </ul></div>
+    <div class="card"><h3>Build in four steps</h3><ol class="steps">
+      <li><b>N1:</b> panel, Alerts page and toasts on the existing <code>/v2/users/events</code> store and socket. No backend change.</li>
+      <li><b>N2:</b> notification service: read state, levels, merge rules, <code>/v2/notifications</code>, preferences.</li>
+      <li><b>N3:</b> email through SMTP, with the test button.</li>
+      <li><b>N4:</b> phone push and desktop toasts through the Connect relay, once the device apps pair.</li>
+    </ol></div>
+  </div>
 </div></section>
 
 <section class="band" id="admin"><div class="wrap">
