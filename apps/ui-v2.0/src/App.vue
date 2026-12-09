@@ -38,7 +38,7 @@ const searchPlaceholder = computed(() => route.name === 'apps'
   : route.name === 'alerts' ? 'Filter alerts and notifications...'
     : route.name === 'network' ? 'Filter adapters, services or ports...'
       : route.name === 'security' ? 'Filter controls, events or services...'
-        : route.name === 'store' ? 'Search registered AI catalogs...'
+        : route.name === 'store' ? 'Search the App Store...'
           : route.name === 'marketplace' ? 'Search marketplace applications...'
             : route.name === 'connect' ? 'Filter peers, connections, shares or events...'
     : route.name === 'dashboard' ? 'Filter running applications...' : 'Search is unavailable on this page')

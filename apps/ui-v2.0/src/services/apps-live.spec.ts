@@ -80,6 +80,49 @@ describe('LiveAppsService', () => {
     )
   })
 
+  it('always says whether the data folders go when uninstalling, because the server deletes them by default', async () => {
+    apiRequestMock.mockResolvedValue({ message: 'accepted' })
+    const service = new LiveAppsService()
+    await service.uninstall('photo box', false)
+    expect(apiRequestMock).toHaveBeenLastCalledWith('/v2/app_management/compose/photo%20box?delete_config_folder=false', { method: 'DELETE' })
+    await service.uninstall('photos', true)
+    expect(apiRequestMock).toHaveBeenLastCalledWith('/v2/app_management/compose/photos?delete_config_folder=true', { method: 'DELETE' })
+  })
+
+  it('reads the Compose file as YAML and refuses an empty answer', async () => {
+    apiRequestMock.mockResolvedValue('name: photos\nservices: {}\n')
+    const service = new LiveAppsService()
+    await expect(service.getComposeFile('photos')).resolves.toContain('name: photos')
+    expect(apiRequestMock).toHaveBeenLastCalledWith('/v2/app_management/compose/photos', { headers: { Accept: 'application/yaml' } })
+    apiRequestMock.mockResolvedValue({ data: {} })
+    await expect(service.getComposeFile('photos')).rejects.toThrow('did not return a Compose file')
+  })
+
+  it('prefers the owner\'s tips, then the store\'s, then nothing', async () => {
+    const service = new LiveAppsService()
+    apiRequestMock.mockResolvedValue({ data: { store_info: { tips: { custom: ' Mine ', before_install: { en_us: 'Store' } } } } })
+    await expect(service.getTips('photos')).resolves.toBe('Mine')
+    apiRequestMock.mockResolvedValue({ data: { store_info: { tips: { before_install: { en_us: 'Store' } } } } })
+    await expect(service.getTips('photos')).resolves.toBe('Store')
+    apiRequestMock.mockResolvedValue({ data: { store_info: {} } })
+    await expect(service.getTips('photos')).resolves.toBe('')
+  })
+
+  it('checks a changed Compose file with a dry run before applying it to the app', async () => {
+    apiRequestMock.mockResolvedValue({ message: 'ok' })
+    const service = new LiveAppsService()
+    await service.validateSettings('photos', 'name: photos\nservices: {}\n')
+    expect(apiRequestMock).toHaveBeenLastCalledWith(
+      '/v2/app_management/compose/photos?dry_run=true&check_port_conflict=true',
+      expect.objectContaining({ method: 'PUT', headers: { 'Content-Type': 'application/yaml' } }),
+    )
+    await service.applySettings('photos', 'name: photos\nservices: {}\n')
+    expect(apiRequestMock).toHaveBeenLastCalledWith(
+      '/v2/app_management/compose/photos?dry_run=false&check_port_conflict=true',
+      expect.objectContaining({ method: 'PUT', body: 'name: photos\nservices: {}\n' }),
+    )
+  })
+
   it('validates compose YAML with a dry run and a port-conflict check', async () => {
     apiRequestMock.mockResolvedValue({ message: 'only validation has been done' })
     const yaml = 'name: web\nservices:\n  web:\n    image: nginx\n'

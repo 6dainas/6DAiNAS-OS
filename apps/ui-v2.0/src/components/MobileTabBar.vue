@@ -21,7 +21,12 @@ const tabs: { label: string, icon: IconName, path: string }[] = [
   { label: 'Alerts', icon: 'alert', path: '/alerts' },
 ]
 
-const onTab = computed(() => tabs.some((tab) => tab.path === props.currentPath))
+/** The App Store is the second page of Apps, as in the sidebar, so the Apps tab stays lit there. */
+function isOn(path: string): boolean {
+  return path === props.currentPath || (path === '/apps' && props.currentPath === '/store')
+}
+
+const onTab = computed(() => tabs.some((tab) => isOn(tab.path)))
 </script>
 
 <template>
@@ -30,7 +35,7 @@ const onTab = computed(() => tabs.some((tab) => tab.path === props.currentPath))
       v-for="tab in tabs"
       :key="tab.path"
       class="mobile-tab"
-      :class="{ active: tab.path === currentPath }"
+      :class="{ active: isOn(tab.path) }"
       :href="`/ui-v2/#${tab.path}`"
       :aria-current="tab.path === currentPath ? 'page' : undefined"
     >

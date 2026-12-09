@@ -1,87 +1,102 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
-  Activity,
-  AlertTriangle,
-  Boxes,
-  CheckCircle2,
-  ExternalLink,
-  FileText,
-  Grid2X2,
-  HeartPulse,
-  List,
-  LoaderCircle,
-  Play,
-  RefreshCw,
-  RotateCw,
-  Search,
-  X,
+  AlertTriangle, ChevronDown, Download, ExternalLink, FileText, HeartPulse, Lightbulb, MoreHorizontal, Play, Plus, RefreshCw, RotateCw,
+  Settings, Square, Store, Trash2, X,
 } from '@lucide/vue'
+import AppSettingsDialog from '@/components/AppSettingsDialog.vue'
 import CustomAppInstallDialog from '@/components/CustomAppInstallDialog.vue'
 import { useApps } from '@/composables/use-apps'
 import { useModalFocus } from '@/composables/use-modal-focus'
 import { appsService } from '@/services/apps'
 import type { AppLifecycleAction, ManagedApp } from '@/types/apps'
+import { downloadText } from '@/utils/download'
+
+/*
+ * Apps, UI 2.0 final design. Each installed app is a card: its state, what it
+ * uses, and Open, Stop or Start, Restart and Logs. A waiting update is a mark
+ * on the card; the update itself, Tips, Settings, the health check, the
+ * Compose file and Uninstall are in the card's menu. Anything that interrupts
+ * people asks first.
+ */
+
+type Filter = 'all' | 'running' | 'stopped' | 'attention' | 'updates'
+type SortMode = 'name' | 'state' | 'resource'
+type Pending =
+  | { kind: 'lifecycle'; app: ManagedApp; action: AppLifecycleAction }
+  | { kind: 'update'; app: ManagedApp }
+  | { kind: 'uninstall'; app: ManagedApp }
+
+const ATTENTION = ['created', 'restarting', 'dead', 'unknown']
 
 const props = withDefaults(defineProps<{ searchQuery?: string }>(), { searchQuery: '' })
 const { snapshot, loading, refreshing, error, refreshApps, startAppsPolling, stopAppsPolling } = useApps()
-const statusFilter = ref('all')
-const localQuery = ref('')
-const sortBy = ref<'name' | 'status' | 'resource'>('name')
-const viewMode = ref<'grid' | 'list'>('grid')
-const operationMessage = ref('')
-const operationError = ref('')
-const pending = ref<{ app: ManagedApp; kind: 'lifecycle' | 'update'; action?: AppLifecycleAction } | null>(null)
-const actionRunning = ref(false)
+
+const filter = ref<Filter>('all')
+const sortBy = ref<SortMode>('name')
+const notice = ref('')
+const failure = ref('')
+const pending = ref<Pending | null>(null)
+const deleteSettings = ref(false)
+const working = ref(false)
+const menuFor = ref<string | null>(null)
+const addMenuOpen = ref(false)
 const logApp = ref<ManagedApp | null>(null)
 const logs = ref('')
 const logsLoading = ref(false)
 const logsError = ref('')
-const healthStates = ref<Record<string, boolean | 'checking'>>({})
+const health = ref<Record<string, boolean | 'checking'>>({})
+const customInstallOpen = ref(false)
+const settingsApp = ref<ManagedApp | null>(null)
+const tipsApp = ref<ManagedApp | null>(null)
+const tips = ref('')
+const tipsLoading = ref(false)
+const tipsError = ref('')
 const confirmDialog = ref<HTMLElement | null>(null)
 const logsDialog = ref<HTMLElement | null>(null)
-const customInstallOpen = ref(false)
+const tipsDialog = ref<HTMLElement | null>(null)
 
-function onCustomInstalled(name: string): void {
-  operationError.value = ''
-  operationMessage.value = name ? `${name} installation started.` : 'Custom app installation started.'
-}
+const apps = computed(() => snapshot.value?.apps ?? [])
+const isRunning = (app: ManagedApp): boolean => app.status === 'running'
+const isStopped = (app: ManagedApp): boolean => app.status === 'exited'
+const needsAttention = (app: ManagedApp): boolean => ATTENTION.includes(app.status)
 
-const searchTerms = computed(() => [props.searchQuery, localQuery.value]
-  .flatMap((value) => value.trim().toLocaleLowerCase().split(/\s+/))
-  .filter(Boolean))
+const counts = computed(() => ({
+  all: apps.value.length,
+  running: apps.value.filter(isRunning).length,
+  stopped: apps.value.filter(isStopped).length,
+  attention: apps.value.filter(needsAttention).length,
+  updates: apps.value.filter((app) => app.updateAvailable).length,
+}))
+const filters: Array<{ id: Filter; name: string }> = [
+  { id: 'all', name: 'All' },
+  { id: 'running', name: 'Running' },
+  { id: 'stopped', name: 'Stopped' },
+  { id: 'attention', name: 'Needs attention' },
+  { id: 'updates', name: 'Updates' },
+]
 
-const filteredApps = computed(() => {
-  const apps = snapshot.value?.apps ?? []
-  return apps.filter((app) => {
-    const searchable = `${app.name} ${app.category} ${app.status} ${app.updateVersion || ''}`.toLocaleLowerCase()
-    const matchesSearch = searchTerms.value.every((term) => searchable.includes(term))
-    const matchesStatus = statusFilter.value === 'all'
-      || statusFilter.value === 'updates' && app.updateAvailable
-      || statusFilter.value === 'attention' && ['created', 'restarting', 'dead', 'unknown'].includes(app.status)
-      || app.status === statusFilter.value
-    return matchesSearch && matchesStatus
-  }).sort((left, right) => {
-    if (sortBy.value === 'status') return left.status.localeCompare(right.status) || left.name.localeCompare(right.name)
-    if (sortBy.value === 'resource') {
-      const rightResource = Math.max(right.cpuPercent, right.memoryPercent)
-      const leftResource = Math.max(left.cpuPercent, left.memoryPercent)
-      return rightResource - leftResource || left.name.localeCompare(right.name)
-    }
-    return left.name.localeCompare(right.name)
+const terms = computed(() => props.searchQuery.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean))
+const visibleApps = computed(() => apps.value
+  .filter((app) => {
+    const text = `${app.name} ${app.category} ${app.status} ${app.updateVersion || ''}`.toLocaleLowerCase()
+    if (!terms.value.every((term) => text.includes(term))) return false
+    if (filter.value === 'running') return isRunning(app)
+    if (filter.value === 'stopped') return isStopped(app)
+    if (filter.value === 'attention') return needsAttention(app)
+    if (filter.value === 'updates') return app.updateAvailable
+    return true
   })
+  .sort((left, right) => {
+    if (sortBy.value === 'state') return left.status.localeCompare(right.status) || left.name.localeCompare(right.name)
+    if (sortBy.value === 'resource') return Math.max(right.cpuPercent, right.memoryPercent) - Math.max(left.cpuPercent, left.memoryPercent) || left.name.localeCompare(right.name)
+    return left.name.localeCompare(right.name)
+  }))
+
+const summary = computed(() => {
+  const updates = counts.value.updates
+  return `${counts.value.all} installed · ${counts.value.running} running · ${updates} update${updates === 1 ? '' : 's'}`
 })
-
-const topResourceApps = computed(() => [...(snapshot.value?.apps ?? [])]
-  .filter((app) => app.cpuPercent > 0 || app.memoryBytes > 0)
-  .sort((left, right) => (right.memoryBytes + right.cpuPercent * 10_000_000)
-    - (left.memoryBytes + left.cpuPercent * 10_000_000))
-  .slice(0, 5))
-
-const appsNeedingAttention = computed(() => (snapshot.value?.apps ?? [])
-  .filter((app) => ['created', 'restarting', 'dead', 'unknown'].includes(app.status)))
-
-const updateApps = computed(() => (snapshot.value?.apps ?? []).filter((app) => app.updateAvailable))
 
 function formatBytes(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0 B'
@@ -90,53 +105,89 @@ function formatBytes(value: number): string {
   return `${(value / 1024 ** index).toFixed(index ? 1 : 0)} ${units[index]}`
 }
 
-function statusLabel(status: string): string {
-  return status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Unknown'
+/** State as a shape and a word, never colour alone. */
+function stateOf(app: ManagedApp): { tone: 'ok' | 'muted' | 'warn' | 'bad'; mark: string; label: string } {
+  if (isRunning(app)) return { tone: 'ok', mark: '✓', label: 'Running' }
+  if (isStopped(app)) return { tone: 'muted', mark: '■', label: 'Stopped' }
+  if (app.status === 'restarting') return { tone: 'warn', mark: '▲', label: 'Restarting' }
+  if (app.status === 'dead') return { tone: 'bad', mark: '!', label: 'Dead' }
+  if (app.status === 'created') return { tone: 'warn', mark: '▲', label: 'Not started' }
+  return { tone: 'warn', mark: '▲', label: 'Unknown state' }
 }
 
 function fallback(app: ManagedApp): string {
   return app.name.split(/[\s-_]+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'AP'
 }
 
-function requestLifecycle(app: ManagedApp): void {
-  const action: AppLifecycleAction = app.status === 'running' ? 'restart' : 'start'
-  pending.value = { app, kind: 'lifecycle', action }
+function closeMenus(): void {
+  menuFor.value = null
+  addMenuOpen.value = false
 }
 
-function requestUpdate(app: ManagedApp): void {
-  pending.value = { app, kind: 'update' }
+function afterAction(message: string): void {
+  notice.value = message
+  window.setTimeout(() => void refreshApps(true), 1_500)
 }
 
-function closeConfirmation(): void {
-  if (!actionRunning.value) pending.value = null
-}
-
-function closeLogs(): void {
-  logApp.value = null
-}
-
-async function confirmAction(): Promise<void> {
-  if (!pending.value) return
-  actionRunning.value = true
-  operationError.value = ''
-  operationMessage.value = ''
-  const action = pending.value
+async function run(work: () => Promise<void>, fallbackMessage: string): Promise<boolean> {
+  working.value = true
+  failure.value = ''
+  notice.value = ''
   try {
-    if (action.kind === 'update') await appsService.updateApp(action.app.id)
-    else await appsService.setLifecycle(action.app.id, action.action || 'restart')
-    operationMessage.value = action.kind === 'update'
-      ? `${action.app.name} update started.`
-      : `${action.app.name} ${action.action} requested.`
-    pending.value = null
-    window.setTimeout(() => void refreshApps(true), 1_500)
+    await work()
+    return true
   } catch (reason) {
-    operationError.value = reason instanceof Error ? reason.message : 'The application action failed.'
+    failure.value = reason instanceof Error ? reason.message : fallbackMessage
+    return false
   } finally {
-    actionRunning.value = false
+    working.value = false
   }
 }
 
+/** Starting an app interrupts nobody, so it does not ask. */
+async function startApp(app: ManagedApp): Promise<void> {
+  closeMenus()
+  if (await run(() => appsService.setLifecycle(app.id, 'start'), `${app.name} could not be started.`)) afterAction(`${app.name} is starting.`)
+}
+
+function ask(next: Pending): void {
+  closeMenus()
+  settingsApp.value = null
+  deleteSettings.value = false
+  failure.value = ''
+  pending.value = next
+}
+
+function closeConfirmation(): void {
+  if (!working.value) pending.value = null
+}
+
+async function confirmPending(): Promise<void> {
+  const action = pending.value
+  if (!action) return
+  const name = action.app.name
+  const done = await run(async () => {
+    if (action.kind === 'update') await appsService.updateApp(action.app.id)
+    else if (action.kind === 'uninstall') await appsService.uninstall(action.app.id, deleteSettings.value)
+    else await appsService.setLifecycle(action.app.id, action.action)
+  }, `The action on ${name} failed.`)
+  if (!done) return
+  pending.value = null
+  afterAction(action.kind === 'update' ? `${name} is updating.` : action.kind === 'uninstall' ? `${name} is being uninstalled.` : action.action === 'stop' ? `${name} is stopping.` : `${name} is restarting.`)
+}
+
+const pendingCopy = computed(() => {
+  const action = pending.value
+  if (!action) return null
+  const name = action.app.name
+  if (action.kind === 'update') return { title: `Update ${name}${action.app.updateVersion ? ` to ${action.app.updateVersion}` : ''}?`, body: 'The app restarts on the new version. People using it are interrupted for a moment.', confirm: 'Update', danger: false }
+  if (action.kind === 'uninstall') return { title: `Uninstall ${name}?`, body: 'The app, its containers, its images and its Docker volumes are removed from this NAS.', confirm: 'Uninstall', danger: true }
+  if (action.action === 'stop') return { title: `Stop ${name}?`, body: 'People using it lose access until you start it again.', confirm: 'Stop', danger: false }
+  return { title: `Restart ${name}?`, body: 'People using it are interrupted while it comes back.', confirm: 'Restart', danger: false }
+})
+
 async function showLogs(app: ManagedApp): Promise<void> {
+  closeMenus()
   logApp.value = app
   logs.value = ''
   logsError.value = ''
@@ -144,191 +195,254 @@ async function showLogs(app: ManagedApp): Promise<void> {
   try {
     logs.value = await appsService.getLogs(app.id, 200)
   } catch (reason) {
-    logsError.value = reason instanceof Error ? reason.message : 'Unable to load application logs.'
+    logsError.value = reason instanceof Error ? reason.message : 'The logs did not load.'
   } finally {
     logsLoading.value = false
   }
 }
 
+function closeLogs(): void {
+  logApp.value = null
+}
+
 async function checkHealth(app: ManagedApp): Promise<void> {
-  healthStates.value = { ...healthStates.value, [app.id]: 'checking' }
+  closeMenus()
+  health.value = { ...health.value, [app.id]: 'checking' }
   try {
-    const healthy = await appsService.checkHealth(app.id)
-    healthStates.value = { ...healthStates.value, [app.id]: healthy }
+    health.value = { ...health.value, [app.id]: await appsService.checkHealth(app.id) }
   } catch (reason) {
-    operationError.value = reason instanceof Error ? reason.message : 'Unable to check application health.'
-    const next = { ...healthStates.value }
+    failure.value = reason instanceof Error ? reason.message : `The health of ${app.name} could not be checked.`
+    const next = { ...health.value }
     delete next[app.id]
-    healthStates.value = next
+    health.value = next
   }
 }
 
+async function showTips(app: ManagedApp): Promise<void> {
+  closeMenus()
+  tipsApp.value = app
+  tips.value = ''
+  tipsError.value = ''
+  tipsLoading.value = true
+  try {
+    tips.value = await appsService.getTips(app.id)
+  } catch (reason) {
+    tipsError.value = reason instanceof Error ? reason.message : 'The tips did not load.'
+  } finally {
+    tipsLoading.value = false
+  }
+}
+
+function closeTips(): void {
+  tipsApp.value = null
+}
+
+function openSettings(app: ManagedApp): void {
+  closeMenus()
+  failure.value = ''
+  settingsApp.value = app
+}
+
+function onSettingsSaved(name: string): void {
+  afterAction(`The new Compose file for ${name} is being applied.`)
+}
+
+async function exportCompose(app: ManagedApp): Promise<void> {
+  closeMenus()
+  failure.value = ''
+  try {
+    downloadText(`${app.id}-docker-compose.yml`, await appsService.getComposeFile(app.id), 'application/yaml')
+  } catch (reason) {
+    failure.value = reason instanceof Error ? reason.message : `The Compose file of ${app.name} could not be exported.`
+  }
+}
+
+function onCustomInstalled(name: string): void {
+  failure.value = ''
+  notice.value = name ? `${name} is being installed.` : 'The custom app is being installed.'
+}
+
+function onDocumentKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && (menuFor.value || addMenuOpen.value)) closeMenus()
+}
+
 useModalFocus(computed(() => Boolean(pending.value)), confirmDialog, closeConfirmation, {
-  canClose: () => !actionRunning.value,
+  canClose: () => !working.value,
   initialFocus: '[data-modal-initial-focus]',
 })
 useModalFocus(computed(() => Boolean(logApp.value)), logsDialog, closeLogs, {
   initialFocus: '[data-modal-initial-focus]',
 })
+useModalFocus(computed(() => Boolean(tipsApp.value)), tipsDialog, closeTips, {
+  initialFocus: '[data-modal-initial-focus]',
+})
 
-onMounted(startAppsPolling)
-onBeforeUnmount(stopAppsPolling)
+onMounted(() => {
+  document.addEventListener('keydown', onDocumentKeydown)
+  startAppsPolling()
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onDocumentKeydown)
+  stopAppsPolling()
+})
 </script>
 
 <template>
-  <main class="dashboard-page apps-page">
-    <div v-if="snapshot" class="apps-content">
-      <div class="apps-page-heading">
-        <div><p>APPLICATION MANAGEMENT</p><h1>Apps</h1><span>Manage installed applications, resources, health and updates.</span></div>
-        <button type="button" :disabled="refreshing" @click="refreshApps(true)">
-          <RefreshCw :size="15" :class="{ spinning: refreshing }" /> Refresh
-        </button>
-      </div>
-
-      <div v-if="snapshot.warnings.length" class="apps-notice warning"><AlertTriangle :size="15" /> {{ snapshot.warnings.join(' ') }}</div>
-      <div v-if="operationMessage" class="apps-notice success"><CheckCircle2 :size="15" /> {{ operationMessage }}</div>
-      <div v-if="operationError" class="apps-notice error"><AlertTriangle :size="15" /> {{ operationError }}</div>
-
-      <section class="app-summary-grid" aria-label="Application summary">
-        <article class="dashboard-card"><span class="tone-blue"><Boxes :size="21" /></span><div><small>Installed Apps</small><strong>{{ snapshot.installedCount }}</strong><p>Live app inventory</p></div></article>
-        <article class="dashboard-card"><span class="tone-green"><Play :size="21" /></span><div><small>Running</small><strong>{{ snapshot.runningCount }}</strong><p>{{ Math.round(snapshot.runningCount / Math.max(snapshot.installedCount, 1) * 100) }}% of installed</p></div></article>
-        <article class="dashboard-card"><span class="tone-amber"><RefreshCw :size="21" /></span><div><small>Updates Available</small><strong>{{ snapshot.updateCount }}</strong><p>From registered stores</p></div></article>
-        <article class="dashboard-card"><span class="tone-violet"><AlertTriangle :size="21" /></span><div><small>Needs Attention</small><strong>{{ snapshot.attentionCount }}</strong><p>Non-standard states</p></div></article>
-        <article class="dashboard-card"><span class="tone-cyan"><Activity :size="21" /></span><div><small>Resource Watch</small><strong>{{ snapshot.resourceWatchCount }}</strong><p>Above 80% usage</p></div></article>
-      </section>
-
-      <section class="dashboard-card installed-apps-panel">
-        <div class="apps-toolbar">
-          <label class="apps-local-search">
-            <Search :size="15" />
-            <span class="sr-only">Search installed applications</span>
-            <input v-model="localQuery" type="search" placeholder="Search installed apps…">
-            <output aria-live="polite">{{ filteredApps.length }} of {{ snapshot.installedCount }} apps</output>
-          </label>
-          <div class="apps-status-filters" role="group" aria-label="Filter applications by status">
-            <button v-for="filter in ['all', 'running', 'exited', 'attention', 'updates']" :key="filter" type="button" :class="{ active: statusFilter === filter }" @click="statusFilter = filter">
-              {{ filter.charAt(0).toUpperCase() + filter.slice(1) }}
+  <main class="dashboard-page" @click="closeMenus">
+    <div v-if="snapshot" class="apps-v2">
+      <header class="ui-title">
+        <div>
+          <h1>Apps</h1>
+          <p>{{ summary }}</p>
+        </div>
+        <div class="ui-title-actions">
+          <button class="ui-button" type="button" :disabled="refreshing || loading" @click="refreshApps(true)">
+            <RefreshCw :size="14" :class="{ spinning: refreshing }" aria-hidden="true" /> Refresh
+          </button>
+          <div class="ui-menu-anchor">
+            <button class="ui-button" type="button" aria-haspopup="menu" :aria-expanded="addMenuOpen" @click.stop="addMenuOpen = !addMenuOpen; menuFor = null">
+              <Plus :size="15" aria-hidden="true" /> Add <ChevronDown :size="14" aria-hidden="true" />
             </button>
+            <div v-if="addMenuOpen" class="ui-menu ui-menu-right" role="menu" aria-label="Add">
+              <button type="button" role="menuitem" @click="closeMenus(); customInstallOpen = true"><FileText :size="15" aria-hidden="true" /> Custom app from a Compose file</button>
+            </div>
           </div>
-          <label class="apps-sort-control"><span>Sort</span><select v-model="sortBy" aria-label="Sort installed applications"><option value="name">Name</option><option value="status">Status</option><option value="resource">Resource use</option></select></label>
-          <div class="apps-view-toggle" role="group" aria-label="Application view">
-            <button type="button" aria-label="Grid view" :aria-pressed="viewMode === 'grid'" :class="{ active: viewMode === 'grid' }" @click="viewMode = 'grid'"><Grid2X2 :size="15" /></button>
-            <button type="button" aria-label="List view" :aria-pressed="viewMode === 'list'" :class="{ active: viewMode === 'list' }" @click="viewMode = 'list'"><List :size="15" /></button>
-          </div>
-          <button type="button" class="apps-add-button" aria-haspopup="dialog" @click="customInstallOpen = true">+ Add App</button>
+          <a class="ui-button primary" href="/ui-v2/#/store"><Store :size="15" aria-hidden="true" /> Open App Store</a>
         </div>
+      </header>
 
-        <div class="managed-app-grid" :class="{ 'list-view': viewMode === 'list' }">
-          <article v-for="app in filteredApps" :key="app.id" class="managed-app-card">
-            <div class="managed-app-topline">
-              <span class="managed-app-icon"><img v-if="app.iconUrl" :src="app.iconUrl" alt=""><strong v-else>{{ fallback(app) }}</strong></span>
-              <div class="managed-app-title"><strong>{{ app.name }}</strong><small>{{ app.category }}</small></div>
-              <span class="managed-app-status" :class="app.status">{{ statusLabel(app.status) }}</span>
-            </div>
-            <div class="managed-app-usage">
-              <span>CPU {{ app.cpuPercent.toFixed(1) }}%</span><i />
-              <span>RAM {{ formatBytes(app.memoryBytes) }}</span>
-              <em v-if="app.updateAvailable">Update {{ app.updateVersion || 'available' }}</em>
-            </div>
-            <div class="managed-app-actions">
-              <a v-if="app.launchUrl" :href="app.launchUrl" target="_blank" rel="noopener noreferrer"><ExternalLink :size="13" /> Open</a>
-              <button v-else type="button" disabled title="No web launch port is reported"><ExternalLink :size="13" /> Open</button>
-              <button type="button" :disabled="!app.canManage || app.status === 'restarting'" :title="app.canManage ? undefined : 'Lifecycle control is unavailable for legacy containers'" @click="requestLifecycle(app)">
-                <RotateCw v-if="app.status === 'running'" :size="13" /><Play v-else :size="13" /> {{ app.status === 'running' ? 'Restart' : 'Start' }}
-              </button>
-              <button type="button" :disabled="!app.canManage" :title="app.canManage ? undefined : 'Logs are unavailable for legacy containers'" @click="showLogs(app)"><FileText :size="13" /> Logs</button>
-              <button v-if="app.updateAvailable" type="button" class="update-action" :disabled="!app.canManage" @click="requestUpdate(app)"><RefreshCw :size="13" /> Update</button>
-              <button v-else type="button" :disabled="!app.canManage || app.status !== 'running'" @click="checkHealth(app)">
-                <LoaderCircle v-if="healthStates[app.id] === 'checking'" class="spinning" :size="13" />
-                <HeartPulse v-else :size="13" />
-                {{ healthStates[app.id] === true ? 'Healthy' : healthStates[app.id] === false ? 'Unhealthy' : 'Health' }}
-              </button>
-            </div>
-          </article>
-          <div v-if="!filteredApps.length" class="apps-empty">No applications match the current filters.</div>
+      <p v-for="warning in snapshot.warnings" :key="warning" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> {{ warning }}</p>
+      <p v-if="failure && !pending" class="ui-banner bad" role="alert">
+        <AlertTriangle :size="15" aria-hidden="true" /> <span>{{ failure }}</span>
+        <button class="ui-icon-button" type="button" aria-label="Dismiss" @click="failure = ''"><X :size="14" aria-hidden="true" /></button>
+      </p>
+      <p v-if="notice" class="ui-banner ok" role="status">
+        <span>{{ notice }}</span>
+        <button class="ui-icon-button" type="button" aria-label="Dismiss" @click="notice = ''"><X :size="14" aria-hidden="true" /></button>
+      </p>
+
+      <div class="apps-toolbar-v2">
+        <div class="ui-chips" role="group" aria-label="Show">
+          <button v-for="item in filters" :key="item.id" type="button" :aria-pressed="filter === item.id" @click="filter = item.id">{{ item.name }} {{ counts[item.id] }}</button>
         </div>
-      </section>
-
-      <section class="apps-detail-grid">
-        <article class="dashboard-card apps-detail-card">
-          <div class="card-heading-row"><h2>Pending Updates</h2><span>{{ updateApps.length }}</span></div>
-          <ul v-if="updateApps.length"><li v-for="app in updateApps.slice(0, 5)" :key="app.id"><strong>{{ app.name }}</strong><span>{{ app.updateVersion || 'New version' }}</span><button type="button" @click="requestUpdate(app)">Review</button></li></ul>
-          <p v-else class="apps-detail-empty">All store-managed applications are up to date.</p>
-        </article>
-        <article class="dashboard-card apps-detail-card">
-          <div class="card-heading-row"><h2>Resource Usage</h2><span>LIVE</span></div>
-          <ul v-if="topResourceApps.length"><li v-for="app in topResourceApps" :key="app.id"><strong>{{ app.name }}</strong><span>CPU {{ app.cpuPercent.toFixed(1) }}% · {{ formatBytes(app.memoryBytes) }}</span><i :style="{ width: `${Math.min(100, Math.max(app.cpuPercent, app.memoryPercent))}%` }" /></li></ul>
-          <p v-else class="apps-detail-empty">Container resource data is not available yet.</p>
-        </article>
-        <article class="dashboard-card apps-detail-card">
-          <div class="card-heading-row"><h2>App Health</h2><span>{{ appsNeedingAttention.length ? 'ATTENTION' : 'STABLE' }}</span></div>
-          <ul v-if="appsNeedingAttention.length"><li v-for="app in appsNeedingAttention.slice(0, 5)" :key="app.id"><strong>{{ app.name }}</strong><span>{{ statusLabel(app.status) }}</span></li></ul>
-          <p v-else class="apps-detail-empty">No applications are reporting a transitional or unknown state.</p>
-        </article>
-      </section>
-    </div>
-
-    <div v-else-if="error" class="apps-content apps-unavailable-content">
-      <div class="apps-page-heading">
-        <div><p>APPLICATION MANAGEMENT</p><h1>Apps</h1><span>Manage installed applications, resources, health and updates.</span></div>
-        <button type="button" :disabled="refreshing" @click="refreshApps()"><RefreshCw :size="15" :class="{ spinning: refreshing }" /> Retry</button>
+        <label class="apps-sort">
+          <span class="sr-only">Sort apps</span>
+          <select v-model="sortBy">
+            <option value="name">Name</option>
+            <option value="state">State</option>
+            <option value="resource">Most used first</option>
+          </select>
+        </label>
       </div>
-      <div class="apps-notice error" role="alert"><AlertTriangle :size="15" /> Installed application inventory is unavailable. No zero counts or health claims are being shown.</div>
 
-      <section class="app-summary-grid" aria-label="Unavailable application summary">
-        <article v-for="item in [
-          { label: 'Installed Apps', detail: 'Inventory unavailable', tone: 'tone-blue', icon: Boxes },
-          { label: 'Running', detail: 'State unavailable', tone: 'tone-green', icon: Play },
-          { label: 'Updates Available', detail: 'Update feed unavailable', tone: 'tone-amber', icon: RefreshCw },
-          { label: 'Needs Attention', detail: 'State unavailable', tone: 'tone-violet', icon: AlertTriangle },
-          { label: 'Resource Watch', detail: 'Usage unavailable', tone: 'tone-cyan', icon: Activity },
-        ]" :key="item.label" class="dashboard-card unavailable">
-          <span :class="item.tone"><component :is="item.icon" :size="21" /></span><div><small>{{ item.label }}</small><strong>—</strong><p>{{ item.detail }}</p></div>
+      <div v-if="visibleApps.length" class="app-cards">
+        <article v-for="app in visibleApps" :key="app.id" class="ui-card app-card" :class="{ stopped: isStopped(app) }" :aria-label="`${app.name}: ${stateOf(app).label}`">
+          <div class="app-card-head">
+            <span class="app-card-icon">
+              <img v-if="app.iconUrl" :src="app.iconUrl" alt="">
+              <strong v-else>{{ fallback(app) }}</strong>
+            </span>
+            <div class="app-card-main">
+              <div class="app-card-title">
+                <h2 :title="app.name">{{ app.name }}</h2>
+                <p>{{ isRunning(app) ? `CPU ${app.cpuPercent.toFixed(1)}% · RAM ${formatBytes(app.memoryBytes)}` : app.category }}</p>
+              </div>
+              <div class="app-card-marks">
+                <span v-if="app.updateAvailable" class="ui-pill info" :title="`${app.updateVersion ? `Version ${app.updateVersion}` : 'A new version'} is ready. Update it from the menu.`">↑ Update</span>
+                <span class="ui-pill" :class="stateOf(app).tone">{{ stateOf(app).mark }} {{ stateOf(app).label }}</span>
+              </div>
+            </div>
+            <div class="ui-menu-anchor">
+              <button class="ui-icon-button" type="button" aria-haspopup="menu" :aria-expanded="menuFor === app.id" :aria-label="`More for ${app.name}`" :title="`More for ${app.name}`" @click.stop="menuFor = menuFor === app.id ? null : app.id; addMenuOpen = false">
+                <MoreHorizontal :size="16" aria-hidden="true" />
+              </button>
+              <div v-if="menuFor === app.id" class="ui-menu ui-menu-right" role="menu" :aria-label="`More for ${app.name}`">
+                <button type="button" role="menuitem" :disabled="!app.canManage" @click="showTips(app)"><Lightbulb :size="15" aria-hidden="true" /> Tips</button>
+                <button type="button" role="menuitem" :disabled="!app.canManage" @click="openSettings(app)"><Settings :size="15" aria-hidden="true" /> Settings</button>
+                <button type="button" role="menuitem" :disabled="!app.canManage || !isRunning(app)" @click="checkHealth(app)"><HeartPulse :size="15" aria-hidden="true" /> Check health</button>
+                <button v-if="app.updateAvailable" type="button" role="menuitem" :disabled="!app.canManage" @click="ask({ kind: 'update', app })"><RefreshCw :size="15" aria-hidden="true" /> Update{{ app.updateVersion ? ` to ${app.updateVersion}` : '' }}</button>
+                <button type="button" role="menuitem" :disabled="!app.canManage" @click="exportCompose(app)"><Download :size="15" aria-hidden="true" /> Export Compose file</button>
+                <hr>
+                <button type="button" role="menuitem" class="danger" :disabled="!app.canManage" @click="ask({ kind: 'uninstall', app })"><Trash2 :size="15" aria-hidden="true" /> Uninstall…</button>
+              </div>
+            </div>
+          </div>
+
+          <p v-if="health[app.id] !== undefined" class="app-card-health" :class="{ bad: health[app.id] === false }" role="status">
+            {{ health[app.id] === 'checking' ? 'Checking health…' : health[app.id] ? '✓ Health check passed' : '! Health check failed' }}
+          </p>
+          <p v-if="!app.canManage" class="app-card-note">Started outside 6DAiNAS-OS, so it is shown here but cannot be managed from this page.</p>
+
+          <div class="app-card-actions">
+            <a v-if="app.launchUrl && isRunning(app)" class="ui-button primary" :href="app.launchUrl" target="_blank" rel="noopener noreferrer"><ExternalLink :size="14" aria-hidden="true" /> Open</a>
+            <button v-else class="ui-button" type="button" disabled :title="isRunning(app) ? `${app.name} has no address to open` : app.status === 'restarting' ? `${app.name} is restarting` : `Start ${app.name} to open it`"><ExternalLink :size="14" aria-hidden="true" /> Open</button>
+            <template v-if="isRunning(app) || app.status === 'restarting'">
+              <button class="ui-button" type="button" :disabled="!app.canManage || working" @click="ask({ kind: 'lifecycle', app, action: 'stop' })"><Square :size="13" aria-hidden="true" /> Stop</button>
+              <button class="ui-button" type="button" :disabled="!app.canManage || working" @click="ask({ kind: 'lifecycle', app, action: 'restart' })"><RotateCw :size="14" aria-hidden="true" /> Restart</button>
+            </template>
+            <button v-else class="ui-button" type="button" :disabled="!app.canManage || working" @click="startApp(app)"><Play :size="14" aria-hidden="true" /> Start</button>
+            <button class="ui-button" type="button" :disabled="!app.canManage" @click="showLogs(app)"><FileText :size="14" aria-hidden="true" /> Logs</button>
+          </div>
         </article>
-      </section>
+      </div>
+      <div v-else class="ui-card ui-empty">
+        <strong>{{ apps.length ? 'No app matches' : 'No apps yet' }}</strong>
+        <span>{{ apps.length ? 'Try another filter, or clear the search.' : 'Install one from the App Store, or add your own from a Compose file.' }}</span>
+      </div>
+    </div>
+    <div v-else-if="error" class="ui-state" role="alert">
+      <AlertTriangle :size="30" aria-hidden="true" />
+      <h1>Apps did not load</h1>
+      <p>{{ error }}</p>
+      <button class="ui-button primary" type="button" @click="refreshApps()">Try again</button>
+    </div>
+    <div v-else class="ui-state" role="status">Loading apps…</div>
 
-      <section class="dashboard-card installed-apps-panel">
-        <div class="apps-toolbar" aria-label="Unavailable application controls">
-          <label class="apps-local-search"><Search :size="15" /><span class="sr-only">Search installed applications</span><input type="search" placeholder="Search installed apps…" disabled><output>Unavailable</output></label>
-          <div class="apps-status-filters" role="group" aria-label="Application status filters"><button v-for="filter in ['All', 'Running', 'Exited', 'Attention', 'Updates']" :key="filter" type="button" disabled>{{ filter }}</button></div>
-          <label class="apps-sort-control"><span>Sort</span><select aria-label="Sort installed applications" disabled><option>Name</option></select></label>
-          <div class="apps-view-toggle" role="group" aria-label="Application view"><button type="button" aria-label="Grid view" disabled><Grid2X2 :size="15" /></button><button type="button" aria-label="List view" disabled><List :size="15" /></button></div>
-          <button type="button" disabled title="Custom installs are unavailable until the app inventory loads">+ Add App</button>
+    <div v-if="pending && pendingCopy" class="ui-dialog-backdrop" role="presentation" @click.self="closeConfirmation">
+      <section ref="confirmDialog" class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="apps-confirm-title">
+        <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" :disabled="working" @click="closeConfirmation"><X :size="16" aria-hidden="true" /></button>
+        <h2 id="apps-confirm-title">{{ pendingCopy.title }}</h2>
+        <p>{{ pendingCopy.body }}</p>
+        <label v-if="pending.kind === 'uninstall'" class="apps-delete-settings">
+          <input v-model="deleteSettings" type="checkbox">
+          <span>Also delete the app's data folders: every folder it uses that has <code>{{ pending.app.id }}</code> in its path, such as <code>/DATA/AppData/{{ pending.app.id }}</code>. This cannot be undone.</span>
+        </label>
+        <p v-if="pending.kind === 'uninstall' && !deleteSettings" class="ui-hint">Its data folders are kept, so installing the app again picks up where it left off.</p>
+        <p v-if="failure" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> {{ failure }}</p>
+        <div class="ui-dialog-actions">
+          <button class="ui-button" type="button" :disabled="working" data-modal-initial-focus @click="closeConfirmation">Cancel</button>
+          <button class="ui-button" :class="pendingCopy.danger ? 'danger solid' : 'primary'" type="button" :disabled="working" @click="confirmPending">{{ working ? 'Working…' : pendingCopy.confirm }}</button>
         </div>
-        <div class="apps-unavailable-panel"><AlertTriangle :size="28" /><strong>Installed app inventory unavailable</strong><span>{{ error }}</span><button type="button" @click="refreshApps()"><RefreshCw :size="14" /> Try again</button></div>
-      </section>
-
-      <section class="apps-detail-grid">
-        <article v-for="item in [
-          { title: 'Pending Updates', message: 'The registered update feed cannot be evaluated without the application inventory.' },
-          { title: 'Resource Usage', message: 'Container CPU and memory rankings are unavailable until live sources respond.' },
-          { title: 'App Health', message: 'No application health or stability claim can be made from missing inventory data.' },
-        ]" :key="item.title" class="dashboard-card apps-detail-card unavailable"><div class="card-heading-row"><h2>{{ item.title }}</h2><span>UNAVAILABLE</span></div><p class="apps-detail-empty">{{ item.message }}</p></article>
-      </section>
-    </div>
-    <div v-else class="dashboard-loading" role="status">Loading installed applications…</div>
-
-    <div v-if="pending" class="app-modal-backdrop" @click.self="closeConfirmation">
-      <section ref="confirmDialog" class="app-modal dashboard-card" role="dialog" aria-modal="true" aria-labelledby="app-confirm-title" tabindex="-1">
-        <button class="app-modal-close" type="button" :disabled="actionRunning" aria-label="Close confirmation" @click="closeConfirmation"><X :size="18" /></button>
-        <AlertTriangle :size="27" />
-        <h2 id="app-confirm-title">{{ pending.kind === 'update' ? 'Update application?' : `${statusLabel(pending.action || '')} application?` }}</h2>
-        <p v-if="pending.kind === 'update'">Update <strong>{{ pending.app.name }}</strong> from its registered app store. Its containers may be unavailable while images are replaced.</p>
-        <p v-else>{{ statusLabel(pending.action || '') }} <strong>{{ pending.app.name }}</strong>. Active connections may be interrupted.</p>
-        <div class="app-modal-actions"><button type="button" data-modal-initial-focus :disabled="actionRunning" @click="closeConfirmation">Cancel</button><button type="button" :disabled="actionRunning" @click="confirmAction"><LoaderCircle v-if="actionRunning" class="spinning" :size="14" /> Confirm</button></div>
       </section>
     </div>
 
-    <div v-if="logApp" class="app-modal-backdrop" @click.self="closeLogs">
-      <section ref="logsDialog" class="app-modal app-logs-modal dashboard-card" role="dialog" aria-modal="true" aria-labelledby="app-logs-title" tabindex="-1">
-        <button class="app-modal-close" type="button" data-modal-initial-focus aria-label="Close logs" @click="closeLogs"><X :size="18" /></button>
-        <h2 id="app-logs-title">{{ logApp.name }} logs</h2>
-        <p>Latest 200 lines from the local compose service.</p>
-        <div v-if="logsLoading" class="app-logs-state"><LoaderCircle class="spinning" :size="20" /> Loading logs…</div>
-        <div v-else-if="logsError" class="app-logs-state error">{{ logsError }}</div>
-        <pre v-else>{{ logs }}</pre>
+    <div v-if="logApp" class="ui-dialog-backdrop" role="presentation" @click.self="closeLogs">
+      <section ref="logsDialog" class="ui-dialog apps-logs-dialog" role="dialog" aria-modal="true" aria-labelledby="apps-logs-title">
+        <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" data-modal-initial-focus @click="closeLogs"><X :size="16" aria-hidden="true" /></button>
+        <h2 id="apps-logs-title">Logs · {{ logApp.name }}</h2>
+        <p v-if="logsLoading" role="status">Loading the last 200 lines…</p>
+        <p v-else-if="logsError" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> {{ logsError }}</p>
+        <pre v-else class="apps-logs" tabindex="0">{{ logs }}</pre>
+        <div class="ui-dialog-actions">
+          <button class="ui-button" type="button" :disabled="logsLoading" @click="showLogs(logApp)"><RefreshCw :size="14" aria-hidden="true" /> Reload</button>
+          <button class="ui-button primary" type="button" @click="closeLogs">Close</button>
+        </div>
       </section>
     </div>
+
+    <div v-if="tipsApp" class="ui-dialog-backdrop" role="presentation" @click.self="closeTips">
+      <section ref="tipsDialog" class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="apps-tips-title">
+        <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" data-modal-initial-focus @click="closeTips"><X :size="16" aria-hidden="true" /></button>
+        <h2 id="apps-tips-title">Tips · {{ tipsApp.name }}</h2>
+        <p v-if="tipsLoading" role="status">Loading…</p>
+        <p v-else-if="tipsError" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> {{ tipsError }}</p>
+        <p v-else-if="tips" class="apps-tips">{{ tips }}</p>
+        <p v-else>This app has no tips. Apps from the App Store bring their own, such as the first sign-in name and password.</p>
+        <div class="ui-dialog-actions"><button class="ui-button primary" type="button" @click="closeTips">Close</button></div>
+      </section>
+    </div>
+
+    <AppSettingsDialog :app="settingsApp" @close="settingsApp = null" @saved="onSettingsSaved" @update="(app) => ask({ kind: 'update', app })" @uninstall="(app) => ask({ kind: 'uninstall', app })" />
 
     <CustomAppInstallDialog :open="customInstallOpen" @close="customInstallOpen = false" @installed="onCustomInstalled" />
   </main>

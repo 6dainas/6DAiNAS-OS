@@ -1,5 +1,6 @@
 import { ApiError, apiRequest } from './http'
-import type { InstallValidation, StoreApplication, StoreCategory, StoreSnapshot } from '@/types/store'
+import { ComposeValidationError, composeIssues } from './apps'
+import type { InstallValidation, StoreApplication, StoreCategory, StoreSnapshot, StoreSource } from '@/types/store'
 
 interface ApiEnvelope<T> { data: T; message?: string }
 interface CategoryPayload { id?: number; name?: string; description?: string; count?: number }
@@ -33,6 +34,25 @@ function safeAssetUrl(value?: string): string | undefined {
   return undefined
 }
 
+/** A short name for a source: owner/repository for GitHub, else the host. */
+function sourceLabel(value: string): string {
+  try {
+    const url = new URL(value)
+    const repository = url.hostname === 'github.com' ? url.pathname.split('/').filter(Boolean).slice(0, 2).join('/') : ''
+    return repository || url.hostname || value
+  } catch {
+    return value
+  }
+}
+
+/** A 400 from the compose endpoint carries the list of port problems; keep it. */
+function asComposeError(error: unknown): unknown {
+  if (error instanceof ApiError && error.status === 400) {
+    return new ComposeValidationError(error.message, error.status, composeIssues((error as { payload?: unknown }).payload))
+  }
+  return error
+}
+
 function unwrap<T>(result: PromiseSettledResult<T>, label: string, warnings: string[], fallback: T): T {
   if (result.status === 'fulfilled') return result.value
   if (result.reason instanceof ApiError && result.reason.status === 401) throw result.reason
@@ -41,7 +61,7 @@ function unwrap<T>(result: PromiseSettledResult<T>, label: string, warnings: str
 }
 
 export class LiveStoreService {
-  async getSnapshot(category = 'AI'): Promise<StoreSnapshot> {
+  async getSnapshot(category = 'All'): Promise<StoreSnapshot> {
     const catalogPath = category && category !== 'All'
       ? `/v2/app_management/apps?category=${encodeURIComponent(category)}`
       : '/v2/app_management/apps'
@@ -50,6 +70,7 @@ export class LiveStoreService {
       apiRequest<ApiEnvelope<CatalogPayload>>(catalogPath),
       apiRequest<ApiEnvelope<StoreMetadata[]>>('/v2/app_management/appstore'),
       apiRequest<ApiEnvelope<HardwarePayload>>('/v1/sys/hardware'),
+      apiRequest<ApiEnvelope<CatalogPayload>>('/v2/app_management/apps?recommend=true'),
     ] as const)
     const availability = {
       categories: results[0].status === 'fulfilled',
@@ -59,10 +80,16 @@ export class LiveStoreService {
     }
     const warnings: string[] = []
     const categoriesPayload = unwrap(results[0], 'Catalog categories', warnings, { data: [] }).data ?? []
-    const catalog = unwrap(results[1], 'AI application catalog', warnings, { data: {} }).data
-    const stores = unwrap(results[2], 'Registered app stores', warnings, { data: [] }).data ?? []
-    const hardware = unwrap(results[3], 'Host architecture', warnings, { data: {} }).data
+    const catalog = unwrap(results[1], 'The app catalog', warnings, { data: {} }).data ?? {}
+    const stores = unwrap(results[2], 'The list of app sources', warnings, { data: [] }).data ?? []
+    const hardware = unwrap(results[3], 'Host architecture', warnings, { data: {} }).data ?? {}
     const installed = new Set(catalog.installed ?? [])
+    // Recommendations are a nicety: without them the page just has no Recommended row.
+    if (results[4].status === 'rejected' && results[4].reason instanceof ApiError && results[4].reason.status === 401) throw results[4].reason
+    const recommended = results[4].status === 'fulfilled' ? results[4].value?.data?.list ?? {} : {}
+    const sources: StoreSource[] = stores
+      .filter((store) => typeof store.url === 'string' && store.url)
+      .map((store, index) => ({ id: store.id ?? index, url: store.url as string, label: sourceLabel(store.url as string) }))
 
     const apps: StoreApplication[] = Object.entries(catalog.list ?? {}).map(([id, app]) => ({
       id: app.store_app_id || id,
@@ -80,7 +107,8 @@ export class LiveStoreService {
     }))
 
     return {
-      source: 'registered-catalogs', refreshedAt: new Date().toISOString(), warnings, apps, categories,
+      source: 'registered-catalogs', refreshedAt: new Date().toISOString(), warnings, apps, categories, sources,
+      recommendedIds: Object.entries(recommended).map(([id, app]) => app.store_app_id || id),
       registeredStoreCount: stores.length, installedCount: apps.filter((app) => app.installed).length,
       hostArchitecture: hardware.arch || 'Unknown', availability,
     }
@@ -91,19 +119,47 @@ export class LiveStoreService {
       headers: { Accept: 'application/yaml' },
     })
     if (typeof yaml !== 'string' || !yaml.trim()) throw new Error('The registered catalog did not return Compose YAML.')
-    const response = await apiRequest<{ message?: string }>(
-      '/v2/app_management/compose?dry_run=true&check_port_conflict=true',
-      { method: 'POST', headers: { 'Content-Type': 'application/yaml' }, body: yaml, timeoutMs: 30_000 },
-    )
-    return { appId, yaml, message: response.message || 'Compose validation succeeded.' }
+    try {
+      const response = await apiRequest<{ message?: string }>(
+        '/v2/app_management/compose?dry_run=true&check_port_conflict=true',
+        { method: 'POST', headers: { 'Content-Type': 'application/yaml' }, body: yaml, timeoutMs: 30_000 },
+      )
+      return { appId, yaml, message: response.message || 'Compose validation succeeded.' }
+    } catch (error) {
+      throw asComposeError(error)
+    }
   }
 
   async install(validation: InstallValidation): Promise<string> {
-    const response = await apiRequest<{ message?: string }>(
-      '/v2/app_management/compose?check_port_conflict=true',
-      { method: 'POST', headers: { 'Content-Type': 'application/yaml' }, body: validation.yaml, timeoutMs: 30_000 },
-    )
-    return response.message || 'Application installation started.'
+    try {
+      const response = await apiRequest<{ message?: string }>(
+        '/v2/app_management/compose?check_port_conflict=true',
+        { method: 'POST', headers: { 'Content-Type': 'application/yaml' }, body: validation.yaml, timeoutMs: 30_000 },
+      )
+      return response.message || 'Application installation started.'
+    } catch (error) {
+      throw asComposeError(error)
+    }
+  }
+
+  /**
+   * Registers an app source. The server only starts the download here and
+   * reports later problems in its own log, so success means "accepted".
+   */
+  async addSource(address: string): Promise<void> {
+    let url: URL
+    try {
+      url = new URL(address.trim())
+    } catch {
+      throw new ApiError('Enter the full address of the app source, starting with https://.', 400)
+    }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new ApiError('The address must start with https:// or http://.', 400)
+    await apiRequest(`/v2/app_management/appstore?url=${encodeURIComponent(url.href)}`, { method: 'POST', timeoutMs: 30_000 })
+  }
+
+  /** Unregisters the source at this place in the server's list. Read the list again afterwards: the places shift. */
+  async removeSource(id: number): Promise<void> {
+    await apiRequest(`/v2/app_management/appstore/${encodeURIComponent(String(id))}`, { method: 'DELETE' })
   }
 }
 

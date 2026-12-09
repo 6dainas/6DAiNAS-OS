@@ -344,7 +344,10 @@ export function createFixtureResolver(mode = 'representative') {
       ]))
     }
     if (path === '/v2/app_management/apps') {
-      return json(envelope({ installed: ['llama-lab', 'jupyter-lab'], list: catalogRecords }))
+      const list = url.searchParams.get('recommend') === 'true'
+        ? Object.fromEntries(Object.entries(catalogRecords).filter(([id]) => id === 'private-rag' || id === 'home-assistant'))
+        : catalogRecords
+      return json(envelope({ installed: ['llama-lab', 'jupyter-lab'], list }))
     }
     if (path === '/v2/app_management/appstore') {
       return json(envelope([{ id: 1, url: 'https://catalog.invalid/representative' }, { id: 2, url: 'https://catalog.invalid/community' }]))

@@ -60,6 +60,11 @@ export interface AppsService {
   getSnapshot(): Promise<AppsSnapshot>
   setLifecycle(id: string, action: AppLifecycleAction): Promise<void>
   updateApp(id: string): Promise<void>
+  uninstall(id: string, deleteSettings: boolean): Promise<void>
+  getComposeFile(id: string): Promise<string>
+  getTips(id: string): Promise<string>
+  validateSettings(id: string, yaml: string): Promise<string>
+  applySettings(id: string, yaml: string): Promise<string>
   getLogs(id: string, lines?: number): Promise<string>
   checkHealth(id: string): Promise<boolean>
   validateCompose(yaml: string): Promise<string>
@@ -86,7 +91,7 @@ function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item) => typeof item === 'string' || typeof item === 'number').map(String) : []
 }
 
-function composeIssues(payload: unknown): ComposeValidationIssues {
+export function composeIssues(payload: unknown): ComposeValidationIssues {
   const data = payload && typeof payload === 'object' && 'data' in payload
     ? (payload as { data?: unknown }).data
     : undefined
@@ -245,6 +250,14 @@ export class LiveAppsService implements AppsService {
     await apiRequest(`/v2/app_management/compose/${encodeURIComponent(id)}`, { method: 'PATCH' })
   }
 
+  /**
+   * Uninstalls a compose app. The server deletes the app's settings folder
+   * unless told not to, so the choice is always sent, never left to the default.
+   */
+  async uninstall(id: string, deleteSettings: boolean): Promise<void> {
+    await apiRequest(`/v2/app_management/compose/${encodeURIComponent(id)}?delete_config_folder=${deleteSettings ? 'true' : 'false'}`, { method: 'DELETE' })
+  }
+
   async getLogs(id: string, lines = 200): Promise<string> {
     const response = await apiRequest<{ data?: string }>(
       `/v2/app_management/compose/${encodeURIComponent(id)}/logs?lines=${Math.max(1, Math.min(lines, 2000))}`,
@@ -262,24 +275,58 @@ export class LiveAppsService implements AppsService {
     }
   }
 
+  /** The app's Compose file as the server runs it, with its variables filled in. */
+  async getComposeFile(id: string): Promise<string> {
+    const response = await apiRequest<unknown>(`/v2/app_management/compose/${encodeURIComponent(id)}`, {
+      headers: { Accept: 'application/yaml' },
+    })
+    if (typeof response !== 'string' || !response.trim()) throw new ApiError('The server did not return a Compose file.', 502)
+    return response
+  }
+
+  /** The note kept with the app: the owner's own, else the store's, else nothing. */
+  async getTips(id: string): Promise<string> {
+    const response = await apiRequest<{ data?: { store_info?: { tips?: { custom?: unknown; before_install?: unknown } } } }>(
+      `/v2/app_management/compose/${encodeURIComponent(id)}`,
+    )
+    const tips = response?.data?.store_info?.tips
+    if (typeof tips?.custom === 'string' && tips.custom.trim()) return tips.custom.trim()
+    const stored = tips?.before_install && typeof tips.before_install === 'object' ? tips.before_install as Record<string, unknown> : {}
+    const text = stored.en_us ?? stored.en_US ?? Object.values(stored).find((value) => typeof value === 'string' && value.trim())
+    return typeof text === 'string' ? text.trim() : ''
+  }
+
+  validateSettings(id: string, yaml: string): Promise<string> {
+    return this.sendCompose(`/v2/app_management/compose/${encodeURIComponent(id)}`, 'PUT', yaml, true)
+  }
+
+  applySettings(id: string, yaml: string): Promise<string> {
+    return this.sendCompose(`/v2/app_management/compose/${encodeURIComponent(id)}`, 'PUT', yaml, false)
+  }
+
   validateCompose(yaml: string): Promise<string> {
-    return this.postCompose(yaml, true)
+    return this.sendCompose('/v2/app_management/compose', 'POST', yaml, true)
   }
 
   installCompose(yaml: string): Promise<string> {
-    return this.postCompose(yaml, false)
+    return this.sendCompose('/v2/app_management/compose', 'POST', yaml, false)
   }
 
-  /** POST /v2/app_management/compose (services/app-management/api/app_management/openapi.yaml: installComposeApp). */
-  private async postCompose(yaml: string, dryRun: boolean): Promise<string> {
+  /**
+   * POST /v2/app_management/compose installs (installComposeApp) and
+   * PUT /v2/app_management/compose/{id} changes an installed app
+   * (applyComposeAppSettings). Both take the file as YAML, check it first
+   * with dry_run, and answer 400 with the same list of port problems.
+   */
+  private async sendCompose(path: string, method: 'POST' | 'PUT', yaml: string, dryRun: boolean): Promise<string> {
     if (!yaml.trim()) throw new ApiError('Paste or upload a Docker Compose file first.', 400)
     if (composeBytes(yaml) > MAX_COMPOSE_BYTES) {
       throw new ApiError(`The compose file is larger than ${MAX_COMPOSE_BYTES / 1024} KiB.`, 413)
     }
     const query = new URLSearchParams({ dry_run: String(dryRun), check_port_conflict: 'true' })
     try {
-      const response = await apiRequest<{ message?: unknown }>(`/v2/app_management/compose?${query.toString()}`, {
-        method: 'POST',
+      const response = await apiRequest<{ message?: unknown }>(`${path}?${query.toString()}`, {
+        method,
         headers: { 'Content-Type': 'application/yaml' },
         body: yaml,
         timeoutMs: dryRun ? 30_000 : 60_000,

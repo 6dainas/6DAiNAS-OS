@@ -1,0 +1,53 @@
+/* Apps, UI 2.0 final design. Uses kit.css and the tokens only. */
+.apps-v2 { display: flex; flex-direction: column; gap: 12px; padding: 2px; }
+.apps-toolbar-v2 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.apps-sort select { height: var(--control-height-compact); padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--text); font: inherit; font-size: var(--font-size-body-small); }
+.apps-sort select:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.apps-sort option { background: var(--popover); color: var(--text); }
+
+.app-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.app-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+/* an open menu must sit above the cards that follow it */
+.app-card:has(.ui-menu) { z-index: 4; }
+.app-card-head { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+/* A short name keeps its marks beside it; a long one takes the line and the marks drop below. */
+.app-card-main { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; min-height: 42px; }
+.app-card-marks { flex: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.app-card-icon { flex: none; display: grid; place-items: center; width: 42px; height: 42px; overflow: hidden; border-radius: 12px; background: rgba(var(--glass-rgb), 0.14); color: var(--text); font-size: 13px; }
+.app-card-icon img { width: 100%; height: 100%; object-fit: contain; }
+.app-card.stopped .app-card-icon { opacity: 0.55; }
+.app-card-title { flex: 1 1 auto; min-width: 0; }
+.app-card-title h2 { display: -webkit-box; margin: 0; overflow: hidden; color: var(--text); font-size: var(--font-size-body); font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.app-card-title p { margin: 2px 0 0; color: var(--text-muted); font-size: var(--font-size-caption); font-variant-numeric: tabular-nums; }
+.app-card-head .ui-icon-button { width: 30px; height: 30px; margin-top: 6px; }
+.app-card-health, .app-card-note { margin: 0; color: var(--text-soft); font-size: var(--font-size-body-small); }
+.app-card-health.bad { color: var(--bad); }
+.app-card-note { color: var(--text-muted); }
+.app-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.app-card-actions .ui-button { flex: 1 1 auto; justify-content: center; padding-inline: 10px; }
+
+.apps-delete-settings { display: flex; align-items: flex-start; gap: 9px; color: var(--text-soft); font-size: var(--font-size-body-small); }
+.apps-delete-settings input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--bad); }
+.apps-logs-dialog { width: min(760px, 100%); }
+.apps-logs { max-height: min(52vh, 460px); margin: 0; padding: 12px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--field); color: var(--text-soft); font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.apps-logs:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.apps-delete-settings code, .apps-tips code { padding: 1px 5px; border-radius: 5px; background: rgba(var(--glass-rgb), 0.14); font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+.ui-dialog p.apps-tips { padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--field); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* app settings: version, the Compose file editor, export and uninstall */
+.app-settings-dialog { width: min(780px, 100%); }
+.app-settings-facts { display: grid; gap: 8px; margin: 0; }
+.app-settings-facts > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.app-settings-facts dt { flex: none; width: 76px; color: var(--text-muted); font-size: var(--font-size-body-small); }
+.app-settings-facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--text); font-size: var(--font-size-body-small); }
+.app-settings-compose { display: grid; gap: 6px; }
+.app-settings-compose > span { color: var(--text-muted); font-size: var(--font-size-body-small); }
+.app-settings-compose textarea { width: 100%; min-height: 220px; padding: 12px; resize: vertical; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--field); color: var(--text); font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 2; white-space: pre; overflow: auto; }
+.app-settings-compose textarea:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.app-settings-compose textarea:disabled { opacity: 0.6; }
+.ui-dialog .ui-hint { margin: 0; font-size: var(--font-size-body-small); }
+.app-settings-problem { align-items: flex-start; }
+.app-settings-problem ul { margin: 6px 0 0; padding-left: 18px; }
+.app-settings-actions { justify-content: flex-start; }
+.app-settings-spacer { flex: 1; }

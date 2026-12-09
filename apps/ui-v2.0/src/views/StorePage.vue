@@ -1,126 +1,192 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import {
-  AlertTriangle,
-  Bot,
-  Boxes,
-  CheckCircle2,
-  Layers3,
-  Cpu,
-  ExternalLink,
-  LoaderCircle,
-  RefreshCw,
-  Search,
-  ShieldCheck,
-  Store,
-  X,
-} from '@lucide/vue'
+import { AlertTriangle, ExternalLink, Plus, RefreshCw, Search, Trash2, X } from '@lucide/vue'
 import { useStore } from '@/composables/use-store'
 import { useModalFocus } from '@/composables/use-modal-focus'
+import { ComposeValidationError, type ComposeValidationIssues } from '@/services/apps'
 import { storeService } from '@/services/store'
-import type { InstallValidation, StoreApplication } from '@/types/store'
+import type { StoreApplication, StoreSource } from '@/types/store'
+
+/*
+ * App Store, UI 2.0 final design: every free app from the app sources on this
+ * NAS. Installing is one press; the NAS still checks the app's Compose file
+ * (syntax, ports) first and installs only if that passes. Sources are added
+ * and removed in their own tab. Paid products are in Marketplace, not here.
+ */
+
+type Tab = 'apps' | 'sources'
 
 const props = withDefaults(defineProps<{ searchQuery?: string }>(), { searchQuery: '' })
-const { snapshot, refreshing, error, refreshStore } = useStore()
-const sortBy = ref<'name' | 'developer' | 'installed'>('name')
-const compatibilityOnly = ref(true)
+const { snapshot, loading, refreshing, error, refreshStore } = useStore()
+
+const tab = ref<Tab>('apps')
+const category = ref('All')
 const localQuery = ref('')
-const categoryFilter = ref('all')
+const compatibleOnly = ref(true)
+const notice = ref('')
+
 const selected = ref<StoreApplication | null>(null)
-const validation = ref<InstallValidation | null>(null)
-const validating = ref(false)
-const installing = ref(false)
-const operationError = ref('')
-const operationMessage = ref('')
+const phase = ref<'idle' | 'checking' | 'installing'>('idle')
+const failure = ref('')
+const issues = ref<ComposeValidationIssues | null>(null)
+const started = ref<string[]>([])
 const detailDialog = ref<HTMLElement | null>(null)
 
-const searchTerms = computed(() => [props.searchQuery, localQuery.value]
+const sourceAddress = ref('')
+const sourceBusy = ref(false)
+const sourceError = ref('')
+const removing = ref<StoreSource | null>(null)
+const removeDialog = ref<HTMLElement | null>(null)
+
+const busy = computed(() => phase.value !== 'idle')
+const hostArchitecture = computed(() => snapshot.value?.availability.hardware ? snapshot.value.hostArchitecture : '')
+
+function runsHere(app: StoreApplication): boolean {
+  const host = hostArchitecture.value.toLocaleLowerCase()
+  return !host || !app.architectures.length || app.architectures.some((architecture) => architecture.toLocaleLowerCase() === host)
+}
+
+/** Apps this NAS can run, unless the owner asked to see the others too. */
+const shelf = computed(() => (snapshot.value?.apps ?? []).filter((app) => !compatibleOnly.value || runsHere(app)))
+const hiddenCount = computed(() => (snapshot.value?.apps.length ?? 0) - shelf.value.length)
+
+const categories = computed(() => {
+  const counts = new Map<string, number>()
+  shelf.value.forEach((app) => counts.set(app.category, (counts.get(app.category) ?? 0) + 1))
+  return [['All', shelf.value.length] as [string, number], ...[...counts.entries()].sort(([left], [right]) => left.localeCompare(right))]
+})
+
+const terms = computed(() => [props.searchQuery, localQuery.value]
   .flatMap((value) => value.trim().toLocaleLowerCase().split(/\s+/))
   .filter(Boolean))
 
-const availableCategories = computed(() => {
-  const names = new Set<string>()
-  snapshot.value?.categories.forEach((category) => names.add(category.name))
-  snapshot.value?.apps.forEach((app) => names.add(app.category))
-  return [...names].filter(Boolean).sort((left, right) => left.localeCompare(right))
-})
-
-const filteredApps = computed(() => {
-  const current = snapshot.value
-  if (!current) return []
-  return current.apps.filter((app) => {
-    const searchable = `${app.title} ${app.tagline} ${app.developer} ${app.author} ${app.category}`.toLocaleLowerCase()
-    const matchesQuery = searchTerms.value.every((term) => searchable.includes(term))
-    const matchesCategory = categoryFilter.value === 'all'
-      || app.category.toLocaleLowerCase() === categoryFilter.value.toLocaleLowerCase()
-    const compatible = !current.availability.hardware || !compatibilityOnly.value || !app.architectures.length
-      || app.architectures.some((architecture) => architecture.toLocaleLowerCase() === current.hostArchitecture.toLocaleLowerCase())
-    return matchesQuery && matchesCategory && compatible
-  }).sort((left, right) => {
-    if (sortBy.value === 'developer') return left.developer.localeCompare(right.developer) || left.title.localeCompare(right.title)
-    if (sortBy.value === 'installed') return Number(right.installed) - Number(left.installed) || left.title.localeCompare(right.title)
-    return left.title.localeCompare(right.title)
+const visibleApps = computed(() => shelf.value
+  .filter((app) => category.value === 'All' || app.category === category.value)
+  .filter((app) => {
+    const text = `${app.title} ${app.tagline} ${app.developer} ${app.category}`.toLocaleLowerCase()
+    return terms.value.every((term) => text.includes(term))
   })
+  .sort((left, right) => left.title.localeCompare(right.title)))
+
+const recommended = computed(() => {
+  if (terms.value.length || category.value !== 'All') return []
+  const ids = snapshot.value?.recommendedIds ?? []
+  return shelf.value.filter((app) => ids.includes(app.id)).slice(0, 2)
 })
 
-const compatibleCount = computed(() => {
+const summary = computed(() => {
   const current = snapshot.value
-  if (!current) return 0
-  return current.apps.filter((app) => !app.architectures.length
-    || app.architectures.some((architecture) => architecture.toLocaleLowerCase() === current.hostArchitecture.toLocaleLowerCase())).length
+  if (!current) return ''
+  if (!current.availability.catalog) return 'The app catalog did not load.'
+  return 'Free apps from the sources on this NAS. No account and no payment.'
 })
-
-const unavailableValue = '—'
 
 function fallback(app: StoreApplication): string {
-  return app.title.split(/[^a-z0-9]+/i).filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase() || 'AI'
+  return app.title.split(/[^a-z0-9]+/i).filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase() || 'AP'
 }
 
-function openDetails(app: StoreApplication): void {
+function stateOf(app: StoreApplication): 'installed' | 'installing' | 'available' {
+  if (app.installed) return 'installed'
+  return started.value.includes(app.id) ? 'installing' : 'available'
+}
+
+function selectCategory(name: string): void {
+  category.value = name
+}
+
+function open(app: StoreApplication): void {
   selected.value = app
-  validation.value = null
-  operationError.value = ''
+  failure.value = ''
+  issues.value = null
 }
 
 function closeDetails(): void {
-  if (validating.value || installing.value) return
+  if (busy.value) return
   selected.value = null
-  validation.value = null
-  operationError.value = ''
+  failure.value = ''
+  issues.value = null
 }
 
-async function validateSelected(): Promise<void> {
-  if (!selected.value || selected.value.installed) return
-  validating.value = true
-  operationError.value = ''
-  validation.value = null
+const portProblems = computed(() => {
+  const found = issues.value
+  if (!found) return []
+  return [
+    found.portsInUse.tcp.length ? `TCP ports already in use: ${found.portsInUse.tcp.join(', ')}` : '',
+    found.portsInUse.udp.length ? `UDP ports already in use: ${found.portsInUse.udp.join(', ')}` : '',
+    found.portsOutOfRange.length ? `Ports out of range: ${found.portsOutOfRange.join(', ')}` : '',
+  ].filter(Boolean)
+})
+
+/** One press: the NAS checks the app first, and installs it only if the check passes. */
+async function install(): Promise<void> {
+  const app = selected.value
+  if (!app || busy.value || stateOf(app) !== 'available') return
+  failure.value = ''
+  issues.value = null
+  notice.value = ''
   try {
-    validation.value = await storeService.validateInstall(selected.value.id)
+    phase.value = 'checking'
+    const validation = await storeService.validateInstall(app.id)
+    phase.value = 'installing'
+    await storeService.install(validation)
+    started.value = [...started.value, app.id]
+    notice.value = `${app.title} is being installed. It appears in Apps when it is ready.`
+    selected.value = null
+    window.setTimeout(() => void refreshStore(true), 1_500)
   } catch (reason) {
-    operationError.value = reason instanceof Error ? reason.message : 'Application validation failed.'
+    failure.value = reason instanceof Error ? reason.message : `${app.title} could not be installed.`
+    issues.value = reason instanceof ComposeValidationError ? reason.issues : null
   } finally {
-    validating.value = false
+    phase.value = 'idle'
   }
 }
 
-async function installSelected(): Promise<void> {
-  if (!selected.value || !validation.value || validation.value.appId !== selected.value.id) return
-  installing.value = true
-  operationError.value = ''
+async function addSource(): Promise<void> {
+  if (sourceBusy.value || !sourceAddress.value.trim()) return
+  sourceBusy.value = true
+  sourceError.value = ''
+  notice.value = ''
   try {
-    operationMessage.value = await storeService.install(validation.value)
-    selected.value = null
-    validation.value = null
-    window.setTimeout(() => void refreshStore(true), 1_500)
+    await storeService.addSource(sourceAddress.value)
+    sourceAddress.value = ''
+    notice.value = 'The source is being added. Its apps appear here when the download finishes. If they do not, check the address.'
+    window.setTimeout(() => void refreshStore(true), 4_000)
   } catch (reason) {
-    operationError.value = reason instanceof Error ? reason.message : 'Application installation failed.'
+    sourceError.value = reason instanceof Error ? reason.message : 'The source could not be added.'
   } finally {
-    installing.value = false
+    sourceBusy.value = false
+  }
+}
+
+function closeRemove(): void {
+  if (!sourceBusy.value) removing.value = null
+}
+
+async function removeSource(): Promise<void> {
+  const source = removing.value
+  if (!source || sourceBusy.value) return
+  sourceBusy.value = true
+  sourceError.value = ''
+  notice.value = ''
+  try {
+    await storeService.removeSource(source.id)
+    removing.value = null
+    notice.value = `${source.label} was removed.`
+    // the server numbers sources by their place in the list, so read it again before anything else
+    await refreshStore(true)
+  } catch (reason) {
+    sourceError.value = reason instanceof Error ? reason.message : 'The source could not be removed.'
+  } finally {
+    sourceBusy.value = false
   }
 }
 
 useModalFocus(computed(() => Boolean(selected.value)), detailDialog, closeDetails, {
-  canClose: () => !validating.value && !installing.value,
+  canClose: () => !busy.value,
+  initialFocus: '[data-modal-initial-focus]',
+})
+useModalFocus(computed(() => Boolean(removing.value)), removeDialog, closeRemove, {
+  canClose: () => !sourceBusy.value,
   initialFocus: '[data-modal-initial-focus]',
 })
 
@@ -128,73 +194,168 @@ onMounted(() => void refreshStore())
 </script>
 
 <template>
-  <main class="dashboard-page store-page">
-    <div v-if="snapshot" class="store-content">
-      <header class="store-heading">
-        <div><p>REGISTERED CATALOGS</p><h1><Store :size="24" /> 6D AI Store</h1><span>Discover AI applications published by the app stores configured on this NAS.</span></div>
-        <button type="button" :disabled="refreshing" @click="refreshStore(true)"><RefreshCw :size="15" :class="{ spinning: refreshing }" /> Refresh</button>
+  <main class="dashboard-page">
+    <div v-if="snapshot" class="store-v2">
+      <header class="ui-title">
+        <div>
+          <h1>App Store</h1>
+          <p>{{ summary }}</p>
+        </div>
+        <div class="ui-title-actions">
+          <span class="ui-pill ok">Free to install</span>
+          <a class="ui-button" href="/ui-v2/#/marketplace">Local AI models are in Marketplace</a>
+          <button class="ui-button" type="button" :disabled="refreshing || loading" @click="refreshStore(true)">
+            <RefreshCw :size="14" :class="{ spinning: refreshing }" aria-hidden="true" /> Refresh
+          </button>
+        </div>
       </header>
 
-      <div class="store-boundary"><ShieldCheck :size="15" /><span><template v-if="snapshot.availability.stores">Catalog metadata comes from {{ snapshot.registeredStoreCount }} registered store{{ snapshot.registeredStoreCount === 1 ? '' : 's' }}.</template><template v-else>Registered-store metadata is unavailable.</template> 6DAiNAS does not invent ratings, download counts, verification badges or personalized recommendations when the backend does not supply them.</span></div>
-      <div v-if="snapshot.warnings.length" class="apps-notice warning"><AlertTriangle :size="15" /> {{ snapshot.warnings.join(' ') }}</div>
-      <div v-if="operationMessage" class="apps-notice success"><CheckCircle2 :size="15" /> {{ operationMessage }}</div>
+      <p v-for="warning in snapshot.warnings" :key="warning" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> {{ warning }}</p>
+      <p v-if="notice" class="ui-banner ok" role="status">
+        <span>{{ notice }}</span>
+        <a v-if="started.length" class="ui-button" href="/ui-v2/#/apps">Open Apps</a>
+        <button class="ui-icon-button" type="button" aria-label="Dismiss" @click="notice = ''"><X :size="14" aria-hidden="true" /></button>
+      </p>
 
-      <section class="store-summary-grid" aria-label="AI catalog summary">
-        <article class="dashboard-card" :class="{ unavailable: !snapshot.availability.catalog }"><span class="tone-blue"><Bot :size="21" /></span><div><small>AI Catalog</small><strong>{{ snapshot.availability.catalog ? snapshot.apps.length : unavailableValue }}</strong><p>{{ snapshot.availability.catalog ? 'Entries categorized as AI' : 'Catalog unavailable' }}</p></div></article>
-        <article class="dashboard-card" :class="{ unavailable: !snapshot.availability.catalog || !snapshot.availability.hardware }"><span class="tone-green"><Cpu :size="21" /></span><div><small>Compatible</small><strong>{{ snapshot.availability.catalog && snapshot.availability.hardware ? compatibleCount : unavailableValue }}</strong><p>{{ snapshot.availability.hardware ? `For ${snapshot.hostArchitecture}` : 'Architecture unavailable' }}</p></div></article>
-        <article class="dashboard-card" :class="{ unavailable: !snapshot.availability.catalog }"><span class="tone-violet"><Boxes :size="21" /></span><div><small>Installed AI Apps</small><strong>{{ snapshot.availability.catalog ? snapshot.installedCount : unavailableValue }}</strong><p>{{ snapshot.availability.catalog ? 'Matched by catalog identifier' : 'Catalog unavailable' }}</p></div></article>
-        <article class="dashboard-card" :class="{ unavailable: !snapshot.availability.stores }"><span class="tone-amber"><Store :size="21" /></span><div><small>Registered Stores</small><strong>{{ snapshot.availability.stores ? snapshot.registeredStoreCount : unavailableValue }}</strong><p>{{ snapshot.availability.stores ? 'Configured on this machine' : 'Store registry unavailable' }}</p></div></article>
-        <article class="dashboard-card" :class="{ unavailable: !snapshot.availability.categories }"><span class="tone-cyan"><Layers3 :size="21" /></span><div><small>Categories</small><strong>{{ snapshot.availability.categories ? snapshot.categories.length : unavailableValue }}</strong><p>{{ snapshot.availability.categories ? 'Reported by registered catalogs' : 'Categories unavailable' }}</p></div></article>
-      </section>
+      <div class="ui-tabs" role="tablist" aria-label="App Store">
+        <button id="store-tab-apps" type="button" role="tab" :aria-selected="tab === 'apps'" aria-controls="store-panel-apps" @click="tab = 'apps'">Apps</button>
+        <button id="store-tab-sources" type="button" role="tab" :aria-selected="tab === 'sources'" aria-controls="store-panel-sources" @click="tab = 'sources'">Sources</button>
+      </div>
 
-      <section class="dashboard-card store-toolbar">
-        <label class="store-search-control"><Search :size="15" /><span class="sr-only">Search registered applications</span><input v-model="localQuery" type="search" placeholder="Search registered apps…" :disabled="!snapshot.availability.catalog"><output aria-live="polite">{{ snapshot.availability.catalog ? `${filteredApps.length} of ${snapshot.apps.length}` : 'Unavailable' }}</output></label>
-        <label class="store-category-control">Category<select v-model="categoryFilter" aria-label="Filter catalog by category" :disabled="!snapshot.availability.catalog"><option value="all">All categories</option><option v-for="category in availableCategories" :key="category" :value="category">{{ category }}</option></select></label>
-        <label class="store-compatible-control"><input v-model="compatibilityOnly" type="checkbox" :disabled="!snapshot.availability.catalog || !snapshot.availability.hardware"> {{ snapshot.availability.hardware ? `Compatible with ${snapshot.hostArchitecture}` : 'Architecture unavailable' }}</label>
-        <label class="store-sort-control">Sort<select v-model="sortBy" :disabled="!snapshot.availability.catalog"><option value="name">Name</option><option value="developer">Developer</option><option value="installed">Installed first</option></select></label>
-        <a class="store-manage-link" href="/ui-v2/#/apps">Manage installed apps</a>
-      </section>
-
-      <section class="store-main-grid">
-        <div class="store-catalog-panel">
-          <div class="store-section-heading"><div><h2>AI Applications</h2><p>Real metadata from registered catalogs.</p></div><span>{{ snapshot.availability.hardware ? snapshot.hostArchitecture.toUpperCase() : 'UNAVAILABLE' }}</span></div>
-          <div class="store-app-grid">
-            <article v-for="app in filteredApps" :key="app.id" class="dashboard-card store-app-card" :class="{ installed: app.installed }">
-              <div class="store-app-topline"><span><img v-if="app.iconUrl" :src="app.iconUrl" alt="" loading="lazy" referrerpolicy="no-referrer"><strong v-else>{{ fallback(app) }}</strong></span><div><h3>{{ app.title }}</h3><p>{{ app.developer }}</p></div><em v-if="app.installed">Installed</em></div>
+      <section v-if="tab === 'apps'" id="store-panel-apps" class="store-panel" role="tabpanel" aria-labelledby="store-tab-apps">
+        <div v-if="recommended.length" class="store-recommended">
+          <article v-for="app in recommended" :key="app.id" class="ui-card store-feature">
+            <span class="store-icon large"><img v-if="app.iconUrl" :src="app.iconUrl" alt="" loading="lazy" referrerpolicy="no-referrer"><strong v-else>{{ fallback(app) }}</strong></span>
+            <div class="store-feature-text">
+              <span class="ui-pill ai">Recommended</span>
+              <button class="store-name" type="button" @click="open(app)">{{ app.title }}</button>
               <p>{{ app.tagline }}</p>
-              <dl><div><dt>Category</dt><dd>{{ app.category }}</dd></div><div><dt>Architectures</dt><dd>{{ app.architectures.join(', ') || 'Not restricted' }}</dd></div></dl>
-              <button type="button" @click="openDetails(app)">{{ app.installed ? 'View Details' : 'Review Install' }}</button>
-            </article>
-          </div>
-          <p v-if="!snapshot.availability.catalog" class="store-empty unavailable">AI catalog unavailable. Retry before interpreting application counts.</p>
-          <p v-else-if="!filteredApps.length" class="store-empty">No AI catalog entry matches the current search and compatibility filters.</p>
+            </div>
+            <span v-if="stateOf(app) === 'installed'" class="ui-pill ok">✓ Installed</span>
+            <span v-else-if="stateOf(app) === 'installing'" class="ui-pill muted">Installing…</span>
+            <button v-else class="ui-button primary" type="button" :aria-label="`Install ${app.title}`" @click="open(app)">Install</button>
+          </article>
         </div>
 
-        <aside class="store-sidebar">
-          <article class="dashboard-card store-categories-card"><div class="card-heading-row"><h2>Catalog Categories</h2><span>{{ snapshot.availability.categories ? 'ALL APPS' : 'UNAVAILABLE' }}</span></div><ul v-if="snapshot.availability.categories"><li v-for="category in snapshot.categories" :key="category.id"><span>{{ category.name }}</span><strong>{{ category.count }}</strong></li></ul><p>{{ snapshot.availability.categories ? 'The catalog entries shown here come only from registered stores.' : 'Category metadata could not be loaded.' }}</p></article>
-          <article class="dashboard-card store-safety-card"><div class="card-heading-row"><h2>Install Safety</h2><span>2 STEPS</span></div><ol><li><div><strong>Validate</strong><span>Fetch registered Compose YAML and run the backend dry-run with port-conflict checks.</span></div></li><li><div><strong>Confirm</strong><span>Start installation only after a second explicit action.</span></div></li></ol><p>Image trust, signatures and vulnerability attestations are not available in the current catalog contract.</p></article>
-          <article class="dashboard-card store-gates-card"><div class="card-heading-row"><h2>Unavailable Store Features</h2><span>GATED</span></div><div class="store-gated-actions"><button type="button" disabled>Personalized recommendations</button><button type="button" disabled>Ratings and reviews</button><button type="button" disabled>Paid purchases</button><button type="button" disabled>Publisher verification</button></div></article>
-        </aside>
+        <div class="store-toolbar-v2">
+          <div class="ui-chips" role="group" aria-label="Category">
+            <button v-for="[name, count] in categories" :key="name" type="button" :aria-pressed="category === name" @click="selectCategory(name)">{{ name }} {{ count }}</button>
+          </div>
+          <label class="store-search">
+            <Search :size="14" aria-hidden="true" />
+            <span class="sr-only">Search apps</span>
+            <input v-model="localQuery" type="search" placeholder="Search apps" :disabled="!snapshot.availability.catalog">
+          </label>
+        </div>
+        <label v-if="hostArchitecture" class="store-compatible">
+          <input v-model="compatibleOnly" type="checkbox">
+          <span>Only apps that run on this NAS ({{ hostArchitecture }}){{ compatibleOnly && hiddenCount ? ` · ${hiddenCount} hidden` : '' }}</span>
+        </label>
+
+        <div v-if="visibleApps.length" class="store-grid">
+          <article v-for="app in visibleApps" :key="app.id" class="ui-card store-card">
+            <div class="store-card-head">
+              <span class="store-icon"><img v-if="app.iconUrl" :src="app.iconUrl" alt="" loading="lazy" referrerpolicy="no-referrer"><strong v-else>{{ fallback(app) }}</strong></span>
+              <div>
+                <button class="store-name" type="button" :title="app.title" @click="open(app)">{{ app.title }}</button>
+                <small>{{ app.category }}</small>
+              </div>
+            </div>
+            <p class="store-card-tagline">{{ app.tagline }}</p>
+            <div class="store-card-foot">
+              <small :title="`Made by ${app.developer}`">{{ app.developer }}</small>
+              <span v-if="stateOf(app) === 'installed'" class="ui-pill ok">✓ Installed</span>
+              <span v-else-if="stateOf(app) === 'installing'" class="ui-pill muted">Installing…</span>
+              <button v-else class="ui-button primary" type="button" :aria-label="`Install ${app.title}`" @click="open(app)">Install</button>
+            </div>
+          </article>
+        </div>
+        <div v-else class="ui-card ui-empty">
+          <strong>{{ snapshot.availability.catalog ? 'No app matches' : 'The app catalog did not load' }}</strong>
+          <span>{{ snapshot.availability.catalog ? 'Try another word or category.' : 'Refresh to try again.' }}</span>
+        </div>
+      </section>
+
+      <section v-else id="store-panel-sources" class="store-panel" role="tabpanel" aria-labelledby="store-tab-sources">
+        <article class="ui-card store-sources">
+          <div class="ui-card-head"><h2>App sources</h2><span class="ui-pill muted">{{ snapshot.sources.length }} added</span></div>
+          <p v-if="!snapshot.availability.stores" class="ui-hint">The list of sources did not load. Refresh to try again.</p>
+          <p v-else-if="!snapshot.sources.length" class="ui-hint">{{ snapshot.apps.length ? 'No source has been added. The apps come from the catalog that ships with 6DAiNAS-OS.' : 'No source has been added.' }}</p>
+          <ul v-else>
+            <li v-for="source in snapshot.sources" :key="`${source.id}-${source.url}`">
+              <div><strong>{{ source.label }}</strong><code>{{ source.url }}</code></div>
+              <button class="ui-button danger" type="button" :disabled="sourceBusy" :aria-label="`Remove ${source.label}`" @click="sourceError = ''; removing = source"><Trash2 :size="14" aria-hidden="true" /> Remove</button>
+            </li>
+          </ul>
+
+          <form class="store-add-source" @submit.prevent="addSource">
+            <label for="store-source-address">Add a source</label>
+            <div>
+              <input id="store-source-address" v-model="sourceAddress" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://github.com/owner/app-store/archive/refs/heads/main.zip" :disabled="sourceBusy" aria-describedby="store-source-hint">
+              <button class="ui-button primary" type="submit" :disabled="sourceBusy || !sourceAddress.trim()"><Plus :size="15" aria-hidden="true" /> {{ sourceBusy && !removing ? 'Adding…' : 'Add source' }}</button>
+            </div>
+            <p id="store-source-hint" class="ui-hint">6DAiNAS does not check the apps of a source you add. Add only sources you trust: an app runs on this NAS with the access its Compose file asks for.</p>
+          </form>
+          <p v-if="sourceError && !removing" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> <span>{{ sourceError }}</span></p>
+        </article>
+      </section>
+    </div>
+    <div v-else-if="error" class="ui-state" role="alert">
+      <AlertTriangle :size="30" aria-hidden="true" />
+      <h1>The App Store did not load</h1>
+      <p>{{ error }}</p>
+      <button class="ui-button primary" type="button" @click="refreshStore()">Try again</button>
+    </div>
+    <div v-else class="ui-state" role="status">Loading the App Store…</div>
+
+    <div v-if="selected" class="ui-dialog-backdrop" role="presentation" @click.self="closeDetails">
+      <section ref="detailDialog" class="ui-dialog store-dialog" role="dialog" aria-modal="true" aria-labelledby="store-dialog-title">
+        <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" :disabled="busy" @click="closeDetails"><X :size="16" aria-hidden="true" /></button>
+        <div class="store-dialog-head">
+          <span class="store-icon large"><img v-if="selected.iconUrl" :src="selected.iconUrl" alt="" referrerpolicy="no-referrer"><strong v-else>{{ fallback(selected) }}</strong></span>
+          <div>
+            <h2 id="store-dialog-title">{{ selected.title }}</h2>
+            <small>{{ selected.category }} · {{ selected.developer }}</small>
+          </div>
+        </div>
+        <p>{{ selected.tagline }}</p>
+        <p class="store-dialog-description">{{ selected.description }}</p>
+        <dl class="store-facts">
+          <div><dt>Price</dt><dd>Free</dd></div>
+          <div><dt>Runs on</dt><dd>{{ selected.architectures.join(', ') || 'Any processor' }}</dd></div>
+          <div v-if="hostArchitecture && !runsHere(selected)"><dt>This NAS</dt><dd class="bad">▲ {{ hostArchitecture }} is not in that list</dd></div>
+        </dl>
+        <div v-if="failure" class="ui-banner bad store-problem" role="alert">
+          <AlertTriangle :size="15" aria-hidden="true" />
+          <span>
+            {{ failure }}
+            <ul v-if="portProblems.length"><li v-for="problem in portProblems" :key="problem">{{ problem }}</li></ul>
+          </span>
+        </div>
+        <p v-if="stateOf(selected) === 'available'" class="ui-hint">The NAS checks the app's ports and settings first, and installs it only if the check passes.</p>
+        <div class="ui-dialog-actions">
+          <template v-if="stateOf(selected) === 'available'">
+            <button class="ui-button" type="button" :disabled="busy" data-modal-initial-focus @click="closeDetails">Cancel</button>
+            <button class="ui-button primary" type="button" :disabled="busy" @click="install">{{ phase === 'checking' ? 'Checking…' : phase === 'installing' ? 'Installing…' : 'Install' }}</button>
+          </template>
+          <template v-else>
+            <span class="ui-pill" :class="stateOf(selected) === 'installed' ? 'ok' : 'muted'">{{ stateOf(selected) === 'installed' ? '✓ Installed' : 'Installing…' }}</span>
+            <a class="ui-button" href="/ui-v2/#/apps"><ExternalLink :size="14" aria-hidden="true" /> Open Apps</a>
+            <button class="ui-button primary" type="button" data-modal-initial-focus @click="closeDetails">Close</button>
+          </template>
+        </div>
       </section>
     </div>
 
-    <div v-else-if="error" class="dashboard-state dashboard-error" role="alert"><AlertTriangle :size="30" /><h1>AI catalog unavailable</h1><p>{{ error }}</p><button class="secondary-button" type="button" @click="refreshStore()">Try again</button></div>
-    <div v-else class="dashboard-loading" role="status">Loading registered AI catalogs…</div>
-
-    <div v-if="selected" class="app-modal-backdrop" role="presentation" @click.self="closeDetails">
-      <section ref="detailDialog" class="app-modal store-detail-modal" role="dialog" aria-modal="true" :aria-label="`${selected.title} details`" tabindex="-1">
-        <button class="app-modal-close" type="button" aria-label="Close details" :disabled="validating || installing" @click="closeDetails"><X :size="17" /></button>
-        <div class="store-detail-heading"><span><img v-if="selected.iconUrl" :src="selected.iconUrl" alt="" referrerpolicy="no-referrer"><strong v-else>{{ fallback(selected) }}</strong></span><div><p>{{ selected.category }}</p><h2>{{ selected.title }}</h2><small>by {{ selected.developer }} · catalog author {{ selected.author }}</small></div></div>
-        <p class="store-detail-tagline">{{ selected.tagline }}</p>
-        <p class="store-detail-description">{{ selected.description }}</p>
-        <dl class="store-detail-facts"><div><dt>Catalog identifier</dt><dd>{{ selected.id }}</dd></div><div><dt>Architectures</dt><dd>{{ selected.architectures.join(', ') || 'Not restricted' }}</dd></div><div><dt>Current state</dt><dd>{{ selected.installed ? 'Installed' : 'Not installed' }}</dd></div></dl>
-        <div v-if="operationError" class="apps-notice error"><AlertTriangle :size="15" /> {{ operationError }}</div>
-        <div v-if="validation" class="store-validation-success"><CheckCircle2 :size="16" /><div><strong>Dry-run validation passed</strong><span>{{ validation.message }}</span></div></div>
-        <div v-if="selected.installed" class="store-installed-actions"><CheckCircle2 :size="17" /><span>This catalog application is already installed.</span><a href="/ui-v2/#/apps"><ExternalLink :size="14" /> Manage app</a></div>
-        <div v-else class="app-modal-actions store-install-actions">
-          <button type="button" data-modal-initial-focus :disabled="validating || installing" @click="closeDetails">Cancel</button>
-          <button v-if="!validation" type="button" :disabled="validating" @click="validateSelected"><LoaderCircle v-if="validating" :size="14" class="spinning" /><ShieldCheck v-else :size="14" />{{ validating ? 'Validating…' : 'Validate Compatibility' }}</button>
-          <button v-else type="button" :disabled="installing" @click="installSelected"><LoaderCircle v-if="installing" :size="14" class="spinning" /><Boxes v-else :size="14" />{{ installing ? 'Starting…' : `Install ${selected.title}` }}</button>
+    <div v-if="removing" class="ui-dialog-backdrop" role="presentation" @click.self="closeRemove">
+      <section ref="removeDialog" class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="store-remove-title">
+        <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" :disabled="sourceBusy" @click="closeRemove"><X :size="16" aria-hidden="true" /></button>
+        <h2 id="store-remove-title">Remove {{ removing.label }}?</h2>
+        <p>Its apps leave the App Store. Apps you already installed from it stay installed, but they get no more updates from it.</p>
+        <p v-if="sourceError" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> <span>{{ sourceError }}</span></p>
+        <div class="ui-dialog-actions">
+          <button class="ui-button" type="button" :disabled="sourceBusy" data-modal-initial-focus @click="closeRemove">Cancel</button>
+          <button class="ui-button danger solid" type="button" :disabled="sourceBusy" @click="removeSource">{{ sourceBusy ? 'Removing…' : 'Remove source' }}</button>
         </div>
       </section>
     </div>
