@@ -1,12 +1,25 @@
 name: CI
 
-# Runs on every branch push and every pull request, and is called by the
+# Runs on pushes to main and on every pull request, and is called by the
 # release workflow as its validation gate, so a release can only be built
 # from a commit that passes exactly these checks.
+#
+# Actions minutes are paid for, so nothing runs twice or for nothing:
+# - A push to any other branch is not built on its own. Its pull request
+#   already runs CI, and building both doubled the minutes of every PR.
+#   Use "Run workflow" (workflow_dispatch) for a branch without one.
+# - A change that only touches the design pages or the project logs builds
+#   nothing, so it starts no run. Nothing in the build or tests reads them.
 on:
   push:
-    branches: ["**"]
+    branches: [main]
+    paths-ignore:
+      - "design/**"
+      - "docs/Log-Files/**"
   pull_request:
+    paths-ignore:
+      - "design/**"
+      - "docs/Log-Files/**"
   workflow_dispatch:
   workflow_call:
 

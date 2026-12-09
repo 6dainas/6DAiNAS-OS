@@ -79,18 +79,23 @@ describe('application shell interactions', () => {
 
   it('does not claim a stable system when telemetry is incomplete', () => {
     const status = mount(SystemStatusBar, {
-      props: {
-        uptime: 'Not reported',
-        lanAddress: '10.0.0.6',
-        version: 'Unavailable',
-        healthStatus: 'Unavailable',
-        healthComplete: false,
-      },
+      props: { uptime: 'Not reported', lanAddress: '10.0.0.6', version: 'Unavailable', healthComplete: false },
     })
 
-    expect(status.text()).toContain('Gateway connected')
-    expect(status.text()).toContain('Telemetry incomplete')
-    expect(status.text()).not.toContain('System Online')
-    expect(status.text()).not.toContain('Stable')
+    expect(status.text()).toContain('Connected')
+    expect(status.text()).toContain('Some live data is missing')
+    expect(status.text()).toContain('10.0.0.6')
+    // Nothing is shown for a value the system did not report.
+    for (const absent of ['System Online', 'Stable', 'Not reported', 'Unavailable', 'Up ']) expect(status.text()).not.toContain(absent)
+  })
+
+  it('shows version and uptime when the system reports them, and no disabled buttons', () => {
+    const status = mount(SystemStatusBar, {
+      props: { uptime: '12d 6h', lanAddress: '10.0.0.6', version: '0.6.0-beta.9', healthComplete: true },
+    })
+    expect(status.text()).toContain('6DAiNAS-OS 0.6.0-beta.9')
+    expect(status.text()).toContain('Up 12d 6h')
+    expect(status.text()).not.toContain('Some live data is missing')
+    expect(status.findAll('button')).toHaveLength(0)
   })
 })

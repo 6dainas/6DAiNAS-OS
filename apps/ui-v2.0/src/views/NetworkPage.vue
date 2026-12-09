@@ -94,7 +94,7 @@ onBeforeUnmount(stopNetworkPolling)
         <article class="dashboard-card network-traffic-card">
           <div class="card-heading-row"><div><h2>Live Traffic</h2><p>10-second browser-session samples.</p></div><span>{{ snapshot.availability.counters ? `${history.length} / 120` : 'UNAVAILABLE' }}</span></div>
           <div class="network-traffic-legend"><span class="received">Received</span><span class="sent">Sent</span></div>
-          <div class="network-traffic-chart" :class="{ unavailable: !snapshot.availability.counters }"><template v-if="snapshot.availability.counters"><AnalyticsLineChart :values="receivedHistory" color="#27dd8b" :maximum="trafficMax" /><AnalyticsLineChart :values="sentHistory" color="#a274ff" :maximum="trafficMax" /></template><span v-else>Traffic counters unavailable</span></div>
+          <div class="network-traffic-chart" :class="{ unavailable: !snapshot.availability.counters }"><template v-if="snapshot.availability.counters"><AnalyticsLineChart :values="receivedHistory" color="var(--ok)" :maximum="trafficMax" /><AnalyticsLineChart :values="sentHistory" color="var(--ai)" :maximum="trafficMax" /></template><span v-else>Traffic counters unavailable</span></div>
           <dl><div><dt>Received now</dt><dd>{{ snapshot.availability.counters ? `${formatBytes(snapshot.totalReceivedPerSecond)}/s` : 'Unavailable' }}</dd></div><div><dt>Sent now</dt><dd>{{ snapshot.availability.counters ? `${formatBytes(snapshot.totalSentPerSecond)}/s` : 'Unavailable' }}</dd></div></dl>
         </article>
       </section>
