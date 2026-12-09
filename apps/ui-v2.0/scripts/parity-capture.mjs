@@ -44,9 +44,7 @@ const REGION_SELECTORS = {
     main: '.alerts-main-grid', toolbar: '.alerts-toolbar', list: '.alert-list', support: '.alerts-sidebar',
   },
   store: {
-    content: '.store-content', heading: '.store-heading', boundary: '.store-boundary',
-    summaries: '.store-summary-grid', toolbar: '.store-toolbar', main: '.store-main-grid',
-    catalog: '.store-catalog-panel', appGrid: '.store-app-grid', support: '.store-sidebar',
+    content: '.store-v2', heading: '.store-v2 .ui-title', toolbar: '.store-toolbar-v2', appGrid: '.store-grid',
   },
   marketplace: {
     content: '.marketplace-content', heading: '.marketplace-heading', boundary: '.marketplace-boundary',

@@ -150,3 +150,11 @@ html[data-glow-pattern='top'] .ui-card::before { background: linear-gradient(180
 .ui-chips button[aria-pressed='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); font-weight: 600; }
 .ui-chips button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .ui-menu.ui-menu-right { left: auto; right: 0; }
+
+/* ---------- tabs ---------- */
+.ui-tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.ui-tabs button { flex: none; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-muted); font: inherit; font-size: var(--font-size-body); white-space: nowrap; cursor: pointer; }
+.ui-tabs button:hover { color: var(--text); }
+.ui-tabs button[aria-selected='true'] { border-bottom-color: var(--accent); color: var(--text); font-weight: 650; }
+.ui-tabs button:focus-visible { outline: none; box-shadow: inset var(--focus-ring); }
+.ui-pill.ai { background: color-mix(in srgb, var(--ai) 20%, transparent); color: var(--ai); }

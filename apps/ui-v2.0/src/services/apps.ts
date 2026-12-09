@@ -91,7 +91,7 @@ function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item) => typeof item === 'string' || typeof item === 'number').map(String) : []
 }
 
-function composeIssues(payload: unknown): ComposeValidationIssues {
+export function composeIssues(payload: unknown): ComposeValidationIssues {
   const data = payload && typeof payload === 'object' && 'data' in payload
     ? (payload as { data?: unknown }).data
     : undefined

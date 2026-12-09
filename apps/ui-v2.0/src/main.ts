@@ -8,6 +8,7 @@ import './styles/kit.css'
 import './styles/dashboard.css'
 import './styles/files.css'
 import './styles/apps.css'
+import './styles/store.css'
 
 // Theme, background and glass are applied before the app mounts, so the first paint is already right.
 initAppearance()
