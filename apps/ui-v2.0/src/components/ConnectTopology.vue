@@ -325,14 +325,14 @@ function emptyLabel(noun: string): string {
   font-size: var(--font-size-section);
 }
 
-.topology-heading h2 svg { color: #54c8ef; }
+.topology-heading h2 svg { color: var(--accent); }
 
 .topology-heading > span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   flex: 0 0 auto;
-  color: #55dca1;
+  color: var(--ok);
   font-size: var(--font-size-caption);
   font-weight: 700;
   letter-spacing: 0.07em;
@@ -342,11 +342,11 @@ function emptyLabel(noun: string): string {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #35dc91;
-  box-shadow: 0 0 10px rgba(53, 220, 145, 0.75);
+  background: var(--ok);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--ok) 68%, transparent);
 }
 
-.topology-heading > span.unavailable { color: #8ca0b4; }
+.topology-heading > span.unavailable { color: var(--text-muted); }
 .topology-heading > span.unavailable i { background: #71859a; box-shadow: none; }
 
 .topology-canvas {
@@ -357,13 +357,13 @@ function emptyLabel(noun: string): string {
   gap: 8px 24px;
   min-height: 0;
   padding: 6px;
-  border: 1px solid rgba(79, 168, 221, 0.12);
+  border: 1px solid rgba(var(--glass-rgb), 0.12);
   border-radius: 10px;
   background:
-    radial-gradient(circle at 50% 42%, rgba(39, 155, 218, 0.15), transparent 26%),
-    linear-gradient(rgba(61, 146, 203, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(61, 146, 203, 0.025) 1px, transparent 1px),
-    rgba(4, 23, 43, 0.26);
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 26%),
+    linear-gradient(color-mix(in srgb, var(--accent) 3%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 3%, transparent) 1px, transparent 1px),
+    color-mix(in srgb, var(--canvas) 26%, transparent);
   background-size: auto, 22px 22px, 22px 22px, auto;
 }
 
@@ -379,14 +379,14 @@ function emptyLabel(noun: string): string {
 
 .topology-links path {
   fill: none;
-  stroke: rgba(73, 190, 239, 0.5);
+  stroke: color-mix(in srgb, var(--accent) 50%, transparent);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
 
 .topology-links path.registered { stroke-dasharray: 5 5; }
-.topology-links path.configured { stroke: rgba(166, 131, 255, 0.52); stroke-dasharray: 2 4; }
-.topology-links circle { fill: #49c7f4; filter: drop-shadow(0 0 4px rgba(73, 199, 244, 0.9)); }
+.topology-links path.configured { stroke: color-mix(in srgb, var(--ai) 52%, transparent); stroke-dasharray: 2 4; }
+.topology-links circle { fill: var(--accent); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 90%, transparent)); color: var(--accent-ink); }
 
 .topology-branch {
   position: relative;
@@ -394,9 +394,9 @@ function emptyLabel(noun: string): string {
   min-width: 0;
   padding: 7px;
   overflow: hidden;
-  border: 1px solid rgba(91, 165, 217, 0.13);
+  border: 1px solid rgba(var(--glass-rgb), 0.12);
   border-radius: 8px;
-  background: rgba(8, 34, 60, 0.84);
+  background: var(--field);
 }
 
 .interface-branch { grid-column: 1; grid-row: 1; }
@@ -409,7 +409,7 @@ function emptyLabel(noun: string): string {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 5px;
-  color: #68c9f1;
+  color: var(--accent);
 }
 
 .topology-branch > header strong {
@@ -424,8 +424,8 @@ function emptyLabel(noun: string): string {
   min-width: 22px;
   padding: 2px 5px;
   border-radius: 999px;
-  color: #79c8ec;
-  background: rgba(53, 141, 190, 0.16);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   font-size: var(--font-size-caption);
   text-align: center;
 }
@@ -463,21 +463,21 @@ function emptyLabel(noun: string): string {
   min-width: 0;
   min-height: 36px;
   padding: 4px 6px;
-  border: 1px solid rgba(99, 159, 205, 0.12);
+  border: 1px solid rgba(var(--glass-rgb), 0.12);
   border-radius: 6px;
-  color: #84a7c5;
-  background: rgba(22, 59, 91, 0.62);
+  color: var(--text-muted);
+  background: rgba(var(--glass-rgb), 0.12);
   cursor: pointer;
   text-align: left;
 }
 
-.topology-node:hover { border-color: rgba(88, 190, 237, 0.42); }
-.topology-node:focus-visible { outline: 2px solid #8bddff; outline-offset: 2px; }
-.topology-node.selected { border-color: #55bff1; box-shadow: inset 0 0 0 1px rgba(85, 191, 241, 0.2); }
-.topology-node.healthy { color: #48db9a; }
+.topology-node:hover { border-color: color-mix(in srgb, var(--accent) 42%, transparent); }
+.topology-node:focus-visible { outline: 2px solid var(--line-strong); outline-offset: 2px; }
+.topology-node.selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent); }
+.topology-node.healthy { color: var(--ok); }
 .topology-node.inactive { color: #8b9dae; }
-.topology-node.warning { color: #efad48; }
-.topology-node.unknown { color: #91a9bc; }
+.topology-node.warning { color: var(--warn); }
+.topology-node.unknown { color: var(--text-muted); }
 
 .topology-node > svg { justify-self: center; }
 .topology-node > span { min-width: 0; }
@@ -497,20 +497,20 @@ function emptyLabel(noun: string): string {
   min-width: 112px;
   min-height: 102px;
   padding: 9px;
-  border: 1px solid rgba(76, 201, 244, 0.48);
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, transparent);
   border-radius: 12px;
-  color: #54caf5;
-  background: linear-gradient(145deg, rgba(22, 103, 147, 0.9), rgba(8, 42, 74, 0.96));
-  box-shadow: 0 0 24px rgba(42, 177, 228, 0.13);
+  color: var(--accent);
+  background: linear-gradient(145deg, rgba(var(--glass-rgb), 0.16), rgba(var(--glass-rgb), 0.12));
+  box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 10%, transparent);
   cursor: pointer;
 }
 
 .topology-hub:hover,
-.topology-hub.selected { border-color: #7ee2ff; box-shadow: 0 0 26px rgba(42, 177, 228, 0.27); }
-.topology-hub:focus-visible { outline: 2px solid #b0edff; outline-offset: 3px; }
-.topology-hub > span { display: grid; width: 39px; height: 39px; border-radius: 10px; background: rgba(63, 194, 240, 0.16); place-items: center; }
-.topology-hub strong { margin-top: 5px; color: #eff9ff; font-size: var(--font-size-body); }
-.topology-hub small { color: #9fc5da; font-size: var(--font-size-caption); }
+.topology-hub.selected { border-color: var(--accent); box-shadow: 0 0 26px color-mix(in srgb, var(--accent) 22%, transparent); }
+.topology-hub:focus-visible { outline: 2px solid var(--line-strong); outline-offset: 3px; }
+.topology-hub > span { display: grid; width: 39px; height: 39px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 16%, transparent); place-items: center; }
+.topology-hub strong { margin-top: 5px; color: var(--text); font-size: var(--font-size-body); }
+.topology-hub small { color: var(--text-soft); font-size: var(--font-size-caption); }
 
 .topology-evidence {
   display: grid;
@@ -519,27 +519,27 @@ function emptyLabel(noun: string): string {
   gap: 8px;
   min-height: 49px;
   padding: 7px 9px;
-  border: 1px solid rgba(91, 165, 217, 0.12);
+  border: 1px solid rgba(var(--glass-rgb), 0.12);
   border-radius: 8px;
-  background: rgba(16, 47, 75, 0.4);
+  background: rgba(var(--glass-rgb), 0.12);
 }
 
-.topology-evidence > span { display: grid; width: 30px; height: 30px; border-radius: 7px; color: #91a9bc; background: rgba(82, 118, 147, 0.16); place-items: center; }
-.topology-evidence > span.healthy { color: #48db9a; background: rgba(34, 157, 104, 0.15); }
+.topology-evidence > span { display: grid; width: 30px; height: 30px; border-radius: 7px; color: var(--text-muted); background: rgba(var(--glass-rgb), 0.11); place-items: center; }
+.topology-evidence > span.healthy { color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, transparent); }
 .topology-evidence > span.inactive { color: #8b9dae; }
-.topology-evidence > span.warning { color: #efad48; background: rgba(171, 105, 18, 0.15); }
+.topology-evidence > span.warning { color: var(--warn); background: color-mix(in srgb, var(--warn) 15%, transparent); }
 .topology-evidence div { min-width: 0; }
 .topology-evidence strong,
 .topology-evidence p { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topology-evidence strong { color: var(--color-text-soft); font-size: var(--font-size-caption); }
 .topology-evidence p { margin: 2px 0 0; color: var(--color-text-muted); font-size: var(--font-size-caption); }
-.topology-evidence > small { color: #79a2c0; font-size: var(--font-size-caption); line-height: var(--line-height-compact); text-align: right; }
+.topology-evidence > small { color: var(--text-muted); font-size: var(--font-size-caption); line-height: var(--line-height-compact); text-align: right; }
 
 .topology-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 10px; min-width: 0; margin-top: 3px; color: var(--color-text-muted); font-size: var(--font-size-caption); line-height: var(--line-height-compact); }
 .topology-legend span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; }
-.topology-legend i { width: 20px; border-top: 2px solid rgba(73, 190, 239, 0.65); }
+.topology-legend i { width: 20px; border-top: 2px solid color-mix(in srgb, var(--accent) 65%, transparent); }
 .topology-legend i.dashed { border-top-style: dashed; }
-.topology-legend i.configured { border-color: rgba(166, 131, 255, 0.72); border-top-style: dotted; }
+.topology-legend i.configured { border-color: color-mix(in srgb, var(--ai) 72%, transparent); border-top-style: dotted; }
 
 @media (max-width: 1540px) {
   :global(.app-shell.copilot-collapsed .connect-main-grid) { grid-template-columns: minmax(0, 1fr); }

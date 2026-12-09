@@ -6,6 +6,11 @@ import type { FitAddon } from '@xterm/addon-fit'
 import { isValidSshPort, systemService } from '@/services/system'
 import { loadXterm } from '@/utils/xterm-loader'
 
+function themeColor(token: string, fallback: string): string {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim()
+  return value || fallback
+}
+
 const props = withDefaults(defineProps<{ active?: boolean }>(), { active: true })
 
 type TerminalState = 'form' | 'connecting' | 'connected'
@@ -99,7 +104,8 @@ async function connect(): Promise<void> {
       fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace',
       fontSize: 13,
       scrollback: 5000,
-      theme: { background: '#020b17', foreground: '#d6e6f8', cursor: '#49adff' },
+      // xterm needs real colours, so they are read from the theme tokens when the terminal opens.
+      theme: { background: themeColor('--plain-black', '#07070a'), foreground: themeColor('--text', '#f4f5ff'), cursor: themeColor('--accent', '#f1f3f8') },
     })
     const fit = new XFitAddon()
     term.loadAddon(fit)

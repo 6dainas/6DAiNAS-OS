@@ -157,7 +157,6 @@ onBeforeUnmount(() => {
       :uptime="snapshot.uptime"
       :lan-address="snapshot.lanAddress"
       :version="snapshot.version"
-      :health-status="snapshot.health.status"
       :health-complete="snapshot.health.complete"
     />
   </div>

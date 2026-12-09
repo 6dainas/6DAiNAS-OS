@@ -12,9 +12,9 @@
  */
 :root {
   /* text */
-  --text: #f4f5ff;
-  --text-soft: #d5daea;
-  --text-muted: #a4acc2;
+  --text: #f5f5f7;
+  --text-soft: #dcdde2;
+  --text-muted: #a9abb3;
   /* state colours, separate from the accent */
   --ok: #4ce7a1;
   --warn: #ffc35a;
@@ -23,17 +23,17 @@
   --glass-alpha: 0.13;
   --glass-blur: 22px;
   --highlight: rgba(255, 255, 255, 0.16);
-  --line: rgba(230, 238, 255, 0.18);
-  --line-strong: rgba(230, 238, 255, 0.46);
-  --field: rgba(8, 12, 26, 0.42);
+  --line: rgba(236, 237, 242, 0.18);
+  --line-strong: rgba(236, 237, 242, 0.46);
+  --field: rgba(6, 7, 10, 0.46);
   --track: rgba(255, 255, 255, 0.13);
   --shadow: rgba(0, 0, 0, 0.45);
-  --scrim: rgba(4, 6, 14, 0.6);
+  --scrim: rgba(4, 4, 8, 0.62);
   --chip: #ffffff;
-  --chip-ink: #171a26;
+  --chip-ink: #17181d;
   /* plain backgrounds */
-  --plain-black: #07070a;
-  --plain-gray: #26272e;
+  --plain-black: #070708;
+  --plain-gray: #27282c;
   /* edge glow */
   --rim-1: #ffffff;
   --rim-2: #ffd3e6;
@@ -45,7 +45,7 @@
   --radius-sm: calc(var(--radius-base) * 0.64);
   --radius-md: calc(var(--radius-base) * 0.86);
   --radius-lg: calc(var(--radius-base) * 1.07);
-  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 85%, transparent), 0 0 0 6px rgba(2, 10, 24, 0.88);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 85%, transparent), 0 0 0 6px rgba(0, 0, 0, 0.8);
   --font-size-caption: 12px;
   --font-size-body-small: 13px;
   --font-size-body: 14px;
@@ -62,18 +62,17 @@
 /* Silver Glass: neutral, the default */
 :root,
 :root[data-theme='silver'] {
-  --canvas: #0c0c10;
+  --canvas: #0c0c0e;
   --ribbon-1: #9a9ca6;
   --ribbon-2: #3b3d47;
   --ribbon-3: #111216;
-  --accent: #f1f3f8;
+  --accent: #f3f4f7;
   --accent-ink: #15161c;
-  /* a visible mid-tone for pages that still use the accent as a line or text colour */
-  --accent-legacy: #9cc0ff;
-  --ai: #cdc6ff;
-  --glass-rgb: 226, 230, 240;
-  --solid: #24252d;
-  --popover: #1c1d24;
+  /* a violet that stays clear of blue: Silver Glass has no blue in it */
+  --ai: #d9c8ff;
+  --glass-rgb: 233, 234, 238;
+  --solid: #25262b;
+  --popover: #1d1e22;
 }
 
 :root[data-theme='arctic'] {
@@ -83,7 +82,6 @@
   --ribbon-3: #11131d;
   --accent: #6fe6fa;
   --accent-ink: #04222b;
-  --accent-legacy: #6fe6fa;
   --ai: #b6a5ff;
   --glass-rgb: 200, 215, 245;
   --solid: #1d2233;
@@ -100,7 +98,6 @@
   --ribbon-3: #120f1f;
   --accent: #b6a5ff;
   --accent-ink: #170f3a;
-  --accent-legacy: #b6a5ff;
   --ai: #8fd3ff;
   --glass-rgb: 214, 205, 250;
   --solid: #221d3a;
@@ -117,7 +114,6 @@
   --ribbon-3: #0a1513;
   --accent: #5ff0b5;
   --accent-ink: #04271a;
-  --accent-legacy: #5ff0b5;
   --ai: #b6a5ff;
   --ok: #8be28c;
   --glass-rgb: 200, 240, 226;
@@ -145,7 +141,7 @@
   --color-text-muted: var(--text-muted);
   --color-success: var(--ok);
   --color-warning: var(--warn);
-  --color-accent: var(--accent-legacy);
+  --color-accent: var(--accent);
   --shadow-panel: 0 14px 34px var(--shadow);
 }
 :root[data-glass='solid'] {
