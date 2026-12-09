@@ -12,7 +12,7 @@
 <header class="top"><div class="in">
   <div class="brand"><i></i>6DAiNAS-OS</div>
   <nav class="scroll" id="secnav" aria-label="Sections">
-    <a href="#ecosystem">Ecosystem</a><a href="#release">Latest release</a><a href="#ui2sec">UI 2.0</a><a href="#bench">Screens</a><a href="#admin">Admin &amp; invites</a>
+    <a href="#ecosystem">Ecosystem</a><a href="#release">Latest release</a><a href="#parity">Better than the release</a><a href="#bench">Screens</a><a href="#review">Design review</a><a href="#notify">Notifications</a><a href="#admin">Admin &amp; invites</a>
     <a href="#architecture">Architecture</a><a href="#platforms">Platforms</a><a href="#flows">Flows</a>
     <a href="#navigation">Navigation map</a><a href="#v1v2">Inventory</a><a href="#ai">6D AI</a><a href="#roadmap">Roadmap</a>
   </nav>
@@ -21,8 +21,7 @@
 <section class="band" id="ecosystem"><div class="wrap hero">
   <div>
     <h1>One NAS, seven clients, one shared core</h1>
-    <p class="lede">Three generations side by side. The latest release, <b>v0.6.0-beta.7</b> (17 Nov 2026), ships only the old Vue 2 interface. <b>UI 2.0</b> (Vue 3, <code>apps/ui-v2.0</code>) is built on branch <code>ui-v2.0</code> but not released yet. Both are shown here as real screenshots. The <b>proposed design</b> adds native apps and an admin console for users and invitations.</p>
-    <p class="lede">The latest release, <b>v0.6.0-beta.7</b> (17 Nov 2026), ships only the Vue 2 interface in <code>apps/ui</code>. Every one of its screens is shown below exactly as released, beside the proposed V2 in <code>apps/ui-v2.0</code>, which is not released yet.</p>
+    <p class="lede">Two interfaces side by side. The latest release, <b>v0.6.0-beta.7</b> (17 Nov 2026), ships the Vue 2 interface in <code>apps/ui</code>, derived from CasaOS; every one of its screens is shown below exactly as released. <b>UI 2.0</b> is the final design: clickable on every platform, checked feature by feature against the release, with native apps and an admin console for users and invitations.</p>
     <div class="facts" id="facts"></div>
   </div>
   <figure class="mapfig">
@@ -33,7 +32,7 @@
 
 <section class="band alt" id="release"><div class="wrap">
   <div class="sec-head"><div><h2>What v0.6.0-beta.7 ships today</h2><p>Captured from the release package <code>linux-all-6dainas-v0.6.0-beta.7.tar.gz</code> (commit ca826c6df): its built UI served locally against sample data, at 1440, 820 and 390 px wide. Click any screenshot to open it on the bench.</p></div></div>
-  <h3 style="margin-bottom:10px">Release compared with the proposed V2</h3>
+  <h3 style="margin-bottom:10px">Release compared with the UI 2.0 final design</h3>
   <div class="tw"><table class="stack" id="cmptab"></table></div>
   <h3 style="margin:26px 0 10px">UX problems visible in the release</h3>
   <ol class="steps" id="findings" style="font-size:15px"></ol>
@@ -42,21 +41,41 @@
   <p class="note">Apps, files, disks and numbers come from the sample data used for the capture, not from a real NAS.</p>
 </div></section>
 
-<section class="band" id="ui2sec"><div class="wrap">
-  <div class="sec-head"><div><h2>UI 2.0 as it is built today</h2><p>The real <code>apps/ui-v2.0</code> interface from branch <code>ui-v2.0</code> (commit 6eeb9eee3, version 2.0.0-alpha.1, PR #125): production build served at <code>/ui-v2/</code> with the project&rsquo;s own read-only parity test data, captured at 1440, 820 and 390 px. It is not in any GitHub release yet. Click any screenshot to open it on the bench, where every click area is a real control from the page.</p></div></div>
-  <h3 style="margin-bottom:10px">Release, UI 2.0 and the earlier proposal side by side</h3>
-  <div class="tw"><table class="stack" id="u2cmp"></table></div>
-  <h3 style="margin:26px 0 10px">Where UI 2.0 stands</h3>
-  <ol class="steps" id="u2gaps" style="font-size:15px"></ol>
-  <h3 style="margin:26px 0 10px">Where the proposed design differs from UI 2.0</h3>
-  <ol class="steps" id="u2diff" style="font-size:15px"></ol>
-  <h3 style="margin:26px 0 10px">Every UI 2.0 screen</h3>
-  <div class="gallery" id="u2gallery"></div>
-  <p class="note">Names (Alex), apps, files, disks, alerts and numbers come from the parity test data in <code>apps/ui-v2.0/scripts/parity-fixtures.mjs</code>, not from a real NAS. The version shown in the status bar is also test data.</p>
+<section class="band" id="parity"><div class="wrap">
+  <div class="sec-head"><div><h2>Better than the release, feature by feature <span class="tag t-new" style="vertical-align:middle">2026-12-09</span></h2><p>Every feature of the released interface (v0.6.0-beta.7, derived from CasaOS) checked against the UI 2.0 final design. Nothing the release can do is missing: 7 features are kept as they are, 15 are better, and 4 are new.</p></div></div>
+  <div class="tw"><table class="stack"><thead><tr><th>In the release today</th><th>In the UI 2.0 final design</th><th>Result</th></tr></thead><tbody>
+    <tr><td data-l="Release"><b>Sign in, with show or hide on the password</b></td><td data-l="UI 2.0">Sign in: the same, plus an invitation link and fingerprint or face unlock in the apps</td><td data-l="Result"><span class="tag t-native">Better</span></td></tr>
+    <tr><td data-l="Release"><b>First-run welcome and create account</b></td><td data-l="UI 2.0">First-run setup: welcome, then the owner account</td><td data-l="Result"><span class="tag t-live">Kept</span></td></tr>
+    <tr><td data-l="Release"><b>Clock widget</b></td><td data-l="UI 2.0">Date and time beside the dashboard greeting</td><td data-l="Result"><span class="tag t-live">Kept</span></td></tr>
+    <tr><td data-l="Release"><b>System status widget: CPU, RAM, temperature; per-container list</b></td><td data-l="UI 2.0">Dashboard numbers with a 7-day comparison; CPU and RAM per app on Apps and Analytics</td><td data-l="Result"><span class="tag t-native">Better</span></td></tr>
+    <tr><td data-l="Release"><b>Storage widget and Storage Manager: create, format, remove, merge</b></td><td data-l="UI 2.0">Storage: pool with the date it fills up, what uses the space, drives with health in words, Format and Remove</td><td data-l="Result"><span class="tag t-native">Better</span></td></tr>
+    <tr><td data-l="Release"><b>Network widget with interface picker</b></td><td data-l="UI 2.0">Dashboard network number; Network page with interfaces, connections and open ports</td><td data-l="Result"><span class="tag t-native">Better</span></td></tr>
+    <tr><td data-l="Release"><b>Widget settings: show or hide four widgets</b></td><td data-l="UI 2.0">Settings › General › Dashboard cards: show or hide five cards</td><td data-l="Result"><span class="tag t-live">Kept</span></td></tr>
+    <tr><td data-l="Release"><b>App grid: open, drag to sort, stopped apps dimmed</b></td><td data-l="UI 2.0">Apps: cards with state, CPU and RAM, filters and a sort (dragging is not simulated on the bench)</td><td data-l="Result"><span class="tag t-native">Better</span></td></tr>
+    <tr><td data-l="Release"><b>App card menu: Open, Tips, Settings, Check then update, Uninstall, restart, power</b></td><td data-l="UI 2.0">Open, Stop or Start, Restart and Logs on the card; Tips, Settings, update, Compose file and Uninstall in the ⋯ menu; a waiting update is a mark on the card</td><td data-l="Result"><span class="tag t-native">Better</span></td></tr>
+    <tr><td data-l="Release"><b>+ menu: custom app, external link</b></td><td data-l="UI 2.0">Apps › Add: custom app with a dry run, external link</td><td data-l="Result"><span class="tag t-live">Kept</span></td></tr>
+    <tr><td data-l="Release"><b>App Store: featured, category, search, custom install</b></td><td data-l="UI 2.0">App Store: recommended apps, categories, search, the licence on every card; free and open source only</td><td data-l="Result"><span class="tag t-native">Better</span></td></tr>
+    <tr><td data-l="Release"><b>Files: sidebar, locations, shared, grid or list, viewers, upload and create</b></td><td data-l="UI 2.0">Files: all of that, plus cut, copy, paste, rename, right-click menu, details pane, who it is shared with and a recycle bin</td><td data-l="Result"><span class="tag t-native">Better</span></td></tr>
+    <tr><td data-l="Release"><b>Account popover: name, password, avatar, log out</b></td><td data-l="UI 2.0">Settings › Profile and sign-in and the account menu; adds two-factor sign-in and signed-in devices</td><td data-l="Result"><span class="tag t-native">Better</span></td></tr>
+    <tr><td data-l="Release"><b>Settings popover: language, web port, USB automount, recommended apps, news</b></td><td data-l="UI 2.0">Settings › General: the same switches in one place</td><td data-l="Result"><span class="tag t-live">Kept</span></td></tr>
+    <tr><td data-l="Release"><b>Wallpaper: upload one image</b></td><td data-l="UI 2.0">Settings › Appearance: five themes, seven backgrounds or your own image, glass, glow, corners, text size</td><td data-l="Result"><span class="tag t-native">Better</span></td></tr>
+    <tr><td data-l="Release"><b>Update row in the settings popover</b></td><td data-l="UI 2.0">Settings › System › Updates, with a mark on Settings and in the power menu when one is ready</td><td data-l="Result"><span class="tag t-live">Kept</span></td></tr>
+    <tr><td data-l="Release"><b>Restart and Shutdown buttons in the settings popover</b></td><td data-l="UI 2.0">Power button in the header and Settings › System › Power; both ask before acting</td><td data-l="Result"><span class="tag t-live">Kept</span></td></tr>
+    <tr><td data-l="Release"><b>Terminal with a second SSH sign-in; Logs with download and full screen</b></td><td data-l="UI 2.0">Logs: system logs, app logs and the terminal, with level filter, live follow, download and full screen</td><td data-l="Result"><span class="tag t-native">Better</span></td></tr>
+    <tr><td data-l="Release"><b>Settings page: only Reset password works; AI, SMTP, domain and Cloudflare are marked Planned</b></td><td data-l="UI 2.0">Password in Profile; 6D AI and SMTP are designed in full; domain and Cloudflare Tunnel are still planned, shown under Connect</td><td data-l="Result"><span class="tag t-native">Better</span></td></tr>
+    <tr><td data-l="Release"><b>Two things called Settings (popover and page)</b></td><td data-l="UI 2.0">One Settings, six tabs</td><td data-l="Result"><span class="tag t-native">Better</span></td></tr>
+    <tr><td data-l="Release"><b>Search bar switch (web search on the home page)</b></td><td data-l="UI 2.0">Search is always in the header (Ctrl K) and searches the NAS: files, apps and settings</td><td data-l="Result"><span class="tag t-native">Better</span></td></tr>
+    <tr><td data-l="Release"><b>Phone: widgets move into a drawer</b></td><td data-l="UI 2.0">Phone: tab bar, one-column pages, the same features</td><td data-l="Result"><span class="tag t-native">Better</span></td></tr>
+    <tr><td data-l="Release"><b>One account only</b></td><td data-l="UI 2.0">Users, roles, invitations, audit log, devices and sessions</td><td data-l="Result"><span class="tag t-new">New</span></td></tr>
+    <tr><td data-l="Release"><b>No notification centre</b></td><td data-l="UI 2.0">Bell panel, Alerts history, per-topic channels</td><td data-l="Result"><span class="tag t-new">New</span></td></tr>
+    <tr><td data-l="Release"><b>No assistant</b></td><td data-l="UI 2.0">6D AI drawer, with the owner choosing Local AI or the 6D AI NAS plan</td><td data-l="Result"><span class="tag t-new">New</span></td></tr>
+    <tr><td data-l="Release"><b>No store for paid extras</b></td><td data-l="UI 2.0">Marketplace: 6D AI, add-ons, device apps</td><td data-l="Result"><span class="tag t-new">New</span></td></tr>
+  </tbody></table></div>
+  <p class="note">Checked against the release screens in the gallery above and their source in <code>apps/ui</code>. Each row can be tried on the bench below. Two release switches are not carried over on purpose: the news feed from the blog is replaced by the notice card, and the search bar switch is replaced by the header search.</p>
 </div></section>
 
 <section class="band alt" id="bench"><div class="wrap">
-  <div class="sec-head"><div><h2>Screen bench</h2><p>Three modes. <b>Released v0.6.0-beta.7</b> and <b>UI 2.0 as built</b> are real screenshots whose click areas follow each interface&rsquo;s own navigation. <b>Proposed design</b> is my clickable wireframe set for every platform, including the admin console, which neither build has yet.</p></div></div>
+  <div class="sec-head"><div><h2>Screen bench</h2><p>Two modes. <b>UI 2.0 final design</b> is the clickable design for every platform, finalised on 9 December 2026: a curved glass sidebar, five themes, 6D AI as a drawer, a desktop-style file manager, a notification centre, and a free App Store kept apart from the paid Marketplace. <b>Released v0.6.0-beta.7</b> shows real screenshots whose click areas follow that interface&rsquo;s own navigation.</p></div></div>
   <div class="ctrls">
     <div class="seg" id="c-ver" role="group" aria-label="UI version"></div>
     <div class="seg" id="c-plat" role="group" aria-label="Platform"></div>
@@ -68,7 +87,92 @@
     <div class="stage" id="stage"><div class="holder" id="holder"></div></div>
     <aside class="spec" id="spec" aria-live="polite"></aside>
   </div>
-  <p class="note">Names, emails, apps and numbers are sample data in both modes. Admin changes you make in V2 are kept only in this page.</p>
+  <p class="note">Names, emails, apps and numbers are sample data. Marketplace prices and limits are placeholders. What you change on the bench (files, themes, purchases, admin edits) is kept only in this page.</p>
+  <ul class="note" style="padding-left:18px;margin:6px 0 0">
+    <li><b>Appearance:</b> UI 2.0 final design › Settings › Appearance. Themes, backgrounds, sliders for blur, opacity and corner radius, glow strength, pattern and colour, then Reset appearance.</li>
+    <li><b>6D AI source:</b> Marketplace › 6D AI: add the Standard local model (free), then get Plus. Settings › 6D AI: choose 6D AI NAS plan and Save, then open Ask 6D AI.</li>
+    <li><b>Files:</b> New › Folder, type a name, Enter. Select a file, Cut, double-click a folder, Paste. Right-click any row. F2 renames, Del sends to the recycle bin with Undo.</li>
+    <li><b>Notifications:</b> the bell opens the panel; Approve or Deny the request; Settings › Notifications › Send a test notification.</li>
+    <li><b>6D AI:</b> Ask 6D AI in the header opens the drawer. The suggestions change with the page you are on.</li>
+    <li><b>Marketplace:</b> Device apps › Add a device shows what happens at the plan limit; 6D AI › Get Plus walks through checkout.</li>
+    <li><b>Apps and power:</b> Stop, Start and Restart on each app card; ⋯ opens Tips, Settings, the update and Uninstall. The power button in the header restarts or shuts down the NAS. Settings › System has the system update.</li>
+  </ul>
+</div></section>
+
+<section class="band" id="review"><div class="wrap">
+  <div class="sec-head"><div><h2>Design review <span class="tag t-new" style="vertical-align:middle">2026-12-09</span></h2><p>An earlier UI 2.0 build was rendered from generated mock-up images. It had the features; this design has the clearer layout. The final design keeps the first and applies the second, and the earlier build is no longer shown on this page.</p></div></div>
+  <div class="grid2">
+    <div class="card"><h3>Kept from the earlier UI 2.0 build</h3><ul>
+      <li>Live data wiring for CPU, memory, drives and containers.</li>
+      <li>The Apps feature set: filters, CPU and RAM per app, Restart, Logs, Update, custom Compose installs with a dry run.</li>
+      <li>File operations confined to <code>/DATA</code>, with the server refusing traversal and symlinks.</li>
+      <li>Storage and Terminal &amp; Logs, which the earlier proposal had dropped. Both are back as Storage and Logs.</li>
+    </ul></div>
+    <div class="card"><h3>Changed, and why</h3><ul>
+      <li><b>Copilot column on every page</b> took a fifth of the width and repeated the same greeting. Now a drawer behind Ask 6D AI.</li>
+      <li><b>The same number in four places</b> (storage 51% in the sidebar, a tile, a card and the status bar). Each fact now appears once.</li>
+      <li><b>Five stat tiles on every page</b>, including "Folders 4". Tiles stay only on Dashboard and Analytics.</li>
+      <li><b>"Not reported" and developer text</b> on the dashboard. A value that is missing is left out, and said once where it matters.</li>
+      <li><b>Disabled features shown as large cards and greyed toolbars.</b> A control appears when it can be used.</li>
+      <li><b>Truncated names</b> ("Open W…", "Paperle…"). Names wrap or get the room.</li>
+      <li><b>Status by colour alone.</b> Every state now has a shape and a word: ✓ Running, ▲ Warning, ! Critical.</li>
+    </ul></div>
+    <div class="card"><h3>Decisions in this revision</h3><ul>
+      <li><b>Sidebar:</b> the curved glass sidebar from the supplied prototype and reference video: brand and collapse button on top, profile with a role badge, sub-menus drawn as a tree, a filled chip on the current item, a notice card, and a fold-to-icons mode that pinches on both sides and shows tooltips.</li>
+      <li><b>Themes:</b> five built in, chosen in Settings › Appearance and saved per user: Silver Glass (the default, neutral like the reference), Arctic Glass, Violet Nebula, Emerald Circuit, Daylight. Glass can be Full, Reduced or Off.</li>
+      <li><b>Background and glow:</b> plain black is the default, with plain gray, five wallpapers (Ribbons, Aurora, Dunes, Grid, Night sky) and an upload for your own image. Glass edges carry a bright rim and a soft glow, as in the reference video.</li>
+      <li><b>Fine controls:</b> sliders for glass blur, glass opacity and corner radius; glow strength, pattern (Corners, Full rim, Top light, Pulse) and colour; text size; reduced motion; and Reset appearance with Undo.</li>
+      <li><b>Where 6D AI runs:</b> Marketplace › 6D AI offers Local AI models (free) and the 6D AI NAS plan on ai.6dainas.cloud, both through checkout. Settings › 6D AI holds the choice between the two; the AI access router follows it once saved.</li>
+      <li><b>6D AI:</b> a drawer that opens only from Ask 6D AI, with suggestions for the current page.</li>
+      <li><b>App Store:</b> free and open-source apps only, licence on every card.</li>
+      <li><b>Marketplace:</b> paid plans and add-ons from 6DAiNAS: access levels, sync control, number of sync devices, Connect for mail, cloud and remote access, and the device apps.</li>
+      <li><b>Files:</b> works like a desktop file manager: New folder and file, Cut, Copy, Paste, Rename, right-click menu, recycle bin with Undo.</li>
+      <li><b>Notifications:</b> one bell, one panel, one history page, per-topic channel settings. See the next section.</li>
+    </ul></div>
+    <div class="card"><h3>Build order, once this is approved</h3><ol class="steps">
+      <li><b>Tokens and themes:</b> the five palettes, type scale, one card style, state shapes.</li>
+      <li><b>Shell:</b> curved sidebar, header, 6D AI drawer, account menu, search.</li>
+      <li><b>Dashboard</b> on live data.</li>
+      <li><b>Files:</b> command bar, clipboard, inline rename, context menu. Recycle bin needs a new backend endpoint.</li>
+      <li><b>Notifications:</b> panel and Alerts first on the existing event store, then preferences and channels.</li>
+      <li><b>Apps, App Store, Storage, Logs, Settings.</b></li>
+      <li><b>Marketplace:</b> last, because it needs the account service and entitlements.</li>
+      <li><b>Phone and tablet layouts, then an accessibility pass</b> (contrast per theme, keyboard, reduced motion and transparency).</li>
+    </ol>
+    <p class="note">Still to decide: prices and limits for each plan, which add-ons ship first, and whether Daylight is offered at launch or after the contrast audit.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="notify"><div class="wrap">
+  <div class="sec-head"><div><h2>Notifications: one pipeline, four channels</h2><p>Today the built UI reads stored events and has no read state, no preferences and no delivery outside the page. This is the proposed path from an event to the person.</p></div></div>
+  <div class="grid3">
+    <div class="card"><h3>1. Event</h3><p>Services already publish to the message bus: app state, storage, sign-ins, security sensors. <span class="tag t-live">Live</span></p><p class="note"><code>/v2/message_bus/event/:source/:name</code></p></div>
+    <div class="card"><h3>2. Rule</h3><p>A notification service maps each event to a topic, a level and one action, merges repeats (one alert for 400 failed logins) and decides who may see it by role. <span class="tag t-new">New</span></p></div>
+    <div class="card"><h3>3. Delivery</h3><p>In-app over the existing socket; email through SMTP; phone push through the Connect relay; desktop app toast. Each person chooses topics per channel, with quiet hours and a daily summary. <span class="tag t-new">New</span></p></div>
+  </div>
+  <div class="tw" style="margin-top:18px"><table class="stack"><thead><tr><th>Topic</th><th>Example</th><th>Level</th><th>Default channels</th></tr></thead><tbody>
+    <tr><td data-l="Topic"><b>Security</b></td><td data-l="Example">Address blocked after failed sign-ins; sensor rules out of date</td><td data-l="Level">Critical or Warning</td><td data-l="Channels">In-app, email, push, desktop</td></tr>
+    <tr><td data-l="Topic"><b>Storage and drives</b></td><td data-l="Example">Drive reports reallocated sectors; pool above 90%</td><td data-l="Level">Warning, Critical when failing</td><td data-l="Channels">In-app, email, push</td></tr>
+    <tr><td data-l="Topic"><b>Apps and updates</b></td><td data-l="Example">Update available; app stopped unexpectedly</td><td data-l="Level">Info or Warning</td><td data-l="Channels">In-app</td></tr>
+    <tr><td data-l="Topic"><b>Access requests and users</b></td><td data-l="Example">A member asks to install an app; invitation accepted</td><td data-l="Level">Warning (needs an answer) or Done</td><td data-l="Channels">In-app, email, push, desktop</td></tr>
+    <tr><td data-l="Topic"><b>Backup and sync</b></td><td data-l="Example">Photo backup finished; sync conflict copy created</td><td data-l="Level">Done or Warning</td><td data-l="Channels">In-app, push</td></tr>
+    <tr><td data-l="Topic"><b>System</b></td><td data-l="Example">Update installed; service restarted</td><td data-l="Level">Info</td><td data-l="Channels">In-app</td></tr>
+  </tbody></table></div>
+  <div class="grid2" style="margin-top:18px">
+    <div class="card"><h3>In the interface</h3><ul>
+      <li><b>Bell:</b> unread count; panel with All, Unread and Requests; every row has one action and a dismiss.</li>
+      <li><b>Toast:</b> for what happens while you watch, with Undo where it applies.</li>
+      <li><b>Banner:</b> Critical alerts stay at the top of the page until acknowledged.</li>
+      <li><b>Alerts page:</b> the full history with level and topic filters.</li>
+      <li><b>Settings › Notifications:</b> topic by channel grid, quiet hours, daily summary, test button. Critical always comes through.</li>
+    </ul></div>
+    <div class="card"><h3>Build in four steps</h3><ol class="steps">
+      <li><b>N1:</b> panel, Alerts page and toasts on the existing <code>/v2/users/events</code> store and socket. No backend change.</li>
+      <li><b>N2:</b> notification service: read state, levels, merge rules, <code>/v2/notifications</code>, preferences.</li>
+      <li><b>N3:</b> email through SMTP, with the test button.</li>
+      <li><b>N4:</b> phone push and desktop toasts through the Connect relay, once the device apps pair.</li>
+    </ol></div>
+  </div>
 </div></section>
 
 <section class="band" id="admin"><div class="wrap">
@@ -164,7 +268,7 @@ services/*         Go services</pre></div>
   </div>
 
   <h3 style="margin:26px 0 10px">Routing</h3>
-  <div class="card"><p style="margin:0 0 8px">Copilot (UI 2.0) sends every request to the <b>core-api AI router</b>, which tries in order:</p><ol class="steps">
+  <div class="card"><p style="margin:0 0 8px"><b>Owner's choice (2026-12-09):</b> Settings › 6D AI holds a saved choice, Local AI or the 6D AI NAS plan, with an optional fall back to local. The router sends requests where that choice says. The order below is what it uses on a NAS where nobody has chosen yet.</p><p style="margin:0 0 8px">Copilot (UI 2.0) sends every request to the <b>core-api AI router</b>, which tries in order:</p><ol class="steps">
     <li><b>Local GPU model ready</b> → Ollama on 127.0.0.1 (GPU). Nothing leaves the NAS.</li>
     <li><b>Cloud enabled for this NAS and quota left</b> → <code>ai.6dainas.cloud</code> → Claude API, model chosen by the plan.</li>
     <li><b>Local CPU model ready</b> → Ollama on 127.0.0.1 (CPU).</li>
@@ -225,8 +329,6 @@ services/*         Go services</pre></div>
 
 <script src="data.js"></script>
 <script src="release.js"></script>
-<script src="ui2.js"></script>
-<script src="ui2-notes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
