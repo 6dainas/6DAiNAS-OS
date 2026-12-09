@@ -71,29 +71,28 @@ onBeforeUnmount(stopNetworkPolling)
 
       <p v-for="warning in snapshot.warnings" :key="warning" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> {{ warning }}</p>
 
-      <div class="network-columns">
+      <div class="network-cards">
         <section class="ui-card network-card adapters-card" aria-labelledby="network-adapters-title">
-          <div class="ui-card-head"><h2 id="network-adapters-title">Interfaces</h2><span v-if="snapshot.availability.counters" class="ui-pill muted">{{ filteredAdapters.length }} shown</span></div>
-          <table v-if="snapshot.availability.counters && filteredAdapters.length" class="ui-table">
-            <thead><tr><th scope="col">Adapter</th><th scope="col">State</th><th scope="col">Now</th><th scope="col">Packets</th><th scope="col">Errors / drops</th></tr></thead>
-            <tbody>
-              <tr v-for="adapter in filteredAdapters" :key="adapter.id">
-                <th scope="row" data-label="Adapter"><span class="network-two"><strong>{{ adapter.name }}</strong><small>{{ formatBytes(adapter.bytesReceived + adapter.bytesSent) }} transferred</small></span></th>
-                <td data-label="State"><span class="ui-pill" :class="isUp(adapter.state) ? 'ok' : 'muted'">{{ isUp(adapter.state) ? '✓' : '■' }} {{ stateName(adapter.state) }}</span></td>
-                <td data-label="Now"><span class="network-two"><strong>↓ {{ formatBytes(adapter.receivedPerSecond) }}/s</strong><small>↑ {{ formatBytes(adapter.sentPerSecond) }}/s</small></span></td>
-                <td data-label="Packets"><span class="network-two"><span>{{ adapter.packetsReceived.toLocaleString() }} ↓</span><small>{{ adapter.packetsSent.toLocaleString() }} ↑</small></span></td>
-                <td data-label="Errors / drops"><span class="ui-pill" :class="adapter.errors || adapter.drops ? 'warn' : 'muted'">{{ adapter.errors || adapter.drops ? '▲ ' : '' }}{{ adapter.errors }} / {{ adapter.drops }}</span></td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="ui-card-head"><h2 id="network-adapters-title">Interfaces</h2></div>
+          <ul v-if="snapshot.availability.counters && filteredAdapters.length" class="network-rows">
+            <li v-for="adapter in filteredAdapters" :key="adapter.id">
+              <div class="network-two">
+                <strong>{{ adapter.name }}</strong>
+                <small>{{ formatBytes(adapter.bytesReceived + adapter.bytesSent) }} transferred<template v-if="adapter.errors || adapter.drops"> · <span class="network-warn">▲ {{ adapter.errors }} {{ adapter.errors === 1 ? 'error' : 'errors' }}, {{ adapter.drops }} dropped</span></template></small>
+              </div>
+              <span class="network-rate">↓ {{ formatBytes(adapter.receivedPerSecond) }}/s<small>↑ {{ formatBytes(adapter.sentPerSecond) }}/s</small></span>
+              <span class="ui-pill" :class="isUp(adapter.state) ? 'ok' : 'muted'">{{ isUp(adapter.state) ? '✓' : '■' }} {{ stateName(adapter.state) }}</span>
+            </li>
+          </ul>
           <p v-else class="ui-empty">{{ !snapshot.availability.counters ? 'Adapter figures were not reported, so no state is shown.' : 'No adapter matches the search.' }}</p>
         </section>
 
         <section class="ui-card network-card" aria-labelledby="network-traffic-title">
           <div class="ui-card-head">
-            <h2 id="network-traffic-title">Traffic this session</h2>
+            <h2 id="network-traffic-title">Traffic now</h2>
             <span class="network-legend"><span class="received">Received</span><span class="sent">Sent</span></span>
           </div>
+          <p class="network-figure"><strong>{{ snapshot.availability.counters ? `↓ ${formatBytes(snapshot.totalReceivedPerSecond)}/s` : '—' }}</strong>{{ snapshot.availability.counters ? ` ↑ ${formatBytes(snapshot.totalSentPerSecond)}/s` : ' not reported' }}</p>
           <div class="network-plot">
             <template v-if="snapshot.availability.counters">
               <AnalyticsLineChart :values="receivedHistory" color="var(--ok)" :maximum="trafficMax" />
@@ -101,31 +100,27 @@ onBeforeUnmount(stopNetworkPolling)
             </template>
             <p v-else>Traffic figures were not reported.</p>
           </div>
-          <dl class="network-now">
-            <div><dt>Received now</dt><dd>{{ snapshot.availability.counters ? `${formatBytes(snapshot.totalReceivedPerSecond)}/s` : '—' }}</dd></div>
-            <div><dt>Sent now</dt><dd>{{ snapshot.availability.counters ? `${formatBytes(snapshot.totalSentPerSecond)}/s` : '—' }}</dd></div>
-          </dl>
           <p class="ui-hint">A sample every 10 seconds, {{ history.length }} of the last 120 kept while this page stays open.</p>
         </section>
-      </div>
 
-      <section class="ui-card network-card published-services-card" aria-labelledby="network-ports-title">
-        <div class="ui-card-head"><h2 id="network-ports-title">Open ports</h2><span v-if="snapshot.availability.gateway" class="ui-pill muted">Gateway on {{ snapshot.gatewayPort || 'a port not reported' }}</span></div>
-        <table v-if="filteredServices.length" class="ui-table">
-          <thead><tr><th scope="col">Service</th><th scope="col">Port</th><th scope="col">From</th><th scope="col">State</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
-          <tbody>
-            <tr v-for="service in filteredServices" :key="service.id">
-              <th scope="row" data-label="Service"><strong>{{ service.name }}</strong></th>
-              <td data-label="Port">{{ service.port }} · {{ service.protocol }}</td>
-              <td data-label="From">{{ service.source === 'gateway' ? '6DAiNAS-OS' : 'App' }}</td>
-              <td data-label="State"><span class="ui-pill" :class="isUp(service.state) ? 'ok' : 'muted'">{{ isUp(service.state) ? '✓' : '■' }} {{ stateName(service.state) }}</span></td>
-              <td data-label="Open"><a v-if="service.launchUrl" class="ui-button" :href="service.launchUrl" target="_blank" rel="noopener noreferrer" :aria-label="`Open ${service.name}`"><ExternalLink :size="14" aria-hidden="true" /> Open</a></td>
-            </tr>
-          </tbody>
-        </table>
-        <p v-else class="ui-empty">{{ snapshot.availability.gateway && snapshot.availability.applications ? 'No port matches the search.' : 'The list of ports is incomplete: a source did not answer.' }}</p>
-        <p class="ui-hint">These are the web ports the gateway and the installed apps declare. Whether your router or a firewall lets them through is not checked here.</p>
-      </section>
+        <section class="ui-card network-card published-services-card" aria-labelledby="network-ports-title">
+          <div class="ui-card-head"><h2 id="network-ports-title">Open ports</h2></div>
+          <ul v-if="filteredServices.length" class="network-rows">
+            <li v-for="service in filteredServices" :key="service.id">
+              <div class="network-two">
+                <strong>{{ service.port }} <small>{{ service.protocol }}</small></strong>
+                <small>
+                  <a v-if="service.launchUrl" :href="service.launchUrl" target="_blank" rel="noopener noreferrer" :aria-label="`Open ${service.name}`">{{ service.name }} <ExternalLink :size="11" aria-hidden="true" /></a>
+                  <template v-else>{{ service.name }}</template>
+                </small>
+              </div>
+              <span class="ui-pill" :class="service.source === 'gateway' ? 'ok' : isUp(service.state) ? 'warn' : 'muted'">{{ service.source === 'gateway' ? '✓ gateway' : isUp(service.state) ? '▲ app, running' : `■ app, ${service.state || 'unknown'}` }}</span>
+            </li>
+          </ul>
+          <p v-else class="ui-empty">{{ snapshot.availability.gateway && snapshot.availability.applications ? 'No port matches the search.' : 'The list of ports is incomplete: a source did not answer.' }}</p>
+          <p class="ui-hint">The web ports the gateway and the installed apps declare. Whether your router or a firewall lets them through is not checked here.</p>
+        </section>
+      </div>
     </div>
     <div v-else-if="error" class="ui-state" role="alert">
       <AlertTriangle :size="30" aria-hidden="true" />

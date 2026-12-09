@@ -1,10 +1,21 @@
 /* Network, UI 2.0 final design. Uses kit.css and the tokens only. */
 .network-v2 { display: flex; flex-direction: column; gap: 12px; padding: 2px; }
-.network-columns { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 12px; }
-@media (max-width: 1100px) { .network-columns { grid-template-columns: minmax(0, 1fr); } }
+/* three cards in a row, as in the design; they stack as the page narrows */
+.network-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; align-items: start; }
+.network-rows { display: grid; gap: 0; max-height: 420px; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.network-rows li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.network-rows li:first-child { border-top: 0; }
+.network-rows .network-two { flex: 1; min-width: 0; }
+.network-rows .network-two strong small { color: var(--text-muted); font-size: var(--font-size-caption); font-weight: 500; }
+.network-rows a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.network-rows a:focus-visible { outline: none; border-radius: 3px; box-shadow: var(--focus-ring); }
+.network-rate { flex: none; display: grid; justify-items: end; color: var(--text); font-size: var(--font-size-body-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.network-rate small { color: var(--text-muted); font-size: var(--font-size-caption); }
+.network-warn { color: var(--warn); }
+.network-figure { margin: 0; color: var(--text-muted); font-size: var(--font-size-body); font-variant-numeric: tabular-nums; }
+.network-figure strong { color: var(--text); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
 .network-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; min-width: 0; }
 .network-card .ui-card-head { margin-bottom: 2px; }
-.network-card .ui-table { margin: 0 -4px; width: calc(100% + 8px); }
 .network-card .ui-hint { margin: 0; }
 .network-two { display: inline-grid; gap: 1px; text-align: inherit; }
 .network-two strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
@@ -13,12 +24,8 @@
 .network-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .network-legend span::before { content: ''; width: 14px; height: 2px; border-radius: 2px; background: var(--ok); }
 .network-legend .sent::before { background: var(--ai); }
-.network-plot { position: relative; height: 150px; border-radius: var(--radius-md); background: var(--field); overflow: hidden; }
+.network-plot { position: relative; height: 96px; border-radius: var(--radius-md); background: var(--field); overflow: hidden; }
 .network-plot .analytics-line-chart { position: absolute; inset: 0; width: 100%; height: 100%; }
 .network-plot .analytics-line-chart line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .network-plot .analytics-line-chart + .analytics-line-chart line { display: none; }
 .network-plot p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--text-muted); font-size: var(--font-size-body-small); }
-.network-now { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
-.network-now div { padding: 9px 11px; border: 1px solid var(--line); border-radius: var(--radius-md); }
-.network-now dt { color: var(--text-muted); font-size: var(--font-size-caption); }
-.network-now dd { margin: 2px 0 0; color: var(--text); font-size: var(--font-size-body); font-weight: 650; font-variant-numeric: tabular-nums; }
