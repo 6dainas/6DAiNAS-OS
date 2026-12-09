@@ -82,7 +82,9 @@ describe('StoragePage', () => {
     expect(cards[1].find('.storage-usage-bar').classes()).toContain('critical')
     expect(button(wrapper, 'Format System')?.attributes('disabled')).toBeDefined()
     expect(button(wrapper, 'Format Storage1')?.attributes('disabled')).toBeUndefined()
-    const merge = wrapper.findAll('.storage-heading-actions button').find((item) => item.text().includes('Merge'))
+    expect(wrapper.get('.ui-title p').text()).toBe('3.4 TB used of 4.1 TB · 3 drives · 1 unused · 1 damaged')
+    expect(wrapper.find('.app-summary-grid').exists()).toBe(false)
+    const merge = wrapper.findAll('.ui-title-actions button').find((item) => item.text().includes('Merge'))
     expect(merge?.attributes('disabled')).toBeDefined()
     expect(merge?.attributes('title')).toContain('MergerFS is not enabled')
     wrapper.unmount()
@@ -118,7 +120,7 @@ describe('StoragePage', () => {
     expect(dialog.text()).toContain('Remove Storage1?')
     expect(document.activeElement).toBe(dialog.find('.storage-confirm-field input').element)
 
-    await dialog.findAll('footer button')[0].trigger('click')
+    await dialog.findAll('.ui-dialog-actions button')[0].trigger('click')
     await flushPromises()
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
     expect(serviceMock.removeStorage).not.toHaveBeenCalled()
@@ -152,7 +154,7 @@ describe('StoragePage', () => {
   it('creates storage on an unused drive only after typed confirmation when formatting', async () => {
     serviceMock.createStorage.mockResolvedValue(undefined)
     const wrapper = mountPage()
-    await wrapper.findAll('.storage-heading-actions button').find((item) => item.text().includes('Create Storage'))?.trigger('click')
+    await wrapper.findAll('.ui-title-actions button').find((item) => item.text().includes('Create Storage'))?.trigger('click')
 
     const dialog = wrapper.find('[role="dialog"]')
     expect((dialog.find('select').element as HTMLSelectElement).value).toBe('/dev/sdc')
@@ -173,8 +175,9 @@ describe('StoragePage', () => {
     let wrapper = mountPage()
     expect(wrapper.text()).toContain('No storage is mounted yet')
     expect(wrapper.text()).toContain('Drive inventory is temporarily unavailable.')
-    expect(wrapper.findAll('.storage-summary-grid article.unavailable')).toHaveLength(2)
-    expect(wrapper.findAll('.storage-heading-actions button').find((item) => item.text().includes('Create Storage'))?.attributes('disabled')).toBeDefined()
+    // the drive inventory did not load, so the title line makes no claim about drives
+    expect(wrapper.get('.ui-title p').text()).not.toContain('drive')
+    expect(wrapper.findAll('.ui-title-actions button').find((item) => item.text().includes('Create Storage'))?.attributes('disabled')).toBeDefined()
     wrapper.unmount()
 
     state.snapshot = null
@@ -186,7 +189,7 @@ describe('StoragePage', () => {
 
     state.error = null
     wrapper = mountPage()
-    expect(wrapper.find('.dashboard-loading').text()).toContain('Loading storage')
+    expect(wrapper.find('.ui-state').text()).toContain('Loading storage')
     wrapper.unmount()
   })
 })
