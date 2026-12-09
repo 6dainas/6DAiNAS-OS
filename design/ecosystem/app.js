@@ -67,7 +67,7 @@ const ANSWERS = {
   'Is sdb failing?':'sdb reports 8 reallocated sectors. That is a warning, not a failure yet. Keep a second copy of anything stored only there and check again in a week.'
 };
 const CTXQ = { files:['Find files larger than 1 GB','Who can see the Projects folder?'], storage:['What is using my storage?','Is sdb failing?'], apps:['Which apps have updates?','Why did CPU spike at 06:45?'] };
-const S = Object.assign({ ver:'v2', plat:'web', dev:'desktop', scr:'dashboard', rs:'home', us:'dashboard', flow:'invite', nav:'rel', hs:true, th:'silver', glass:'full', sb:'open' }, saved, {
+const S = Object.assign({ ver:'v2', plat:'web', dev:'desktop', scr:'dashboard', rs:'home', us:'dashboard', flow:'invite', nav:'rel', hs:true, th:'silver', glass:'full', sb:'open', wp:'black', glow:'on' }, saved, {
   notes:clone(NOTES0), fs:clone(FS0), cwd:0, sel:[], clip:null, ren:null, renv:null, fh:[], fview:'list', fdet:true, menu:null, ctx:null, am:false, np:false, cop:false, pal:false, chat:[], sbt:'mini', open:null,
   ntab:'all', nsev:'all', ncat:'all', nprefs:[[1,1,1,1],[1,1,1,0],[1,0,0,0],[1,1,1,1],[1,0,1,0],[1,0,0,0]], stab:'appearance', sttab:'pools', afil:'all', alog:'', llev:'all', ltab:'system', stor:'apps', scat:'All', mtab:'plans', plan:'free', addons:[], devs:[['Admin-PC','Windows','2 min ago'],['Pixel 8','Android','07:12']], hx:false,
   users:clone(E.users), invites:clone(E.invites), audit:clone(E.audit), sessions:clone(E.sessions), perms:clone(E.perms),
@@ -91,6 +91,8 @@ function normalize() {
   if (!avail().some(s => s.id === S.scr)) S.scr = 'dashboard';
   if (!['silver','arctic','violet','emerald','day'].includes(S.th)) S.th = 'silver';
   if (!['full','reduced','off'].includes(S.glass)) S.glass = 'full';
+  if (!['black','gray','ribbons','aurora','dunes','grid','night'].includes(S.wp)) S.wp = 'black';
+  if (S.glow !== 'off') S.glow = 'on';
 }
 function hm() { const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
 function log(action, detail) { S.audit.unshift([hm(), 'Admin', action, detail]); }
@@ -123,6 +125,7 @@ const bio = () => ({ windows:'Windows Hello', ios:'Face ID', android:'fingerprin
 
 /* ---------- V2 shell: curved glass sidebar, header, tab bar ---------- */
 const THEMES = [['silver','Silver Glass','Neutral frosted glass. The default.'],['arctic','Arctic Glass','Slate with a cyan accent.'],['violet','Violet Nebula','Deep indigo, violet accent.'],['emerald','Emerald Circuit','Dark teal, green accent.'],['day','Daylight','Light frosted glass.']];
+const WALLS = [['black','Plain black'],['gray','Plain gray'],['ribbons','Ribbons'],['aurora','Aurora'],['dunes','Dunes'],['grid','Grid'],['night','Night sky']];
 const CURVE = 'M .07 .012 L .9 0 Q .995 0 .985 .035 C .91 .29 .88 .58 .985 .965 Q .995 1 .9 1 L .07 .988 Q 0 .988 0 .962 V .038 Q 0 .012 .07 .012 Z';
 const CURVEM = 'M .24 .006 H .76 Q 1 .006 .965 .04 C .86 .3 .86 .7 .965 .96 Q 1 .994 .76 .994 H .24 Q 0 .994 .035 .96 C .14 .7 .14 .3 .035 .04 Q 0 .006 .24 .006 Z';
 const GEM = '<svg viewBox="0 0 60 80" aria-hidden="true"><defs><linearGradient id="wgem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2fbff"/><stop offset=".45" stop-color="#8fb6ff"/><stop offset="1" stop-color="#6b4fd9"/></linearGradient></defs><ellipse cx="30" cy="48" rx="27" ry="7" fill="none" stroke="rgba(255,255,255,.28)" stroke-width=".7" transform="rotate(-16 30 48)"/><polygon points="30,6 45,38 30,74 15,38" fill="url(#wgem)"/><polygon points="30,6 30,74 15,38" fill="rgba(255,255,255,.22)"/><polygon points="30,6 45,38 30,45 15,38" fill="rgba(255,255,255,.38)"/><path d="M15 38l15 7 15-7M30 45v29" fill="none" stroke="rgba(255,255,255,.75)" stroke-width=".6"/><circle cx="8" cy="14" r=".9" fill="#fff"/><circle cx="52" cy="22" r=".7" fill="#fff"/><circle cx="50" cy="66" r=".8" fill="#fff"/><circle cx="11" cy="62" r=".6" fill="#fff"/></svg>';
@@ -143,7 +146,7 @@ function side() {
     : `<div class="cst"><span class="nic lg6" aria-hidden="true">6D</span><span class="lb bnd">6DAINAS</span><span class="sp"></span><button class="nic tg" data-act="sb" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse">${ic('collapse')}</button></div>`;
   const notice = mini ? `<button class="ntc m" data-act="news" data-tip="What is new in 2.0" aria-label="Notice: what is new in 2.0">${GEM}</button>`
     : `<button class="ntc" data-act="news" aria-label="Notice: what is new in 2.0. Read more"><span class="ntl"><small>Bulletin · 2.0</small><b>NOTICE</b><small>What is new</small><u>Read more</u></span><span class="ntr">${GEM}</span></button>`;
-  return `<aside class="cs ${mini ? 'mini' : ''} ${an ? 'an-' + an : ''}" aria-label="Main navigation"><div class="surface"></div><svg class="outline" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="${mini ? CURVEM : CURVE}"/></svg>
+  return `<aside class="cs ${mini ? 'mini' : ''} ${an ? 'an-' + an : ''}" aria-label="Main navigation"><div class="surface"></div><svg class="outline" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="wrim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--rim1)"/><stop offset=".3" style="stop-color:var(--rim1);stop-opacity:.3"/><stop offset=".62" style="stop-color:var(--rim2);stop-opacity:.75"/><stop offset="1" style="stop-color:var(--rim1)"/></linearGradient></defs><path d="${mini ? CURVEM : CURVE}"/></svg>
   <div class="csin">${head}
   <button class="prof" data-act="stab" data-arg="profile" ${tip('Admin · Owner')} aria-label="Admin, Owner. Open profile"><span class="avt">AD</span><span class="lb"><span class="pn">Admin <i class="bdg">Owner</i></span><small>Home-NAS · 192.168.1.100</small></span></button>
   <nav class="nv">${NAV.map(([g, list]) => { const l = list.filter(i => ids.includes(i)); return l.length ? `<div class="gl">${g}</div>` + l.map(nb).join('') : ''; }).join('')}</nav>
@@ -307,7 +310,8 @@ const R = {
     const tabs = `<div class="tabs" style="overflow-x:auto">${[['profile','Profile and sign-in'],['appearance','Appearance'],['notify','Notifications'],['ai','6D AI'],['system','System']].map(([i, l]) => `<button class="${S.stab === i ? 'on' : ''}" data-act="stab" data-arg="${i}" style="flex:none">${l}</button>`).join('')}</div>`;
     const profile = `<div class="g" style="${gc(2,2,1)}">${card('Profile', '<div class="row">' + av('Admin') + '<div class="sp">Admin<br><span style="color:var(--wm)">admin@home.lan · Owner</span></div>' + btn('Edit') + '</div>')}${card('Sign-in and security', kv('Password', btn('Change')) + kv('Two-factor sign-in (TOTP)', '<span class="pill ok">✓ on</span>') + kv('Signed-in devices', btn('Review','', 'data-go="sessions"')))}</div>`;
     const appearance = card('Theme', `<div class="ths">${THEMES.map(([id, n, d]) => `<button class="th ${S.th === id ? 'on' : ''}" data-act="th" data-arg="${id}" aria-pressed="${S.th === id}"><span class="pv" data-th="${id}"><i></i><u></u><b></b></span><b>${n}</b><small>${d}</small>${S.th === id ? '<span class="pill ok" style="justify-self:start">✓ In use</span>' : ''}</button>`).join('')}</div>`, 'saved to your account') +
-      `<div class="g" style="${gc(2,2,1)}">${card('Glass effect', `<div class="row">${segc([['full','Full'],['reduced','Reduced'],['off','Off']], S.glass, 'glass')}</div><p style="margin:6px 0 0;color:var(--wm)">Reduced and Off are easier to read and lighter on old tablets. Off also follows the system setting for reduced transparency.</p>`)}${card('Sidebar', `<div class="row">${segc([['open','Expanded'],['mini','Icons only']], sbMini() ? 'mini' : 'open', 'sbset')}</div><p style="margin:6px 0 0;color:var(--wm)">Tablets start with icons only. Phones use the tab bar instead.</p>`)}</div>`;
+      card('Background', `<div class="wps">${WALLS.map(([id, n]) => `<button class="th ${S.wp === id ? 'on' : ''}" data-act="wp" data-arg="${id}" aria-pressed="${S.wp === id}"><span class="wpv" data-wp="${id}"></span><b>${id === 'black' && S.th === 'day' ? 'Plain white' : n}</b><small>${id === 'black' ? 'Default' : id === 'gray' ? 'Plain' : 'Wallpaper'}</small></button>`).join('')}</div><div class="row" style="margin-top:8px">${btn('Upload your own image','', 'data-act="toast" data-arg="Pick a JPG, PNG or WebP. It is kept on this NAS for your account only."')}<span class="sp" style="color:var(--wm)">Plain backgrounds are the easiest to read. Wallpapers take their colours from the theme.</span></div>`, '2 plain · 5 wallpapers') +
+      `<div class="g" style="${gc(3,3,1)}">${card('Glass effect', `<div class="row">${segc([['full','Full'],['reduced','Reduced'],['off','Off']], S.glass, 'glass')}</div><p style="margin:6px 0 0;color:var(--wm)">Reduced and Off are easier to read and lighter on old tablets. Off also follows the system setting for reduced transparency.</p>`)}${card('Edge glow', `<div class="row">${segc([['on','On'],['off','Off']], S.glow, 'glow')}</div><p style="margin:6px 0 0;color:var(--wm)">A bright rim and a soft glow on glass edges. It shows best on a plain background.</p>`)}${card('Sidebar', `<div class="row">${segc([['open','Expanded'],['mini','Icons only']], sbMini() ? 'mini' : 'open', 'sbset')}</div><p style="margin:6px 0 0;color:var(--wm)">Tablets start with icons only. Phones use the tab bar instead.</p>`)}</div>`;
     const cats = ['Security','Storage and drives','Apps and updates','Access requests and users','Backup and sync','System'], chan = ['In-app','Email','Phone push','Desktop app'];
     const notify = `<div class="c" style="padding:4px;overflow-x:auto"><table class="mtx"><thead><tr><th>Tell me about</th>${chan.map(c => `<th style="text-align:center">${c}</th>`).join('')}</tr></thead><tbody>${cats.map((c, i) => `<tr><td>${c}</td>${chan.map((ch, j) => `<td><input type="checkbox" data-act="npref" data-arg="${i},${j}" ${S.nprefs[i][j] ? 'checked' : ''} ${j === 0 ? 'disabled' : ''} aria-label="${c} by ${ch}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <div class="g" style="${gc(2,2,1)}">${card('Delivery rules', kv('Email and push start at', `<select aria-label="Minimum level"><option>Warning</option><option>Critical only</option><option>Everything</option></select>`) + kv('Quiet hours 22:00 to 07:00', `<label class="chk"><input type="checkbox" checked aria-label="Quiet hours"> on</label>`) + kv('Daily summary at 08:00', `<label class="chk"><input type="checkbox" aria-label="Daily summary"> off</label>`) + `<p style="margin:6px 0 0;color:var(--wm)">Critical alerts always come through, even in quiet hours.</p>`)}
@@ -478,7 +482,7 @@ function u2() {
 const sig = '<svg width="44" height="11" viewBox="0 0 44 11" aria-hidden="true"><rect x="0" y="7" width="3" height="4" fill="currentColor"/><rect x="5" y="5" width="3" height="6" fill="currentColor"/><rect x="10" y="2" width="3" height="9" fill="currentColor"/><rect x="20" y="1" width="20" height="9" rx="2.5" fill="none" stroke="currentColor"/><rect x="22" y="3" width="13" height="5" rx="1" fill="currentColor"/></svg>';
 function url() { return S.ver === 'u2' ? '6dainas.local/ui-v2/' + (US[S.us].route.startsWith('#') ? US[S.us].route.split(' ')[0] : '#/') : S.ver === 'rel' ? '6dainas.local/' + (RS[S.rs].route.startsWith('#') ? RS[S.rs].route.split(' ')[0] : '#/') : `6dainas.local/ui-v2/${SC[S.scr].r.startsWith('#') ? SC[S.scr].r : '#/'}`; }
 const ed = () => S.ver === 'rel' ? relDev(RS[S.rs]) : S.ver === 'u2' ? u2Dev(US[S.us]) : S.dev;
-const thAttr = () => S.ver === 'v2' ? `data-th="${S.th}" data-gl="${S.glass}"` : '';
+const thAttr = () => S.ver === 'v2' ? `data-th="${S.th}" data-gl="${S.glass}" data-wp="${S.wp}" data-glow="${S.glow}"` : '';
 function frame() {
   const D = ed(), [w, h] = SZ[D], inner = S.ver === 'rel' ? rel() : S.ver === 'u2' ? u2() : v2();
   /* The frame is born at its final scale. Scaling it after insertion would run the .dev transition on every render and move rows under the pointer. */
@@ -560,7 +564,7 @@ function renderBench() {
   const rn = $('#w-ren');
   if (rn) { rn.focus({ preventScroll:true }); if (S.renNew) { const d = rn.value.lastIndexOf('.'); rn.setSelectionRange(0, d > 0 ? d : rn.value.length); S.renNew = false; } }
   else if (S.kb && S.ver === 'v2' && S.scr === 'files' && !S.cop && !S.pal) { const r = $('#holder [data-fid][aria-selected=true], #holder .tile.sel, #holder [data-fid]'); if (r && r.focus) r.focus({ preventScroll:true }); }
-  try { localStorage.setItem('eco-bench', JSON.stringify({ ver:S.ver, plat:S.plat, dev:S.dev, scr:S.scr, rs:S.rs, us:S.us, hs:S.hs, flow:S.flow, nav:S.nav, th:S.th, thv:2, glass:S.glass, sb:S.sb })); } catch (e) {}
+  try { localStorage.setItem('eco-bench', JSON.stringify({ ver:S.ver, plat:S.plat, dev:S.dev, scr:S.scr, rs:S.rs, us:S.us, hs:S.hs, flow:S.flow, nav:S.nav, th:S.th, thv:2, glass:S.glass, sb:S.sb, wp:S.wp, glow:S.glow })); } catch (e) {}
 }
 function go(id) {
   if (!SC[id]) return;
@@ -613,6 +617,8 @@ const ACT = {
   stab: a => { S.stab = a; S.np = false; S.am = false; S.pal = false; S.modal = null; if (S.scr !== 'settings') go('settings'); else renderBench(); },
   th: a => { S.th = a; toast(`${THEMES.find(t => t[0] === a)[1]} is on. Saved to your account.`); },
   hx: () => { S.hx = !S.hx; renderBench(); },
+  wp: a => { S.wp = a; toast(`Background: ${WALLS.find(w => w[0] === a)[1].toLowerCase()}. Saved to your account.`); },
+  glow: SET('glow'),
   menu: a => { S.menu = S.menu === a ? null : a; S.ctx = null; renderBench(); },
   fgo: a => { const id = +a; if (id !== S.cwd) { S.fh.push(S.cwd); S.cwd = id; S.sel = []; S.ren = null; } renderBench(); },
   fback: () => { if (S.fh.length) { S.cwd = S.fh.pop(); S.sel = []; S.ren = null; } renderBench(); },
