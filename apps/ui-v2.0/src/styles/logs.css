@@ -1,0 +1,36 @@
+/* Logs and the terminal, UI 2.0 final design. Uses kit.css and the tokens only. */
+.logs-v2 { display: flex; flex-direction: column; gap: 12px; min-height: 100%; padding: 2px; }
+.logs-tabpanel { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.log-panel { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.log-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.log-spacer { flex: 1; }
+.log-search { flex: 1 1 200px; box-sizing: border-box; max-width: 300px; display: flex; align-items: center; gap: 7px; height: var(--control-height-compact); margin-left: auto; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--text-muted); }
+.log-search:focus-within { border-color: var(--accent); box-shadow: var(--focus-ring); }
+.log-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: var(--font-size-body-small); }
+.log-search input::placeholder { color: var(--text-muted); }
+.log-lines { display: inline-flex; align-items: center; gap: 7px; color: var(--text-muted); font-size: var(--font-size-body-small); }
+.log-lines select { height: var(--control-height-compact); max-width: 220px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--text); font: inherit; font-size: var(--font-size-body-small); }
+.log-lines select:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.log-lines option { background: var(--popover); color: var(--text); }
+.log-count { color: var(--text-muted); font-size: var(--font-size-caption); min-height: 1em; }
+.log-view { flex: 1; min-height: 260px; max-height: calc(100vh - 330px); margin: 0; padding: 14px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--field); color: var(--text-soft); font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.log-view:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.log-view:fullscreen { max-height: none; border: 0; border-radius: 0; background: var(--canvas); font-size: 13px; }
+@media (max-width: 680px) {
+  .log-search { max-width: none; margin-left: 0; }
+  .log-view { max-height: none; }
+}
+
+.system-terminal { display: flex; flex-direction: column; gap: 12px; }
+.system-ssh-form { display: grid; gap: 12px; width: min(440px, 100%); margin: 8px auto 0; padding: 20px; }
+.system-ssh-form-heading { display: flex; align-items: flex-start; gap: 12px; color: var(--text); }
+.system-ssh-form-heading > div { display: grid; gap: 3px; }
+.system-ssh-form-heading strong { font-size: var(--font-size-section); font-weight: 650; }
+.system-ssh-form-heading span { color: var(--text-muted); font-size: var(--font-size-body-small); }
+.system-ssh-form label { display: grid; gap: 5px; color: var(--text-soft); font-size: var(--font-size-body-small); }
+.system-ssh-form input { width: 100%; height: var(--control-height-default); padding: 0 11px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--text); font: inherit; font-size: var(--font-size-body); }
+.system-ssh-form input:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.system-ssh-form .ui-button { justify-content: center; min-height: var(--control-height-default); }
+.system-terminal-session { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.system-terminal-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.system-terminal-host { height: min(62vh, 620px); min-height: 280px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--field); padding: 8px; }

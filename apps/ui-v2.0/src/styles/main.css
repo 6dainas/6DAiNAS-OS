@@ -4324,173 +4324,22 @@ button {
    (feat/ui2-terminal-logs-install)
    ========================================================================== */
 
-.system-tabs {
-  display: flex;
-  gap: 6px;
-  padding: 5px;
-  width: fit-content;
-  max-width: 100%;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: var(--field);
-}
-
-.system-tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: var(--control-height-default);
-  padding: 0 16px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  color: var(--color-text-muted);
-  background: transparent;
-  font-size: var(--font-size-body-small);
-  cursor: pointer;
-}
-
-.system-tabs button.active {
-  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
-  color: #fff;
-  background: color-mix(in srgb, var(--accent) 30%, transparent);
-}
-
-.system-tabs button:focus-visible,
-.system-logs-toolbar button:focus-visible,
-.system-terminal-toolbar button:focus-visible,
-.system-primary-button:focus-visible,
 .custom-install-editor-heading button:focus-visible {
   outline: 0;
   box-shadow: var(--focus-ring);
 }
 
-.system-terminal {
-  display: grid;
-  gap: 10px;
-}
-
-.system-terminal .apps-notice,
-.system-logs .apps-notice,
 .custom-install-modal .apps-notice {
   font-size: var(--font-size-body-small);
   line-height: var(--line-height-body);
 }
 
-.system-terminal-warning svg {
-  flex: none;
-}
-
-.system-ssh-form {
-  display: grid;
-  gap: 12px;
-  width: min(420px, 100%);
-  margin: 6px auto 0;
-  padding: 22px;
-}
-
-.system-ssh-form-heading {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  color: var(--accent);
-}
-
-.system-ssh-form-heading div {
-  display: grid;
-  gap: 3px;
-}
-
-.system-ssh-form-heading strong {
-  color: var(--color-text);
-  font-size: var(--font-size-section);
-}
-
-.system-ssh-form-heading span {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-body);
-}
-
-.system-ssh-form label {
-  display: grid;
-  gap: 5px;
-  color: var(--color-text-soft);
-  font-size: var(--font-size-caption);
-}
-
-.system-ssh-form input {
-  height: var(--control-height-default);
-  padding: 0 11px;
-  border: 1px solid rgba(var(--glass-rgb), 0.22);
-  border-radius: 8px;
-  color: var(--color-text);
-  background: var(--field);
-  font-size: var(--font-size-body);
-}
-
-.system-ssh-form input:focus-visible,
-.custom-install-editor textarea:focus-visible,
-.system-logs-viewer:focus-visible {
+.custom-install-editor textarea:focus-visible {
   outline: 0;
   border-color: var(--accent);
   box-shadow: var(--focus-ring);
 }
 
-.system-ssh-form .apps-notice {
-  margin: 0;
-}
-
-.system-primary-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: var(--control-height-default);
-  border: 0;
-  border-radius: 8px;
-  color: var(--accent-ink);
-  background: linear-gradient(100deg, var(--accent), var(--accent));
-  font-size: var(--font-size-body-small);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.system-primary-button:disabled {
-  cursor: progress;
-  opacity: 0.7;
-}
-
-.system-terminal-session {
-  display: grid;
-  gap: 8px;
-  padding: 10px;
-}
-
-.system-terminal-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.system-terminal-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--color-text-soft);
-  font-size: var(--font-size-caption);
-}
-
-.system-terminal-live i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-success);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 63%, transparent);
-}
-
-.system-terminal-toolbar button,
-.system-logs-toolbar button,
 .custom-install-editor-heading button {
   display: inline-flex;
   align-items: center;
@@ -4506,75 +4355,9 @@ button {
   cursor: pointer;
 }
 
-.system-logs-toolbar button:disabled,
 .custom-install-editor-heading button:disabled {
   cursor: not-allowed;
   opacity: 0.45;
-}
-
-.system-terminal-host {
-  height: min(62vh, 620px);
-  min-height: 320px;
-  padding: 6px;
-  overflow: hidden;
-  border: 1px solid rgba(var(--glass-rgb), 0.14);
-  border-radius: 9px;
-  background: var(--field);
-}
-
-.system-logs {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-}
-
-.system-logs-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.system-logs-search {
-  flex: 1 1 220px;
-  grid-template-columns: auto minmax(80px, 1fr);
-}
-
-.system-logs-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--control-height-compact);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-caption);
-  cursor: pointer;
-}
-
-.system-logs-toggle input {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--accent);
-}
-
-.system-logs-count {
-  min-height: 16px;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-caption);
-}
-
-.system-logs-viewer {
-  height: min(62vh, 640px);
-  min-height: 300px;
-  margin: 0;
-  padding: 12px 14px;
-  overflow: auto;
-  border: 1px solid rgba(var(--glass-rgb), 0.14);
-  border-radius: 9px;
-  color: var(--text-soft);
-  background: var(--field);
-  font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
-  white-space: pre-wrap;
-  word-break: break-word;
 }
 
 .custom-install-modal {
@@ -4675,28 +4458,6 @@ button {
 }
 
 @media (max-width: 680px) {
-  .system-tabs {
-    width: 100%;
-  }
-
-  .system-tabs button {
-    flex: 1;
-    justify-content: center;
-  }
-
-  .system-ssh-form {
-    padding: 16px;
-  }
-
-  .system-terminal-host {
-    height: 56vh;
-    min-height: 260px;
-  }
-
-  .system-logs-viewer {
-    height: 56vh;
-    font-size: 11px;
-  }
 
   .custom-install-modal .app-modal-actions {
     flex-wrap: wrap;
@@ -4849,7 +4610,6 @@ button {
   gap: 8px;
 }
 
-.system-primary-button,
 .system-secondary-button,
 .system-danger-button {
   display: inline-flex;
@@ -4861,11 +4621,6 @@ button {
   border-radius: 8px;
   font-size: var(--font-size-body-small);
   cursor: pointer;
-}
-
-.system-primary-button {
-  color: var(--accent-ink);
-  background: linear-gradient(100deg, var(--accent), var(--accent));
 }
 
 .system-secondary-button {
@@ -4880,7 +4635,6 @@ button {
   background: color-mix(in srgb, var(--bad) 20%, transparent);
 }
 
-.system-primary-button:disabled,
 .system-secondary-button:disabled,
 .system-danger-button:disabled,
 .system-switch:disabled {

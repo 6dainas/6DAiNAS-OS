@@ -30,6 +30,22 @@ const xterm = vi.hoisted(() => {
   return { terminals, FakeTerminal, FakeFitAddon }
 })
 
+const appLogs = vi.hoisted(() => ({ getLogs: vi.fn() }))
+vi.mock('@/services/apps', () => ({ appsService: appLogs }))
+vi.mock('@/composables/use-apps', async () => {
+  const { ref } = await import('vue')
+  return {
+    useApps: () => ({
+      snapshot: ref({ apps: [
+        { id: 'media', name: 'Media Vault', canManage: true },
+        { id: 'legacy', name: 'Legacy Worker', canManage: false },
+        { id: 'backup', name: 'Backup Box', canManage: true },
+      ] }),
+      refreshApps: vi.fn(),
+    }),
+  }
+})
+
 vi.mock('@/services/system', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/services/system')>(),
   systemService: service,
@@ -81,41 +97,84 @@ describe('SystemPage', () => {
     vi.unstubAllGlobals()
   })
 
-  it('switches between the Terminal and Logs tabs with accessible tab state', async () => {
+  it('opens on the system log and switches tabs with accessible tab state', async () => {
     const wrapper = mount(SystemPage, { attachTo: document.body })
-    const [terminalTab, logsTab] = wrapper.findAll('[role="tab"]')
-
-    expect(terminalTab!.attributes('aria-selected')).toBe('true')
-    expect(wrapper.get('#system-panel-logs').isVisible()).toBe(false)
-    expect(service.getLogs).not.toHaveBeenCalled()
-
-    await logsTab!.trigger('click')
     await flushPromises()
+    const [logsTab, appsTab, terminalTab] = wrapper.findAll('[role="tab"]')
+    expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).toEqual(['System logs', 'App logs', 'Terminal'])
 
     expect(logsTab!.attributes('aria-selected')).toBe('true')
     expect(wrapper.get('#system-panel-logs').isVisible()).toBe(true)
+    expect(wrapper.get('#system-panel-terminal').isVisible()).toBe(false)
     expect(service.getLogs).toHaveBeenCalledWith(100)
+    expect(appLogs.getLogs).not.toHaveBeenCalled()
 
-    await logsTab!.trigger('keydown', { key: 'ArrowLeft' })
+    await terminalTab!.trigger('click')
     expect(terminalTab!.attributes('aria-selected')).toBe('true')
+    expect(wrapper.get('#system-panel-terminal').isVisible()).toBe(true)
+
+    await terminalTab!.trigger('keydown', { key: 'ArrowLeft' })
+    expect(appsTab!.attributes('aria-selected')).toBe('true')
     wrapper.unmount()
+  })
+
+  it('filters the system log by the level each line states, with a count on every chip', async () => {
+    const wrapper = mount(SystemPage)
+    await flushPromises()
+    const chips = wrapper.findAll('#system-panel-logs .ui-chips button')
+    expect(chips.map((chip) => chip.text())).toEqual(['All levels 3', 'Errors 1', 'Warnings 0', 'Info 2'])
+
+    await chips[1]!.trigger('click')
+    expect(wrapper.get('#system-panel-logs [role="log"]').text()).toBe('2026-12-07 ERROR disk sdb not responding')
+    await chips[2]!.trigger('click')
+    expect(wrapper.get('#system-panel-logs [role="log"]').text()).toBe('No log lines match the filter.')
+  })
+
+  it('pauses and resumes the live system log', async () => {
+    const wrapper = mount(SystemPage)
+    await flushPromises()
+    const panel = wrapper.get('#system-panel-logs')
+    expect(panel.get('.ui-pill').text()).toBe('● Live')
+    await panel.findAll('button').find((item) => item.text().trim() === 'Pause')!.trigger('click')
+    expect(panel.get('.ui-pill').text()).toBe('■ Paused')
+    expect(panel.findAll('button').some((item) => item.text().trim() === 'Resume')).toBe(true)
+  })
+
+  it('reads the log of the chosen app only when the App logs tab is opened', async () => {
+    appLogs.getLogs.mockReset().mockResolvedValue('media ready\nmedia scan done')
+    const wrapper = mount(SystemPage)
+    await flushPromises()
+    expect(appLogs.getLogs).not.toHaveBeenCalled()
+
+    await wrapper.get('#system-tab-apps').trigger('click')
+    await flushPromises()
+    const panel = wrapper.get('#system-panel-apps')
+    // only apps 6DAiNAS-OS installed, by name; the first is chosen
+    expect(panel.findAll('select[aria-label="App"] option').map((option) => option.text())).toEqual(['Backup Box', 'Media Vault'])
+    expect(appLogs.getLogs).toHaveBeenCalledWith('backup', 200)
+
+    await panel.get('select[aria-label="App"]').setValue('media')
+    await flushPromises()
+    expect(appLogs.getLogs).toHaveBeenLastCalledWith('media', 200)
+    expect(panel.get('[role="log"]').text()).toContain('media scan done')
+    expect(panel.text()).toContain('2 of 2 lines')
   })
 
   it('filters log lines and reports the visible count', async () => {
     const wrapper = mount(SystemPage)
-    await wrapper.findAll('[role="tab"]')[1]!.trigger('click')
     await flushPromises()
+    const panel = wrapper.get('#system-panel-logs')
 
-    expect(wrapper.get('[role="log"]').text()).toContain('gateway started')
-    expect(wrapper.text()).toContain('3 of 3 lines')
+    expect(panel.get('[role="log"]').text()).toContain('gateway started')
+    expect(panel.text()).toContain('3 of 3 lines')
 
-    await wrapper.get('input[type="search"]').setValue('error')
+    await panel.get('input[type="search"]').setValue('error')
 
-    expect(wrapper.get('[role="log"]').text()).toBe('2026-12-07 ERROR disk sdb not responding')
-    expect(wrapper.text()).toContain('1 of 3 lines')
+    expect(panel.get('[role="log"]').text()).toBe('2026-12-07 ERROR disk sdb not responding')
+    expect(panel.text()).toContain('1 of 3 lines')
 
-    await wrapper.get('input[type="search"]').setValue('nothing-matches')
-    expect(wrapper.get('[role="log"]').text()).toBe('No log lines match the filter.')
+    await panel.get('input[type="search"]').setValue('nothing-matches')
+    expect(panel.get('[role="log"]').text()).toBe('No log lines match the filter.')
   })
 
   it('shows a full-access warning and does not keep the SSH password after connecting', async () => {

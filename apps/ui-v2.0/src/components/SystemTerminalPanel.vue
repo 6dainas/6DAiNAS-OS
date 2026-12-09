@@ -175,14 +175,14 @@ defineExpose({ disconnect })
 <template>
   <section class="system-terminal" aria-labelledby="system-terminal-heading">
     <h2 id="system-terminal-heading" class="sr-only">SSH terminal</h2>
-    <div class="apps-notice warning system-terminal-warning" role="note">
-      <AlertTriangle :size="15" />
+    <div class="ui-banner warn" role="note">
+      <AlertTriangle :size="15" aria-hidden="true" />
       <span>The terminal gives full shell access to this NAS as the account you sign in with. Commands run immediately and can change or delete system data.</span>
     </div>
 
-    <div v-if="sessionNotice" class="apps-notice" role="status">{{ sessionNotice }}</div>
+    <p v-if="sessionNotice" class="ui-banner" role="status">{{ sessionNotice }}</p>
 
-    <form v-if="state !== 'connected'" class="system-ssh-form dashboard-card" autocomplete="off" @submit.prevent="connect">
+    <form v-if="state !== 'connected'" class="ui-card system-ssh-form" autocomplete="off" @submit.prevent="connect">
       <div class="system-ssh-form-heading">
         <SquareTerminal :size="22" />
         <div><strong>Connect over SSH</strong><span>Sign in with a local account. The password is sent once and never stored.</span></div>
@@ -199,18 +199,18 @@ defineExpose({ disconnect })
         <span>Port</span>
         <input v-model.number="port" name="ssh-port" type="number" inputmode="numeric" min="1" max="65535" required :disabled="state === 'connecting'">
       </label>
-      <p v-if="formError" class="apps-notice error" role="alert">{{ formError }}</p>
-      <button type="submit" class="system-primary-button" :disabled="state === 'connecting'">
+      <p v-if="formError" class="ui-banner bad" role="alert">{{ formError }}</p>
+      <button type="submit" class="ui-button primary" :disabled="state === 'connecting'">
         <LoaderCircle v-if="state === 'connecting'" class="spinning" :size="15" />
         <Plug v-else :size="15" />
         {{ state === 'connecting' ? 'Connecting…' : 'Connect' }}
       </button>
     </form>
 
-    <div v-else class="system-terminal-session dashboard-card">
+    <div v-else class="ui-card system-terminal-session">
       <div class="system-terminal-toolbar">
-        <span class="system-terminal-live"><i aria-hidden="true" /> Connected as {{ username }}</span>
-        <button type="button" @click="disconnect('You disconnected the terminal session.')"><LogOut :size="14" /> Disconnect</button>
+        <span class="ui-pill ok">● Connected as {{ username }}</span>
+        <button class="ui-button" type="button" @click="disconnect('You disconnected the terminal session.')"><LogOut :size="14" aria-hidden="true" /> Disconnect</button>
       </div>
       <div ref="terminalHost" class="system-terminal-host" role="application" aria-label="SSH terminal session" />
     </div>
