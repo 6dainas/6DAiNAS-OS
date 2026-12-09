@@ -31,7 +31,7 @@ type Pending =
 const ATTENTION = ['created', 'restarting', 'dead', 'unknown']
 
 const props = withDefaults(defineProps<{ searchQuery?: string }>(), { searchQuery: '' })
-const { snapshot, loading, refreshing, error, refreshApps, startAppsPolling, stopAppsPolling } = useApps()
+const { snapshot, error, refreshApps, startAppsPolling, stopAppsPolling } = useApps()
 
 const filter = ref<Filter>('all')
 const sortBy = ref<SortMode>('name')
@@ -297,9 +297,7 @@ onBeforeUnmount(() => {
           <p>{{ summary }}</p>
         </div>
         <div class="ui-title-actions">
-          <button class="ui-button" type="button" :disabled="refreshing || loading" @click="refreshApps(true)">
-            <RefreshCw :size="14" :class="{ spinning: refreshing }" aria-hidden="true" /> Refresh
-          </button>
+          <!-- No Refresh button: the list reads itself again every 15 seconds. -->
           <div class="ui-menu-anchor">
             <button class="ui-button" type="button" aria-haspopup="menu" :aria-expanded="addMenuOpen" @click.stop="addMenuOpen = !addMenuOpen; menuFor = null">
               <Plus :size="15" aria-hidden="true" /> Add <ChevronDown :size="14" aria-hidden="true" />
