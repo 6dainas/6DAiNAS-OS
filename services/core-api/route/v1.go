@@ -81,6 +81,8 @@ func InitV1Router() http.Handler {
 			},
 		},
 	}))
+	// Then the account's role (#17).
+	v1Group.Use(requireRole(trustedServiceRequest))
 	{
 
 		v1SysGroup := v1Group.Group("/sys")
@@ -232,7 +234,7 @@ func InitV1Router() http.Handler {
 	// routes trust loopback gateway traffic; Copilot always validates a JWT and
 	// derives identity from typed claims, including for loopback requests.
 	v1CopilotGroup := e.Group("/v1/copilot")
-	v1CopilotGroup.Use(copilotJWTMiddleware())
+	v1CopilotGroup.Use(copilotJWTMiddleware(), requireRole(nil))
 	{
 		v1CopilotGroup.GET("/status", v1.GetCopilotStatus)
 		v1CopilotGroup.POST("/chat", v1.PostCopilotChat)

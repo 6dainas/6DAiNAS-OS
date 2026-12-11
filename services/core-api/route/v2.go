@@ -100,6 +100,8 @@ func InitV2Router() http.Handler {
 			},
 		},
 	}))
+	// Then the account's role (#17).
+	e.Use(requireRole(trustedServiceRequest))
 
 	// e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
 	// 	return func(c echo.Context) error {
@@ -184,6 +186,13 @@ func fileRequestAuthorized(w http.ResponseWriter, r *http.Request) bool {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusUnauthorized)
 		_, _ = w.Write([]byte(`{"message": "validation failure"}`))
+		return false
+	}
+	// The account's role (#17).
+	if platform.Authorize(claims.ID, r.Method, r.URL.Path) != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"message": "This account's role does not allow this."}`))
 		return false
 	}
 	return true

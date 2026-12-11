@@ -53,6 +53,8 @@ func InitV1Router() http.Handler {
 			},
 		},
 	}))
+	// Then the account's role (#17).
+	v1Group.Use(requireRole(trustedServiceRequest))
 	{
 		v1DisksGroup := v1Group.Group("/disks")
 		v1DisksGroup.Use()

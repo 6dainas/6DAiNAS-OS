@@ -16,6 +16,7 @@ import (
 	"mime/multipart"
 	"os"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/jwt"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-UserService/service/model"
@@ -38,6 +39,8 @@ type UserService interface {
 	GetUserInfoByUserName(userName string) (m model.UserDBModel)
 	GetAllUserName() (list []model.UserDBModel)
 
+	SyncRoles() error
+
 	GetKeyPair() (*ecdsa.PrivateKey, *ecdsa.PublicKey)
 }
 
@@ -49,11 +52,34 @@ type userService struct {
 }
 
 func (u *userService) DeleteAllUser() error {
+	defer u.SyncRoles()
 	return u.db.Where("1=1").Delete(&model.UserDBModel{}).Error
 }
 
 func (u *userService) DeleteUserById(id string) error {
+	defer u.SyncRoles()
 	return u.db.Where("id= ?", id).Delete(&model.UserDBModel{}).Error
+}
+
+// SyncRoles writes every account's role to the file the other services
+// check (platform.Authorize, #17). It runs at start and after every change
+// to the accounts. If it fails, the other services keep the roles they last
+// read, so it is logged loudly.
+func (u *userService) SyncRoles() error {
+	var users []model.UserDBModel
+	if err := u.db.Select("id", "role").Find(&users).Error; err != nil {
+		logger.Error("failed to read account roles", zap.Error(err))
+		return err
+	}
+	roles := make(map[int]string, len(users))
+	for _, user := range users {
+		roles[user.Id] = user.Role
+	}
+	if err := platform.SetUserRoles(roles); err != nil {
+		logger.Error("failed to write account roles; other services will refuse new accounts or keep old roles", zap.Error(err))
+		return err
+	}
+	return nil
 }
 
 func (u *userService) GetAllUserName() (list []model.UserDBModel) {
@@ -63,6 +89,7 @@ func (u *userService) GetAllUserName() (list []model.UserDBModel) {
 
 func (u *userService) CreateUser(m model.UserDBModel) (model.UserDBModel, error) {
 	err := u.db.Create(&m).Error
+	u.SyncRoles()
 	return m, err
 }
 
@@ -78,6 +105,7 @@ func (u *userService) GetAdminCount() (adminCount int64) {
 }
 
 func (u *userService) UpdateUser(m model.UserDBModel) error {
+	defer u.SyncRoles()
 	return u.db.Model(&m).Omit("password").Updates(&m).Error
 }
 
@@ -136,9 +164,12 @@ func NewUserService(db *gorm.DB) UserService {
 		return nil
 	}
 
-	return &userService{
+	u := &userService{
 		privateKey: privateKey,
 		publicKey:  publicKey,
 		db:         db,
 	}
+	// The other services refuse every account until its role is on file.
+	u.SyncRoles()
+	return u
 }

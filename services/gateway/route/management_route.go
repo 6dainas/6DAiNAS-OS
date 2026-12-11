@@ -105,7 +105,9 @@ func (m *ManagementRoute) buildV1RouteGroup(v1Group *echo.Group) {
 						return []string{c.Request().Header.Get(echo.HeaderAuthorization)}, nil
 					},
 				},
-			}))
+			}),
+			// Then the account's role (#17).
+			requireRole(trustedServiceRequest))
 
 		v1GatewayGroup.GET("/port", func(ctx echo.Context) error {
 			return ctx.JSON(http.StatusOK, model.Result{
@@ -160,6 +162,8 @@ func (m *ManagementRoute) buildV1RouteGroup(v1Group *echo.Group) {
 						return []string{c.Request().Header.Get(echo.HeaderAuthorization)}, nil
 					},
 				},
-			}))
+			}),
+			// Then the account's role (#17).
+			requireRole(trustedServiceRequest))
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/external"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/jwt"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
@@ -238,5 +239,36 @@ func TestUserFilesStayInTheUsersFolder(t *testing.T) {
 	}
 	if rec := a.do(t, a.usrTok, http.MethodGet, "/v1/users/current/custom/app_order", nil); !strings.Contains(rec.Body.String(), "Files") {
 		t.Fatalf("app_order read back: %s", rec.Body.String())
+	}
+}
+
+// The other services read each account's role from the file the user
+// service keeps in step with its accounts (#17).
+func TestRolesAreSharedWithTheOtherServices(t *testing.T) {
+	a := newAccounts(t)
+	if got := platform.UserRole(a.admin.Id); got != "admin" {
+		t.Fatalf("admin role on file = %q", got)
+	}
+	if got := platform.UserRole(a.user.Id); got != "user" {
+		t.Fatalf("user role on file = %q", got)
+	}
+	if err := platform.Authorize(a.user.Id, http.MethodGet, "/v1/sys/hardware"); err == nil {
+		t.Error("a non-admin account passes the other services' check")
+	}
+
+	// Trying to make yourself admin through the profile changes nothing.
+	a.do(t, a.usrTok, http.MethodPut, "/v1/users/current", map[string]interface{}{"username": "bob", "role": "admin"})
+	if got := platform.UserRole(a.user.Id); got != "user" {
+		t.Fatalf("user role on file after profile update = %q", got)
+	}
+
+	if rec := a.do(t, a.adminTok, http.MethodDelete, "/v1/users/"+strconv.Itoa(a.user.Id), nil); rec.Code != http.StatusOK {
+		t.Fatalf("delete: status %d: %s", rec.Code, rec.Body.String())
+	}
+	if got := platform.UserRole(a.user.Id); got != "" {
+		t.Fatalf("deleted account still has role %q on file", got)
+	}
+	if got := platform.UserRole(a.admin.Id); got != "admin" {
+		t.Fatalf("admin role lost: %q", got)
 	}
 }

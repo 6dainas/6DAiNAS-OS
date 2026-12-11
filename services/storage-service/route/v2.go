@@ -86,6 +86,8 @@ func InitV2Router() http.Handler {
 			},
 		},
 	}))
+	// Then the account's role (#17).
+	e.Use(requireRole(trustedServiceRequest))
 
 	e.Use(middleware.OapiRequestValidatorWithOptions(_swagger, &middleware.Options{Options: openapi3filter.Options{AuthenticationFunc: openapi3filter.NoopAuthenticationFunc}}))
 
