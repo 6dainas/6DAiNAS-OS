@@ -1,6 +1,6 @@
 module github.com/IceWhaleTech/CasaOS-UserService
 
-go 1.25.0
+go 1.26.0
 
 toolchain go1.26.12
 
@@ -14,8 +14,8 @@ require (
 	github.com/satori/go.uuid v1.2.0
 	github.com/tidwall/gjson v1.17.0
 	go.uber.org/zap v1.27.0
-	golang.org/x/crypto v0.53.0
-	golang.org/x/net v0.56.0
+	golang.org/x/crypto v0.61.0
+	golang.org/x/net v0.65.0
 	golang.org/x/time v0.15.0
 	gopkg.in/ini.v1 v1.67.3
 	gorm.io/gorm v1.25.0
@@ -62,8 +62,8 @@ require (
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
 	github.com/valyala/fasttemplate v1.2.2 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
-	golang.org/x/sys v0.46.0 // indirect
-	golang.org/x/text v0.40.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 	modernc.org/libc v1.22.4 // indirect
