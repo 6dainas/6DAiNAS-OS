@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/IceWhaleTech/CasaOS-Common/utils/file"
+	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
 )
 
 const defaultMountPath = "/media"

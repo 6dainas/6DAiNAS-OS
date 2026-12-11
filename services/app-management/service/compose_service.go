@@ -9,9 +9,9 @@ import (
 
 	"github.com/IceWhaleTech/CasaOS-AppManagement/common"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/pkg/config"
-	"github.com/IceWhaleTech/CasaOS-Common/utils/file"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	timeutils "github.com/IceWhaleTech/CasaOS-Common/utils/time"
+	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
 	"gopkg.in/yaml.v3"
 
 	"github.com/docker/cli/cli/command"

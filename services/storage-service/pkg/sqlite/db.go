@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/IceWhaleTech/CasaOS-Common/utils/file"
+	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 

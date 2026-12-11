@@ -5,8 +5,8 @@ import (
 	"os"
 
 	"github.com/IceWhaleTech/CasaOS-AppManagement/cmd/validator/pkg"
-	"github.com/IceWhaleTech/CasaOS-Common/utils/file"
 	utils_logger "github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
 )
 
 var logger = NewLogger()

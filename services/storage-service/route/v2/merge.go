@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
-	"github.com/IceWhaleTech/CasaOS-Common/utils/file"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/codegen"
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/common"
@@ -17,6 +16,7 @@ import (
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/service"
 	model2 "github.com/IceWhaleTech/CasaOS-LocalStorage/service/model"
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/service/v2/fs"
+	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
 	"go.uber.org/zap"
 
 	"github.com/labstack/echo/v4"
