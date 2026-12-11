@@ -2,6 +2,7 @@ package v2
 
 import (
 	"context"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"net/http"
 
 	"github.com/IceWhaleTech/CasaOS-AppManagement/codegen"
@@ -58,7 +59,7 @@ func (a *AppManagement) RecreateContainerByID(ctx echo.Context, id codegen.Conta
 	eventProperties[common.PropertyTypeAppName.Name] = v1.AppName(container)
 	eventProperties[common.PropertyTypeAppIcon.Name] = v1.AppIcon(container)
 
-	go func() {
+	platform.Go(backgroundCtx, "recreate container", func(backgroundCtx context.Context) {
 		go service.PublishEventWrapper(backgroundCtx, common.EventTypeAppUpdateBegin, nil)
 
 		defer service.PublishEventWrapper(backgroundCtx, common.EventTypeAppUpdateEnd, nil)
@@ -69,7 +70,7 @@ func (a *AppManagement) RecreateContainerByID(ctx echo.Context, id codegen.Conta
 			})
 			logger.Error("error when trying to recreate container", zap.Error(err), zap.String("containerID", string(id)), zap.Bool("pull", pullLatestImage))
 		}
-	}()
+	})
 
 	return ctx.JSON(http.StatusOK, codegen.ContainerRecreateOK{
 		Message: utils.Ptr("Container is being recreated asynchronously"),

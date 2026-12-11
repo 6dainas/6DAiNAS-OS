@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"io"
 	"net/http"
 	"os"
@@ -237,7 +238,7 @@ func (a *ComposeApp) Update(ctx context.Context) error {
 		logger.Info("failed to update event properties from store info", zap.Error(err), zap.String("name", a.Name))
 	}
 
-	go func(ctx context.Context) {
+	platform.Go(ctx, "update app", func(ctx context.Context) {
 		go PublishEventWrapper(ctx, common.EventTypeAppUpdateBegin, nil)
 
 		defer PublishEventWrapper(ctx, common.EventTypeAppUpdateEnd, nil)
@@ -252,7 +253,7 @@ func (a *ComposeApp) Update(ctx context.Context) error {
 
 			logger.Error("failed to update compose app", zap.Error(err), zap.String("name", a.Name))
 		}
-	}(ctx)
+	})
 
 	return nil
 }
@@ -664,7 +665,7 @@ func (a *ComposeApp) Apply(ctx context.Context, newComposeYAML []byte) error {
 		logger.Info("failed to update event properties from store info", zap.Error(err), zap.String("name", a.Name))
 	}
 
-	go func(ctx context.Context) {
+	platform.Go(ctx, "apply app changes", func(ctx context.Context) {
 		go PublishEventWrapper(ctx, common.EventTypeAppApplyChangesBegin, nil)
 
 		defer PublishEventWrapper(ctx, common.EventTypeAppApplyChangesEnd, nil)
@@ -676,7 +677,7 @@ func (a *ComposeApp) Apply(ctx context.Context, newComposeYAML []byte) error {
 
 			logger.Error("failed to apply changes to compose app", zap.Error(err), zap.String("name", a.Name))
 		}
-	}(ctx)
+	})
 
 	return nil
 }
@@ -693,7 +694,7 @@ func (a *ComposeApp) SetStatus(ctx context.Context, status codegen.RequestCompos
 
 	switch status {
 	case codegen.RequestComposeAppStatusStart:
-		go func(ctx context.Context) {
+		platform.Go(ctx, "start app", func(ctx context.Context) {
 			go PublishEventWrapper(ctx, common.EventTypeAppStartBegin, nil)
 
 			defer PublishEventWrapper(ctx, common.EventTypeAppStartEnd, nil)
@@ -729,9 +730,9 @@ func (a *ComposeApp) SetStatus(ctx context.Context, status codegen.RequestCompos
 
 				logger.Error("failed to start compose app", zap.Error(err), zap.String("name", a.Name))
 			}
-		}(ctx)
+		})
 	case codegen.RequestComposeAppStatusStop:
-		go func(ctx context.Context) {
+		platform.Go(ctx, "stop app", func(ctx context.Context) {
 			go PublishEventWrapper(ctx, common.EventTypeAppStopBegin, nil)
 
 			defer PublishEventWrapper(ctx, common.EventTypeAppStopEnd, nil)
@@ -743,9 +744,9 @@ func (a *ComposeApp) SetStatus(ctx context.Context, status codegen.RequestCompos
 
 				logger.Error("failed to stop compose app", zap.Error(err), zap.String("name", a.Name))
 			}
-		}(ctx)
+		})
 	case codegen.RequestComposeAppStatusRestart:
-		go func(ctx context.Context) {
+		platform.Go(ctx, "restart app", func(ctx context.Context) {
 			go PublishEventWrapper(ctx, common.EventTypeAppRestartBegin, nil)
 
 			defer PublishEventWrapper(ctx, common.EventTypeAppRestartEnd, nil)
@@ -757,7 +758,7 @@ func (a *ComposeApp) SetStatus(ctx context.Context, status codegen.RequestCompos
 
 				logger.Error("failed to restart compose app", zap.Error(err), zap.String("name", a.Name))
 			}
-		}(ctx)
+		})
 	default:
 		return ErrInvalidComposeAppStatus
 	}

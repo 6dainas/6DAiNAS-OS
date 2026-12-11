@@ -280,6 +280,11 @@ func main() {
 		logger.Error("CasaOS main service stopped with an error", zap.Error(err))
 		os.Exit(1)
 	}
+	// Let app installs, updates and file copies started by requests finish
+	// before the process exits (#33).
+	if cancelled, abandoned := platform.WaitForJobs(platform.JobsTimeout, platform.JobsGrace); len(cancelled) > 0 {
+		logger.Error("background jobs did not finish in time and were cancelled", zap.Strings("cancelled", cancelled), zap.Strings("still_running", abandoned))
+	}
 	logger.Info("CasaOS main service stopped")
 }
 

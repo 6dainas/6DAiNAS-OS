@@ -3,6 +3,7 @@ package v2
 import (
 	"context"
 	"fmt"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"net/http"
 
 	"github.com/IceWhaleTech/CasaOS-AppManagement/codegen"
@@ -76,8 +77,8 @@ func updateGlobalEnv(ctx echo.Context, key string, value string) error {
 	}
 
 	// re up all containers to apply the new env var
-	go func() {
-		backgroundCtx := common.WithProperties(context.Background(), PropertiesFromQueryParams(ctx))
+	platform.Go(context.Background(), "apply global setting", func(jobCtx context.Context) {
+		backgroundCtx := common.WithProperties(jobCtx, PropertiesFromQueryParams(ctx))
 		composeAppsWithStoreInfo, err := service.MyService.Compose().List(backgroundCtx)
 		if err != nil {
 			logger.Error("Failed to get composeAppsWithStoreInfo", zap.Any("error", err))
@@ -89,7 +90,7 @@ func updateGlobalEnv(ctx echo.Context, key string, value string) error {
 				logger.Error("Failed to get Api Service", zap.Any("error", err))
 			}
 		}
-	}()
+	})
 
 	return nil
 }
@@ -101,8 +102,8 @@ func deleteGlobalEnv(ctx echo.Context, key string) error {
 	}
 
 	// re up all containers to apply the new env var
-	go func() {
-		backgroundCtx := common.WithProperties(context.Background(), PropertiesFromQueryParams(ctx))
+	platform.Go(context.Background(), "apply global setting", func(jobCtx context.Context) {
+		backgroundCtx := common.WithProperties(jobCtx, PropertiesFromQueryParams(ctx))
 		composeAppsWithStoreInfo, err := service.MyService.Compose().List(backgroundCtx)
 		if err != nil {
 			logger.Error("Failed to get composeAppsWithStoreInfo", zap.Any("error", err))
@@ -114,7 +115,7 @@ func deleteGlobalEnv(ctx echo.Context, key string) error {
 				logger.Error("Failed to get Api Service", zap.Any("error", err))
 			}
 		}
-	}()
+	})
 
 	return nil
 }

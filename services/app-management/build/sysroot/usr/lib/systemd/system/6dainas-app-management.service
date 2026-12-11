@@ -8,6 +8,10 @@ ExecStartPre=/usr/bin/6dainas-app-management -v
 ExecStart=/usr/bin/6dainas-app-management -c /etc/6dainas-os/app-management.conf
 PIDFile=/var/run/6dainas-os/app-management.pid
 Restart=always
+# On stop, requests get 20 s and background jobs (app installs, file copies)
+# 50 s, plus 10 s after cancelling them (#33). Leave room before systemd
+# kills the service.
+TimeoutStopSec=100s
 Type=notify
 
 # Sandboxing (#24), deliberately minimal: this service mounts disks, manages

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"os"
 	"path/filepath"
 	"sync"
@@ -105,7 +106,7 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 	}
 
 	installStarted = true
-	go func(ctx context.Context) {
+	platform.Go(ctx, "install app", func(ctx context.Context) {
 		defer s.installationInProgress.Delete(appName)
 
 		go PublishEventWrapper(ctx, common.EventTypeAppInstallBegin, nil)
@@ -119,7 +120,7 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 
 			logger.Error("failed to install compose app", zap.Error(err), zap.String("name", composeApp.Name))
 		}
-	}(ctx)
+	})
 
 	return nil
 }
@@ -133,7 +134,7 @@ func (s *ComposeService) Uninstall(ctx context.Context, composeApp *ComposeApp, 
 		logger.Info("failed to update event properties from store info", zap.Error(err), zap.String("name", composeApp.Name))
 	}
 
-	go func(ctx context.Context) {
+	platform.Go(ctx, "uninstall app", func(ctx context.Context) {
 		go PublishEventWrapper(ctx, common.EventTypeAppUninstallBegin, nil)
 
 		defer PublishEventWrapper(ctx, common.EventTypeAppUninstallEnd, nil)
@@ -145,7 +146,7 @@ func (s *ComposeService) Uninstall(ctx context.Context, composeApp *ComposeApp, 
 
 			logger.Error("failed to uninstall compose app", zap.Error(err), zap.String("name", composeApp.Name))
 		}
-	}(ctx)
+	})
 
 	return nil
 }
