@@ -8,7 +8,7 @@ import (
 
 	"github.com/IceWhaleTech/CasaOS-AppManagement/codegen"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/common"
-	"github.com/compose-spec/compose-go/types"
+	"github.com/compose-spec/compose-go/v2/types"
 	"github.com/samber/lo"
 )
 
@@ -70,6 +70,14 @@ func (p *PathArray) ServiceVolumeConfigList() []types.ServiceVolumeConfig {
 func (p *PathArray) ToSlice() []string {
 	return lo.Map(*p, func(p PathMap, i int) string {
 		return fmt.Sprintf("%s:%s", p.Path, p.ContainerPath)
+	})
+}
+
+// DeviceMappings is the array as compose device mappings (host:container,
+// default permissions).
+func (p *PathArray) DeviceMappings() []types.DeviceMapping {
+	return lo.Map(*p, func(p PathMap, i int) types.DeviceMapping {
+		return types.DeviceMapping{Source: p.Path, Target: p.ContainerPath, Permissions: "rwm"}
 	})
 }
 
@@ -138,15 +146,16 @@ func (c *CustomizationPostData) ComposeAppStoreInfo() codegen.ComposeAppStoreInf
 }
 
 func (c *CustomizationPostData) Services() types.Services {
+	name := strings.ToLower(c.ContainerName)
 	return types.Services{
-		{
+		name: {
 			CapAdd:      c.CapAdd,
 			Command:     emtpySliceThenNil(c.Cmd),
 			CPUShares:   c.CPUShares,
-			Devices:     c.Devices.ToSlice(),
+			Devices:     emtpySliceThenNil(c.Devices.DeviceMappings()),
 			Environment: c.Envs.ToMappingWithEquals(),
 			Image:       c.Image,
-			Name:        strings.ToLower(c.ContainerName),
+			Name:        name,
 			NetworkMode: c.NetworkModel,
 			Ports:       c.Ports.ServicePortConfigList(),
 			Privileged:  c.Privileged,
