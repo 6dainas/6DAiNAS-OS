@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, LockKeyhole, UserRound } from '@lucide/vue'
+import { ArrowRight, Eye, EyeOff, LockKeyhole, UserRound } from '@lucide/vue'
 import logoUrl from '../../../../docs/6DAINAS-Assets/Logo/logo/6dainas-white.svg'
 import { apiRequest, ApiError } from '@/services/http'
 import { authService } from '@/services/auth'
@@ -17,6 +17,9 @@ const password = ref('')
 const submitting = ref(false)
 const error = ref('')
 const initialized = ref(true)
+const showPassword = ref(false)
+/** The address this page was opened at: the only name for the NAS that the sign-in page can know. */
+const host = typeof window === 'undefined' ? '' : window.location.host
 
 const redirectTarget = computed(() => {
   const target = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
@@ -38,6 +41,7 @@ async function submit(): Promise<void> {
   try {
     await authService.login(username.value.trim(), password.value)
     password.value = ''
+    showPassword.value = false
     await router.replace(redirectTarget.value)
   } catch (reason) {
     error.value = reason instanceof ApiError && reason.status === 429
@@ -59,19 +63,24 @@ async function submit(): Promise<void> {
 
       <template v-if="initialized">
         <header>
-          <p>LOCAL ADMINISTRATION</p>
-          <h1 id="login-title">Welcome back</h1>
-          <span>Sign in to manage this 6DAiNAS system.</span>
+          <h1 id="login-title">Sign in to this NAS</h1>
+          <span v-if="host" class="ui-pill muted login-host">{{ host }}</span>
         </header>
 
         <form @submit.prevent="submit">
           <label>
             <span>Username</span>
-            <span class="login-input"><UserRound :size="17" /><input v-model="username" required autocomplete="username"></span>
+            <span class="login-input"><UserRound :size="17" aria-hidden="true" /><input v-model="username" required autocomplete="username"></span>
           </label>
           <label>
             <span>Password</span>
-            <span class="login-input"><LockKeyhole :size="17" /><input v-model="password" required type="password" autocomplete="current-password"></span>
+            <span class="login-input">
+              <LockKeyhole :size="17" aria-hidden="true" />
+              <input v-model="password" required :type="showPassword ? 'text' : 'password'" autocomplete="current-password">
+              <button class="password-toggle" type="button" :aria-label="showPassword ? 'Hide password' : 'Show password'" :aria-pressed="showPassword" @click="showPassword = !showPassword">
+                <EyeOff v-if="showPassword" :size="17" aria-hidden="true" /><Eye v-else :size="17" aria-hidden="true" />
+              </button>
+            </span>
           </label>
           <p v-if="error" class="login-error" role="alert">{{ error }}</p>
           <button class="login-submit" type="submit" :disabled="submitting">

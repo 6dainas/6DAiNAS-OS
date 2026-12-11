@@ -10,6 +10,12 @@ name: CI
 #   Use "Run workflow" (workflow_dispatch) for a branch without one.
 # - A change that only touches the design pages or the project logs builds
 #   nothing, so it starts no run. Nothing in the build or tests reads them.
+# - A change that only touches UI source (apps/ui/src, apps/ui-v2.0/src) runs
+#   the UI job alone: no other job builds or tests those files. The "changes"
+#   job decides, with scripts/ci/changed-scope.sh, and it leans towards
+#   running everything: any other file, a list it cannot get, or a failure of
+#   its own means every job runs. A release, and "Run workflow", always run
+#   every job.
 on:
   push:
     branches: [main]
@@ -45,8 +51,49 @@ env:
     services/app-management
 
 jobs:
+  changes:
+    name: What changed
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-22.04' }}
+    timeout-minutes: 5
+    outputs:
+      # "ui": only UI source changed, so only the UI job has to run.
+      # "full", or nothing at all if this job failed: every job runs.
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - name: Checkout the CI scripts
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+
+      - name: Decide what has to run
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          scope=full
+          # Only a pull request and a push to main can be narrowed. Anything
+          # else (a release, "Run workflow") is a full run.
+          if [ "${EVENT_NAME}" = "pull_request" ] || { [ "${EVENT_NAME}" = "push" ] && [ "${REF}" = "refs/heads/main" ]; }; then
+            # The compare API lists at most 300 files. A longer list may be
+            # cut short, so it counts as "cannot tell": a full run.
+            if files="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${BASE_SHA}...${HEAD_SHA}" \
+              --jq '.files | if length >= 300 then empty else .[] | .filename, (.previous_filename // empty) end')"; then
+              scope="$(printf '%s\n' "${files}" | bash scripts/ci/changed-scope.sh)" || scope=full
+            fi
+          fi
+          echo "scope=${scope}" >> "${GITHUB_OUTPUT}"
+          echo "CI scope: ${scope}"
+
   go:
     name: Go (build, vet, test, govulncheck)
+    needs: changes
+    # !cancelled() keeps this job when "changes" itself failed: then nothing is skipped.
+    if: ${{ !cancelled() && needs.changes.outputs.scope != 'ui' }}
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-22.04' }}
     timeout-minutes: 45
     steps:
@@ -112,6 +159,8 @@ jobs:
 
   scripts:
     name: Shell scripts and installer tests
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.scope != 'ui' }}
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-22.04' }}
     timeout-minutes: 15
     steps:
@@ -144,6 +193,9 @@ jobs:
 
   ui:
     name: UI (lint, test, build) and app catalog
+    needs: changes
+    # Always runs, also when "changes" failed.
+    if: ${{ !cancelled() }}
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-22.04' }}
     timeout-minutes: 30
     steps:
@@ -195,6 +247,8 @@ jobs:
           pnpm run build:sysroot
 
       - name: Upload the UI build for the install test
+        # Only the install test reads these two builds; it is skipped when only UI source changed.
+        if: ${{ needs.changes.outputs.scope != 'ui' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ui-sysroot
@@ -202,6 +256,7 @@ jobs:
           retention-days: 1
 
       - name: Upload the UI 2.0 build for the install test
+        if: ${{ needs.changes.outputs.scope != 'ui' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ui-v2-sysroot
@@ -211,6 +266,8 @@ jobs:
 
   migration:
     name: Path-migration harness
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.scope != 'ui' }}
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-22.04' }}
     timeout-minutes: 20
     steps:
@@ -226,7 +283,9 @@ jobs:
 
   install:
     name: Install test (download path, fresh install, upgrade, update)
-    needs: ui
+    needs: [changes, ui]
+    # Needs the UI builds, so it also waits for a UI job that passed.
+    if: ${{ !cancelled() && needs.ui.result == 'success' && needs.changes.outputs.scope != 'ui' }}
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-22.04' }}
     timeout-minutes: 30
     steps:

@@ -1296,6 +1296,12 @@ button {
   font-size: 27px;
 }
 
+/* the address the page was opened at, under the title */
+.login-card header > .login-host {
+  margin-top: 4px;
+  font-size: var(--font-size-caption);
+}
+
 .login-card header > span,
 .initialization-message p {
   color: var(--color-text-muted);

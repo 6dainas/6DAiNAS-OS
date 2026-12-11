@@ -6,9 +6,10 @@ import type { CopilotStatus } from '@/types/copilot'
 /*
  * Marketplace, UI 2.0 final design: 6D AI, plans, add-ons and device apps
  * from 6DAiNAS. None of it is on sale yet. The page keeps the design's
- * shape so the owner can see what is coming, and it is plain about it:
- * every item that cannot be had today says "Planned", nothing has a price
- * or a limit that has not been set, and there is no button that buys.
+ * shape and the design's own figures so the owner can see what is coming,
+ * and it is plain about it: every item that cannot be had today says
+ * "Planned", no price is set, the limits are marked as able to change, and
+ * there is no button that buys.
  * What is real is the Local AI on this NAS, read from its own service.
  * Apps are in the App Store, which is free.
  */
@@ -34,21 +35,30 @@ async function onTabKeydown(event: KeyboardEvent): Promise<void> {
   document.getElementById(`market-tab-${TAB_IDS[next]}`)?.focus()
 }
 
-/** What each plan is for, in the design's words. Prices, message counts and device limits are left out until they are set. */
-const PLANS: Array<{ id: string; name: string; current?: boolean; model: string; points: string[] }> = [
-  { id: 'free', name: 'Free', current: true, model: 'Local AI only', points: ['6D AI answers from the model on this NAS', 'Every feature of 6DAiNAS-OS'] },
-  { id: 'plus', name: 'Plus', model: 'A hosted model', points: ['A bigger model than this NAS can run', 'More sync devices and users', 'Remote access relay'] },
-  { id: 'pro', name: 'Pro', model: 'A stronger hosted model', points: ['For harder questions', 'Access levels and sync control'] },
-  { id: 'max', name: 'Max', model: 'The strongest hosted model', points: ['The most sync devices and users', 'Priority support'] },
+/*
+ * The plans and add-ons as the final design lays them out. They are a plan,
+ * not an offer: none can be bought, no price is set, and the page says the
+ * limits can change. "now" is what the owner really has today; "planned" is
+ * what the design gives the plan once the hosted service exists.
+ */
+const PLANS: Array<{ id: string; name: string; current?: boolean; model: string; now?: string[]; planned: string[] }> = [
+  {
+    id: 'free', name: 'Free', current: true, model: 'Local AI only',
+    now: ['6D AI answers from the model on this NAS', 'Every feature of 6DAiNAS-OS'],
+    planned: ['About 50 cloud messages to try it', '2 sync devices', '3 users'],
+  },
+  { id: 'plus', name: 'Plus', model: 'Haiku 5.5', planned: ['About 3,000 messages a month', '5 sync devices', '10 users', 'Remote access relay'] },
+  { id: 'pro', name: 'Pro', model: 'Haiku and Sonnet 5.5', planned: ['About 500 Sonnet messages a month', '15 sync devices', '25 users', 'Access levels and sync control'] },
+  { id: 'max', name: 'Max', model: 'Adds Opus 5.5', planned: ['About 300 Opus messages a month', 'Unlimited sync devices', 'Unlimited users', 'Priority support'] },
 ]
 
-const ADDONS: Array<{ name: string; what: string }> = [
-  { name: 'Access levels pack', what: 'Custom roles, per-folder permissions and guest links that expire.' },
-  { name: 'Sync control', what: 'Selective sync, schedules, bandwidth limits and file version history.' },
-  { name: 'Extra sync devices', what: 'More devices that can sync with this NAS.' },
-  { name: 'Connect Mail', what: 'Send and receive mail in a built-in mail app through a 6DAiNAS relay.' },
-  { name: 'Connect Cloud', what: 'An encrypted off-site copy of the folders you choose.' },
-  { name: 'Connect Remote access', what: 'Reach the NAS away from home without opening ports.' },
+const ADDONS: Array<{ name: string; what: string; included?: string }> = [
+  { name: 'Access levels pack', what: 'Custom roles, per-folder permissions and guest links that expire.', included: 'Pro and up' },
+  { name: 'Sync control', what: 'Selective sync, schedules, bandwidth limits and file version history.', included: 'Pro and up' },
+  { name: 'Extra sync devices', what: 'Five more devices that can sync with this NAS.' },
+  { name: 'Connect Mail', what: 'Send and receive mail in the built-in mail app through the 6DAiNAS relay.' },
+  { name: 'Connect Cloud', what: 'Encrypted off-site copy of the folders you choose, and two-way links to cloud drives.' },
+  { name: 'Connect Remote access', what: 'Reach the NAS away from home without opening ports.', included: 'Plus and up' },
 ]
 
 const PLATFORMS: Array<{ name: string; what: string }> = [
@@ -166,21 +176,28 @@ onMounted(() => void refresh())
             </div>
             <span class="market-price">{{ plan.current ? 'Free' : 'Price not set' }}</span>
             <span class="ui-pill ai">{{ plan.model }}</span>
-            <ul><li v-for="point in plan.points" :key="point">{{ point }}</li></ul>
+            <ul v-if="plan.now"><li v-for="point in plan.now" :key="point">{{ point }}</li></ul>
+            <!-- On the plan you have, what is not there yet is set apart from what is. -->
+            <small v-if="plan.now" class="market-later">When the plans arrive</small>
+            <ul :class="{ later: plan.now }"><li v-for="point in plan.planned" :key="point">{{ point }}</li></ul>
           </article>
         </div>
         <div class="market-foot">
-          <span>The paid plans are not built. When they are, buying one will not move 6D AI to the cloud by itself: you choose where it runs.</span>
+          <span>This is the plan, not an offer: the paid plans are not built, and their limits and prices can change before they go on sale. Buying one will not move 6D AI to the cloud by itself: you choose where it runs.</span>
           <a class="ui-button" href="/ui-v2/#/settings?tab=ai">Settings › 6D AI</a>
         </div>
       </section>
 
       <section v-show="activeTab === 'addons'" id="market-panel-addons" role="tabpanel" aria-labelledby="market-tab-addons" class="market-panel">
+        <p class="ui-hint market-lead">Add-ons as planned. None can be added yet, and what each includes can change.</p>
         <div class="market-addons">
           <article v-for="addon in ADDONS" :key="addon.name" class="ui-card market-plan">
             <div class="market-plan-head"><strong>{{ addon.name }}</strong><span class="ui-pill muted">Planned</span></div>
             <p>{{ addon.what }}</p>
-            <span class="market-price">Price not set</span>
+            <div class="market-addon-foot">
+              <span class="ui-pill" :class="addon.included ? 'ai' : 'muted'">{{ addon.included ? `Included in ${addon.included}` : 'Monthly add-on' }}</span>
+              <span class="market-price">Price not set</span>
+            </div>
           </article>
         </div>
       </section>
