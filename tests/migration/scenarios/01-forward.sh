@@ -63,7 +63,9 @@ assert_eq "${BACKUP_MANIFEST_LINES}" "5" "backup manifest has 5 entries"
 MANIFEST="/var/lib/6dainas-os/MIGRATION_MANIFEST.json"
 assert_file_exists "${MANIFEST}" "migration manifest exists"
 SCHEMA=$(python3 -c "import json;print(json.load(open('${MANIFEST}'))['schema_version'])")
-assert_eq "${SCHEMA}" "1" "manifest schema_version=1"
+assert_eq "${SCHEMA}" "2" "manifest schema_version=2"
+STATUS=$(python3 -c "import json;print(json.load(open('${MANIFEST}'))['status'])")
+assert_eq "${STATUS}" "complete" "manifest status=complete"
 PATH_COUNT=$(python3 -c "import json;print(len(json.load(open('${MANIFEST}'))['path_map']))")
 assert_eq "${PATH_COUNT}" "5" "manifest path_map has 5 entries"
 

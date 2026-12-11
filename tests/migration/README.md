@@ -9,10 +9,11 @@ End-to-end tests for `installer/6dainas-migrate-paths*.sh`. Designed to be safe 
 | `01-forward.sh` | Migration moves all 5 path roots, creates compat symlinks, rewrites every app's compose file, writes a valid JSON manifest, leaves the per-app `.pre-migration.bak` backups, releases the lockfile |
 | `02-roundtrip.sh` | Migrate-then-rollback returns the filesystem to a byte-identical state (sha256 every file before and after) |
 | `03-guards.sh` | Each pre-flight guard refuses with the documented exit code: active service (1), target path collision (1), insufficient disk space (1, requires `--privileged`), lockfile present without `--resume` (6), `--dry-run` makes zero changes |
+| `04-crash-recovery.sh` | The migration is SIGKILLed after every stage (`SIXDAINAS_MIGRATE_TEST_CRASH_AT`): a plain re-run then refuses (6), the rollback restores a byte-identical tree, and `--resume` finishes the migration with the first backup and the recorded app list. Also: `rollback --from-backup` restores the original tree and refuses a tampered tarball (2), and a second run or a rollback refuses while another run holds the lock (6) |
 
 ## What's NOT tested by this harness
 
-- **Real Docker container recreate** — every scenario passes `--skip-containers`. The container-recreate logic (Stage 7) is validated on the production install separately, where real apps and a real Docker daemon are present.
+- **Real Docker container recreate** — scenarios pass `--skip-containers`, except 4d, which only checks the mocked `docker compose` calls. The container-recreate logic (Stage 7) is validated on the production install separately, where real apps and a real Docker daemon are present.
 - **Real systemd** — `systemctl` is mocked via `MOCK_SYSTEMCTL_ACTIVE`.
 - **NFS-mounted source paths** — would require an NFS server in the test environment.
 - **24h dogfooding / reboot persistence** — done on a real install.

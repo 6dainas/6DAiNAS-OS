@@ -16,14 +16,18 @@
 #
 #   FLAGS
 #     --dry-run         Run pre-flight checks and print the plan; make no changes.
-#     --resume          Continue a previously-crashed migration (uses existing
-#                       MIGRATION_MANIFEST.json to pick up where it left off).
+#     --resume          Continue a migration that stopped part-way (crash,
+#                       power loss, kill). Reads the MIGRATION_MANIFEST.json the
+#                       stopped run left behind, reuses its backup and its list
+#                       of stopped apps, skips the paths already moved and runs
+#                       the remaining stages. With no manifest it starts afresh.
 #     --no-symlinks     Skip the compat symlinks /etc/casaos→/etc/6dainas-os etc.
 #                       (NOT recommended — external tools that bind-mount old
 #                       paths will break.)
 #     --skip-containers Don't compose-down + recreate Docker containers
 #                       (for offline debugging; leaves containers stopped).
-#     --manifest-path   Override the manifest JSON location.
+#     --manifest-path   Override the manifest JSON location (must be outside
+#                       the five migrated trees).
 #     --backup-root     Override the backup directory parent.
 #
 #   EXIT CODES
@@ -33,7 +37,17 @@
 #     3   Move failed; rollback attempted; check final report.
 #     4   Compose rewrite failed.
 #     5   Container restart failed for one or more apps (see final report).
-#     6   Lockfile present (another migration in progress or crashed; --resume).
+#     6   Another migration or rollback is running, or an earlier run stopped
+#         part-way (finish it with --resume, or undo it with the rollback).
+#
+#   CRASH SAFETY
+#     The marker file /var/lib/.6dainas-migration-in-progress is held with
+#     flock(1) while a run is active and is left behind when a run stops
+#     part-way. The manifest is written after every stage (status
+#     "in_progress", then "complete"): while /var/lib/casaos is still a real
+#     directory it lives at /var/lib/casaos/MIGRATION_MANIFEST.json, so the
+#     final move carries it to /var/lib/6dainas-os with the data. Either
+#     --resume or 6dainas-migrate-paths-rollback can finish from any stage.
 #
 #   FAILURE & RECOVERY
 #     On any catastrophic failure during the move stage, this script attempts
@@ -67,6 +81,8 @@ readonly -a PATH_PAIRS=(
 
 readonly DEFAULT_BACKUP_ROOT="/var/lib"
 readonly DEFAULT_MANIFEST_PATH="/var/lib/6dainas-os/MIGRATION_MANIFEST.json"
+# Where the manifest lives until /var/lib/casaos itself has been moved.
+readonly LEGACY_MANIFEST_PATH="/var/lib/casaos/MIGRATION_MANIFEST.json"
 readonly LOCKFILE="/var/lib/.6dainas-migration-in-progress"
 readonly LOG_DIR_LEGACY="/var/log/casaos"
 readonly LOG_DIR_NEW="/var/log/6dainas-os"
@@ -93,6 +109,7 @@ RESUME=false
 NO_SYMLINKS=false
 SKIP_CONTAINERS=false
 MANIFEST_PATH="${DEFAULT_MANIFEST_PATH}"
+MANIFEST_PATH_SET=false
 BACKUP_ROOT="${DEFAULT_BACKUP_ROOT}"
 
 while [[ $# -gt 0 ]]; do
@@ -101,14 +118,15 @@ while [[ $# -gt 0 ]]; do
         --resume)          RESUME=true; shift ;;
         --no-symlinks)     NO_SYMLINKS=true; shift ;;
         --skip-containers) SKIP_CONTAINERS=true; shift ;;
-        --manifest-path)   MANIFEST_PATH="$2"; shift 2 ;;
+        --manifest-path)   MANIFEST_PATH="$2"; MANIFEST_PATH_SET=true; shift 2 ;;
         --backup-root)     BACKUP_ROOT="$2"; shift 2 ;;
         -h|--help)         sed -n '/^# /,/^$/p' "$0" | sed 's/^# \?//'; exit 0 ;;
         *)                 echo "Unknown flag: $1" >&2; exit 1 ;;
     esac
 done
 
-readonly BACKUP_DIR="${BACKUP_ROOT}/6dainas-os.migration-backup-${TIMESTAMP}"
+# Not readonly: --resume reuses the backup of the run it continues.
+BACKUP_DIR="${BACKUP_ROOT}/6dainas-os.migration-backup-${TIMESTAMP}"
 # Log lives in /tmp because /var/log/casaos itself gets mv'd during stage 4.
 # After successful migration we copy it into ${LOG_DIR_NEW}/migration-*.log
 # (in finalize_log_location).
@@ -138,27 +156,175 @@ log_error() { printf "${C_RED}[ERROR]${C_RESET}   %s\n" "$*" >&2;    _log_to_fil
 header()    { printf "\n${C_BOLD}═══ %s ═══${C_RESET}\n" "$*";       _log_to_file ""; _log_to_file "═══ $* ═══"; }
 
 ###############################################################################
-# Lockfile
+# Lock and in-progress marker
 ###############################################################################
 
+# The marker is held with flock while this run is active, so a second run
+# refuses (exit 6) and never deletes the first run's marker. It is removed on
+# exit only when the five paths are in a consistent state; when a run stops
+# part-way it stays, and the next run must --resume or roll back.
+MARKER_OWNED=false
+LOCK_HELD=false
+# true from the moment app containers are stopped until the migration is
+# complete (or fully reverted): an exit in between leaves the marker behind.
+MIGRATION_DIRTY=false
+
 acquire_lock() {
-    if [[ -f "${LOCKFILE}" ]]; then
-        if [[ "${RESUME}" == "true" ]]; then
-            log_warn "Lockfile present at ${LOCKFILE} — resuming."
-            return 0
-        fi
-        log_error "Migration already in progress (lockfile ${LOCKFILE})."
-        log_error "If a previous run crashed, re-run with --resume."
+    mkdir -p "$(dirname "${LOCKFILE}")"
+    # Open without truncating: the content of a crashed run's marker is the
+    # evidence that it crashed.
+    exec 9>>"${LOCKFILE}"
+    if ! flock -n 9; then
+        log_error "Another migration or rollback is already in progress (lock on ${LOCKFILE})."
         exit 6
     fi
-    echo "pid=$$ ts=${TIMESTAMP}" > "${LOCKFILE}"
+    LOCK_HELD=true
+    if [[ -s "${LOCKFILE}" && "${RESUME}" != "true" ]]; then
+        log_error "A previous migration is already in progress or crashed ($(head -c 200 "${LOCKFILE}"))."
+        log_error "Finish it with --resume, or undo it with 6dainas-migrate-paths-rollback."
+        exit 6
+    fi
+    if [[ -s "${LOCKFILE}" ]]; then
+        log_warn "Marker from an earlier run found at ${LOCKFILE} — resuming."
+    fi
+    if [[ "${DRY_RUN}" != "true" ]]; then
+        echo "pid=$$ ts=${TIMESTAMP}" > "${LOCKFILE}"
+        MARKER_OWNED=true
+    fi
 }
 
 release_lock() {
-    rm -f "${LOCKFILE}"
+    if [[ "${MIGRATION_DIRTY}" == "true" ]]; then
+        log_error "Migration stopped part-way; the paths are half-moved."
+        recovery_hint
+        return 0
+    fi
+    # Ours, or an empty file left by a lock-only open (dry-run). Safe while we
+    # still hold the lock: nobody else can be past flock.
+    if [[ "${MARKER_OWNED}" == "true" || ( "${LOCK_HELD}" == "true" && ! -s "${LOCKFILE}" ) ]]; then
+        rm -f "${LOCKFILE}"
+    fi
 }
 
 trap 'release_lock' EXIT
+
+# The backup keeps a copy of both tools (stage 2), because the release
+# directory the installer ran them from is deleted when the installer exits.
+recovery_hint() {
+    local tools="${BACKUP_DIR}/tools"
+    if [[ -f "${tools}/6dainas-migrate-paths-rollback.sh" ]]; then
+        log_error "Finish it:  sudo bash ${tools}/6dainas-migrate-paths.sh --resume (or re-run the update)"
+        log_error "Or undo it: sudo bash ${tools}/6dainas-migrate-paths-rollback.sh"
+    else
+        log_error "Finish it:  sudo 6dainas-migrate-paths --resume (or re-run the update)"
+        log_error "Or undo it: sudo 6dainas-migrate-paths-rollback"
+    fi
+}
+
+# Test hook: SIXDAINAS_MIGRATE_TEST_CRASH_AT=<point> makes the script SIGKILL
+# itself at that point, so the harness can check recovery from every stage.
+# The EXIT trap does not run, exactly as after a power cut or OOM kill.
+crash_point() {
+    if [[ -n "${SIXDAINAS_MIGRATE_TEST_CRASH_AT:-}" && "${SIXDAINAS_MIGRATE_TEST_CRASH_AT}" == "$1" ]]; then
+        _log_to_file "[TEST]    crash injected at $1"
+        kill -9 $$
+    fi
+}
+
+###############################################################################
+# Path state and resume
+###############################################################################
+
+# Tarball name for a source path. All 5 sources end in "casaos", so the whole
+# path is used with / turned into - (e.g. /var/lib/casaos → var-lib-casaos).
+# The name is also recorded per path in the manifest ("backup"), which is what
+# the rollback reads.
+backup_name() {
+    local name="${1#/}"
+    printf '%s\n' "${name//\//-}"
+}
+
+# pending  — src is a real dir/file, dst is absent (or a stale symlink)
+# done     — src is absent (or a symlink), dst is a real dir/file
+# conflict — both are real
+# missing  — neither is real
+path_state() { # <src> <dst>
+    local src="$1" dst="$2" src_real=false dst_real=false
+    [[ -e "${src}" && ! -L "${src}" ]] && src_real=true
+    [[ -e "${dst}" && ! -L "${dst}" ]] && dst_real=true
+    if [[ "${src_real}" == "true" && "${dst_real}" == "true" ]]; then
+        echo conflict
+    elif [[ "${src_real}" == "true" ]]; then
+        echo pending
+    elif [[ "${dst_real}" == "true" ]]; then
+        echo "done"
+    else
+        echo missing
+    fi
+}
+
+# Set by load_resume_state when --resume found an unfinished run to continue.
+RESUMING=false
+
+load_resume_state() {
+    [[ "${RESUME}" == "true" ]] || return 0
+
+    local candidates=() manifest="" candidate
+    [[ "${MANIFEST_PATH_SET}" == "true" ]] && candidates+=("${MANIFEST_PATH}")
+    candidates+=("${LEGACY_MANIFEST_PATH}" "${DEFAULT_MANIFEST_PATH}")
+    for candidate in "${candidates[@]}"; do
+        if [[ -f "${candidate}" ]]; then
+            manifest="${candidate}"
+            break
+        fi
+    done
+    if [[ -z "${manifest}" ]]; then
+        log_info "--resume: no manifest from an earlier run; starting from the beginning"
+        return 0
+    fi
+    if ! command -v python3 >/dev/null 2>&1; then
+        log_error "python3 is needed to read ${manifest} for --resume."
+        exit 1
+    fi
+
+    local data line status=""
+    if ! data=$(python3 - "${manifest}" <<'PY'
+import json, sys
+with open(sys.argv[1]) as f:
+    m = json.load(f)
+# Manifests written before the incremental format only exist after a
+# finished run, so a missing status means "complete".
+print("STATUS=" + m.get("status", "complete"))
+print("BACKUP_DIR=" + m.get("backup_dir", ""))
+for app in m.get("apps_running_pre_migration", []):
+    print("APP=" + app)
+PY
+    ); then
+        log_error "Cannot parse ${manifest}; fix or move it, then retry."
+        exit 1
+    fi
+    RUNNING_APPS=()
+    while IFS= read -r line; do
+        case "${line}" in
+            STATUS=*)     status="${line#STATUS=}" ;;
+            BACKUP_DIR=*) BACKUP_DIR="${line#BACKUP_DIR=}" ;;
+            APP=*)        RUNNING_APPS+=("${line#APP=}") ;;
+        esac
+    done <<< "${data}"
+
+    if [[ "${status}" == "complete" ]]; then
+        log_ok "--resume: the migration recorded in ${manifest} already finished; nothing to do"
+        exit 0
+    fi
+    if [[ ! -d "${BACKUP_DIR}" ]]; then
+        log_warn "--resume: backup ${BACKUP_DIR} from the earlier run is missing; continuing without it"
+    fi
+    RESUMING=true
+    MIGRATION_DIRTY=true
+    log_warn "--resume: continuing the run recorded in ${manifest}"
+    log_info "  backup: ${BACKUP_DIR}"
+    log_info "  apps stopped by that run: ${RUNNING_APPS[*]:-(none)}"
+}
 
 ###############################################################################
 # Pre-flight checks
@@ -225,6 +391,40 @@ preflight_targets_clear() {
         exit 1
     fi
     log_ok "all 5 target paths are clear"
+}
+
+preflight_resume_paths() {
+    local problems=() pending=0 moved=0 pair src dst
+    for pair in "${PATH_PAIRS[@]}"; do
+        src="${pair%%:*}"
+        dst="${pair##*:}"
+        case "$(path_state "${src}" "${dst}")" in
+            pending)  pending=$((pending + 1)) ;;
+            done)     moved=$((moved + 1)) ;;
+            conflict) problems+=("both ${src} and ${dst} exist as real directories") ;;
+            missing)  problems+=("neither ${src} nor ${dst} exists") ;;
+        esac
+    done
+    if [[ ${#problems[@]} -gt 0 ]]; then
+        log_error "Cannot resume; the paths are not in a state this script left them in:"
+        for pair in "${problems[@]}"; do log_error "    ${pair}"; done
+        log_error "Inspect them, or restore with: sudo 6dainas-migrate-paths-rollback --from-backup"
+        exit 1
+    fi
+    log_ok "resume: ${moved} path(s) already moved, ${pending} still to move"
+}
+
+preflight_manifest_path() {
+    [[ "${MANIFEST_PATH_SET}" == "true" ]] || return 0
+    local pair root
+    for pair in "${PATH_PAIRS[@]}"; do
+        for root in "${pair%%:*}" "${pair##*:}"; do
+            if [[ "${MANIFEST_PATH}" == "${root}/"* ]]; then
+                log_error "--manifest-path must be outside the migrated trees (${MANIFEST_PATH} is under ${root})."
+                exit 1
+            fi
+        done
+    done
 }
 
 preflight_not_mountpoints() {
@@ -301,10 +501,17 @@ run_preflight() {
     header "STAGE 1 — PRE-FLIGHT"
     preflight_root
     preflight_services_stopped
-    preflight_source_dirs_present
-    preflight_targets_clear
+    preflight_manifest_path
+    if [[ "${RESUMING}" == "true" ]]; then
+        preflight_resume_paths
+    else
+        preflight_source_dirs_present
+        preflight_targets_clear
+    fi
     preflight_not_mountpoints
-    preflight_disk_space
+    if [[ "${RESUMING}" != "true" ]]; then
+        preflight_disk_space
+    fi
     preflight_no_active_backup
     preflight_docker_available
 }
@@ -316,6 +523,10 @@ run_preflight() {
 take_backup() {
     header "STAGE 2 — BACKUP"
 
+    if [[ "${RESUMING}" == "true" ]]; then
+        log_info "resume: reusing the earlier run's backup at ${BACKUP_DIR}"
+        return 0
+    fi
     if [[ "${DRY_RUN}" == "true" ]]; then
         log_info "[dry-run] would create backup at ${BACKUP_DIR}"
         return 0
@@ -326,11 +537,8 @@ take_backup() {
 
     for pair in "${PATH_PAIRS[@]}"; do
         local src="${pair%%:*}"
-        # All 5 sources have basename "casaos"; use the full path with /'s
-        # converted to dashes so the tarballs don't collide.
-        # e.g. /var/lib/casaos → var-lib-casaos.tar
         local name
-        name=$(echo "${src#/}" | tr / -)
+        name=$(backup_name "${src}")
         local tarball="${BACKUP_DIR}/${name}.tar"
 
         log_info "tar -cf ${tarball} ${src}"
@@ -348,7 +556,24 @@ take_backup() {
         log_ok "  ${name}.tar — ${size_mb} MB, sha256:${hash:0:12}…"
     done
 
+    save_recovery_tools
     log_ok "backup written to ${BACKUP_DIR}"
+    write_manifest_state in_progress backup
+    crash_point after-backup
+}
+
+save_recovery_tools() {
+    local tools="${BACKUP_DIR}/tools" self_dir candidate
+    self_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+    mkdir -p "${tools}"
+    install -m 0755 "${BASH_SOURCE[0]}" "${tools}/6dainas-migrate-paths.sh"
+    for candidate in "${self_dir}/6dainas-migrate-paths-rollback.sh" \
+                     "${self_dir}/6dainas-migrate-paths-rollback"; do
+        if [[ -f "${candidate}" ]]; then
+            install -m 0755 "${candidate}" "${tools}/6dainas-migrate-paths-rollback.sh"
+            break
+        fi
+    done
 }
 
 ###############################################################################
@@ -359,6 +584,13 @@ declare -a RUNNING_APPS=()
 
 stop_app_containers() {
     header "STAGE 3 — STOP APP CONTAINERS"
+
+    if [[ "${RESUMING}" == "true" ]]; then
+        log_info "resume: the earlier run already stopped: ${RUNNING_APPS[*]:-(none)}"
+        return 0
+    fi
+    # From here on the system is not in its pre-migration state.
+    [[ "${DRY_RUN}" == "true" ]] || MIGRATION_DIRTY=true
 
     if [[ "${SKIP_CONTAINERS}" == "true" ]]; then
         log_warn "[skip-containers] not stopping any app containers"
@@ -393,6 +625,8 @@ stop_app_containers() {
                 if docker compose --project-directory "${app_dir}" down >>"${REPORT_LOG}" 2>&1; then
                     log_ok "  ${app_name} stopped"
                     RUNNING_APPS+=("${app_name}")
+                    # Record it at once: a crash now must not forget it.
+                    write_manifest_state in_progress stopping-apps
                 else
                     log_warn "  failed to stop ${app_name} cleanly; continuing anyway"
                 fi
@@ -406,6 +640,12 @@ stop_app_containers() {
     log_ok "${#RUNNING_APPS[@]} app(s) stopped, recorded for restart later"
 }
 
+# Stage 3 returns early in several places; record its end in one spot.
+after_stop_app_containers() {
+    write_manifest_state in_progress apps-stopped
+    crash_point after-stop
+}
+
 ###############################################################################
 # Atomic moves
 ###############################################################################
@@ -414,23 +654,48 @@ stop_app_containers() {
 declare -a COMPLETED_MOVES=()
 
 revert_moves() {
-    log_error "Reverting ${#COMPLETED_MOVES[@]} completed move(s) from backup…"
-    for pair in "${COMPLETED_MOVES[@]}"; do
-        local src="${pair%%:*}"
-        local dst="${pair##*:}"
+    log_error "Reverting ${#COMPLETED_MOVES[@]} completed move(s)…"
+    local pair src dst reverted_all=true
+    for pair in "${COMPLETED_MOVES[@]+"${COMPLETED_MOVES[@]}"}"; do
+        src="${pair%%:*}"
+        dst="${pair##*:}"
         if [[ -d "${dst}" && ! -e "${src}" ]]; then
             log_info "  mv ${dst} ${src}"
-            mv "${dst}" "${src}" || log_error "  REVERT FAILED for ${src} — manual recovery needed from ${BACKUP_DIR}"
+            if ! mv "${dst}" "${src}"; then
+                log_error "  REVERT FAILED for ${src} — manual recovery needed from ${BACKUP_DIR}"
+                reverted_all=false
+            fi
         fi
     done
+    if [[ "${reverted_all}" != "true" ]]; then
+        return 0
+    fi
+    # Back on the legacy layout: drop the unfinished manifest and bring the
+    # stopped apps back up, so the box is as it was before this run.
+    rm -f "${LEGACY_MANIFEST_PATH}"
+    [[ "${MANIFEST_PATH_SET}" == "true" ]] && rm -f "${MANIFEST_PATH}"
+    local app
+    for app in "${RUNNING_APPS[@]+"${RUNNING_APPS[@]}"}"; do
+        docker compose --project-directory "/var/lib/casaos/apps/${app}" up -d >>"${REPORT_LOG}" 2>&1 \
+            || log_warn "  ${app} did not come back up; start it from the dashboard"
+    done
+    MIGRATION_DIRTY=false
+    log_ok "moves reverted; the system is back on the legacy paths"
 }
 
 move_paths() {
     header "STAGE 4 — ATOMIC MOVES"
 
+    local pair src dst index=0
     for pair in "${PATH_PAIRS[@]}"; do
-        local src="${pair%%:*}"
-        local dst="${pair##*:}"
+        src="${pair%%:*}"
+        dst="${pair##*:}"
+        index=$((index + 1))
+
+        if [[ "$(path_state "${src}" "${dst}")" == "done" ]]; then
+            log_info "already moved: ${src} → ${dst}"
+            continue
+        fi
 
         log_info "mv ${src} → ${dst}"
 
@@ -439,6 +704,11 @@ move_paths() {
             continue
         fi
 
+        # A symlink at dst (allowed by pre-flight) would make mv move src
+        # *into* the directory it points to.
+        if [[ -L "${dst}" ]]; then
+            rm -f "${dst}"
+        fi
         # Ensure parent of dst exists
         mkdir -p "$(dirname "${dst}")"
 
@@ -449,6 +719,8 @@ move_paths() {
         fi
         COMPLETED_MOVES+=("${pair}")
         log_ok "  moved"
+        write_manifest_state in_progress moving
+        crash_point "after-move-${index}"
     done
 
     log_ok "all 5 paths moved successfully"
@@ -490,6 +762,10 @@ create_compat_symlinks() {
             continue
         fi
 
+        if [[ -L "${src}" && "$(readlink "${src}")" == "${dst}" ]]; then
+            log_ok "  ${src} → ${dst} (already linked)"
+            continue
+        fi
         # If something is still there at src (shouldn't be — we just mv'd it),
         # back off rather than corrupt state.
         if [[ -e "${src}" || -L "${src}" ]]; then
@@ -499,6 +775,8 @@ create_compat_symlinks() {
         ln -s "${dst}" "${src}"
         log_ok "  ${src} → ${dst}"
     done
+    write_manifest_state in_progress symlinks
+    crash_point after-symlinks
 }
 
 ###############################################################################
@@ -533,7 +811,9 @@ rewrite_compose_files() {
             continue
         fi
 
-        cp "${compose}" "${backup}"
+        # A run that stopped between this copy and the sed below already
+        # saved the original; keep it.
+        [[ -f "${backup}" ]] || cp "${compose}" "${backup}"
         sed -i \
             -e 's|/var/lib/casaos/|/var/lib/6dainas-os/|g' \
             -e 's|/etc/casaos/|/etc/6dainas-os/|g' \
@@ -547,6 +827,8 @@ rewrite_compose_files() {
     shopt -u nullglob
 
     log_ok "${rewritten} compose file(s) rewritten"
+    write_manifest_state in_progress compose-rewritten
+    crash_point after-rewrite
 }
 
 ###############################################################################
@@ -603,64 +885,82 @@ recreate_app_containers() {
 # Migration manifest
 ###############################################################################
 
+# Where the manifest goes right now: next to the data in /var/lib/casaos
+# until that directory has been moved (it then travels with it), and at
+# /var/lib/6dainas-os afterwards. Writing to /var/lib/6dainas-os early would
+# create that directory and make the final move fail.
+manifest_file() {
+    if [[ "${MANIFEST_PATH_SET}" == "true" ]]; then
+        echo "${MANIFEST_PATH}"
+    elif [[ -d /var/lib/casaos && ! -L /var/lib/casaos ]]; then
+        echo "${LEGACY_MANIFEST_PATH}"
+    else
+        echo "${DEFAULT_MANIFEST_PATH}"
+    fi
+}
+
+_json_array() {
+    local first=true item
+    printf '['
+    for item in "$@"; do
+        [[ "${first}" == "true" ]] || printf ','
+        printf '"%s"' "${item}"
+        first=false
+    done
+    printf ']'
+}
+
+# Atomically (tmp + rename) write the manifest with the current state.
+write_manifest_state() { # <status: in_progress|complete> <stage>
+    local status="$1" stage="$2"
+    [[ "${DRY_RUN}" == "true" ]] && return 0
+
+    local target tmp
+    target=$(manifest_file)
+    mkdir -p "$(dirname "${target}")"
+    tmp="${target}.tmp.$$"
+    {
+        printf '{\n'
+        printf '  "schema_version": 2,\n'
+        printf '  "script_version": "%s",\n' "${SCRIPT_VERSION}"
+        printf '  "timestamp_utc": "%s",\n' "${TIMESTAMP}"
+        printf '  "status": "%s",\n' "${status}"
+        printf '  "stage": "%s",\n' "${stage}"
+        printf '  "backup_dir": "%s",\n' "${BACKUP_DIR}"
+        printf '  "compat_symlinks_created": %s,\n' "$([[ "${NO_SYMLINKS}" == "true" ]] && echo false || echo true)"
+        printf '  "path_map": [\n'
+        local i=0 pair src dst comma moved
+        for pair in "${PATH_PAIRS[@]}"; do
+            src="${pair%%:*}"
+            dst="${pair##*:}"
+            comma=","
+            [[ $i -eq $((${#PATH_PAIRS[@]} - 1)) ]] && comma=""
+            moved=false
+            [[ "$(path_state "${src}" "${dst}")" == "done" ]] && moved=true
+            printf '    {"src": "%s", "dst": "%s", "backup": "%s.tar", "moved": %s}%s\n' \
+                "${src}" "${dst}" "$(backup_name "${src}")" "${moved}" "${comma}"
+            i=$((i + 1))
+        done
+        printf '  ],\n'
+        printf '  "apps_running_pre_migration": %s,\n' "$(_json_array "${RUNNING_APPS[@]+"${RUNNING_APPS[@]}"}")"
+        printf '  "apps_restarted_ok": %s,\n' "$(_json_array "${RECREATE_OK[@]+"${RECREATE_OK[@]}"}")"
+        printf '  "apps_restart_failed": %s\n' "$(_json_array "${RECREATE_FAIL[@]+"${RECREATE_FAIL[@]}"}")"
+        printf '}\n'
+    } > "${tmp}"
+    mv -f "${tmp}" "${target}"
+}
+
 write_manifest() {
     header "STAGE 8 — WRITE MANIFEST"
 
     if [[ "${DRY_RUN}" == "true" ]]; then
-        log_info "[dry-run] would write manifest to ${MANIFEST_PATH}"
+        log_info "[dry-run] would write manifest to $(manifest_file)"
         return 0
     fi
 
-    # Ensure manifest dir exists (it should after the moves, but be safe)
-    mkdir -p "$(dirname "${MANIFEST_PATH}")"
-
-    # Build JSON manually (jq not assumed to be installed)
-    {
-        printf '{\n'
-        printf '  "schema_version": 1,\n'
-        printf '  "script_version": "%s",\n' "${SCRIPT_VERSION}"
-        printf '  "timestamp_utc": "%s",\n' "${TIMESTAMP}"
-        printf '  "backup_dir": "%s",\n' "${BACKUP_DIR}"
-        printf '  "compat_symlinks_created": %s,\n' "$([[ "${NO_SYMLINKS}" == "true" ]] && echo false || echo true)"
-        printf '  "path_map": [\n'
-        local i=0
-        for pair in "${PATH_PAIRS[@]}"; do
-            local src="${pair%%:*}"
-            local dst="${pair##*:}"
-            local comma=","
-            [[ $i -eq $((${#PATH_PAIRS[@]} - 1)) ]] && comma=""
-            printf '    {"src": "%s", "dst": "%s"}%s\n' "${src}" "${dst}" "${comma}"
-            i=$((i + 1))
-        done
-        printf '  ],\n'
-        printf '  "apps_running_pre_migration": ['
-        local j=0
-        for app in "${RUNNING_APPS[@]+"${RUNNING_APPS[@]}"}"; do
-            [[ $j -gt 0 ]] && printf ","
-            printf '"%s"' "${app}"
-            j=$((j + 1))
-        done
-        printf '],\n'
-        printf '  "apps_restarted_ok": ['
-        j=0
-        for app in "${RECREATE_OK[@]+"${RECREATE_OK[@]}"}"; do
-            [[ $j -gt 0 ]] && printf ","
-            printf '"%s"' "${app}"
-            j=$((j + 1))
-        done
-        printf '],\n'
-        printf '  "apps_restart_failed": ['
-        j=0
-        for app in "${RECREATE_FAIL[@]+"${RECREATE_FAIL[@]}"}"; do
-            [[ $j -gt 0 ]] && printf ","
-            printf '"%s"' "${app}"
-            j=$((j + 1))
-        done
-        printf ']\n'
-        printf '}\n'
-    } > "${MANIFEST_PATH}"
-
-    log_ok "manifest written to ${MANIFEST_PATH}"
+    write_manifest_state complete "done"
+    MIGRATION_DIRTY=false
+    log_ok "manifest written to $(manifest_file)"
 }
 
 ###############################################################################
@@ -672,7 +972,7 @@ final_report() {
 
     printf "${C_BOLD}  Mode:${C_RESET}            %s\n" "$([[ "${DRY_RUN}" == "true" ]] && echo "DRY-RUN (no changes)" || echo "LIVE")"
     printf "${C_BOLD}  Backup:${C_RESET}          ${BACKUP_DIR}\n"
-    printf "${C_BOLD}  Manifest:${C_RESET}        ${MANIFEST_PATH}\n"
+    printf "${C_BOLD}  Manifest:${C_RESET}        $(manifest_file)\n"
     printf "${C_BOLD}  Compat symlinks:${C_RESET} %s\n" "$([[ "${NO_SYMLINKS}" == "true" ]] && echo "skipped" || echo "/etc/casaos→… (×5)")"
 
     printf "\n${C_BOLD}  Apps (recorded as running pre-migration):${C_RESET}\n"
@@ -698,7 +998,11 @@ final_report() {
     else
         printf "    sudo systemctl start ${SIXDAINAS_SERVICES[*]}\n"
         printf "    Verify with: curl http://localhost/ping\n"
-        printf "    To roll back: sudo 6dainas-migrate-paths-rollback\n"
+        if [[ -f "${BACKUP_DIR}/tools/6dainas-migrate-paths-rollback.sh" ]]; then
+            printf "    To roll back: sudo bash %s\n" "${BACKUP_DIR}/tools/6dainas-migrate-paths-rollback.sh"
+        else
+            printf "    To roll back: sudo 6dainas-migrate-paths-rollback\n"
+        fi
         if [[ ${#RECREATE_FAIL[@]} -gt 0 ]]; then
             printf "${C_YELLOW}    %d app(s) failed to restart — inspect %s${C_RESET}\n" \
                 "${#RECREATE_FAIL[@]}" "${REPORT_LOG}"
@@ -713,10 +1017,15 @@ final_report() {
 ###############################################################################
 
 main() {
-    # Best-effort ensure legacy log dir exists for the transcript
-    mkdir -p "${LOG_DIR_LEGACY}" 2>/dev/null || true
-
     acquire_lock
+    load_resume_state
+
+    # A fresh install may lack the log dir; create it so pre-flight passes.
+    # Never when the new one exists: an empty legacy dir would then block the
+    # move (or a resume).
+    if [[ ! -e "${LOG_DIR_LEGACY}" && ! -L "${LOG_DIR_LEGACY}" && ! -e "${LOG_DIR_NEW}" ]]; then
+        mkdir -p "${LOG_DIR_LEGACY}" 2>/dev/null || true
+    fi
 
     header "6DAiNAS-OS Path Migration — script version ${SCRIPT_VERSION}"
     log_info "Mode: $([[ "${DRY_RUN}" == "true" ]] && echo DRY-RUN || echo LIVE)"
@@ -725,6 +1034,7 @@ main() {
     run_preflight
     take_backup
     stop_app_containers
+    after_stop_app_containers
     move_paths
     finalize_log_location
     create_compat_symlinks
