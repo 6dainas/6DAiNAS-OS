@@ -1083,14 +1083,21 @@ DownloadAndInstallCasaOS() {
     # /usr/share/casaos → /6dainas-os/ counterparts. Services must be stopped
     # first; the fail-closed transaction above has already done that and armed
     # recovery before changing the installed payload.
-    if [[ -d /etc/casaos && ! -L /etc/casaos ]]; then
-        Show 2 "Detected v0.5.x install — running path-rename migration..."
+    # A run that stopped part-way (crash, power cut) leaves its marker behind,
+    # and by then /etc/casaos may already be gone: resume it instead of
+    # starting the new release on half-moved paths.
+    MIGRATE_ARGS=()
+    if [[ -s /var/lib/.6dainas-migration-in-progress ]]; then
+        MIGRATE_ARGS=(--resume)
+    fi
+    if [[ ${#MIGRATE_ARGS[@]} -gt 0 || ( -d /etc/casaos && ! -L /etc/casaos ) ]]; then
+        Show 2 "Detected v0.5.x install — running path-rename migration ${MIGRATE_ARGS[*]}..."
         MIGRATE_SCRIPT="${BUILD_DIR}/scripts/6dainas-migrate-paths.sh"
         if [[ ! -x "${MIGRATE_SCRIPT}" ]]; then
             Show 1 "Migration script not in build (${MIGRATE_SCRIPT}); refusing an unsafe upgrade."
         else
-            if ! ${sudo_cmd} bash "${MIGRATE_SCRIPT}"; then
-                Show 1 "Path-rename migration failed. Inspect /tmp/6dainas-os-migration-*.log and re-run with --resume after fixing. Rollback: sudo bash ${BUILD_DIR}/scripts/6dainas-migrate-paths-rollback.sh"
+            if ! ${sudo_cmd} bash "${MIGRATE_SCRIPT}" "${MIGRATE_ARGS[@]}"; then
+                Show 1 "Path-rename migration failed. See /tmp/6dainas-os-migration-*.log; the commands above finish or undo it, or re-run this script to resume."
             fi
             Show 0 "Migration complete."
         fi

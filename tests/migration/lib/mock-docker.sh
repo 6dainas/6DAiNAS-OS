@@ -5,6 +5,10 @@
 #   - unset/empty  → all docker invocations succeed silently
 #   - "info"       → docker info fails (simulates daemon down)
 #   - "compose"    → docker compose commands fail (simulates app start failures)
+#
+# MOCK_DOCKER_PS_RUNNING=1 makes `docker compose ps` report one running
+# container, so the migration's stop stage records every app. Each compose
+# call is appended to /tmp/mock-docker-compose.log.
 
 set -e
 
@@ -93,10 +97,15 @@ case "${action}" in
             exit 1
         fi
         # compose subcommands: ps, down, up, ...
+        # (with --project-directory DIR first when the migration calls it)
+        printf '%s\n' "$*" >> /tmp/mock-docker-compose.log
         sub="${2:-}"
+        [[ "${sub}" == "--project-directory" ]] && sub="${4:-}"
         case "${sub}" in
             ps)
-                # Return empty (no containers running) so stop-stage is a no-op
+                # Empty (no containers running) makes the stop stage a no-op
+                # unless MOCK_DOCKER_PS_RUNNING asks for a running container.
+                [[ "${MOCK_DOCKER_PS_RUNNING:-0}" == 1 ]] && echo mock-container-id
                 exit 0
                 ;;
             down|up|stop|start|restart)

@@ -25,6 +25,10 @@
 #     2   Restore from backup failed (catastrophic — manual recovery needed).
 #     3   Move-back failed.
 #     5   Container restart failed for one or more apps.
+#     6   A migration or another rollback is running right now.
+#
+#   A migration that stopped part-way (its manifest says "in_progress") can be
+#   rolled back too: paths it had not moved yet are left where they are.
 
 set -euo pipefail
 
@@ -37,6 +41,8 @@ readonly TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 
 readonly DEFAULT_MANIFEST_NEW="/var/lib/6dainas-os/MIGRATION_MANIFEST.json"
 readonly DEFAULT_MANIFEST_LEGACY="/var/lib/casaos/MIGRATION_MANIFEST.json"
+# Same marker and lock as 6dainas-migrate-paths.
+readonly LOCKFILE="/var/lib/.6dainas-migration-in-progress"
 
 readonly -a SIXDAINAS_SERVICES=(
     "6dainas-gateway.service"
@@ -97,14 +103,44 @@ log_error() { printf "${C_RED}[ERROR]${C_RESET}   %s\n" "$*" >&2;    _log_to_fil
 header()    { printf "\n${C_BOLD}═══ %s ═══${C_RESET}\n" "$*";       _log_to_file ""; _log_to_file "═══ $* ═══"; }
 
 ###############################################################################
+# Lock
+###############################################################################
+
+ROLLBACK_DONE=false
+LOCK_HELD=false
+
+acquire_lock() {
+    mkdir -p "$(dirname "${LOCKFILE}")"
+    exec 9>>"${LOCKFILE}"
+    if ! flock -n 9; then
+        log_error "A migration or another rollback is running right now (lock on ${LOCKFILE})."
+        exit 6
+    fi
+    LOCK_HELD=true
+}
+
+# The marker of an unfinished migration is cleared only once the rollback has
+# put everything back; a failed rollback leaves it for the next attempt.
+release_lock() {
+    [[ "${LOCK_HELD}" == "true" ]] || return 0
+    if [[ ( "${ROLLBACK_DONE}" == "true" && "${DRY_RUN}" != "true" ) || ! -s "${LOCKFILE}" ]]; then
+        rm -f "${LOCKFILE}"
+    fi
+}
+
+trap 'release_lock' EXIT
+
+###############################################################################
 # Manifest parse (no jq dependency)
 ###############################################################################
 
 BACKUP_DIR=""
 declare -a SRC_PATHS=()
 declare -a DST_PATHS=()
+declare -a BACKUP_NAMES=()
 declare -a RUNNING_APPS_PRE=()
 COMPAT_SYMLINKS_CREATED=true
+MANIFEST_STATUS=complete
 
 parse_manifest() {
     if [[ -z "${MANIFEST_PATH}" || ! -f "${MANIFEST_PATH}" ]]; then
@@ -117,24 +153,32 @@ parse_manifest() {
     # Use python if available for proper JSON parse; else fall back to grep/sed.
     if command -v python3 >/dev/null 2>&1; then
         local data
-        data=$(python3 -c "
+        data=$(python3 - "${MANIFEST_PATH}" <<'PY'
 import json, sys
-with open('${MANIFEST_PATH}') as f: m = json.load(f)
+with open(sys.argv[1]) as f: m = json.load(f)
 print('BACKUP_DIR=' + m['backup_dir'])
+print('STATUS=' + m.get('status', 'complete'))
 print('COMPAT_SYMLINKS=' + str(m.get('compat_symlinks_created', True)).lower())
 for p in m['path_map']:
-    print('PAIR=' + p['src'] + ':' + p['dst'])
+    # Manifests before schema 2 carry no tarball name; the migrate script
+    # has always named them after the whole source path.
+    backup = p.get('backup') or p['src'].lstrip('/').replace('/', '-') + '.tar'
+    print('PAIR=' + p['src'] + ':' + p['dst'] + ':' + backup)
 for a in m.get('apps_running_pre_migration', []):
     print('APP=' + a)
-")
+PY
+)
         while IFS= read -r line; do
             case "$line" in
                 BACKUP_DIR=*) BACKUP_DIR="${line#BACKUP_DIR=}" ;;
                 COMPAT_SYMLINKS=*) [[ "${line#COMPAT_SYMLINKS=}" == "false" ]] && COMPAT_SYMLINKS_CREATED=false ;;
+                STATUS=*) MANIFEST_STATUS="${line#STATUS=}" ;;
                 PAIR=*)
-                    local pair="${line#PAIR=}"
+                    local pair="${line#PAIR=}" rest
                     SRC_PATHS+=("${pair%%:*}")
-                    DST_PATHS+=("${pair##*:}")
+                    rest="${pair#*:}"
+                    DST_PATHS+=("${rest%%:*}")
+                    BACKUP_NAMES+=("${rest#*:}")
                     ;;
                 APP=*) RUNNING_APPS_PRE+=("${line#APP=}") ;;
             esac
@@ -149,6 +193,9 @@ for a in m.get('apps_running_pre_migration', []):
         exit 1
     fi
     log_ok "manifest parsed: ${#SRC_PATHS[@]} paths, ${#RUNNING_APPS_PRE[@]} apps to restart"
+    if [[ "${MANIFEST_STATUS}" != "complete" ]]; then
+        log_warn "  the migration stopped part-way; undoing what it did"
+    fi
     log_ok "  backup at: ${BACKUP_DIR}"
 }
 
@@ -286,6 +333,30 @@ move_back_live() {
 # Restore from backup tarballs (fallback path)
 ###############################################################################
 
+# Check every tarball (present, and matching the checksum the migration
+# recorded) before deleting anything.
+verify_backup() {
+    local i tarball expected actual sums="${BACKUP_DIR}/backup-manifest.txt"
+    for ((i = 0; i < ${#SRC_PATHS[@]}; i++)); do
+        tarball="${BACKUP_DIR}/${BACKUP_NAMES[$i]}"
+        if [[ ! -f "${tarball}" ]]; then
+            log_error "  missing tarball: ${tarball}"
+            exit 2
+        fi
+        if [[ -f "${sums}" ]]; then
+            expected=$(awk -v n="${BACKUP_NAMES[$i]}" '$2 == n {print $1; exit}' "${sums}")
+            if [[ -n "${expected}" ]]; then
+                actual=$(sha256sum "${tarball}" | awk '{print $1}')
+                if [[ "${actual}" != "${expected}" ]]; then
+                    log_error "  checksum mismatch: ${tarball}"
+                    exit 2
+                fi
+            fi
+        fi
+        log_ok "  ${BACKUP_NAMES[$i]} present$( [[ -f "${sums}" ]] && echo ", checksum ok")"
+    done
+}
+
 restore_from_backup() {
     header "RESTORE FROM BACKUP TARBALLS"
 
@@ -293,35 +364,40 @@ restore_from_backup() {
         log_error "Backup dir missing: ${BACKUP_DIR}"
         exit 2
     fi
+    verify_backup
 
     local i
     for ((i = 0; i < ${#SRC_PATHS[@]}; i++)); do
         local src="${SRC_PATHS[$i]}"
         local dst="${DST_PATHS[$i]}"
-        local name
-        name=$(basename "${src}")
-        local tarball="${BACKUP_DIR}/${name}.tar"
-
-        if [[ ! -f "${tarball}" ]]; then
-            log_error "  missing tarball: ${tarball}"
-            exit 2
-        fi
-
-        # Wipe whatever's at src first (be defensive)
-        [[ -L "${src}" ]] && rm "${src}"
-        [[ -d "${dst}" && ! -L "${dst}" ]] && rm -rf "${dst}"
-        [[ -e "${src}" ]] && rm -rf "${src}"
+        local tarball="${BACKUP_DIR}/${BACKUP_NAMES[$i]}"
 
         log_info "tar -xf ${tarball} → ${src}"
         if [[ "${DRY_RUN}" == "true" ]]; then
-            log_info "  [dry-run]"
-        else
-            if ! tar -xf "${tarball}" -C / 2>>"${REPORT_LOG}"; then
-                log_error "  restore FAILED"
-                exit 2
-            fi
-            log_ok "  restored"
+            log_info "  [dry-run] would replace ${src} and remove ${dst}"
+            continue
         fi
+
+        # Clear both the new path and whatever is at the legacy path.
+        if [[ -L "${src}" ]]; then rm -f "${src}"; fi
+        if [[ -L "${dst}" ]]; then rm -f "${dst}"; elif [[ -e "${dst}" ]]; then rm -rf "${dst}"; fi
+        if [[ -e "${src}" ]]; then rm -rf "${src}"; fi
+
+        # The tarballs hold paths relative to / (var/run/casaos/...). Extract
+        # into the resolved parent instead of through it: /var/run is a
+        # symlink to /run on most systems, and tar refuses or mishandles
+        # leading symlinks that cross into another filesystem.
+        local rel="${src#/}" slashes parent
+        slashes="${rel//[^\/]/}"
+        if ! parent=$(realpath -e "$(dirname "${src}")"); then
+            log_error "  parent of ${src} is missing"
+            exit 2
+        fi
+        if ! tar -xf "${tarball}" -C "${parent}" --strip-components="${#slashes}" 2>>"${REPORT_LOG}"; then
+            log_error "  restore FAILED"
+            exit 2
+        fi
+        log_ok "  restored"
     done
 }
 
@@ -479,7 +555,9 @@ final_report() {
 ###############################################################################
 
 main() {
-    mkdir -p /var/log/casaos 2>/dev/null || true
+    # No mkdir of /var/log/casaos here: after a part-way migration an empty
+    # legacy dir would block moving the real one back.
+    acquire_lock
 
     header "6DAiNAS-OS Path Migration Rollback — v${SCRIPT_VERSION}"
     log_info "Mode: $([[ "${DRY_RUN}" == "true" ]] && echo DRY-RUN || echo LIVE) / $([[ "${FROM_BACKUP}" == "true" ]] && echo "from-backup" || echo "live-mv")"
@@ -499,6 +577,7 @@ main() {
     rewrite_compose_back
     restart_legacy_containers
     cleanup_manifest
+    ROLLBACK_DONE=true
 
     final_report
 
