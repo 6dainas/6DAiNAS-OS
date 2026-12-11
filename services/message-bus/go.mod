@@ -2,7 +2,7 @@ module github.com/IceWhaleTech/CasaOS-MessageBus
 
 go 1.26
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require (
 	github.com/CorrectRoadH/go-socket.io v1.8.0-rc.5

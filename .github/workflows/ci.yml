@@ -38,7 +38,7 @@ concurrency:
 
 env:
   # Keep GO_VERSION equal to the toolchain line in go.work (checked below).
-  GO_VERSION: "1.26.11"
+  GO_VERSION: "1.26.12"
   NODE_VERSION: "22"
   # pnpm 10 runs dependency install scripts only for the packages listed under
   # allowBuilds in pnpm-workspace.yaml.
