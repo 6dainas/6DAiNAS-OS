@@ -20,8 +20,9 @@
 # - Docker/compose/buildkit/containerd/otel: the app-management and CLI
 #   compose client stack has to move together to a current major version.
 # - rclone and its Azure backend: API changes need porting.
-# - archiver/rardecode, go-smb2: no fixed release exists; these have to be
-#   replaced, not updated.
+# - archiver/rardecode: replaced on 2026-12-11 by core-api's own archive
+#   writers (pkg/utils/file/archive.go).
+# - go-smb2: no fixed release exists; it has to be replaced, not updated.
 #
 # Remove entries as the upgrades land; never add one without a reason.
 
@@ -54,12 +55,9 @@ apps/cli GO-2026-7067  # github.com/docker/docker@v24.0.7+incompatible, fixed in
 
 # services/app-management
 services/app-management GO-2023-2331  # go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc@v0.40.0, fixed in v0.46.0: pulled in by the Docker/compose client stack; upgrades with it
-services/app-management GO-2024-2698  # github.com/mholt/archiver/v3@v3.5.1, no fix: no fixed release; archiver is unmaintained and must be replaced
 services/app-management GO-2025-3527  # github.com/docker/buildx@v0.12.0, fixed in v0.21.3: Docker/compose client stack: needs a coordinated major upgrade
 services/app-management GO-2025-3528  # github.com/containerd/containerd@v1.7.7, fixed in v1.7.27: Docker/compose client stack: needs a coordinated major upgrade
-services/app-management GO-2025-3605  # github.com/mholt/archiver/v3@v3.5.1, no fix: no fixed release; archiver is unmaintained and must be replaced
 services/app-management GO-2025-3829  # github.com/docker/docker@v24.0.7+incompatible, fixed in v25.0.13+incompatible: Docker/compose client stack: needs a coordinated major upgrade
-services/app-management GO-2025-4020  # github.com/nwaples/rardecode@v1.1.3, no fix: no fixed release; archiver is unmaintained and must be replaced
 services/app-management GO-2025-4077  # github.com/docker/compose/v2@v2.23.3, fixed in v2.40.2: Docker/compose client stack: needs a coordinated major upgrade
 services/app-management GO-2025-4098  # github.com/opencontainers/runc@v1.1.15, fixed in v1.2.8: Docker/compose client stack: needs a coordinated major upgrade
 services/app-management GO-2025-4100  # github.com/containerd/containerd@v1.7.7, fixed in v1.7.29: Docker/compose client stack: needs a coordinated major upgrade
@@ -92,9 +90,6 @@ services/app-management GO-2026-7052  # golang.org/x/net@v0.57.0, fixed in v0.64
 services/app-management GO-2026-7067  # github.com/docker/docker@v24.0.7+incompatible, fixed in v25.0.19-0.20260930191804-250d0dd1b699+incompatible: Docker/compose client stack: needs a coordinated major upgrade
 
 # services/core-api
-services/core-api GO-2024-2698  # github.com/mholt/archiver/v3@v3.5.1, no fix: no fixed release; archiver is unmaintained and must be replaced
-services/core-api GO-2025-3605  # github.com/mholt/archiver/v3@v3.5.1, no fix: no fixed release; archiver is unmaintained and must be replaced
-services/core-api GO-2025-4020  # github.com/nwaples/rardecode@v1.1.3, no fix: no fixed release; archiver is unmaintained and must be replaced
 services/core-api GO-2026-4815  # golang.org/x/image@v0.24.0, fixed in v0.38.0: fixed release needs a newer module go line (see header)
 services/core-api GO-2026-5031  # golang.org/x/image@v0.24.0, fixed in v0.41.0: fixed release needs a newer module go line (see header)
 services/core-api GO-2026-5032  # golang.org/x/image@v0.24.0, fixed in v0.41.0: fixed release needs a newer module go line (see header)
@@ -119,9 +114,6 @@ services/gateway GO-2026-6872  # github.com/labstack/echo/v4@v4.16.0, fixed in n
 services/gateway GO-2026-7052  # golang.org/x/net@v0.57.0, fixed in v0.64.0: fixed release needs a go 1.26 module line (see header)
 
 # services/message-bus
-services/message-bus GO-2024-2698  # github.com/mholt/archiver/v3@v3.5.1, no fix: no fixed release; archiver is unmaintained and must be replaced
-services/message-bus GO-2025-3605  # github.com/mholt/archiver/v3@v3.5.1, no fix: no fixed release; archiver is unmaintained and must be replaced
-services/message-bus GO-2025-4020  # github.com/nwaples/rardecode@v1.1.3, no fix: no fixed release; archiver is unmaintained and must be replaced
 services/message-bus GO-2026-6603  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
 services/message-bus GO-2026-6611  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
 services/message-bus GO-2026-6612  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
@@ -130,11 +122,8 @@ services/message-bus GO-2026-6872  # github.com/labstack/echo/v4@v4.16.0, fixed 
 services/message-bus GO-2026-7052  # golang.org/x/net@v0.57.0, fixed in v0.64.0: fixed release needs a go 1.26 module line (see header)
 
 # services/storage-service
-services/storage-service GO-2024-2698  # github.com/mholt/archiver/v3@v3.5.1, no fix: no fixed release; archiver is unmaintained and must be replaced
 services/storage-service GO-2024-2918  # github.com/Azure/azure-sdk-for-go/sdk/azidentity@v1.3.0, fixed in v1.6.0: rclone Azure backend dependency; upgrades with rclone
 services/storage-service GO-2024-3271  # github.com/rclone/rclone@v1.62.2, fixed in v1.68.2: embedded rclone: needs an rclone upgrade and API review
-services/storage-service GO-2025-3605  # github.com/mholt/archiver/v3@v3.5.1, no fix: no fixed release; archiver is unmaintained and must be replaced
-services/storage-service GO-2025-4020  # github.com/nwaples/rardecode@v1.1.3, no fix: no fixed release; archiver is unmaintained and must be replaced
 services/storage-service GO-2026-4964  # github.com/rclone/rclone@v1.62.2, fixed in v1.73.5: embedded rclone: needs an rclone upgrade and API review
 services/storage-service GO-2026-5051  # github.com/hirochachacha/go-smb2@v1.1.0, no fix: no fixed release; SMB client needs a replacement
 services/storage-service GO-2026-5466  # github.com/rclone/rclone@v1.62.2, fixed in v1.73.5: embedded rclone: needs an rclone upgrade and API review
