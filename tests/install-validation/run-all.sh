@@ -8,7 +8,7 @@
 # and checksums.txt, built with scripts/release/{build-binaries,package}.sh.
 # The file names must use the DEFAULT_SIXDAINAS_VERSION in install.sh.
 #
-# 04/05/07/10 install or update from the extracted tree (install.sh/update.sh
+# 04/05/07/10/11 install or update from the extracted tree (install.sh/update.sh
 # -p); 06/08/09 go through the download path, served from <release dir> by
 # the curl mock.
 # No --privileged: systemctl, docker and package installs are mocked.

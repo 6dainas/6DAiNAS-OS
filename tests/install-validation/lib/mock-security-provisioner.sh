@@ -21,8 +21,11 @@ for runtime_dir in /var/log/6dainas-os /var/lib/6dainas-os /var/run/6dainas-os; 
         exit 1
     }
 done
+# Only this install counts: a recovery of an interrupted earlier install
+# restarts the old services before this install stops them again.
 if [[ -f /tmp/mock-systemctl-log ]] && \
-   grep -Eq '^start 6dainas\.service ' /tmp/mock-systemctl-log; then
+   awk '/^stop 6dainas\.service / { started = 0 } /^start 6dainas\.service / { started = 1 }
+        END { exit !started }' /tmp/mock-systemctl-log; then
     printf 'Core service was started before security provisioning.\n' >&2
     exit 1
 fi

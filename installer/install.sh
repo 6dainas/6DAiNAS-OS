@@ -115,20 +115,372 @@ RCLONE_BIN="/usr/bin/rclone"
 cleanup_installer() {
     local status=$?
     trap - EXIT
+    if [[ ${status} -ne 0 && ${INSTALL_RECOVERY_ARMED:-0} -eq 1 ]]; then
+        # Let nothing interrupt the restore; if it is cut short anyway, the
+        # transaction stays and the next install or update finishes it.
+        trap '' INT TERM HUP
+        set +e
+        echo -e "${COLOUR_RESET}\nThe install failed; restoring the 6DAiNAS-OS that was installed before..." >&2
+        if itx itx_undo "${INSTALL_TXN_DIR}"; then
+            echo "The previous 6DAiNAS-OS was restored and its services restarted." >&2
+        else
+            echo "Restoring the previous 6DAiNAS-OS did not finish, so its services are stopped. Run this installer again to retry the restore. Saved files: ${INSTALL_TXN_DIR}" >&2
+            status=70
+        fi
+        INSTALL_RECOVERY_ARMED=0
+    fi
     if [[ -n "${TMP_DIR:-}" && "${TMP_DIR}" == "${TMP_ROOT}/"* && -d "${TMP_DIR}" ]]; then
         ${sudo_cmd} rm -rf -- "${TMP_DIR}"
     fi
     if [[ -n "${TEMP_MANIFEST}" && "${TEMP_MANIFEST}" == /tmp/6dainas-manifest-* && -f "${TEMP_MANIFEST}" ]]; then
         ${sudo_cmd} rm -f -- "${TEMP_MANIFEST}"
     fi
+    if [[ ${INSTALL_LOCK_HELD:-0} -eq 1 ]]; then
+        flock --unlock 9 2>/dev/null || true
+        exec 9<&-
+    fi
     exit "${status}"
 }
 
-trap 'onCtrlC' INT
+trap 'onCtrlC' INT TERM HUP
 trap cleanup_installer EXIT
 onCtrlC() {
     echo -e "${COLOUR_RESET}"
     exit 1
+}
+
+###############################################################################
+# Install transaction (#27)                                                   #
+###############################################################################
+# A reinstall or upgrade over an installed 6DAiNAS-OS stops every service and
+# overwrites the release. Before anything changes, the files the new release
+# will replace, the live configuration and the databases are saved to a
+# transaction directory; if the install then fails, the EXIT trap puts them
+# back and restarts what was running. The directory, its files and phases are
+# the ones update.sh writes, under the same lock, so an install or update that
+# was killed half-way (power cut, kill -9) is undone by the next run of either
+# script. A first install or a v0.5 upgrade (handled by the path migration and
+# its own --resume) has nothing to restore and is not wrapped.
+readonly INSTALL_TXN_ROOT=/var/lib/6dainas-update/transactions
+readonly INSTALL_LOCK_FILE=/run/lock/6dainas-update.lock
+# Live state that migration and setup scripts may change; a file that appears
+# here during the install is removed again on rollback.
+readonly INSTALL_TXN_LIVE_DIRS=(etc/6dainas-os var/lib/6dainas-os/db)
+readonly INSTALL_TXN_UNIT_STATES='enabled|enabled-runtime|disabled|masked|masked-runtime|static|indirect|generated|transient|alias|not-found'
+INSTALL_TXN_DIR=""
+INSTALL_RECOVERY_ARMED=0
+INSTALL_LOCK_HELD=0
+
+itx_valid_path() {
+    local path="$1"
+    [[ -n "${path}" && "${path}" != /* ]] || return 1
+    case "/${path}/" in
+        */../*|*/./*|*//*) return 1 ;;
+    esac
+    case "${path}" in
+        etc/*|usr/*|var/*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+itx_canonicalize() { # <input> <output>
+    local path
+    : > "$2" || return 1
+    while IFS= read -r path || [[ -n "${path}" ]]; do
+        [[ -z "${path}" ]] && continue
+        [[ "${path}" != /* ]] || path=${path#/}
+        itx_valid_path "${path}" || { echo "Unsafe path in install transaction: ${path}" >&2; return 1; }
+        printf '%s\n' "${path}" >> "$2" || return 1
+    done < "$1"
+    LC_ALL=C sort -u -o "$2" "$2"
+}
+
+itx_set_phase() { # <transaction> <phase>
+    printf '%s\n' "$2" > "$1/phase.new.$$" || return 1
+    mv -f -- "$1/phase.new.$$" "$1/phase" || return 1
+    sync -f "$1/phase" 2>/dev/null || sync
+}
+
+# Records which services run and how each is enabled, then prints the new
+# transaction directory.
+itx_begin() {
+    local dir service active state
+    mkdir -p -m 0700 "${INSTALL_TXN_ROOT}" || return 1
+    dir=$(mktemp -d "${INSTALL_TXN_ROOT}/txn-XXXXXXXX") || return 1
+    chmod 0700 "${dir}" || return 1
+    : > "${dir}/service-state.tsv" || return 1
+    for service in "${SIXDAINAS_SERVICES[@]}"; do
+        active=0
+        systemctl is-active "${service}" >/dev/null 2>&1 && active=1
+        state=$(systemctl is-enabled "${service}" 2>/dev/null || true)
+        state=${state%%$'\n'*}
+        state=${state:-not-found}
+        if [[ ! "${state}" =~ ^(${INSTALL_TXN_UNIT_STATES})$ ]]; then
+            echo "Unsupported unit-file state '${state}' for ${service}." >&2
+            rm -rf -- "${dir}"
+            return 1
+        fi
+        printf '%s\t%s\t%s\n' "${service}" "${active}" "${state}" >> "${dir}/service-state.tsv" || return 1
+    done
+    itx_set_phase "${dir}" INITIALIZED || return 1
+    sync -f "${dir}/service-state.tsv" 2>/dev/null || sync
+    printf '%s\n' "${dir}"
+}
+
+# Saves every file the release at <sysroot> will replace, plus the live
+# configuration and databases, then marks the transaction MUTATING.
+itx_snapshot() { # <transaction> <sysroot>
+    local dir="$1" sysroot="$2" live path target
+    find "${sysroot}" \( -type f -o -type l \) -printf '%P\n' > "${dir}/new-files.raw" || return 1
+    printf '%s\n' 'var/lib/6dainas-os/manifest' >> "${dir}/new-files.raw"
+    itx_canonicalize "${dir}/new-files.raw" "${dir}/new-files.list" || return 1
+
+    : > "${dir}/live-mutable.raw"
+    for live in "${INSTALL_TXN_LIVE_DIRS[@]}"; do
+        [[ -d "/${live}" && ! -L "/${live}" ]] || continue
+        find "/${live}" \( -type f -o -type l \) -printf "${live}/%P\n" >> "${dir}/live-mutable.raw" || return 1
+    done
+    while IFS= read -r path; do
+        case "${path}" in
+            etc/6dainas-os/*.sample) printf '%s\n' "${path%.sample}" >> "${dir}/live-mutable.raw" ;;
+        esac
+    done < "${dir}/new-files.list"
+    itx_canonicalize "${dir}/live-mutable.raw" "${dir}/live-mutable.list" || return 1
+
+    LC_ALL=C sort -u "${dir}/new-files.list" "${dir}/live-mutable.list" > "${dir}/affected-files.list" || return 1
+    : > "${dir}/existing-files.list"
+    while IFS= read -r path; do
+        target="/${path}"
+        if [[ -d "${target}" && ! -L "${target}" ]]; then
+            echo "Release path conflicts with an existing directory: ${target}" >&2
+            return 1
+        fi
+        if [[ -e "${target}" || -L "${target}" ]]; then
+            printf '%s\n' "${path}" >> "${dir}/existing-files.list" || return 1
+        fi
+    done < "${dir}/affected-files.list"
+
+    tar -cpf "${dir}/payload-backup.tar" -C / -T "${dir}/existing-files.list" || return 1
+    ( cd "${dir}" && sha256sum payload-backup.tar > payload-backup.sha256 \
+        && sha256sum --check --status payload-backup.sha256 ) || return 1
+    itx_set_phase "${dir}" PREPARED || return 1
+    sync -f "${dir}/payload-backup.tar" 2>/dev/null || sync
+    itx_set_phase "${dir}" MUTATING
+}
+
+# Puts the saved files back: removes every file the release or the scripts
+# wrote, then unpacks the snapshot.
+itx_rollback_payload() { # <transaction>
+    local dir="$1" live path target
+    ( cd "${dir}" && sha256sum --check --status payload-backup.sha256 ) || return 1
+    itx_set_phase "${dir}" ROLLING_BACK || return 1
+    while IFS= read -r path; do
+        [[ -z "${path}" ]] && continue
+        itx_valid_path "${path}" || return 1
+        target="/${path}"
+        [[ -d "${target}" && ! -L "${target}" ]] && return 1
+        rm -f -- "${target}" || return 1
+    done < "${dir}/affected-files.list"
+
+    : > "${dir}/live-after-install.list"
+    for live in "${INSTALL_TXN_LIVE_DIRS[@]}"; do
+        [[ -d "/${live}" && ! -L "/${live}" ]] || continue
+        find "/${live}" \( -type f -o -type l \) -printf "${live}/%P\n" >> "${dir}/live-after-install.list" || return 1
+    done
+    comm -23 <(LC_ALL=C sort -u "${dir}/live-after-install.list") \
+        <(LC_ALL=C sort -u "${dir}/existing-files.list") > "${dir}/created-during-install.list" || return 1
+    while IFS= read -r path; do
+        [[ -z "${path}" ]] && continue
+        itx_valid_path "${path}" || return 1
+        target="/${path}"
+        [[ -d "${target}" && ! -L "${target}" ]] && return 1
+        rm -f -- "${target}" || return 1
+    done < "${dir}/created-during-install.list"
+
+    tar -xpf "${dir}/payload-backup.tar" -C / || return 1
+    itx_set_phase "${dir}" ROLLED_BACK
+}
+
+# Starts what ran before and puts back each unit's enabled/disabled/masked
+# state.
+itx_restore_services() { # <transaction>
+    local dir="$1" service active state failed=0
+    local -a was_active=()
+    local -A unit_state=()
+    while IFS=$'\t' read -r service active state; do
+        [[ "${service}" =~ ^6dainas[a-z-]*\.service$ ]] || return 1
+        [[ "${active}" == 0 || "${active}" == 1 ]] || return 1
+        [[ "${state}" =~ ^(${INSTALL_TXN_UNIT_STATES})$ ]] || return 1
+        unit_state["${service}"]="${state}"
+        [[ "${active}" == 0 ]] || was_active+=("${service}")
+    done < "${dir}/service-state.tsv"
+    [[ ${#unit_state[@]} -gt 0 ]] || return 1
+
+    for service in "${was_active[@]}"; do
+        case "${unit_state[${service}]}" in
+            masked) systemctl unmask "${service}" >/dev/null 2>&1 || failed=1 ;;
+            masked-runtime) systemctl unmask --runtime "${service}" >/dev/null 2>&1 || failed=1 ;;
+        esac
+        systemctl start "${service}" >/dev/null 2>&1 || failed=1
+        systemctl is-active "${service}" >/dev/null 2>&1 || failed=1
+    done
+    for service in "${!unit_state[@]}"; do
+        state="${unit_state[${service}]}"
+        case "${state}" in
+            enabled)
+                systemctl unmask "${service}" >/dev/null 2>&1 || true
+                systemctl enable "${service}" >/dev/null 2>&1 || failed=1 ;;
+            enabled-runtime)
+                systemctl unmask --runtime "${service}" >/dev/null 2>&1 || true
+                systemctl enable --runtime "${service}" >/dev/null 2>&1 || failed=1 ;;
+            disabled)
+                systemctl unmask "${service}" >/dev/null 2>&1 || true
+                systemctl disable "${service}" >/dev/null 2>&1 || failed=1 ;;
+            masked)
+                systemctl disable "${service}" >/dev/null 2>&1 || true
+                systemctl mask --force "${service}" >/dev/null 2>&1 || failed=1 ;;
+            masked-runtime)
+                systemctl disable "${service}" >/dev/null 2>&1 || true
+                systemctl mask --runtime --force "${service}" >/dev/null 2>&1 || failed=1 ;;
+            static|indirect|generated|transient|alias)
+                systemctl disable "${service}" >/dev/null 2>&1 || true ;;
+            not-found) ;;
+        esac
+    done
+    return "${failed}"
+}
+
+itx_remove() { # <transaction>
+    [[ "$1" == "${INSTALL_TXN_ROOT}"/txn-* && -d "$1" ]] || return 0
+    rm -rf -- "$1"
+}
+
+# Undoes one transaction from whatever phase it reached. On success the
+# transaction is removed; otherwise it is kept and the services stay stopped
+# so nothing runs on a mixed release.
+itx_undo() { # <transaction>
+    local dir="$1" phase service ok=1
+    phase=$(cat "${dir}/phase" 2>/dev/null || true)
+    case "${phase}" in
+        ""|COMMITTED) itx_remove "${dir}"; return 0 ;;
+    esac
+    [[ -f "${dir}/service-state.tsv" ]] || return 1
+    for service in "${SIXDAINAS_SERVICES[@]}"; do
+        systemctl stop "${service}" 2>/dev/null || true
+    done
+    case "${phase}" in
+        INITIALIZED|PREPARED) ;;
+        MUTATING|ROLLING_BACK)
+            itx_rollback_payload "${dir}" || ok=0
+            systemctl daemon-reload 2>/dev/null || ok=0 ;;
+        ROLLED_BACK) systemctl daemon-reload 2>/dev/null || ok=0 ;;
+        *) ok=0 ;;
+    esac
+    [[ ${ok} -eq 1 ]] && { itx_restore_services "${dir}" || ok=0; }
+    if [[ ${ok} -eq 1 ]]; then
+        itx_remove "${dir}"
+        return 0
+    fi
+    for service in "${SIXDAINAS_SERVICES[@]}"; do
+        systemctl stop "${service}" 2>/dev/null || true
+    done
+    return 1
+}
+
+itx_recover_stale() {
+    local dir
+    [[ -d "${INSTALL_TXN_ROOT}" ]] || return 0
+    for dir in "${INSTALL_TXN_ROOT}"/txn-*; do
+        [[ -d "${dir}" ]] || continue
+        echo "Undoing an interrupted install or update (${dir##*/}, $(cat "${dir}/phase" 2>/dev/null || echo new))..." >&2
+        itx_undo "${dir}" || { echo "Could not undo ${dir}." >&2; return 1; }
+    done
+}
+
+itx_commit() { # <transaction>
+    itx_set_phase "$1" COMMITTED || return 1
+    itx_remove "$1"
+}
+
+readonly INSTALL_TXN_FUNCTIONS=(itx_valid_path itx_canonicalize itx_set_phase itx_begin
+    itx_snapshot itx_rollback_payload itx_restore_services itx_remove itx_undo
+    itx_recover_stale itx_commit)
+
+# Runs one itx_* step as root. These steps read and write root-only files, so
+# a non-root install hands them to sudo together with the values they use.
+itx() {
+    if ((EUID)); then
+        ${sudo_cmd} bash -c "$(declare -p INSTALL_TXN_ROOT INSTALL_TXN_LIVE_DIRS \
+            INSTALL_TXN_UNIT_STATES SIXDAINAS_SERVICES); $(declare -f "${INSTALL_TXN_FUNCTIONS[@]}"); \"\$@\"" itx "$@"
+    else
+        "$@"
+    fi
+}
+
+# One install or update at a time: update.sh holds the same lock, and the
+# stale-transaction recovery below must never undo a run that is still going.
+Acquire_Install_Lock() {
+    ${sudo_cmd} mkdir -p "${INSTALL_LOCK_FILE%/*}" \
+        && ${sudo_cmd} touch "${INSTALL_LOCK_FILE}" \
+        && ${sudo_cmd} chmod 0644 "${INSTALL_LOCK_FILE}" \
+        || Show 1 "Failed to create the install lock ${INSTALL_LOCK_FILE}."
+    exec 9<"${INSTALL_LOCK_FILE}" || Show 1 "Failed to open the install lock ${INSTALL_LOCK_FILE}."
+    flock --nonblock 9 || Show 1 "Another 6DAiNAS-OS install or update is running; try again when it has finished."
+    INSTALL_LOCK_HELD=1
+}
+
+Recover_Interrupted_Install() {
+    itx itx_recover_stale \
+        || Show 1 "An interrupted install or update could not be undone; 6DAiNAS-OS services are stopped. Its saved files are in ${INSTALL_TXN_ROOT}."
+}
+
+Begin_Install_Transaction() {
+    [[ -f /var/lib/6dainas-os/manifest ]] || return 0
+    [[ -s /var/lib/.6dainas-migration-in-progress ]] && return 0
+    [[ -d /etc/casaos && ! -L /etc/casaos ]] && return 0
+    INSTALL_TXN_DIR=$(itx itx_begin) || Show 1 "Failed to record the running services; nothing has been changed."
+    INSTALL_RECOVERY_ARMED=1
+}
+
+Snapshot_Installed_Release() { # <sysroot>
+    [[ ${INSTALL_RECOVERY_ARMED} -eq 1 ]] || return 0
+    Show 2 "Saving the installed release so a failed install can be undone..."
+    itx itx_snapshot "${INSTALL_TXN_DIR}" "$1" \
+        || Show 1 "Failed to save the installed release; nothing has been changed and the services will be restarted."
+}
+
+# A service that crashes right after start can still read as active once, and
+# Restart=always brings it straight back: require the same restart count after
+# a short settle (as update.sh does, #53).
+verify_services_stay_up() { # <settle seconds> <unit>...
+    local settle="$1" unit now
+    shift
+    local -A restarts_before=()
+    for unit in "$@"; do
+        restarts_before["${unit}"]=$(${sudo_cmd} systemctl show -p NRestarts --value "${unit}" 2>/dev/null || true)
+    done
+    sleep "${settle}"
+    for unit in "$@"; do
+        if ! ${sudo_cmd} systemctl is-active --quiet "${unit}"; then
+            echo "${unit} is not active"
+            return 1
+        fi
+        now=$(${sudo_cmd} systemctl show -p NRestarts --value "${unit}" 2>/dev/null || true)
+        if [[ "${now}" != "${restarts_before[${unit}]}" ]]; then
+            echo "${unit} restarted ${restarts_before[${unit}]:-?} -> ${now:-?} times while settling"
+            return 1
+        fi
+    done
+}
+
+Commit_Install_Transaction() {
+    local settle_report
+    [[ ${INSTALL_RECOVERY_ARMED} -eq 1 ]] || return 0
+    settle_report=$(verify_services_stay_up "${INSTALL_SERVICE_SETTLE_SECONDS:-5}" "${SIXDAINAS_SERVICES[@]}") \
+        || Show 1 "A service did not stay up after the install: ${settle_report}"
+    itx itx_commit "${INSTALL_TXN_DIR}" || Show 1 "Failed to finish the install transaction."
+    INSTALL_RECOVERY_ARMED=0
+    INSTALL_TXN_DIR=""
 }
 
 ###############################################################################
@@ -795,6 +1147,9 @@ DownloadAndInstallCasaOS() {
     # (staged and renamed into place). The uninstaller ships in the release.
     Install_Rclone
 
+    # Over an installed 6DAiNAS-OS, record what runs before stopping it.
+    Begin_Install_Transaction
+
     for SERVICE in "${CASA_SERVICES[@]}"; do
         Show 2 "Stopping ${SERVICE}..."
         GreyStart
@@ -829,6 +1184,10 @@ DownloadAndInstallCasaOS() {
         fi
     fi
 
+    SYSROOT_DIR=$(realpath -e "${BUILD_DIR}"/sysroot || Show 1 "Failed to find sysroot directory")
+    # Last step before anything is changed: save what this install replaces.
+    Snapshot_Installed_Release "${SYSROOT_DIR}"
+
     MIGRATION_SCRIPT_DIR=$(realpath -e "${BUILD_DIR}"/scripts/migration/script.d || Show 1 "Failed to find migration script directory")
 
     for MIGRATION_SCRIPT in "${MIGRATION_SCRIPT_DIR}"/*.sh; do
@@ -839,7 +1198,6 @@ DownloadAndInstallCasaOS() {
     done
 
     Show 2 "Installing 6DAiNAS-OS..."
-    SYSROOT_DIR=$(realpath -e "${BUILD_DIR}"/sysroot || Show 1 "Failed to find sysroot directory")
 
     # Build the uninstall manifest outside the release payload so local and CI
     # installs can mount verified artifacts read-only.
@@ -1013,11 +1371,16 @@ Check_Docker_Install
 # Step 7: Configuration Addon
 Configuration_Addons
 
-# Step 8: Download And Install CasaOS
+# Step 8: Download And Install CasaOS. Hold the install/update lock, and
+# first undo an install or update that was killed part-way.
+Acquire_Install_Lock
+Recover_Interrupted_Install
 DownloadAndInstallCasaOS
 
-# Step 9: Check Service Status
+# Step 9: Check Service Status. Over an existing install, a failure here
+# restores the previous release; success makes the new one final.
 Check_Service_status
+Commit_Install_Transaction
 
 # Step 10: Provision the optional/retryable local AI runtime after the core OS
 # is healthy. A resource or network failure is surfaced but is not an OS
