@@ -65,6 +65,8 @@ func InitV1Router() http.Handler {
 			},
 		},
 	}))
+	// Then the account's role (#17).
+	v1Group.Use(requireRole(trustedServiceRequest))
 	{
 		v1ContainerGroup := v1Group.Group("/container")
 		v1ContainerGroup.Use()

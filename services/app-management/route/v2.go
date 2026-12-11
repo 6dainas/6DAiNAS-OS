@@ -83,6 +83,8 @@ func InitV2Router() http.Handler {
 			},
 		},
 	}))
+	// Then the account's role (#17).
+	e.Use(requireRole(trustedServiceRequest))
 
 	// e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
 	// 	return func(c echo.Context) error {

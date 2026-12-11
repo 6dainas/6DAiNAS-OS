@@ -54,6 +54,8 @@ func NewAPIRouter(swagger *openapi3.T, services *service.Services) (http.Handler
 		},
 		TokenLookupFuncs: []echo_middleware.ValuesExtractor{tokenLookup},
 	}))
+	// Then the account's role (#17).
+	e.Use(requireRole(authSkipper))
 
 	e.Use(middleware.OapiRequestValidatorWithOptions(swagger, &middleware.Options{Options: openapi3filter.Options{AuthenticationFunc: openapi3filter.NoopAuthenticationFunc}}))
 

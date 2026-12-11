@@ -1,0 +1,186 @@
+package platform
+
+// Roles shared by every service (#17).
+//
+// Tokens carry only the user id, so the services other than the user
+// service used to let any valid token do anything. The user service now
+// writes each account's role to a small file, the same way it shares token
+// revocations, and every service checks it after the token itself is
+// verified (see Authorize).
+//
+// The rule is deny by default: admins may call every route, other roles
+// only the routes listed in nonAdminRoutes, and an account with no role on
+// file (deleted, or the file not written yet) may call none. Only the admin
+// account exists today. Before #122 adds member and guest accounts, the
+// routes they need go into nonAdminRoutes, one by one.
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Roles.
+const (
+	RoleAdmin = "admin"
+	RoleUser  = "user"
+)
+
+// ErrForbidden means the caller's role does not allow the request.
+var ErrForbidden = errors.New("forbidden for this account's role")
+
+// nonAdminRoutes are the only requests a signed-in account without the
+// admin role may make outside the user service, which checks its own
+// routes. Empty while only the admin account can exist.
+var nonAdminRoutes = []struct {
+	method string
+	path   string
+	prefix bool
+}{}
+
+// Authorize reports whether userID, whose token is already verified and not
+// revoked, may make this request.
+func Authorize(userID int, method, path string) error {
+	role := UserRole(userID)
+	if role == RoleAdmin {
+		return nil
+	}
+	if role == "" {
+		return ErrForbidden
+	}
+	for _, r := range nonAdminRoutes {
+		if r.method != method {
+			continue
+		}
+		if path == r.path || (r.prefix && strings.HasPrefix(path, r.path)) {
+			return nil
+		}
+	}
+	return ErrForbidden
+}
+
+// ── Role state ───────────────────────────────────────────────────────────────
+
+type roleState struct {
+	// Users maps a user id to its role.
+	Users map[string]string `json:"users"`
+}
+
+// UserRolesFile holds every account's role. It is written only by the user
+// service.
+func UserRolesFile() string { return filepath.Join(DataDir(), "auth", "user-roles.json") }
+
+const roleReloadInterval = time.Second
+
+var (
+	roleMu        sync.Mutex
+	roleCache     = roleState{Users: map[string]string{}}
+	roleFile      string
+	roleCheckedAt time.Time
+	roleInfo      os.FileInfo
+)
+
+// UserRole returns userID's role, or "" if it has none on file.
+func UserRole(userID int) string {
+	return loadRoles().Users[strconv.Itoa(userID)]
+}
+
+// loadRoles returns the current state, re-reading the file when it has
+// changed (checked at most once a second). A missing file means no roles.
+// If the file can't be read or parsed the last good state is kept.
+func loadRoles() roleState {
+	roleMu.Lock()
+	defer roleMu.Unlock()
+	file := UserRolesFile()
+	if file == roleFile && time.Since(roleCheckedAt) < roleReloadInterval {
+		return roleCache
+	}
+	roleCheckedAt = time.Now()
+	info, err := os.Stat(file)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		roleCache = roleState{Users: map[string]string{}}
+		roleFile, roleInfo = file, nil
+		return roleCache
+	case err != nil:
+		return roleCache
+	}
+	// The file is replaced by rename, so a new inode means new content.
+	if file == roleFile && roleInfo != nil && os.SameFile(info, roleInfo) &&
+		info.ModTime().Equal(roleInfo.ModTime()) && info.Size() == roleInfo.Size() {
+		return roleCache
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return roleCache
+	}
+	var st roleState
+	if err := json.Unmarshal(data, &st); err != nil {
+		return roleCache
+	}
+	if st.Users == nil {
+		st.Users = map[string]string{}
+	}
+	roleCache, roleFile, roleInfo = st, file, info
+	return roleCache
+}
+
+var roleWriteMu sync.Mutex
+
+// SetUserRoles replaces the role file with roles (user id to role). The
+// user service calls it at start and after every change to its accounts.
+func SetUserRoles(roles map[int]string) error {
+	st := roleState{Users: make(map[string]string, len(roles))}
+	for id, role := range roles {
+		if id > 0 && role != "" {
+			st.Users[strconv.Itoa(id)] = role
+		}
+	}
+	data, err := json.Marshal(st)
+	if err != nil {
+		return err
+	}
+
+	roleWriteMu.Lock()
+	defer roleWriteMu.Unlock()
+	file := UserRolesFile()
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(file), ".user-roles-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if err := tmp.Chmod(0o600); err != nil {
+		tmp.Close()
+		return err
+	}
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp.Name(), file); err != nil {
+		return err
+	}
+
+	roleMu.Lock()
+	roleCache, roleFile, roleCheckedAt = st, file, time.Now()
+	if info, err := os.Stat(file); err == nil {
+		roleInfo = info
+	}
+	roleMu.Unlock()
+	return nil
+}
