@@ -11,7 +11,7 @@ import (
 	v2 "github.com/IceWhaleTech/CasaOS-AppManagement/route/v2"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/service"
 	"github.com/IceWhaleTech/CasaOS-Common/utils"
-	"github.com/IceWhaleTech/CasaOS-Common/utils/file"
+	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
 	"go.uber.org/goleak"
 	"gotest.tools/v3/assert"
 )

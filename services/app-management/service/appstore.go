@@ -16,8 +16,8 @@ import (
 	"github.com/IceWhaleTech/CasaOS-AppManagement/common"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/pkg/config"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/pkg/utils/downloadHelper"
-	"github.com/IceWhaleTech/CasaOS-Common/utils/file"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 )

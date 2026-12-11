@@ -22,10 +22,10 @@ import (
 	"github.com/IceWhaleTech/CasaOS-AppManagement/pkg/docker"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/pkg/utils/envHelper"
 	v1 "github.com/IceWhaleTech/CasaOS-AppManagement/service/v1"
-	"github.com/IceWhaleTech/CasaOS-Common/utils/file"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/random"
 	timeutils "github.com/IceWhaleTech/CasaOS-Common/utils/time"
+	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
 
 	//"github.com/containerd/containerd/oci"
 
