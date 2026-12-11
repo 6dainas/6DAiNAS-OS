@@ -188,7 +188,7 @@ func InstallApp(ctx echo.Context) error {
 	eventProperties[common.PropertyTypeAppIcon.Name] = m.Icon
 	eventProperties[common.PropertyTypeImageName.Name] = imageName
 
-	go func() {
+	platform.Go(httpCtx, "install app", func(httpCtx context.Context) {
 		go service.PublishEventWrapper(httpCtx, common.EventTypeAppInstallBegin, nil)
 
 		defer service.PublishEventWrapper(httpCtx, common.EventTypeAppInstallEnd, nil)
@@ -198,7 +198,7 @@ func InstallApp(ctx echo.Context) error {
 				common.PropertyTypeMessage.Name: err.Error(),
 			})
 		}
-	}()
+	})
 
 	return ctx.JSON(http.StatusOK, modelCommon.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: m.Label})
 }
@@ -242,7 +242,7 @@ func UninstallApp(ctx echo.Context) error {
 	eventProperties[common.PropertyTypeAppName.Name] = v1.AppName(container)
 	eventProperties[common.PropertyTypeAppIcon.Name] = v1.AppIcon(container)
 
-	go func() {
+	platform.Go(httpCtx, "uninstall app", func(httpCtx context.Context) {
 		go service.PublishEventWrapper(httpCtx, common.EventTypeAppUninstallBegin, nil)
 
 		defer service.PublishEventWrapper(httpCtx, common.EventTypeAppUninstallEnd, nil)
@@ -252,7 +252,7 @@ func UninstallApp(ctx echo.Context) error {
 				common.PropertyTypeMessage.Name: err.Error(),
 			})
 		}
-	}()
+	})
 
 	return ctx.JSON(http.StatusOK, modelCommon.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }

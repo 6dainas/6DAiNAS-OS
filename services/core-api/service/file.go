@@ -12,6 +12,7 @@ package service
 
 import (
 	"context"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"io"
 	"os"
 	"path/filepath"
@@ -139,7 +140,9 @@ func ExecOpFile() {
 		len = 1
 	}
 	for i := 0; i < len; i++ {
-		go FileOperate(OpStrArr[i])
+		// Tracked, so a shutdown waits for the copy or move (#33).
+		k := OpStrArr[i]
+		platform.Go(context.Background(), "file operation", func(context.Context) { FileOperate(k) })
 	}
 }
 
