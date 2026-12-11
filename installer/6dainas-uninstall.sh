@@ -119,12 +119,22 @@ for binary in "${BINARIES[@]}"; do
 done
 rm -f /usr/bin/6dainas-uninstall /usr/local/bin/6dainas-uninstall
 rm -f /usr/lib/tmpfiles.d/6dainas-os.conf /etc/tmpfiles.d/6dainas-os.conf
+rm -f /usr/lib/sysusers.d/6dainas-os.conf
 
 if ${purge_data}; then
   rm -rf /etc/6dainas-os /var/lib/6dainas-os /var/log/6dainas-os \
          /var/run/6dainas-os /run/6dainas-os /usr/share/6dainas-os \
          /etc/casaos /var/lib/casaos /var/log/casaos /var/run/casaos \
          /usr/share/casaos
+  # The service accounts own files only in the trees removed above (#24).
+  for account in 6dainas-gateway 6dainas-message-bus 6dainas-user-service; do
+    if id -u "${account}" >/dev/null 2>&1; then
+      userdel "${account}" >/dev/null 2>&1 || printf 'Could not remove the user %s.\n' "${account}"
+    fi
+  done
+  if getent group 6dainas >/dev/null 2>&1; then
+    groupdel 6dainas >/dev/null 2>&1 || printf 'Could not remove the group 6dainas.\n'
+  fi
 fi
 if ${purge_app_data}; then
   rm -rf /DATA/AppData

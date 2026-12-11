@@ -3,7 +3,12 @@ After=6dainas-gateway.service
 Description=6DAiNAS Message Bus Service
 
 [Service]
+# Runs as root ("+"): accounts, shared-directory modes and moving this
+# service's state to places its own user may write (#24).
+ExecStartPre=+/bin/bash /usr/share/6dainas-os/shell/prepare-service-user.sh message-bus
 ExecStartPre=/usr/bin/6dainas-message-bus -v
+User=6dainas-message-bus
+Group=6dainas
 ExecStart=/usr/bin/6dainas-message-bus -c /etc/6dainas-os/message-bus.conf
 PIDFile=/var/run/6dainas-os/message-bus.pid
 Restart=always
@@ -11,17 +16,15 @@ Type=notify
 
 # Sandboxing (#24). This service doesn't mount anything, manage Samba or use
 # Docker, so it gets a private mount namespace and a read-only /usr and /etc.
-# It writes only its config in /etc/6dainas-os plus /var/lib/6dainas-os,
-# /var/log/6dainas-os and /run/6dainas-os (not affected by ProtectSystem=full).
-# Its unix socket is /run/6dainas-os/message-bus.sock, mode 0660.
+# It runs as 6dainas-message-bus, with no capabilities, and writes only
+# /var/lib/6dainas-os/message-bus, its files in /run/6dainas-os and its log.
+# Its unix socket is /run/6dainas-os/message-bus.sock, mode 0660, group
+# 6dainas.
 # SystemCallArchitectures=native is left out: the 32-bit ARM build also runs
 # on 64-bit kernels (Raspberry Pi OS, for one).
-# It still runs as root: a dedicated user also needs installer and
-# directory-ownership changes (see #24).
 NoNewPrivileges=yes
-CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER
+CapabilityBoundingSet=
 ProtectSystem=full
-ReadWritePaths=-/etc/6dainas-os
 ProtectHome=read-only
 PrivateTmp=yes
 PrivateDevices=yes

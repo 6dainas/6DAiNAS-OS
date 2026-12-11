@@ -8,7 +8,9 @@ readonly CASA_SERVICES=(
 
 readonly CASA_EXEC=6dainas-message-bus
 readonly CASA_CONF=/etc/6dainas-os/message-bus.conf
-readonly CASA_DB=/var/lib/6dainas-os/db/message-bus.db
+readonly CASA_DB=/var/lib/6dainas-os/message-bus
+# Where the database lived before the message bus ran as its own user (#24).
+readonly CASA_DB_LEGACY=/var/lib/6dainas-os/db/message-bus.db
 
 readonly aCOLOUR=(
     '\e[38;5;154m' # green  	| Lines, bullets and separators
@@ -77,4 +79,5 @@ rm -rvf "${CASA_CONF}" || Show 3 "Failed to remove ${CASA_CONF}"
 
 if [[ ${REMOVE_LOCAL_STORAGE_DATABASE} == true ]]; then
     rm -rvf "${CASA_DB}" || Show 3 "Failed to remove ${CASA_DB}"
+    rm -rvf "${CASA_DB_LEGACY}" || Show 3 "Failed to remove ${CASA_DB_LEGACY}"
 fi

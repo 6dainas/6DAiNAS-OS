@@ -34,7 +34,8 @@ restore_archive="$test_root/restore.tar.gz"
 tar -czf "$restore_archive" -C "$restore_tree" .
 printf 'y\n' | "$repo_root/scripts/backup.sh" restore "$restore_archive" >/dev/null
 
-if [[ $(<"$SIXDAINAS_DATA_DIR/db/user.db") != 'durable-restored' ]]; then
+# The user service keeps its database in its own directory (#24).
+if [[ $(<"$SIXDAINAS_DATA_DIR/user-service/user.db") != 'durable-restored' ]]; then
   echo "durable database was not restored" >&2
   exit 1
 fi

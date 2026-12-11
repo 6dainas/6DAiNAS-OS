@@ -152,7 +152,9 @@ func savePathTargetMapTo(routesFilepath string, pathTargetMap map[string]string)
 		return err
 	}
 
-	return writeFileAtomic(routesFilepath, content, 0o600)
+	// Group-readable: the other services read it to recognise each other's
+	// addresses (#24).
+	return writeFileAtomic(routesFilepath, content, 0o640)
 }
 
 // writeFileAtomic replaces path with data so readers (and the gateway after a

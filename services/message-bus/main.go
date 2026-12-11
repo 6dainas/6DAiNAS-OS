@@ -80,7 +80,9 @@ func main() {
 	}
 
 	databaseFilePath := filepath.Join(config.CommonInfo.RuntimePath, "message-bus.db")
-	persistDatabaseFilePath := filepath.Join(config.AppInfo.DBPath, "db", "message-bus.db")
+	// Its own directory, which its user owns (#24); prepare-service-user.sh
+	// moves the database here from <DBPath>/db.
+	persistDatabaseFilePath := filepath.Join(config.AppInfo.DBPath, "message-bus", "message-bus.db")
 	repository, err := repository.NewDatabaseRepository(databaseFilePath, persistDatabaseFilePath)
 	if err != nil {
 		panic(err)
@@ -205,7 +207,8 @@ func writeAddressFile(runtimePath string, filename string, address string) (stri
 	}
 
 	filepath := filepath.Join(runtimePath, filename)
-	return filepath, os.WriteFile(filepath, []byte(address), 0o600)
+	// Group-readable: every service reads the others' addresses (#24).
+	return filepath, os.WriteFile(filepath, []byte(address), 0o640)
 }
 
 // logRegistration routes platform.KeepRegistered's progress to the service log.

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-UserService/model"
@@ -17,9 +18,10 @@ var (
 		RuntimePath: platform.RuntimeDir(),
 	}
 
+	// The user service runs as its own user and owns this directory (#24).
 	AppInfo = &model.APPModel{
-		DBPath:       platform.DataDir(),
-		UserDataPath: platform.DataDir(),
+		DBPath:       filepath.Join(platform.DataDir(), "user-service"),
+		UserDataPath: filepath.Join(platform.DataDir(), "user-service", "files"),
 		LogPath:      platform.LogDir(),
 		LogSaveName:  "user",
 		LogFileExt:   "log",

@@ -563,6 +563,7 @@ create_release_transaction() {
         find /var/lib/6dainas-os/db \( -type f -o -type l \) \
             -printf 'var/lib/6dainas-os/db/%P\n' >> "${live_mutable_raw}"
     fi
+    list_service_databases >> "${live_mutable_raw}"
     while IFS= read -r path; do
         case "${path}" in
             etc/6dainas-os/*.sample) printf '%s\n' "${path%.sample}" >> "${live_mutable_raw}" ;;
@@ -612,6 +613,19 @@ remove_obsolete_release_files() {
     done < "${UPDATE_TRANSACTION_DIR}/obsolete-files.list"
 }
 
+# Databases of the services that run as their own users and keep them in
+# their own directories (#24). Only the database files: the user service's
+# per-user folders are not part of the snapshot.
+readonly SERVICE_STATE_DIRS=(var/lib/6dainas-os/user-service var/lib/6dainas-os/message-bus)
+
+list_service_databases() {
+    local dir
+    for dir in "${SERVICE_STATE_DIRS[@]}"; do
+        [[ -d "/${dir}" && ! -L "/${dir}" ]] || continue
+        find "/${dir}" -maxdepth 1 -type f -name '*.db*' -printf "${dir}/%P\n" || return 1
+    done
+}
+
 remove_files_created_during_update() {
     local existing="${UPDATE_TRANSACTION_DIR}/existing-files.list"
     local current="${UPDATE_TRANSACTION_DIR}/live-after-update.list"
@@ -624,6 +638,7 @@ remove_files_created_during_update() {
         [[ -d "/${dir}" && ! -L "/${dir}" ]] || continue
         find "/${dir}" \( -type f -o -type l \) -printf "${dir}/%P\n" >> "${current}" || return 1
     done
+    list_service_databases >> "${current}" || return 1
     comm -23 <(LC_ALL=C sort -u "${current}") <(LC_ALL=C sort -u "${existing}") > "${created}" || return 1
 
     while IFS= read -r path; do
@@ -657,7 +672,7 @@ rollback_release_payload() {
     # Migration and setup scripts may create live configuration or database
     # files that did not exist when the snapshot was taken. The managed
     # services are stopped for the whole transaction, so anything new in these
-    # two directories came from this update and is removed with it.
+    # directories came from this update and is removed with it.
     remove_files_created_during_update || return 1
 
     tar -xpf "${UPDATE_TRANSACTION_DIR}/payload-backup.tar" -C / || return 1
@@ -1122,6 +1137,13 @@ DownloadAndInstallCasaOS() {
         || Show 1 "Failed to install the 6DAiNAS-OS payload"
     remove_obsolete_release_files \
         || Show 1 "Failed to remove obsolete immutable release files."
+
+    # The gateway, message bus and user service run as their own users (#24).
+    # systemd resolves User= before it runs any ExecStartPre=, so the accounts
+    # (and the shared runtime and log directories) must exist before those
+    # services start.
+    ${sudo_cmd} bash /usr/share/6dainas-os/shell/prepare-service-user.sh accounts \
+        || Show 1 "Failed to create the 6DAiNAS-OS service accounts."
 
     SETUP_SCRIPT_DIR=$(realpath -e "${BUILD_DIR}"/scripts/setup/script.d || Show 1 "Failed to find setup script directory")
     prepare_masked_services_for_setup

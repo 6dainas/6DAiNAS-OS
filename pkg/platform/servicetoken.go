@@ -7,7 +7,8 @@ package platform
 // reverse proxy that didn't set X-Forwarded-For therefore had full admin
 // access (#4). Local callers now have to prove they are part of the system:
 // at startup a random token is written to the runtime directory, readable
-// only by root, and services and the CLI send it in ServiceTokenHeader on
+// only by root and the 6dainas group (the services that run as their own
+// users, #24), and services and the CLI send it in ServiceTokenHeader on
 // their own loopback calls.
 
 import (
@@ -72,7 +73,9 @@ func LoadOrCreateServiceToken() (string, error) {
 		return "", err
 	}
 	defer os.Remove(tmp.Name())
-	if err := tmp.Chmod(0o600); err != nil {
+	// 0640: the runtime directory is setgid 6dainas, so the group is the
+	// one the non-root services share (#24).
+	if err := tmp.Chmod(0o640); err != nil {
 		tmp.Close()
 		return "", err
 	}
