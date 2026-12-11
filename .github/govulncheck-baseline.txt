@@ -13,7 +13,8 @@
 #   echo-jwt migration), with go.work keeping `godebug default=go1.21` so
 #   daemon runtime behaviour is unchanged. These can now be bumped in a
 #   follow-up; the go line no longer blocks them. x/net v0.64.0
-#   (GO-2026-7052) needs a go 1.26 module line, so it waits for that bump.
+#   (GO-2026-7051, GO-2026-7052) needs a go 1.26 module line, so it waits
+#   for that bump.
 # - echo GO-2026-6872: no fixed release exists; reviewed as not
 #   exploitable here (reasons on each entry).
 # - Docker/compose/buildkit/containerd/otel: the app-management and CLI
@@ -48,6 +49,7 @@ apps/cli GO-2026-6612  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed relea
 apps/cli GO-2026-6616  # go.opentelemetry.io/otel/sdk@v1.14.0, fixed in v1.33.0: pulled in by the Docker/compose client stack; upgrades with it
 apps/cli GO-2026-6617  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
 apps/cli GO-2026-6796  # github.com/containerd/containerd@v1.7.7, fixed in v1.7.35: Docker/compose client stack: needs a coordinated major upgrade
+apps/cli GO-2026-7052  # golang.org/x/net@v0.57.0, fixed in v0.64.0: fixed release needs a go 1.26 module line (see header)
 apps/cli GO-2026-7067  # github.com/docker/docker@v24.0.7+incompatible, fixed in v25.0.19-0.20260930191804-250d0dd1b699+incompatible: Docker/compose client stack: needs a coordinated major upgrade
 
 # services/app-management
@@ -85,6 +87,7 @@ services/app-management GO-2026-6617  # golang.org/x/net@v0.35.0, fixed in v0.60
 services/app-management GO-2026-6796  # github.com/containerd/containerd@v1.7.7, fixed in v1.7.35: Docker/compose client stack: needs a coordinated major upgrade
 services/app-management GO-2026-6872  # github.com/labstack/echo/v4@v4.16.0, fixed in none: spoofable X-Forwarded-For in Context.RealIP; no RateLimiter is used and RealIP only feeds platform.IsTrustedServiceRequest, which also requires the secret service token (constant-time compare), plus one log line
 services/app-management GO-2026-6975  # go.opentelemetry.io/otel@v1.14.0, fixed in v1.47.0: pulled in by the Docker/compose client stack; v1.47 breaks its otelgrpc v0.40 instrumentation, so it needs the same coordinated major upgrade
+services/app-management GO-2026-7051  # golang.org/x/net@v0.57.0, fixed in v0.64.0: fixed release needs a go 1.26 module line (see header)
 services/app-management GO-2026-7052  # golang.org/x/net@v0.57.0, fixed in v0.64.0: fixed release needs a go 1.26 module line (see header)
 services/app-management GO-2026-7067  # github.com/docker/docker@v24.0.7+incompatible, fixed in v25.0.19-0.20260930191804-250d0dd1b699+incompatible: Docker/compose client stack: needs a coordinated major upgrade
 
@@ -105,6 +108,7 @@ services/core-api GO-2026-6611  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fi
 services/core-api GO-2026-6612  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
 services/core-api GO-2026-6617  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
 services/core-api GO-2026-6872  # github.com/labstack/echo/v4@v4.16.0, fixed in none: spoofable X-Forwarded-For in Context.RealIP; no RateLimiter is used and RealIP only feeds platform.IsTrustedServiceRequest, which also requires the secret service token (constant-time compare), plus one log line
+services/core-api GO-2026-7052  # golang.org/x/net@v0.57.0, fixed in v0.64.0: fixed release needs a go 1.26 module line (see header)
 
 # services/gateway
 services/gateway GO-2026-6603  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
@@ -112,6 +116,7 @@ services/gateway GO-2026-6611  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fix
 services/gateway GO-2026-6612  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
 services/gateway GO-2026-6617  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
 services/gateway GO-2026-6872  # github.com/labstack/echo/v4@v4.16.0, fixed in none: spoofable X-Forwarded-For in Context.RealIP; no RateLimiter is used and RealIP only feeds platform.IsTrustedServiceRequest, which also requires the secret service token (constant-time compare), plus one log line
+services/gateway GO-2026-7052  # golang.org/x/net@v0.57.0, fixed in v0.64.0: fixed release needs a go 1.26 module line (see header)
 
 # services/message-bus
 services/message-bus GO-2024-2698  # github.com/mholt/archiver/v3@v3.5.1, no fix: no fixed release; archiver is unmaintained and must be replaced
@@ -122,6 +127,7 @@ services/message-bus GO-2026-6611  # golang.org/x/net@v0.35.0, fixed in v0.60.0:
 services/message-bus GO-2026-6612  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
 services/message-bus GO-2026-6617  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
 services/message-bus GO-2026-6872  # github.com/labstack/echo/v4@v4.16.0, fixed in none: spoofable X-Forwarded-For in Context.RealIP; no RateLimiter is used and RealIP only feeds platform.IsTrustedServiceRequest, which also requires the secret service token (constant-time compare), plus one log line
+services/message-bus GO-2026-7052  # golang.org/x/net@v0.57.0, fixed in v0.64.0: fixed release needs a go 1.26 module line (see header)
 
 # services/storage-service
 services/storage-service GO-2024-2698  # github.com/mholt/archiver/v3@v3.5.1, no fix: no fixed release; archiver is unmaintained and must be replaced
@@ -159,6 +165,7 @@ services/storage-service GO-2026-6612  # golang.org/x/net@v0.35.0, fixed in v0.6
 services/storage-service GO-2026-6617  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
 services/storage-service GO-2026-6860  # golang.org/x/net@v0.35.0, fixed in v0.62.0: fixed release needs a newer module go line (see header)
 services/storage-service GO-2026-6872  # github.com/labstack/echo/v4@v4.16.0, fixed in none: spoofable X-Forwarded-For in Context.RealIP; no RateLimiter is used and RealIP only feeds platform.IsTrustedServiceRequest, which also requires the secret service token (constant-time compare), plus one log line
+services/storage-service GO-2026-7051  # golang.org/x/net@v0.57.0, fixed in v0.64.0: fixed release needs a go 1.26 module line (see header)
 services/storage-service GO-2026-7052  # golang.org/x/net@v0.57.0, fixed in v0.64.0: fixed release needs a go 1.26 module line (see header)
 
 # services/user-service
@@ -167,4 +174,4 @@ services/user-service GO-2026-6611  # golang.org/x/net@v0.35.0, fixed in v0.60.0
 services/user-service GO-2026-6612  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
 services/user-service GO-2026-6617  # golang.org/x/net@v0.35.0, fixed in v0.60.0: fixed release needs a newer module go line (see header)
 services/user-service GO-2026-6872  # github.com/labstack/echo/v4@v4.16.0, fixed in none: spoofable X-Forwarded-For in Context.RealIP; no RateLimiter is used and RealIP only feeds platform.IsTrustedServiceRequest, which also requires the secret service token (constant-time compare), plus one log line
-
+services/user-service GO-2026-7052  # golang.org/x/net@v0.57.0, fixed in v0.64.0: fixed release needs a go 1.26 module line (see header)
