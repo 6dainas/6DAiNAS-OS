@@ -4,7 +4,7 @@ go 1.26.0
 // builds) uses this toolchain: Go releases older than the two newest stop
 // receiving security fixes. Keep it in step with GO_VERSION in
 // .github/workflows/*.yml and the golang image in deploy/Dockerfile.dev.
-toolchain go1.26.11
+toolchain go1.26.12
 
 // Raising the module go lines to 1.25 (needed by echo v4.16 security fixes)
 // would also switch every daemon to Go 1.25 runtime GODEBUG defaults. Keep

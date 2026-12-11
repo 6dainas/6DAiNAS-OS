@@ -21,6 +21,9 @@
 .market-plan .ui-pill { justify-self: start; }
 .market-plan p { margin: 0; color: var(--text-soft); font-size: var(--font-size-body-small); line-height: var(--line-height-body); }
 .market-plan ul { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: var(--text-soft); font-size: var(--font-size-body-small); }
+.market-plan ul.later { color: var(--text-muted); }
+.market-later { margin-top: 2px; color: var(--text-muted); font-size: var(--font-size-caption); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.market-addon-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
 /* a price tag: dashed while the price is not set */
 .market-price { justify-self: start; padding: 2px 9px; border: 1px dashed var(--line-strong); border-radius: 8px; color: var(--text-muted); font-size: var(--font-size-body-small); }
 .market-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }

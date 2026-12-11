@@ -52,14 +52,31 @@ describe('MarketplacePage', () => {
     ])
   })
 
-  it('sells nothing: no price, no limit and no button that buys', async () => {
+  it('shows the plans as planned: the design\'s figures, no price, and no button that buys', async () => {
     const wrapper = mount(MarketplacePage)
     await flushPromises()
     const plans = wrapper.findAll('.market-plans .market-plan')
-    expect(plans.map((plan) => [plan.get('strong').text(), plan.get('.market-plan-head .ui-pill').text(), plan.get('.market-price').text()])).toEqual([
-      ['Free', '✓ Current', 'Free'], ['Plus', 'Planned', 'Price not set'], ['Pro', 'Planned', 'Price not set'], ['Max', 'Planned', 'Price not set'],
+    expect(plans.map((plan) => [plan.get('strong').text(), plan.get('.market-plan-head .ui-pill').text(), plan.get('.market-price').text(), plan.get('.ui-pill.ai').text()])).toEqual([
+      ['Free', '✓ Current', 'Free', 'Local AI only'], ['Plus', 'Planned', 'Price not set', 'Haiku 5.5'],
+      ['Pro', 'Planned', 'Price not set', 'Haiku and Sonnet 5.5'], ['Max', 'Planned', 'Price not set', 'Adds Opus 5.5'],
     ])
-    expect(wrapper.findAll('.market-addons .market-plan').map((addon) => addon.get('.ui-pill').text())).toEqual(Array(6).fill('Planned'))
+    expect(plans[1].findAll('li').map((item) => item.text())).toEqual(['About 3,000 messages a month', '5 sync devices', '10 users', 'Remote access relay'])
+
+    // On the plan the owner has, what exists today is set apart from what comes with the plans.
+    const free = plans[0].findAll('ul')
+    expect(free[0].findAll('li').map((item) => item.text())).toEqual(['6D AI answers from the model on this NAS', 'Every feature of 6DAiNAS-OS'])
+    expect(plans[0].get('.market-later').text()).toBe('When the plans arrive')
+    expect(free[1].classes()).toContain('later')
+    expect(free[1].findAll('li').map((item) => item.text())).toEqual(['About 50 cloud messages to try it', '2 sync devices', '3 users'])
+    // The figures are a plan, and the page says so.
+    expect(wrapper.get('.market-foot').text()).toContain('their limits and prices can change')
+
+    const addons = wrapper.findAll('.market-addons .market-plan')
+    expect(addons.map((addon) => addon.get('.market-plan-head .ui-pill').text())).toEqual(Array(6).fill('Planned'))
+    expect(addons.map((addon) => addon.get('.market-addon-foot').text())).toEqual([
+      'Included in Pro and upPrice not set', 'Included in Pro and upPrice not set', 'Monthly add-onPrice not set',
+      'Monthly add-onPrice not set', 'Monthly add-onPrice not set', 'Included in Plus and upPrice not set',
+    ])
     expect(wrapper.findAll('#market-panel-devices .ui-pill.muted').map((pill) => pill.text())).toEqual(Array(5).fill('Planned'))
 
     // Outside the tab list there is nothing to press, only links to pages that exist.
@@ -67,8 +84,8 @@ describe('MarketplacePage', () => {
     expect(wrapper.findAll('a').map((link) => link.attributes('href')).sort()).toEqual([
       '/ui-v2/#/connect', '/ui-v2/#/settings?tab=ai', '/ui-v2/#/store',
     ])
-    // Nothing that reads as an offer: no currency, and no counts of messages, devices or users.
-    expect(wrapper.text()).not.toMatch(/[$₹€£]|\d[\d,]* (cloud )?(messages|sync devices|users)/)
+    // Nothing that reads as an offer: no currency and no call to buy.
+    expect(wrapper.text()).not.toMatch(/[$₹€£]/)
     expect(wrapper.text()).not.toMatch(/\bGet (Plus|Pro|Max)\b|\bBuy\b|\bSubscribe\b/)
   })
 

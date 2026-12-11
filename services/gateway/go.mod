@@ -2,7 +2,7 @@ module github.com/IceWhaleTech/CasaOS-Gateway
 
 go 1.25.0
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require (
 	github.com/IceWhaleTech/CasaOS-Common v0.4.11-alpha4
