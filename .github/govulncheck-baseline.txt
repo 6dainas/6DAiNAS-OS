@@ -13,8 +13,10 @@
 #   lines raised to 1.26, go.work still pins `godebug default=go1.21`).
 # - Docker/compose/containerd/runc/otel/grpc/in-toto: moved on 2026-12-11
 #   to compose v2.40.3, docker v28.5.1, compose-go v2, containerd v1.7.36,
-#   runc v1.3.6, grpc v1.83.2, otel v1.47.0, in-toto v0.11.0.
-# - buildkit: every fixed buildkit needs docker/cli v29 (the moby/moby
+#   runc v1.3.6, grpc v1.83.2, otel v1.47.0, in-toto v0.11.0,
+#   containerd/v2 v2.2.9.
+# - buildkit, go-archive, and the compose/v2 and docker/docker advisories
+#   with no fixed release: the fixes need docker/cli v29 (the moby/moby
 #   client), which only compose v5 builds with. That is a separate port.
 # - echo GO-2026-6872: no fixed release exists; reviewed as not
 #   exploitable here (reasons on each entry).
@@ -26,15 +28,20 @@
 # Remove entries as the upgrades land; never add one without a reason.
 
 # apps/cli
+apps/cli GO-2026-4610  # github.com/docker/compose/v2@v2.40.3, fixed in none: no fixed compose/v2 release; moves with the compose v5 port
 apps/cli GO-2026-4858  # github.com/moby/buildkit@v0.25.1, fixed in v0.28.1: needs docker/cli v29 (moby/moby client), which only compose v5 builds with
 apps/cli GO-2026-4859  # github.com/moby/buildkit@v0.25.1, fixed in v0.28.1: needs docker/cli v29 (moby/moby client), which only compose v5 builds with
 apps/cli GO-2026-6255  # github.com/moby/buildkit@v0.25.1, fixed in v0.31.1: needs docker/cli v29 (moby/moby client), which only compose v5 builds with
+apps/cli GO-2026-7067  # github.com/docker/docker@v28.5.1+incompatible, fixed in none: no fixed docker/docker release; moves to the moby/moby client with the compose v5 port
 
 # services/app-management
+services/app-management GO-2026-4610  # github.com/docker/compose/v2@v2.40.3, fixed in none: no fixed compose/v2 release; moves with the compose v5 port
 services/app-management GO-2026-4858  # github.com/moby/buildkit@v0.25.1, fixed in v0.28.1: needs docker/cli v29 (moby/moby client), which only compose v5 builds with
 services/app-management GO-2026-4859  # github.com/moby/buildkit@v0.25.1, fixed in v0.28.1: needs docker/cli v29 (moby/moby client), which only compose v5 builds with
+services/app-management GO-2026-6253  # github.com/moby/go-archive@v0.1.0, fixed in v0.3.0: v0.3.0 drops archive.Gzip, which docker/cli v28 uses; needs docker/cli v29 (moby/moby client), which only compose v5 builds with
 services/app-management GO-2026-6255  # github.com/moby/buildkit@v0.25.1, fixed in v0.31.1: needs docker/cli v29 (moby/moby client), which only compose v5 builds with
 services/app-management GO-2026-6872  # github.com/labstack/echo/v4@v4.16.0, fixed in none: spoofable X-Forwarded-For in Context.RealIP; no RateLimiter is used and RealIP only feeds platform.IsTrustedServiceRequest, which also requires the secret service token (constant-time compare), plus one log line
+services/app-management GO-2026-7067  # github.com/docker/docker@v28.5.1+incompatible, fixed in none: no fixed docker/docker release; moves to the moby/moby client with the compose v5 port
 
 # services/core-api
 services/core-api GO-2026-6872  # github.com/labstack/echo/v4@v4.16.0, fixed in none: spoofable X-Forwarded-For in Context.RealIP; no RateLimiter is used and RealIP only feeds platform.IsTrustedServiceRequest, which also requires the secret service token (constant-time compare), plus one log line
