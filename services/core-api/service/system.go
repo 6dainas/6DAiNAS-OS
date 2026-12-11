@@ -423,8 +423,7 @@ func (s *systemService) UpdateSystemVersion(version string) error {
 		_ = os.Remove(script)
 		return fmt.Errorf("prepare system update log: %w", err)
 	}
-	keyName := "casa_version"
-	Cache.Delete(keyName)
+	Cache.Delete(casaVersionCacheKey)
 	return nil
 }
 
