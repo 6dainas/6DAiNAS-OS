@@ -1,44 +1,42 @@
-/*
- * @Author: LinkLeong link@icewhale.com
- * @Date: 2022-05-13 18:15:46
- * @LastEditors: LinkLeong
- * @LastEditTime: 2022-07-21 15:27:53
- * @FilePath: /CasaOS/pkg/utils/version/version.go
- * @Description:
- * @Website: https://www.casaos.io
- * Copyright (c) 2022 by icewhale, All Rights Reserved.
- */
 package version
 
 import (
-	"strconv"
 	"strings"
 
 	"github.com/IceWhaleTech/CasaOS/common"
 	"github.com/IceWhaleTech/CasaOS/model"
+	"golang.org/x/mod/semver"
 )
 
+// IsNeedUpdate reports whether the remote version is newer than the running
+// one (common.VERSION). Versions are compared as semver, so prereleases
+// order correctly: 0.6.0-beta.3 < 0.6.0-beta.9 < 0.6.0-beta.10 < 0.6.0.
+// An empty or unparsable remote version never asks for an update.
 func IsNeedUpdate(version model.Version) (bool, model.Version) {
+	return IsNewer(version.Version, common.VERSION), version
+}
 
-	v1 := strings.Split(version.Version, ".")
+// IsNewer reports whether candidate is a newer semver than current. A leading
+// "v" is optional on both.
+func IsNewer(candidate, current string) bool {
+	c, cur := Canonical(candidate), Canonical(current)
+	if c == "" || cur == "" {
+		return false
+	}
+	return semver.Compare(c, cur) > 0
+}
 
-	v2 := strings.Split(common.VERSION, ".")
-
-	for len(v1) < len(v2) {
-		v1 = append(v1, "0")
+// Canonical returns v with a "v" prefix if it is valid semver, else "".
+func Canonical(v string) string {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return ""
 	}
-	for len(v2) < len(v1) {
-		v2 = append(v2, "0")
+	if !strings.HasPrefix(v, "v") {
+		v = "v" + v
 	}
-	for i := 0; i < len(v1); i++ {
-		a, _ := strconv.Atoi(v1[i])
-		b, _ := strconv.Atoi(v2[i])
-		if a > b {
-			return true, version
-		}
-		if a < b {
-			return false, version
-		}
+	if !semver.IsValid(v) {
+		return ""
 	}
-	return false, version
+	return v
 }
