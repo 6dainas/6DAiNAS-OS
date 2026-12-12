@@ -490,10 +490,20 @@ EOF
 atomic_install "$suricata_config_tmp" "$SURICATA_CONFIG" 0640
 
 suricata_dropin_tmp="$BACKUP_DIR/6dainas-security.conf"
+# The packaged unit differs between releases: Suricata 6 ships Type=forking
+# with PIDFile=/run/suricata.pid, Suricata 8 (Ubuntu 26.04) ships Type=notify
+# with PIDFile=/var/run/suricata/suricata.pid. Overriding only ExecStart left
+# systemd waiting on a PID file the daemon never wrote ("did not take the
+# steps required by its unit configuration"). Pin the whole start protocol so
+# Type, PIDFile and --pidfile always agree, whatever the package ships.
+# Suricata -D forks and its parent exits only once the engine is running.
 cat > "$suricata_dropin_tmp" <<EOF
 [Service]
+Type=forking
+RuntimeDirectory=suricata
+PIDFile=/run/suricata/suricata.pid
 ExecStart=
-ExecStart=/usr/bin/suricata -D -c /etc/suricata/suricata.yaml --include /etc/suricata/6dainas-security.yaml --af-packet=$capture_interface --pidfile /run/suricata.pid
+ExecStart=/usr/bin/suricata -D -c /etc/suricata/suricata.yaml --include /etc/suricata/6dainas-security.yaml --af-packet=$capture_interface --pidfile /run/suricata/suricata.pid
 EOF
 atomic_install "$suricata_dropin_tmp" "$SURICATA_DROPIN" 0644
 
@@ -645,6 +655,25 @@ suricata -T -c "$(rooted /etc/suricata/suricata.yaml)" \
     --af-packet="$capture_interface"
 fail2ban-client -t
 
+# Print what systemd knows about a sensor that failed to start, so the
+# install log carries the cause instead of only "see journalctl".
+report_unit_failure() {
+    local unit=$1
+    log "$unit failed to start. systemd status and recent journal follow."
+    systemctl status --no-pager --full "$unit" 2>&1 | tail -n 20 || true
+    if command -v journalctl >/dev/null 2>&1; then
+        journalctl --no-pager -b -u "$unit" -n 40 2>&1 || true
+    fi
+}
+
+start_sensor() {
+    local unit=$1
+    if ! systemctl enable --now "$unit"; then
+        report_unit_failure "$unit"
+        return 1
+    fi
+}
+
 log "Releasing the staging mask on Suricata and Fail2Ban."
 for unit in suricata.service fail2ban.service; do
     unmask_unit "$unit"
@@ -664,8 +693,8 @@ if [[ "$WAS_MANAGED" == true ]]; then
         esac
     done < "$BACKUP_DIR/services.tsv"
 else
-    systemctl enable --now suricata.service
-    systemctl enable --now fail2ban.service
+    start_sensor suricata.service
+    start_sensor fail2ban.service
     systemctl is-active --quiet suricata.service
     systemctl is-active --quiet fail2ban.service
 fi
