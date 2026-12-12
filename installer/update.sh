@@ -57,7 +57,7 @@ readonly COLOUR_RESET='\e[0m'
 
 # CASAOS VARIABLES
 TARGET_ARCH=""
-TMP_ROOT=/tmp/casaos-installer
+TMP_ROOT=/tmp/6dainas-installer
 SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
 readonly DEFAULT_SIXDAINAS_VERSION="v0.6.0-beta.9"
 SIXDAINAS_VERSION="${SIXDAINAS_VERSION:-${DEFAULT_SIXDAINAS_VERSION}}"
@@ -973,7 +973,7 @@ DownloadAndInstallCasaOS() {
         ${sudo_cmd} mkdir -p ${TMP_ROOT} || Show 1 "Failed to create temporary directory"
         TMP_DIR=$(${sudo_cmd} mktemp -d -p ${TMP_ROOT} || Show 1 "Failed to create temporary directory")
 
-        pushd "${TMP_DIR}"
+        pushd "${TMP_DIR}" >/dev/null
 
         download_and_verify_packages
 
@@ -984,7 +984,7 @@ DownloadAndInstallCasaOS() {
 
         BUILD_DIR=$(realpath -e "${TMP_DIR}"/build || Show 1 "Failed to find build directory")
 
-        popd
+        popd >/dev/null
     fi
 
     SYSROOT_DIR=$(realpath -e "${BUILD_DIR}"/sysroot || Show 1 "Failed to find sysroot directory")
@@ -1111,7 +1111,7 @@ DownloadAndInstallCasaOS() {
     MIGRATION_SCRIPT_DIR=$(realpath -e "${BUILD_DIR}"/scripts/migration/script.d || Show 1 "Failed to find migration script directory")
 
     for MIGRATION_SCRIPT in "${MIGRATION_SCRIPT_DIR}"/*.sh; do
-        Show 2 "Running ${MIGRATION_SCRIPT}..."
+        Show 2 "Running migration step $(basename "${MIGRATION_SCRIPT}")..."
 
         ${sudo_cmd} bash "${MIGRATION_SCRIPT}" || Show 1 "Failed to run migration script"
 
@@ -1127,7 +1127,7 @@ DownloadAndInstallCasaOS() {
     prepare_masked_services_for_setup
 
     for SETUP_SCRIPT in "${SETUP_SCRIPT_DIR}"/*.sh; do
-        Show 2 "Running ${SETUP_SCRIPT}..."
+        Show 2 "Running setup step $(basename "${SETUP_SCRIPT}")..."
         ${sudo_cmd} bash "${SETUP_SCRIPT}" || Show 1 "Failed to run setup script"
     done
     

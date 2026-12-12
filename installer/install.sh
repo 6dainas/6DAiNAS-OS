@@ -97,9 +97,9 @@ readonly GREEN_LINE=" ${aCOLOUR[0]}───────────────
 readonly GREEN_BULLET=" ${aCOLOUR[0]}-$COLOUR_RESET"
 readonly GREEN_SEPARATOR="${aCOLOUR[0]}:$COLOUR_RESET"
 
-# CASAOS VARIABLES
+# 6DAINAS-OS VARIABLES
 TARGET_ARCH=""
-TMP_ROOT=/tmp/casaos-installer
+TMP_ROOT=/tmp/6dainas-installer
 REGION="UNKNOWN"
 SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
 readonly DEFAULT_SIXDAINAS_VERSION="v0.6.0-beta.9"
@@ -1119,13 +1119,21 @@ Provision_Local_AI() {
     return 0
 }
 
-# Download And Install CasaOS
+# A unit is present when systemd reports any unit-file state other than
+# not-found (systemctl prints nothing or "not-found" for a missing unit).
+Unit_File_Present() { # <unit>
+    local state
+    state=$(${sudo_cmd} systemctl is-enabled "$1" 2>/dev/null || true)
+    [[ -n "${state}" && "${state}" != not-found ]]
+}
+
+# Download And Install 6DAiNAS-OS
 DownloadAndInstallCasaOS() {
     if [ -z "${BUILD_DIR}" ]; then
         ${sudo_cmd} mkdir -p "${TMP_ROOT}" || Show 1 "Failed to create temporary directory"
         TMP_DIR=$(${sudo_cmd} mktemp -d -p ${TMP_ROOT} || Show 1 "Failed to create temporary directory")
 
-        pushd "${TMP_DIR}"
+        pushd "${TMP_DIR}" >/dev/null
 
         download_and_verify_packages
 
@@ -1139,7 +1147,7 @@ DownloadAndInstallCasaOS() {
         BUILD_DIR=$(${sudo_cmd} realpath -e "${TMP_DIR}"/build || Show 1 "Failed to find build directory")
         Preflight_Release_Payload "${BUILD_DIR}"
 
-        popd
+        popd >/dev/null
     fi
 
     # Everything that can fail for reasons outside this machine happens before
@@ -1151,7 +1159,15 @@ DownloadAndInstallCasaOS() {
     Begin_Install_Transaction
 
     for SERVICE in "${CASA_SERVICES[@]}"; do
-        Show 2 "Stopping ${SERVICE}..."
+        # The legacy casaos-* units exist only on hosts upgraded from CasaOS.
+        # They are always stopped and disabled, but only named when present.
+        if [[ ${SERVICE} == casaos* ]]; then
+            if Unit_File_Present "${SERVICE}"; then
+                Show 2 "Stopping legacy CasaOS service ${SERVICE}..."
+            fi
+        else
+            Show 2 "Stopping ${SERVICE}..."
+        fi
         GreyStart
         ${sudo_cmd} systemctl stop "${SERVICE}" 2>/dev/null || true
         ${sudo_cmd} systemctl disable "${SERVICE}" 2>/dev/null || true
@@ -1191,7 +1207,7 @@ DownloadAndInstallCasaOS() {
     MIGRATION_SCRIPT_DIR=$(realpath -e "${BUILD_DIR}"/scripts/migration/script.d || Show 1 "Failed to find migration script directory")
 
     for MIGRATION_SCRIPT in "${MIGRATION_SCRIPT_DIR}"/*.sh; do
-        Show 2 "Running ${MIGRATION_SCRIPT}..."
+        Show 2 "Running migration step $(basename "${MIGRATION_SCRIPT}")..."
         GreyStart
         ${sudo_cmd} bash "${MIGRATION_SCRIPT}" || Show 1 "Failed to run migration script"
         ColorReset
@@ -1215,7 +1231,7 @@ DownloadAndInstallCasaOS() {
     SETUP_SCRIPT_DIR=$(realpath -e "${BUILD_DIR}"/scripts/setup/script.d || Show 1 "Failed to find setup script directory")
 
     for SETUP_SCRIPT in "${SETUP_SCRIPT_DIR}"/*.sh; do
-        Show 2 "Running ${SETUP_SCRIPT}..."
+        Show 2 "Running setup step $(basename "${SETUP_SCRIPT}")..."
         GreyStart
         ${sudo_cmd} bash "${SETUP_SCRIPT}" || Show 1 "Failed to run setup script"
         ColorReset
