@@ -136,6 +136,12 @@ case "$command_name" in
     stop)
         for unit in "${units[@]}"; do set_active "$unit" inactive; done
         ;;
+    status)
+        for unit in "${units[@]}"; do
+            printf '%s - mock\n   Active: %s\n' "$unit" "$(get_active "$unit")"
+        done
+        [[ $(get_active "${units[0]}") == active ]]
+        ;;
     daemon-reload) ;;
     *) printf 'unsupported mock systemctl command: %s\n' "$command_name" >&2; exit 2 ;;
 esac
@@ -332,6 +338,16 @@ assert_contains "$suricata_yaml" '^[[:space:]]+packet: no$'
 assert_not_contains "$suricata_yaml" '^[[:space:]]*(copy-mode|copy-iface|nfq)'
 assert_not_contains "$suricata_yaml" '^[[:space:]]+- (http|dns|flow|fileinfo):'
 assert_contains "$suricata_dropin" '--af-packet=enp0s31f6'
+# The drop-in must pin the start protocol: the packaged unit is Type=forking
+# on Suricata 6 but Type=notify with another PIDFile on Suricata 8, and an
+# ExecStart-only override left systemd waiting on a PID file never written.
+assert_contains "$suricata_dropin" '^Type=forking$'
+assert_contains "$suricata_dropin" '^RuntimeDirectory=suricata$'
+dropin_pidfile=$(sed -n 's/^PIDFile=//p' "$suricata_dropin")
+[[ "$dropin_pidfile" == /run/suricata/suricata.pid ]] || fail "unexpected PIDFile: $dropin_pidfile"
+exec_pidfile=$(sed -n 's/^ExecStart=\/usr\/bin\/suricata -D .* --pidfile \([^ ]*\)$/\1/p' "$suricata_dropin")
+[[ "$exec_pidfile" == "$dropin_pidfile" ]] || fail "Suricata --pidfile ($exec_pidfile) does not match PIDFile ($dropin_pidfile)"
+[[ $(grep -c '^ExecStart=$' "$suricata_dropin") -eq 1 ]] || fail 'packaged ExecStart is not reset exactly once'
 assert_not_contains "$suricata_dropin" '(NFQUEUE|--nfq|--copy)'
 assert_contains "$fail2ban_jail" '^backend = systemd$'
 assert_contains "$fail2ban_jail" '^banaction = nftables-multiport$'
@@ -445,6 +461,9 @@ if run_provisioner "$fresh_fail" MOCK_FAIL_ENABLE_UNIT=fail2ban.service \
     fail 'injected first-install failure unexpectedly succeeded'
 fi
 assert_contains "$fresh_fail/output" 'Rollback complete'
+# A sensor that fails to start puts systemd's own status in the install log.
+assert_contains "$fresh_fail/output" 'fail2ban\.service failed to start'
+assert_contains "$fresh_fail/commands.log" '^systemctl status --no-pager --full fail2ban\.service$'
 for unit in suricata.service fail2ban.service; do
     [[ ! -e "$fresh_fail/state/$unit.runtime-mask" ]] || fail "$unit runtime mask survived first-install rollback"
     [[ $(<"$fresh_fail/state/$unit.policy") == masked ]] || fail "$unit was not left inert after first-install rollback"
