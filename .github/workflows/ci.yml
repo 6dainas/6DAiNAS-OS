@@ -191,6 +191,9 @@ jobs:
           tests=(tests/installer/*.test.mjs)
           if (( ${#tests[@]} )); then node --test "${tests[@]}"; fi
 
+      - name: Security sensor provisioner tests
+        run: bash tests/security-telemetry/provision-security-sensors.sh
+
   ui:
     name: UI (lint, test, build) and app catalog
     needs: changes

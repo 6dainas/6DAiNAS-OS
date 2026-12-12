@@ -181,24 +181,49 @@ service_state 6dainas.service
 TRANSACTION_ACTIVE=true
 ROLLBACK_RUNNING=false
 
+# The staging mask below is a runtime mask (/run/systemd/system/<unit> ->
+# /dev/null). A plain `systemctl unmask` only removes the persistent mask in
+# /etc/systemd/system and leaves the runtime one in place, after which
+# `systemctl enable` fails with "Unit ... is masked". Always clear both layers.
+unmask_unit() {
+    local unit=$1
+    systemctl unmask --runtime "$unit" >/dev/null 2>&1 || true
+    systemctl unmask "$unit" >/dev/null 2>&1 || true
+}
+
+unit_is_masked() {
+    case "$(systemctl is-enabled "$1" 2>/dev/null || true)" in
+        masked|masked-runtime) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# Rollback runs from the EXIT trap. There, a bare `return` can report the
+# failing status that fired the trap (bash version dependent), which marked a
+# clean rollback "incomplete". Every return below is therefore explicit.
 restore_service_state() {
     local unit=$1 policy=$2 active=$3
-    systemctl unmask "$unit" >/dev/null 2>&1 || true
+    unmask_unit "$unit"
     case "$policy" in
         enabled|enabled-runtime|linked|linked-runtime|alias)
             systemctl enable "$unit" >/dev/null 2>&1 || true
             ;;
-        masked|masked-runtime)
+        masked)
             systemctl stop "$unit" >/dev/null 2>&1 || true
             systemctl mask "$unit" >/dev/null 2>&1 || true
-            return
+            return 0
+            ;;
+        masked-runtime)
+            systemctl stop "$unit" >/dev/null 2>&1 || true
+            systemctl mask --runtime "$unit" >/dev/null 2>&1 || true
+            return 0
             ;;
         not-found)
             # Packages installed by a failed transaction may remain cached on
             # disk, but their services must remain inert.
             systemctl disable "$unit" >/dev/null 2>&1 || true
             systemctl mask "$unit" >/dev/null 2>&1 || true
-            return
+            return 0
             ;;
         *) systemctl disable "$unit" >/dev/null 2>&1 || true ;;
     esac
@@ -620,8 +645,16 @@ suricata -T -c "$(rooted /etc/suricata/suricata.yaml)" \
     --af-packet="$capture_interface"
 fail2ban-client -t
 
+log "Releasing the staging mask on Suricata and Fail2Ban."
+for unit in suricata.service fail2ban.service; do
+    unmask_unit "$unit"
+done
 systemctl daemon-reload
-systemctl unmask suricata.service fail2ban.service >/dev/null
+for unit in suricata.service fail2ban.service; do
+    if unit_is_masked "$unit"; then
+        die "$unit is still masked after releasing the staging mask."
+    fi
+done
 if [[ "$WAS_MANAGED" == true ]]; then
     while IFS=$'\t' read -r unit policy active; do
         case "$unit" in
