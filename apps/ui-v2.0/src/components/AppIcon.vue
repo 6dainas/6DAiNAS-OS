@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   MemoryStick,
   Network,
+  ServerCog,
   ShieldAlert,
   ShieldCheck,
   ShoppingBag,
@@ -33,6 +34,7 @@ defineProps<{
 
 const icons: Record<IconName, Component> = {
   activity: Activity,
+  admin: ServerCog,
   alert: ShieldAlert,
   analytics: BarChart3,
   apps: AppWindow,

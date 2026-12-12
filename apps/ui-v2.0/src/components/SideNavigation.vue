@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { ChevronDown, ChevronRight, LogOut, PanelLeftClose, PanelLeftOpen, Settings, X } from '@lucide/vue'
 import AppIcon from './AppIcon.vue'
 import { useHomePreferences } from '@/composables/use-home-preferences'
-import { navigationGroups, navigationPath, navigationTab, type NavigationChild, type NavigationEntry } from '@/data/navigation'
+import { navigationPath, navigationTab, visibleNavigationGroups, type NavigationChild, type NavigationEntry } from '@/data/navigation'
 import logoUrl from '../../../../docs/6DAINAS-Assets/Logo/logo/6dainas-white.svg'
 
 /*
@@ -43,23 +43,33 @@ const initial = computed(() => props.userName.trim().charAt(0).toUpperCase() || 
 const { preferences: homePreferences } = useHomePreferences()
 const outline = computed(() => (props.collapsed ? CURVE_RAIL : CURVE))
 
+// The Admin group shows only to an administrator.
+const groups = computed(() => visibleNavigationGroups(props.userRole))
+
+/** An entry with a tree is lit when one of its sub-items is, so a tree over tabs of other pages lights only for those tabs. */
 function entryActive(entry: NavigationEntry): boolean {
-  if (navigationPath(entry.href) === props.currentPath) return true
-  return Boolean(entry.children?.some((child) => navigationPath(child.href) === props.currentPath))
+  if (entry.children) return entry.children.some((child) => childActive(entry, child))
+  return navigationPath(entry.href) === props.currentPath
 }
 
-/** A sub-item is lit for its page, and when it names a tab, for that tab; no tab in the address means the first. */
+/**
+ * A sub-item is lit for its page, and when it names a tab, for that tab. In a tree over the tabs
+ * of one page (Storage), no tab in the address means the first; a tree over several pages has no such default.
+ */
 function childActive(entry: NavigationEntry, child: NavigationChild): boolean {
   if (navigationPath(child.href) !== props.currentPath) return false
   const tab = navigationTab(child.href)
   if (!tab) return true
-  return tab === (props.currentTab ?? navigationTab(entry.children?.[0]?.href ?? ''))
+  if (props.currentTab) return tab === props.currentTab
+  const children = entry.children ?? []
+  const onePage = children.every((other) => navigationPath(other.href) === navigationPath(children[0]!.href))
+  return onePage && tab === navigationTab(children[0]!.href)
 }
 
 // A sub-menu opens by itself for the page you are on; after that it stays as you leave it.
 const openEntry = ref<string | null>(null)
 watch(() => props.currentPath, () => {
-  const owner = navigationGroups.flatMap((group) => group.items).find((entry) => entry.children && entryActive(entry))
+  const owner = groups.value.flatMap((group) => group.items).find((entry) => entry.children && entryActive(entry))
   if (owner) openEntry.value = owner.label
 }, { immediate: true })
 
@@ -130,7 +140,7 @@ function toggleEntry(entry: NavigationEntry): void {
         </button>
 
         <nav class="curved-nav-list">
-          <template v-for="group in navigationGroups" :key="group.label">
+          <template v-for="group in groups" :key="group.label">
             <div class="nav-group-label"><span>{{ group.label }}</span></div>
             <template v-for="entry in group.items" :key="entry.label">
               <button

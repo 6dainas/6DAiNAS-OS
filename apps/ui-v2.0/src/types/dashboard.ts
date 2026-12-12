@@ -1,5 +1,6 @@
 export type IconName =
   | 'activity'
+  | 'admin'
   | 'alert'
   | 'analytics'
   | 'apps'

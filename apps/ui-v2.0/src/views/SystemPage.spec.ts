@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import SystemPage from './SystemPage.vue'
 
 const service = vi.hoisted(() => ({
@@ -87,6 +88,7 @@ describe('SystemPage', () => {
     MockWebSocket.instances = []
     xterm.terminals.length = 0
     service.getLogs.mockReset().mockResolvedValue(LOGS)
+    appLogs.getLogs.mockReset().mockResolvedValue('')
     service.checkSshLogin.mockReset().mockResolvedValue(undefined)
     service.terminalSocketUrl.mockReset().mockReturnValue('ws://nas/v1/sys/wsssh?cols=100&rows=30')
     service.terminalLoginMessage.mockReset().mockImplementation((c: { username: string, password: string, port: number }) => JSON.stringify({ type: 'login', username: c.username, password: c.password, port: String(c.port) }))
@@ -95,6 +97,24 @@ describe('SystemPage', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it('opens the tab the address names, and keeps the address in step', async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/system', component: SystemPage }] })
+    await router.push('/system?tab=terminal')
+    const wrapper = mount(SystemPage, { global: { plugins: [router] }, attachTo: document.body })
+    await flushPromises()
+    expect(wrapper.get('#system-tab-terminal').attributes('aria-selected')).toBe('true')
+    expect(wrapper.get('#system-panel-terminal').isVisible()).toBe(true)
+
+    await wrapper.get('#system-tab-logs').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBe('logs')
+
+    await router.push('/system?tab=apps')
+    await flushPromises()
+    expect(wrapper.get('#system-tab-apps').attributes('aria-selected')).toBe('true')
+    wrapper.unmount()
   })
 
   it('opens on the system log and switches tabs with accessible tab state', async () => {

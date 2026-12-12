@@ -14,6 +14,8 @@ export interface NavigationEntry extends NavigationItem {
 export interface NavigationGroup {
   label: string
   items: NavigationEntry[]
+  /** Shown only to an administrator. */
+  adminOnly?: boolean
 }
 
 /** The sidebar, in the order and grouping of the UI 2.0 final design. */
@@ -61,7 +63,30 @@ export const navigationGroups: NavigationGroup[] = [
       { label: 'Marketplace', icon: 'marketplace', href: '/ui-v2/#/marketplace' },
     ],
   },
+  {
+    // The administrator's controls live on tabs of Settings and Logs; this group puts them in reach.
+    label: 'Admin',
+    adminOnly: true,
+    items: [
+      {
+        label: 'System',
+        icon: 'admin',
+        href: '/ui-v2/#/settings?tab=system',
+        children: [
+          { label: 'Updates and power', href: '/ui-v2/#/settings?tab=system' },
+          { label: 'Port and USB', href: '/ui-v2/#/settings?tab=general' },
+          { label: 'Terminal', href: '/ui-v2/#/system?tab=terminal' },
+        ],
+      },
+    ],
+  },
 ]
+
+/** The sidebar groups this user sees: the Admin group only for an administrator. */
+export function visibleNavigationGroups(role?: string): NavigationGroup[] {
+  const admin = role?.trim().toLowerCase() === 'admin'
+  return navigationGroups.filter((group) => !group.adminOnly || admin)
+}
 
 /** The route path of a sidebar link: '/ui-v2/#/files' gives '/files', and '/ui-v2/#/storage?tab=drives' gives '/storage'. */
 export function navigationPath(href: string): string {

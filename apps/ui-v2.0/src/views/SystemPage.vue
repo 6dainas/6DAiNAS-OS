@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { inject, nextTick, ref, watch } from 'vue'
+import { routeLocationKey, routerKey } from 'vue-router'
 import AppLogsPanel from '@/components/AppLogsPanel.vue'
 import SystemLogsPanel from '@/components/SystemLogsPanel.vue'
 import SystemTerminalPanel from '@/components/SystemTerminalPanel.vue'
@@ -13,7 +14,18 @@ const tabs: { id: SystemTab; label: string }[] = [
   { id: 'apps', label: 'App logs' },
   { id: 'terminal', label: 'Terminal' },
 ]
-const activeTab = ref<SystemTab>('logs')
+// ?tab= opens a tab (the sidebar's Admin › Terminal), and picking one keeps the address in step. The router is optional.
+const router = inject(routerKey, null)
+const route = inject(routeLocationKey, null)
+const tabFromAddress = (value: unknown): SystemTab => (tabs.some((tab) => tab.id === value) ? value as SystemTab : 'logs')
+const activeTab = ref<SystemTab>(tabFromAddress(route?.query.tab))
+watch(() => route?.query.tab, (tab) => {
+  activeTab.value = tabFromAddress(tab)
+})
+watch(activeTab, (tab) => {
+  if (!router || !route || tabFromAddress(route.query.tab) === tab) return
+  void router.replace({ query: { tab } })
+})
 const tabButtons = ref<HTMLButtonElement[]>([])
 
 function selectTab(id: SystemTab): void {
