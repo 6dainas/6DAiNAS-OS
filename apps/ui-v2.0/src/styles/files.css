@@ -104,3 +104,20 @@
   .fm-commands .ui-button { padding: 0 10px; }
   .fm-hint { display: none; }
 }
+
+/* Upload: progress, and the hint shown while files are dragged over the list. */
+.fm-upload-progress progress { flex: 0 0 120px; height: 6px; margin-left: auto; accent-color: var(--accent); }
+.fm-list { position: relative; }
+.fm-list.drop-active { outline: 2px dashed var(--accent); outline-offset: -6px; }
+.fm-drop-hint { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: inherit; background: color-mix(in srgb, var(--popover) 88%, transparent); color: var(--text); font-weight: 600; pointer-events: none; }
+
+/* Share dialog: the addresses and the account to sign in with. */
+.fm-share-dialog { width: min(560px, 100%); }
+.fm-share-fields { display: grid; gap: 10px; margin: 0; }
+.fm-share-fields div { display: grid; gap: 4px; }
+.fm-share-fields dt { color: var(--text-soft); font-size: var(--font-size-body-small); }
+.fm-share-fields dd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.fm-share-fields code { flex: 1 1 200px; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--text); overflow-wrap: anywhere; user-select: all; }
+.fm-share-change { display: grid; gap: 8px; }
+.fm-share-change summary { cursor: pointer; color: var(--text); font-size: var(--font-size-body-small); }
+.fm-share-change[open] { padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-md); }

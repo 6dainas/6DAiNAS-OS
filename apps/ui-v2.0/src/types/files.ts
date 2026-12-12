@@ -34,3 +34,9 @@ export interface FileClipboard {
   type: 'copy' | 'move'
   entries: FileEntry[]
 }
+
+/** The account a computer signs in with to open the NAS's SMB shares. */
+export interface ShareAccount {
+  username: string
+  password: string
+}
