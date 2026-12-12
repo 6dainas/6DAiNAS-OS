@@ -19,6 +19,10 @@
 .storage-members strong { color: var(--text); }
 .storage-members span { color: var(--text-muted); }
 .storage-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
+.storage-action-wrap { display: inline-flex; }
+.storage-action-wrap .ui-button:disabled { pointer-events: none; }
+.storage-action-wrap:has(.ui-button:disabled) { cursor: not-allowed; }
+.storage-action-hint { margin: 0; color: var(--text-muted); font-size: var(--font-size-caption); }
 
 .storage-unused { flex-wrap: wrap; }
 .storage-unused strong { color: var(--text); }

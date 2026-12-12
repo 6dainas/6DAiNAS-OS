@@ -166,6 +166,10 @@ function volumeActionReason(volume: StorageVolume): string {
   return ''
 }
 
+function volumeHintId(volume: StorageVolume): string {
+  return `storage-action-hint-${volume.id.replace(/[^A-Za-z0-9_-]/g, '-')}`
+}
+
 function nextStorageName(): string {
   const numbers = volumes.value
     .map((volume) => /^Storage(\d+)$/.exec(volume.name)?.[1])
@@ -333,9 +337,15 @@ onMounted(() => { void refreshStorage(Boolean(snapshot.value)) })
               <p class="storage-note">{{ formatBytes(volume.available) }} free · <span class="storage-fs">{{ volume.fsType || 'unknown' }}</span> · {{ volume.mountPoint }}<template v-if="volume.fsType.toLowerCase() === 'ext4'"> · EXT4 reserves about 1% of space</template></p>
               <p class="storage-note muted">{{ volume.diskModel || 'Unknown drive' }}<template v-if="volume.deviceName"> ({{ volume.deviceName }})</template><template v-if="volume.isSystem"> · Holds 6DAiNAS-OS and app data.</template></p>
               <div class="storage-actions">
-                <button class="ui-button" type="button" :disabled="Boolean(volumeActionReason(volume))" :title="volumeActionReason(volume) || undefined" :aria-label="`Format ${volume.name}`" @click="openDialog({ kind: 'format', volume })"><Eraser :size="14" aria-hidden="true" /> Format</button>
-                <button class="ui-button danger" type="button" :disabled="Boolean(volumeActionReason(volume))" :title="volumeActionReason(volume) || undefined" :aria-label="`Remove ${volume.name}`" @click="openDialog({ kind: 'remove', volume })"><Trash2 :size="14" aria-hidden="true" /> Remove</button>
+                <!-- A disabled button gets no hover events in some browsers, so the tooltip sits on a wrapper. -->
+                <span class="storage-action-wrap" :title="volumeActionReason(volume) || undefined">
+                  <button class="ui-button" type="button" :disabled="Boolean(volumeActionReason(volume))" :aria-label="`Format ${volume.name}`" :aria-describedby="volumeActionReason(volume) ? volumeHintId(volume) : undefined" @click="openDialog({ kind: 'format', volume })"><Eraser :size="14" aria-hidden="true" /> Format</button>
+                </span>
+                <span class="storage-action-wrap" :title="volumeActionReason(volume) || undefined">
+                  <button class="ui-button danger" type="button" :disabled="Boolean(volumeActionReason(volume))" :aria-label="`Remove ${volume.name}`" :aria-describedby="volumeActionReason(volume) ? volumeHintId(volume) : undefined" @click="openDialog({ kind: 'remove', volume })"><Trash2 :size="14" aria-hidden="true" /> Remove</button>
+                </span>
               </div>
+              <p v-if="volumeActionReason(volume)" :id="volumeHintId(volume)" class="storage-action-hint">{{ volumeActionReason(volume) }}</p>
             </article>
           </div>
 

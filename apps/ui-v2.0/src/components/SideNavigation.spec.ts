@@ -10,6 +10,13 @@ function render(props: Record<string, unknown> = {}) {
 }
 
 describe('curved sidebar', () => {
+  it('takes you to the dashboard from the logo', () => {
+    const home = render({ currentPath: '/storage' }).get('.curved-nav-top a.nav-home')
+    expect(home.attributes('href')).toBe('/ui-v2/#/')
+    expect(home.attributes('aria-label')).toBe('6DAINAS dashboard')
+    expect(home.find('.nav-logo img').exists()).toBe(true)
+  })
+
   it('groups the links and marks the current page', () => {
     const nav = render({ currentPath: '/files' })
     expect(nav.findAll('.nav-group-label').map((label) => label.text())).toEqual(['Workspace', 'Monitor', '6D AI', 'Admin'])
