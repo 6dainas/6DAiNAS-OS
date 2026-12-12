@@ -2,9 +2,17 @@
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-provisioner="$repo_root/installer/security/provision-security.sh"
 test_root=$(mktemp -d /tmp/6dainas-security-provision-test-XXXXXX)
 trap 'find "$test_root" -depth -delete 2>/dev/null || true' EXIT
+
+# The scripts are tracked without the executable bit; packaging sets it.
+# Stage executable copies so the stable entrypoint can exec its sibling.
+provisioner_dir="$test_root/provisioner"
+mkdir -p "$provisioner_dir"
+for script in provision-security.sh provision-security-sensors.sh; do
+    install -m 0755 "$repo_root/installer/security/$script" "$provisioner_dir/$script"
+done
+provisioner="$provisioner_dir/provision-security.sh"
 
 fail() {
     printf 'FAIL: %s\n' "$*" >&2
@@ -34,41 +42,76 @@ set -euo pipefail
 printf 'systemctl %s\n' "$*" >> "$MOCK_COMMAND_LOG"
 state_dir=$MOCK_STATE_DIR
 mkdir -p "$state_dir"
+# Unit-file state has two layers, as in systemd: a persistent policy
+# (<unit>.policy: enabled, disabled, masked, or not-found) and an optional
+# runtime mask (<unit>.runtime-mask, i.e. /run/systemd/system/<unit> ->
+# /dev/null). A plain `unmask` clears only the persistent layer; enable and
+# start refuse a unit masked in either layer.
 policy_file() { printf '%s/%s.policy\n' "$state_dir" "${1//\//_}"; }
+runtime_mask_file() { printf '%s/%s.runtime-mask\n' "$state_dir" "${1//\//_}"; }
 active_file() { printf '%s/%s.active\n' "$state_dir" "${1//\//_}"; }
 get_policy() { local f; f=$(policy_file "$1"); [[ -f "$f" ]] && cat "$f" || printf 'not-found\n'; }
 get_active() { local f; f=$(active_file "$1"); [[ -f "$f" ]] && cat "$f" || printf 'inactive\n'; }
 set_policy() { printf '%s\n' "$2" > "$(policy_file "$1")"; }
 set_active() { printf '%s\n' "$2" > "$(active_file "$1")"; }
+effective_policy() {
+    if [[ -f $(runtime_mask_file "$1") ]]; then printf 'masked-runtime\n'; else get_policy "$1"; fi
+}
+is_masked() { [[ $(effective_policy "$1") == masked || $(effective_policy "$1") == masked-runtime ]]; }
 
 command_name=${1:-}
 shift || true
+runtime=false
+now=false
+units=()
+for argument in "$@"; do
+    case "$argument" in
+        --runtime) runtime=true ;;
+        --now) now=true ;;
+        -*) ;;
+        *) units+=("$argument") ;;
+    esac
+done
 case "$command_name" in
     is-enabled)
-        unit=${1:?}
-        policy=$(get_policy "$unit")
+        unit=${units[0]:?}
+        policy=$(effective_policy "$unit")
         printf '%s\n' "$policy"
         [[ "$policy" != not-found && "$policy" != disabled ]]
         ;;
     is-active)
         quiet=false
-        if [[ ${1:-} == --quiet ]]; then quiet=true; shift; fi
-        unit=${1:?}
+        [[ " $* " != *" --quiet "* ]] || quiet=true
+        unit=${units[0]:?}
         active=$(get_active "$unit")
         [[ "$quiet" == true ]] || printf '%s\n' "$active"
         [[ "$active" == active ]]
         ;;
     mask)
-        while [[ $# -gt 0 && $1 == -* ]]; do shift; done
-        for unit in "$@"; do set_policy "$unit" masked-runtime; set_active "$unit" inactive; done
+        for unit in "${units[@]}"; do
+            if [[ "$runtime" == true ]]; then
+                : > "$(runtime_mask_file "$unit")"
+            else
+                set_policy "$unit" masked
+            fi
+            [[ "$now" == false ]] || set_active "$unit" inactive
+        done
         ;;
     unmask)
-        for unit in "$@"; do set_policy "$unit" disabled; done
+        for unit in "${units[@]}"; do
+            if [[ "$runtime" == true ]]; then
+                rm -f -- "$(runtime_mask_file "$unit")"
+            elif [[ $(get_policy "$unit") == masked ]]; then
+                set_policy "$unit" disabled
+            fi
+        done
         ;;
     enable)
-        now=false
-        if [[ ${1:-} == --now ]]; then now=true; shift; fi
-        for unit in "$@"; do
+        for unit in "${units[@]}"; do
+            if is_masked "$unit"; then
+                printf 'Failed to enable unit: Unit %s is masked\n' "$unit" >&2
+                exit 1
+            fi
             if [[ "$now" == true && ${MOCK_FAIL_ENABLE_UNIT:-} == "$unit" ]]; then
                 exit 1
             fi
@@ -77,17 +120,21 @@ case "$command_name" in
         done
         ;;
     disable)
-        while [[ $# -gt 0 && $1 == -* ]]; do shift; done
-        for unit in "$@"; do set_policy "$unit" disabled; done
+        for unit in "${units[@]}"; do
+            [[ $(get_policy "$unit") == masked ]] || set_policy "$unit" disabled
+        done
         ;;
-    start)
-        for unit in "$@"; do set_active "$unit" active; done
-        ;;
-    restart)
-        for unit in "$@"; do set_active "$unit" active; done
+    start|restart)
+        for unit in "${units[@]}"; do
+            if is_masked "$unit"; then
+                printf 'Failed to start %s: Unit %s is masked.\n' "$unit" "$unit" >&2
+                exit 1
+            fi
+            set_active "$unit" active
+        done
         ;;
     stop)
-        for unit in "$@"; do set_active "$unit" inactive; done
+        for unit in "${units[@]}"; do set_active "$unit" inactive; done
         ;;
     daemon-reload) ;;
     *) printf 'unsupported mock systemctl command: %s\n' "$command_name" >&2; exit 2 ;;
@@ -310,6 +357,16 @@ enable_line=$(grep -n -m1 '^systemctl enable --now suricata.service$' "$happy/co
 assert_contains "$happy/commands.log" '^apt-get install .*fail2ban.*mmdb-bin.*nftables.*python3-systemd.*suricata.*suricata-update$'
 assert_contains "$happy/commands.log" '^suricata-update .*--no-reload --no-test --fail$'
 assert_contains "$happy/commands.log" '^systemctl restart 6dainas\.service$'
+# The staging mask is a runtime mask. It must be released with --runtime
+# (a plain unmask leaves /run/systemd/system/<unit> -> /dev/null in place).
+unmask_line=$(grep -n -m1 '^systemctl unmask --runtime suricata\.service$' "$happy/commands.log" | cut -d: -f1)
+[[ -n "$unmask_line" ]] || fail 'runtime staging mask was not released'
+(( unmask_line < enable_line )) || fail 'Suricata was enabled before its runtime mask was released'
+for unit in suricata.service fail2ban.service; do
+    [[ ! -e "$happy/state/$unit.runtime-mask" ]] || fail "$unit runtime mask survived provisioning"
+    [[ $(<"$happy/state/$unit.policy") == enabled ]] || fail "$unit is not enabled"
+    [[ $(<"$happy/state/$unit.active") == active ]] || fail "$unit is not active"
+done
 
 # A second run must converge without duplicate INI keys or changed managed
 # configuration.
@@ -373,5 +430,33 @@ cmp -s "$rollback_fixture/before.normalized" "$rollback_fixture/after.normalized
 [[ $(<"$rollback_fixture/state/fail2ban.service.policy") == enabled ]] || fail 'Fail2Ban enable policy was not restored'
 [[ $(<"$rollback_fixture/state/fail2ban.service.active") == active ]] || fail 'Fail2Ban active state was not restored'
 assert_contains "$rollback_fixture/output" 'Rollback complete'
+for unit in suricata.service fail2ban.service; do
+    [[ ! -e "$rollback_fixture/state/$unit.runtime-mask" ]] || fail "$unit runtime mask survived rollback"
+done
+
+# A failed first install (sensors not installed before the transaction)
+# leaves both sensors persistently masked and stopped, with no stray runtime
+# mask. Rerunning the provisioner on that host must recover without a
+# reinstall.
+fresh_fail="$test_root/fresh-fail"
+make_fixture "$fresh_fail"
+if run_provisioner "$fresh_fail" MOCK_FAIL_ENABLE_UNIT=fail2ban.service \
+    >"$fresh_fail/output" 2>&1; then
+    fail 'injected first-install failure unexpectedly succeeded'
+fi
+assert_contains "$fresh_fail/output" 'Rollback complete'
+for unit in suricata.service fail2ban.service; do
+    [[ ! -e "$fresh_fail/state/$unit.runtime-mask" ]] || fail "$unit runtime mask survived first-install rollback"
+    [[ $(<"$fresh_fail/state/$unit.policy") == masked ]] || fail "$unit was not left inert after first-install rollback"
+    [[ $(<"$fresh_fail/state/$unit.active") == inactive ]] || fail "$unit was left running after first-install rollback"
+done
+[[ ! -e "$fresh_fail/root/var/lib/6dainas-os/security/provision-state.env" ]] \
+    || fail 'first-install rollback left provisioner state behind'
+run_provisioner "$fresh_fail" >"$fresh_fail/retry-output" 2>&1 \
+    || fail 'rerun after a rolled-back first install did not recover'
+for unit in suricata.service fail2ban.service; do
+    [[ $(<"$fresh_fail/state/$unit.policy") == enabled ]] || fail "$unit is not enabled after recovery"
+    [[ $(<"$fresh_fail/state/$unit.active") == active ]] || fail "$unit is not active after recovery"
+done
 
 printf 'PASS: security sensor provisioning is root-only, passive, private, idempotent, validated before enable, and rollback-safe\n'
