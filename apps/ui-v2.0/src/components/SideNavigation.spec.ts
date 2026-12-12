@@ -12,11 +12,51 @@ function render(props: Record<string, unknown> = {}) {
 describe('curved sidebar', () => {
   it('groups the links and marks the current page', () => {
     const nav = render({ currentPath: '/files' })
-    expect(nav.findAll('.nav-group-label').map((label) => label.text())).toEqual(['Workspace', 'Monitor', '6D AI'])
+    expect(nav.findAll('.nav-group-label').map((label) => label.text())).toEqual(['Workspace', 'Monitor', '6D AI', 'Admin'])
     const current = nav.get('a[aria-current="page"]')
     expect(current.text()).toBe('Files')
     expect(current.attributes('href')).toBe('/ui-v2/#/files')
     expect(nav.text()).not.toContain('File Manager')
+  })
+
+  it('gives an administrator an Admin group that reaches updates, power, port, USB and the terminal', async () => {
+    const nav = render({ currentPath: '/' })
+    const system = nav.findAll('button').find((button) => button.text() === 'System')!
+    expect(system.attributes('aria-expanded')).toBe('false')
+    expect(system.classes()).not.toContain('active')
+    await system.trigger('click')
+    expect(nav.findAll('.nav-tree a').map((link) => [link.text(), link.attributes('href')])).toEqual([
+      ['Updates and power', '/ui-v2/#/settings?tab=system'],
+      ['Port and USB', '/ui-v2/#/settings?tab=general'],
+      ['Terminal', '/ui-v2/#/system?tab=terminal'],
+    ])
+  })
+
+  it('hides the Admin group from anyone who is not an administrator', () => {
+    for (const userRole of ['User', undefined]) {
+      const nav = render({ userRole })
+      expect(nav.findAll('.nav-group-label').map((label) => label.text())).toEqual(['Workspace', 'Monitor', '6D AI'])
+      expect(nav.text()).not.toContain('Updates and power')
+    }
+    expect(render({ userRole: 'ADMIN' }).findAll('.nav-group-label').map((label) => label.text())).toContain('Admin')
+  })
+
+  it('lights the Admin tree only for the tabs it links to', () => {
+    const updates = render({ currentPath: '/settings', currentTab: 'system' })
+    expect(updates.findAll('button').find((button) => button.text() === 'System')!.classes()).toContain('active')
+    expect(updates.get('.nav-tree a[aria-current="page"]').text()).toBe('Updates and power')
+
+    // Settings opens on Profile and sign-in; the Admin tree stays dark there and on the plain Logs page.
+    for (const props of [{ currentPath: '/settings' }, { currentPath: '/settings', currentTab: 'profile' }, { currentPath: '/system' }]) {
+      const nav = render(props)
+      expect(nav.findAll('button').find((button) => button.text() === 'System')!.classes()).not.toContain('active')
+      expect(nav.find('.nav-tree').exists()).toBe(false)
+    }
+    const logs = render({ currentPath: '/system' })
+    expect(logs.get('a[aria-current="page"]').text()).toBe('Logs')
+
+    const terminal = render({ currentPath: '/system', currentTab: 'terminal' })
+    expect(terminal.get('.nav-tree a[aria-current="page"]').text()).toBe('Terminal')
   })
 
   it('shows the profile, and asks to edit it or sign out', async () => {
