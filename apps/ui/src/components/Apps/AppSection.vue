@@ -107,6 +107,7 @@ import business_ShowNewAppTag from '@/mixins/app/Business_ShowNewAppTag'
 import business_LinkApp from '@/mixins/app/Business_LinkApp'
 import isEqual from 'lodash/isEqual'
 import { ice_i18n } from '@/mixins/base/common-i18n'
+import { ATTACK_MAP_APP_NAME } from '@/mixins/app/system_apps'
 
 const SYNCTHING_STORE_ID = 74
 
@@ -129,6 +130,17 @@ const builtInApplications = [
 			en_us: 'Files'
 		},
 		icon: require(`@/assets/img/app/files.svg`),
+		status: 'running',
+		app_type: 'system'
+	},
+	{
+		// Shortcut to the Cyber Attack Map on UI 2.0's Security page.
+		id: '3',
+		name: ATTACK_MAP_APP_NAME,
+		title: {
+			en_us: 'Attack Map'
+		},
+		icon: require(`@/assets/img/app/attackmap.svg`),
 		status: 'running',
 		app_type: 'system'
 	}
