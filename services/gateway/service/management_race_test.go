@@ -80,8 +80,8 @@ func TestConcurrentRouteRegistrationAndProxying(t *testing.T) {
 	if len(saved) != writers*routesEach {
 		t.Fatalf("routes.json has %d routes, want %d", len(saved), writers*routesEach)
 	}
-	if info, _ := os.Stat(path); info.Mode().Perm() != 0o600 {
-		t.Fatalf("routes.json mode = %v, want 0600", info.Mode().Perm())
+	if info, _ := os.Stat(path); info.Mode().Perm() != 0o640 {
+		t.Fatalf("routes.json mode = %v, want 0640", info.Mode().Perm())
 	}
 	if leftovers, _ := filepath.Glob(filepath.Join(state.GetRuntimePath(), ".routes.json.tmp-*")); len(leftovers) > 0 {
 		t.Fatalf("temporary files left behind: %v", leftovers)

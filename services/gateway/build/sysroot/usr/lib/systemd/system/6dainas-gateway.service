@@ -3,7 +3,12 @@ After=network.target
 Description=6DAiNAS Gateway
 
 [Service]
+# Runs as root ("+"): accounts, shared-directory modes and moving this
+# service's state to places its own user may write (#24).
+ExecStartPre=+/bin/bash /usr/share/6dainas-os/shell/prepare-service-user.sh gateway
 ExecStartPre=/usr/bin/6dainas-gateway -v
+User=6dainas-gateway
+Group=6dainas
 ExecStart=/usr/bin/6dainas-gateway
 PIDFile=/var/run/6dainas-os/gateway.pid
 Restart=always
@@ -11,17 +16,17 @@ Type=notify
 
 # Sandboxing (#24). This service doesn't mount anything, manage Samba or use
 # Docker, so it gets a private mount namespace and a read-only /usr and /etc.
-# It writes only its config in /etc/6dainas-os plus /var/lib/6dainas-os,
-# /var/log/6dainas-os and /run/6dainas-os (not affected by ProtectSystem=full).
-# CAP_NET_BIND_SERVICE lets it listen on port 80.
+# It runs as 6dainas-gateway and writes only its config in
+# /etc/6dainas-os/gateway.d (/etc/6dainas-os/gateway.ini links there), its files
+# in /run/6dainas-os and its log. CAP_NET_BIND_SERVICE, its only capability,
+# lets it listen on port 80.
 # SystemCallArchitectures=native is left out: the 32-bit ARM build also runs
 # on 64-bit kernels (Raspberry Pi OS, for one).
-# It still runs as root: a dedicated user also needs installer and
-# directory-ownership changes (see #24).
 NoNewPrivileges=yes
-CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+AmbientCapabilities=CAP_NET_BIND_SERVICE
 ProtectSystem=full
-ReadWritePaths=-/etc/6dainas-os
+ReadWritePaths=-/etc/6dainas-os/gateway.d
 ProtectHome=read-only
 PrivateTmp=yes
 PrivateDevices=yes

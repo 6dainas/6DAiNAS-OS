@@ -206,7 +206,7 @@ func updateRevocations(change func(*revocationState)) error {
 		return err
 	}
 	file := TokenRevocationFile()
-	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(file), 0o750); err != nil {
 		return err
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(file), ".token-revocations-*")
@@ -214,7 +214,10 @@ func updateRevocations(change func(*revocationState)) error {
 		return err
 	}
 	defer os.Remove(tmp.Name())
-	if err := tmp.Chmod(0o600); err != nil {
+	// 0640: the gateway, which runs as its own user in the 6dainas group,
+	// checks roles and revoked tokens too (#24). The user service writes
+	// it with that group.
+	if err := tmp.Chmod(0o640); err != nil {
 		tmp.Close()
 		return err
 	}

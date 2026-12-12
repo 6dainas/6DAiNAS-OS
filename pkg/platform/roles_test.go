@@ -137,7 +137,7 @@ func TestRoleFileIsPrivate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0o600 {
-		t.Fatalf("mode %v, want 0600", info.Mode().Perm())
+	if info.Mode().Perm() != 0o640 {
+		t.Fatalf("mode %v, want 0640", info.Mode().Perm())
 	}
 }

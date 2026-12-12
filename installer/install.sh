@@ -1234,6 +1234,13 @@ DownloadAndInstallCasaOS() {
         /var/run/6dainas-os \
         || Show 1 "Failed to create 6dainas-os runtime/log/lib directories"
 
+    # The gateway, message bus and user service run as their own users (#24).
+    # systemd resolves User= before it runs any ExecStartPre=, so the accounts
+    # (and the shared runtime and log directories) must exist before those
+    # services start.
+    ${sudo_cmd} bash /usr/share/6dainas-os/shell/prepare-service-user.sh accounts \
+        || Show 1 "Failed to create the 6DAiNAS-OS service accounts."
+
     [[ -f "${SECURITY_SENSOR_PROVISIONER}" && ! -L "${SECURITY_SENSOR_PROVISIONER}" && \
        -x "${SECURITY_SENSOR_PROVISIONER}" ]] \
         || Show 1 "Installed security provisioner is missing or not executable."
