@@ -4,7 +4,7 @@
 # @Date: 2022-08-25 11:41:22
  # @LastEditors: LinkLeong
  # @LastEditTime: 2022-08-31 17:54:17
- # @FilePath: /CasaOS/build/scripts/setup/service.d/casaos/debian/setup-casaos.sh
+ # @FilePath: build/scripts/setup/service.d/6dainas/debian/setup-6dainas.sh
 # @Description:
 
 # @Website: https://www.casaos.io
