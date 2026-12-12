@@ -103,8 +103,10 @@ function toggleEntry(entry: NavigationEntry): void {
 
       <div class="curved-nav-content">
         <div class="curved-nav-top">
-          <span class="nav-chip nav-logo" aria-hidden="true"><img :src="logoUrl" alt=""></span>
-          <strong class="nav-brand nav-label">6DAINAS</strong>
+          <a class="nav-home" href="/ui-v2/#/" aria-label="6DAINAS dashboard">
+            <span class="nav-chip nav-logo" aria-hidden="true"><img :src="logoUrl" alt=""></span>
+            <strong class="nav-brand nav-label" aria-hidden="true">6DAINAS</strong>
+          </a>
           <button
             class="nav-chip nav-toggle"
             type="button"

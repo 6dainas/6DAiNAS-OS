@@ -238,6 +238,11 @@ html[data-glow-pattern='top'] .curved-nav-outline stop:last-child { stop-opacity
 }
 .nav-logo img { display: block; width: 20px; height: 20px; object-fit: contain; }
 .nav-brand { font-size: 12px; font-weight: 650; letter-spacing: 0.24em; color: var(--text-soft); }
+/* the logo and name link to the dashboard without changing the header layout */
+.nav-home { display: contents; color: inherit; text-decoration: none; cursor: pointer; }
+.nav-home:hover .nav-brand { color: var(--text); }
+.nav-home:focus-visible { outline: none; }
+.nav-home:focus-visible .nav-logo { box-shadow: var(--focus-ring); }
 .nav-toggle,
 .nav-close { margin-left: auto; border-color: var(--line); cursor: pointer; }
 .nav-toggle:hover,
