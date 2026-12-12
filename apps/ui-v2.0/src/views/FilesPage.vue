@@ -3,13 +3,13 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AlertTriangle, Archive, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ClipboardPaste, Code2, Copy,
   File, FileAudio, FileImage, FileText, FileVideo, Folder, FolderPlus, HardDrive, Link2, Network, Pencil, Plus, RefreshCw,
-  Scissors, Server, Trash2, Upload, Users, X,
+  Scissors, Server, Share2, Trash2, Unlink, Upload, Users, X,
 } from '@lucide/vue'
 import type { Component } from 'vue'
 import { useFiles } from '@/composables/use-files'
 import { useModalFocus } from '@/composables/use-modal-focus'
 import { filesService } from '@/services/files'
-import type { FileClipboard, FileEntry, FileKind } from '@/types/files'
+import type { FileClipboard, FileEntry, FileKind, ShareAccount } from '@/types/files'
 
 /*
  * Files, UI 2.0 final design: it works like a desktop file manager.
@@ -20,6 +20,14 @@ import type { FileClipboard, FileEntry, FileKind } from '@/types/files'
  *
  * Delete is permanent: the server has no recycle bin yet. One file needs one
  * confirmation; a folder or several items need the phrase typed.
+ *
+ * Upload has its own button, and files can be dropped on the list. Each file
+ * is sent on its own, so one that already exists is skipped, not overwritten,
+ * and the rest still go up.
+ *
+ * Share puts a folder on the network over SMB (Samba), as the classic
+ * dashboard does, and shows the addresses and the share account to sign in
+ * with. Stop sharing leaves the folder and its files in place.
  */
 
 type SortMode = 'name-asc' | 'name-desc' | 'modified-desc' | 'size-desc'
@@ -57,8 +65,21 @@ const renameError = ref('')
 const deleteOpen = ref(false)
 const deletePhrase = ref('')
 const uploadInput = ref<HTMLInputElement | null>(null)
+const uploadProgress = ref<{ done: number; total: number; name: string } | null>(null)
+const dropActive = ref(false)
 const listRegion = ref<HTMLElement | null>(null)
 const deleteDialog = ref<HTMLElement | null>(null)
+// The share dialog: how to connect to a shared folder, or a check before sharing stops.
+const shareDialog = ref<{ mode: 'connect' | 'stop'; entry: FileEntry } | null>(null)
+const shareDialogOpen = computed(() => shareDialog.value !== null)
+const shareDialogElement = ref<HTMLElement | null>(null)
+const shareAccount = ref<ShareAccount | null>(null)
+const shareAccountError = ref('')
+const showPassword = ref(false)
+const newPassword = ref('')
+const changingPassword = ref(false)
+const shareFailure = ref('')
+const nasHost = typeof window === 'undefined' ? '' : (window.location.hostname.includes(':') ? `[${window.location.hostname}]` : window.location.hostname)
 let committingRename = false
 
 const currentPath = computed(() => snapshot.value?.currentPath || '/DATA')
@@ -89,6 +110,10 @@ const canOperate = computed(() => snapshot.value?.hardenedOperationsAvailable ==
 const directoryAvailable = computed(() => snapshot.value?.directoryAvailable !== false)
 const hasSelection = computed(() => selectedEntries.value.length > 0)
 const canDownload = computed(() => Boolean(singleSelection.value && !singleSelection.value.isDirectory))
+// Share works on one folder at a time.
+const shareTarget = computed(() => (singleSelection.value?.isDirectory ? singleSelection.value : null))
+const shareWindowsPath = computed(() => (shareDialog.value ? `\\\\${nasHost}\\${shareDialog.value.entry.name}` : ''))
+const shareMacPath = computed(() => (shareDialog.value ? `smb://${nasHost}/${encodeURIComponent(shareDialog.value.entry.name)}` : ''))
 const cutPaths = computed(() => new Set(clipboard.value?.type === 'move' ? clipboard.value.entries.map((entry) => entry.path) : []))
 const selectedSize = computed(() => selectedEntries.value.reduce((total, entry) => total + (entry.isDirectory ? 0 : entry.size), 0))
 const allVisibleSelected = computed(() => visibleEntries.value.length > 0 && visibleEntries.value.every((entry) => selectedPaths.value.has(entry.path)))
@@ -336,17 +361,172 @@ async function confirmDelete(): Promise<void> {
   notice.value = { tone: 'warn', message: `${plural(doomed.length)} deleted for good.` }
 }
 
+function openUpload(): void {
+  closeMenus()
+  if (!canOperate.value || operating.value) return
+  uploadInput.value?.click()
+}
+
+/**
+ * Sends the files one by one into the open folder. A file whose name is
+ * already there is skipped, never overwritten, and the rest still go up.
+ */
+async function uploadList(chosen: File[]): Promise<void> {
+  if (!canOperate.value || operating.value || !chosen.length || !snapshot.value) return
+  const parent = currentPath.value
+  const folderName = currentFolderName.value
+  const skipped: string[] = []
+  operating.value = true
+  failure.value = ''
+  notice.value = null
+  try {
+    for (const [index, file] of chosen.entries()) {
+      uploadProgress.value = { done: index, total: chosen.length, name: file.name }
+      try {
+        await filesService.upload(parent, file)
+      } catch (reason) {
+        skipped.push(`${file.name}: ${reason instanceof Error ? reason.message : 'the upload failed'}`)
+      }
+    }
+    await refreshFiles(parent, true).catch(() => undefined)
+  } finally {
+    uploadProgress.value = null
+    operating.value = false
+  }
+  const sent = chosen.length - skipped.length
+  if (sent) notice.value = { tone: 'ok', message: `${plural(sent, 'file')} uploaded to ${folderName}. Nothing was overwritten.` }
+  if (skipped.length) failure.value = `${plural(skipped.length, 'file')} not uploaded. ${skipped.join(' · ')}`
+}
+
 async function uploadFiles(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement
   const chosen = [...(input.files ?? [])]
-  if (!canOperate.value || !chosen.length || !snapshot.value) return
+  input.value = ''
+  await uploadList(chosen)
+}
+
+function hasDraggedFiles(event: DragEvent): boolean {
+  return [...(event.dataTransfer?.types ?? [])].includes('Files')
+}
+
+function onDragOver(event: DragEvent): void {
+  if (!hasDraggedFiles(event)) return
+  event.preventDefault()
+  if (event.dataTransfer) event.dataTransfer.dropEffect = canOperate.value ? 'copy' : 'none'
+  dropActive.value = canOperate.value && !operating.value
+}
+
+function onDragLeave(event: DragEvent): void {
+  const next = event.relatedTarget as Node | null
+  if (!next || !listRegion.value?.contains(next)) dropActive.value = false
+}
+
+async function onDrop(event: DragEvent): Promise<void> {
+  if (!hasDraggedFiles(event)) return
+  event.preventDefault()
+  dropActive.value = false
+  // Folders dropped from the computer come through as empty items; only files go up.
+  const files = [...(event.dataTransfer?.items ?? [])]
+    .filter((item) => item.kind === 'file' && (item.webkitGetAsEntry?.()?.isFile ?? true))
+    .map((item) => item.getAsFile())
+    .filter((file): file is File => Boolean(file))
+  const dropped = files.length ? files : [...(event.dataTransfer?.files ?? [])]
+  if (!dropped.length) {
+    failure.value = 'Only files can be dropped here. To add a folder, make it with New, then drop its files into it.'
+    return
+  }
+  await uploadList(dropped)
+}
+
+async function loadShareAccount(): Promise<void> {
+  shareAccountError.value = ''
+  try {
+    shareAccount.value = await filesService.getShareAccount()
+  } catch {
+    shareAccount.value = null
+    shareAccountError.value = 'The share account did not load. Close this and open it again in a moment.'
+  }
+}
+
+function openShareConnect(entry: FileEntry): void {
+  closeMenus()
+  shareFailure.value = ''
+  newPassword.value = ''
+  showPassword.value = false
+  shareDialog.value = { mode: 'connect', entry }
+  void loadShareAccount()
+}
+
+async function shareSelected(entry: FileEntry | null = shareTarget.value): Promise<void> {
+  closeMenus()
+  if (!canOperate.value || !entry || !entry.isDirectory) return
+  if (entry.shared) return openShareConnect(entry)
   const parent = currentPath.value
   const done = await runOperation(async () => {
-    for (const file of chosen) await filesService.upload(parent, file)
+    await filesService.shareFolder(entry)
     await refreshFiles(parent, true)
-  }, 'The upload failed.')
-  input.value = ''
-  if (done) notice.value = { tone: 'ok', message: `${plural(chosen.length, 'file')} uploaded. Nothing was overwritten.` }
+  }, 'The folder could not be shared.')
+  if (!done) return
+  const shared = entries.value.find((item) => item.path === entry.path) || { ...entry, shared: true }
+  selectOnly(shared)
+  notice.value = { tone: 'ok', message: `“${entry.name}” is now shared on the network.` }
+  openShareConnect(shared)
+}
+
+function askStopSharing(entry: FileEntry | null = shareTarget.value): void {
+  closeMenus()
+  if (!canOperate.value || !entry?.shared) return
+  shareFailure.value = ''
+  shareDialog.value = { mode: 'stop', entry }
+}
+
+async function confirmStopSharing(): Promise<void> {
+  const entry = shareDialog.value?.entry
+  if (!entry || shareDialog.value?.mode !== 'stop') return
+  const parent = currentPath.value
+  const done = await runOperation(async () => {
+    await filesService.stopSharing(entry)
+    await refreshFiles(parent, true)
+  }, 'Sharing could not be stopped.')
+  if (!done) {
+    shareFailure.value = failure.value
+    failure.value = ''
+    return
+  }
+  shareDialog.value = null
+  notice.value = { tone: 'ok', message: `“${entry.name}” is no longer shared. The folder and its files are still here.` }
+}
+
+function closeShareDialog(): void {
+  if (operating.value || changingPassword.value) return
+  shareDialog.value = null
+  newPassword.value = ''
+  shareFailure.value = ''
+}
+
+async function changeSharePassword(random: boolean): Promise<void> {
+  if (changingPassword.value) return
+  changingPassword.value = true
+  shareFailure.value = ''
+  try {
+    shareAccount.value = await filesService.setSharePassword(random ? '' : newPassword.value)
+    newPassword.value = ''
+    showPassword.value = true
+    notice.value = { tone: 'ok', message: 'The share password was changed. Computers that saved the old one will ask again.' }
+  } catch (reason) {
+    shareFailure.value = reason instanceof Error ? reason.message : 'The password was not changed.'
+  } finally {
+    changingPassword.value = false
+  }
+}
+
+async function copyText(value: string, label: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(value)
+    notice.value = { tone: 'ok', message: `${label} copied.` }
+  } catch {
+    shareFailure.value = 'This browser did not allow copying. Select the text and copy it yourself.'
+  }
 }
 
 async function downloadSelected(): Promise<void> {
@@ -436,6 +616,10 @@ useModalFocus(deleteOpen, deleteDialog, closeDelete, {
   canClose: () => !operating.value,
   initialFocus: '[data-modal-initial-focus]',
 })
+useModalFocus(shareDialogOpen, shareDialogElement, closeShareDialog, {
+  canClose: () => !operating.value && !changingPassword.value,
+  initialFocus: '[data-modal-initial-focus]',
+})
 
 onMounted(() => {
   document.addEventListener('keydown', onDocumentKeydown)
@@ -456,6 +640,11 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
         <AlertTriangle :size="15" aria-hidden="true" /> <span>{{ failure }}</span>
         <button class="ui-icon-button" type="button" aria-label="Dismiss" @click="failure = ''"><X :size="14" aria-hidden="true" /></button>
       </p>
+      <p v-if="uploadProgress" class="ui-banner info fm-upload-progress" role="status">
+        <Upload :size="15" aria-hidden="true" />
+        <span>Uploading {{ uploadProgress.done + 1 }} of {{ uploadProgress.total }}: {{ uploadProgress.name }}</span>
+        <progress :value="uploadProgress.done" :max="uploadProgress.total" aria-label="Upload progress" />
+      </p>
       <p v-if="notice" class="ui-banner" :class="notice.tone" role="status">
         <span>{{ notice.message }}</span>
         <button class="ui-icon-button" type="button" aria-label="Dismiss" @click="notice = null"><X :size="14" aria-hidden="true" /></button>
@@ -471,9 +660,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
             <button type="button" role="menuitem" @click="createNew('txt')"><FileText :size="15" aria-hidden="true" /> Text file <span>.txt</span></button>
             <button type="button" role="menuitem" @click="createNew('md')"><FileText :size="15" aria-hidden="true" /> Markdown file <span>.md</span></button>
             <hr>
-            <button type="button" role="menuitem" @click="closeMenus(); uploadInput?.click()"><Upload :size="15" aria-hidden="true" /> Upload files</button>
+            <button type="button" role="menuitem" @click="openUpload"><Upload :size="15" aria-hidden="true" /> Upload files</button>
           </div>
         </div>
+        <button class="ui-button" type="button" title="Upload files from this computer into this folder" :disabled="!canOperate || operating" @click="openUpload"><Upload :size="14" aria-hidden="true" /> Upload</button>
         <input ref="uploadInput" class="sr-only" type="file" multiple tabindex="-1" aria-hidden="true" @change="uploadFiles">
         <span class="fm-separator" aria-hidden="true" />
         <button class="ui-button" type="button" title="Cut (Ctrl+X)" :disabled="!canOperate || !hasSelection || operating" @click="setClipboard('move')"><Scissors :size="14" aria-hidden="true" /> Cut</button>
@@ -483,6 +673,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
         <button class="ui-button" type="button" title="Rename (F2)" :disabled="!canOperate || !singleSelection || operating" @click="startRename()"><Pencil :size="14" aria-hidden="true" /> Rename</button>
         <button class="ui-button" type="button" title="Download the selected file" :disabled="!canOperate || !canDownload || operating" @click="downloadSelected"><ArrowDownToLine :size="14" aria-hidden="true" /> Download</button>
         <button class="ui-button danger" type="button" title="Delete (Del)" :disabled="!canOperate || !hasSelection || operating" @click="openDelete"><Trash2 :size="14" aria-hidden="true" /> Delete</button>
+        <span class="fm-separator" aria-hidden="true" />
+        <button v-if="shareTarget?.shared" class="ui-button" type="button" title="Stop sharing this folder on the network" :disabled="!canOperate || operating" @click="askStopSharing()"><Unlink :size="14" aria-hidden="true" /> Stop sharing</button>
+        <button v-else class="ui-button" type="button" title="Select one folder to share it on the network (SMB)" :disabled="!canOperate || !shareTarget || operating" @click="shareSelected()"><Share2 :size="14" aria-hidden="true" /> Share</button>
         <span class="fm-spacer" />
         <div class="ui-segment" role="group" aria-label="View">
           <button type="button" :aria-pressed="viewMode === 'list'" @click="viewMode = 'list'">List</button>
@@ -540,18 +733,23 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
         <section
           ref="listRegion"
           class="ui-card fm-list"
+          :class="{ 'drop-active': dropActive }"
           :tabindex="visibleEntries.length ? -1 : 0"
           aria-label="Files in this folder"
           @keydown="onListKeydown"
           @contextmenu="openContextMenu($event, null)"
+          @dragover="onDragOver"
+          @dragleave="onDragLeave"
+          @drop="onDrop"
         >
+          <div v-if="dropActive" class="fm-drop-hint" aria-hidden="true"><Upload :size="22" /> Drop files to upload them to {{ currentFolderName }}</div>
           <div v-if="!directoryAvailable" class="ui-empty" role="status">
             <strong>This folder did not load</strong>
             <span>Try Refresh. If it keeps failing, check that the drive is still mounted.</span>
           </div>
           <div v-else-if="!visibleEntries.length" class="ui-empty">
             <strong>{{ combinedQuery ? 'Nothing here matches the search' : 'This folder is empty' }}</strong>
-            <span>{{ combinedQuery ? 'Clear the search to see everything in this folder.' : 'Use New to add a folder or a file, or upload files.' }}</span>
+            <span>{{ combinedQuery ? 'Clear the search to see everything in this folder.' : 'Use New to add a folder or a file, press Upload, or drop files here.' }}</span>
           </div>
           <table v-else-if="viewMode === 'list'" class="fm-table">
             <thead>
@@ -645,6 +843,13 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
               <button v-else class="ui-button primary" type="button" :disabled="!canOperate || !canDownload || operating" @click="downloadSelected">Download</button>
               <button class="ui-button" type="button" :disabled="!singleSelection" @click="copyPath">Copy path</button>
             </div>
+            <div v-if="focusedEntry.isDirectory" class="fm-details-actions">
+              <template v-if="focusedEntry.shared">
+                <button class="ui-button" type="button" @click="openShareConnect(focusedEntry)"><Network :size="14" aria-hidden="true" /> How to connect</button>
+                <button class="ui-button" type="button" :disabled="!canOperate || operating" @click="askStopSharing(focusedEntry)"><Unlink :size="14" aria-hidden="true" /> Stop sharing</button>
+              </template>
+              <button v-else class="ui-button" type="button" :disabled="!canOperate || operating" @click="shareSelected(focusedEntry)"><Share2 :size="14" aria-hidden="true" /> Share on network</button>
+            </div>
           </template>
           <template v-else>
             <div class="fm-details-head"><span class="fm-icon large folder"><Folder :size="22" aria-hidden="true" /></span><strong>{{ currentFolderName }}</strong></div>
@@ -686,7 +891,16 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
       <button type="button" role="menuitem" :disabled="!canOperate || !singleSelection" @click="startRename()"><Pencil :size="15" aria-hidden="true" /> Rename <span>F2</span></button>
       <button type="button" role="menuitem" :disabled="!canOperate || !canDownload" @click="downloadSelected"><ArrowDownToLine :size="15" aria-hidden="true" /> Download</button>
       <button type="button" role="menuitem" :disabled="!singleSelection" @click="copyPath"><Link2 :size="15" aria-hidden="true" /> Copy path</button>
+      <template v-if="shareTarget">
+        <hr>
+        <template v-if="shareTarget.shared">
+          <button type="button" role="menuitem" @click="openShareConnect(shareTarget)"><Network :size="15" aria-hidden="true" /> How to connect</button>
+          <button type="button" role="menuitem" :disabled="!canOperate" @click="askStopSharing()"><Unlink :size="15" aria-hidden="true" /> Stop sharing</button>
+        </template>
+        <button v-else type="button" role="menuitem" :disabled="!canOperate" @click="shareSelected()"><Share2 :size="15" aria-hidden="true" /> Share on network</button>
+      </template>
       <hr>
+      <button type="button" role="menuitem" :disabled="!canOperate" @click="openUpload"><Upload :size="15" aria-hidden="true" /> Upload files</button>
       <button type="button" role="menuitem" :disabled="!canOperate" @click="createNew('folder')"><FolderPlus :size="15" aria-hidden="true" /> New folder</button>
       <button type="button" role="menuitem" class="danger" :disabled="!canOperate || !hasSelection" @click="openDelete"><Trash2 :size="15" aria-hidden="true" /> Delete <span>Del</span></button>
     </div>
@@ -706,6 +920,69 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
           <button class="ui-button" type="button" :disabled="operating" :data-modal-initial-focus="deleteNeedsPhrase ? undefined : ''" @click="closeDelete">Cancel</button>
           <button class="ui-button danger solid" type="button" :disabled="!deleteAllowed || operating" @click="confirmDelete">{{ operating ? 'Deleting…' : 'Delete for good' }}</button>
         </div>
+      </section>
+    </div>
+
+    <div v-if="shareDialog" class="ui-dialog-backdrop" role="presentation" @click.self="closeShareDialog">
+      <section ref="shareDialogElement" class="ui-dialog fm-share-dialog" role="dialog" aria-modal="true" aria-labelledby="fm-share-title">
+        <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" :disabled="operating || changingPassword" @click="closeShareDialog"><X :size="16" aria-hidden="true" /></button>
+        <template v-if="shareDialog.mode === 'stop'">
+          <h2 id="fm-share-title">Stop sharing “{{ shareDialog.entry.name }}”?</h2>
+          <p>Computers on the network will no longer see this folder. The folder and its files stay on this NAS.</p>
+          <p v-if="shareFailure" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> {{ shareFailure }}</p>
+          <div class="ui-dialog-actions">
+            <button class="ui-button" type="button" :disabled="operating" data-modal-initial-focus @click="closeShareDialog">Cancel</button>
+            <button class="ui-button danger solid" type="button" :disabled="operating" @click="confirmStopSharing">{{ operating ? 'Stopping…' : 'Stop sharing' }}</button>
+          </div>
+        </template>
+        <template v-else>
+          <h2 id="fm-share-title">“{{ shareDialog.entry.name }}” is shared on the network</h2>
+          <p>Open one of these addresses on a computer on the same network.</p>
+          <dl class="fm-share-fields">
+            <div>
+              <dt>Windows (File Explorer)</dt>
+              <dd><code>{{ shareWindowsPath }}</code><button class="ui-button" type="button" data-modal-initial-focus @click="copyText(shareWindowsPath, 'Windows address')"><Copy :size="13" aria-hidden="true" /> Copy</button></dd>
+            </div>
+            <div>
+              <dt>Mac (Finder › Go › Connect to Server)</dt>
+              <dd><code>{{ shareMacPath }}</code><button class="ui-button" type="button" @click="copyText(shareMacPath, 'Mac address')"><Copy :size="13" aria-hidden="true" /> Copy</button></dd>
+            </div>
+          </dl>
+          <p>When the computer asks, sign in with this account.</p>
+          <p v-if="shareAccountError" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> {{ shareAccountError }}</p>
+          <p v-else-if="!shareAccount" class="ui-hint" role="status">Loading the share account…</p>
+          <dl v-else class="fm-share-fields">
+            <div>
+              <dt>Username</dt>
+              <dd><code>{{ shareAccount.username }}</code><button class="ui-button" type="button" @click="copyText(shareAccount.username, 'Username')"><Copy :size="13" aria-hidden="true" /> Copy</button></dd>
+            </div>
+            <div>
+              <dt>Password</dt>
+              <dd>
+                <code class="fm-share-password">{{ showPassword ? shareAccount.password : '••••••••••••' }}</code>
+                <button class="ui-button" type="button" :aria-pressed="showPassword" @click="showPassword = !showPassword">{{ showPassword ? 'Hide' : 'Show' }}</button>
+                <button class="ui-button" type="button" @click="copyText(shareAccount.password, 'Password')"><Copy :size="13" aria-hidden="true" /> Copy</button>
+              </dd>
+            </div>
+          </dl>
+          <details v-if="shareAccount" class="fm-share-change">
+            <summary>Change the share password</summary>
+            <p class="ui-hint">One account opens every shared folder. Changing it signs out computers that saved the old password.</p>
+            <label class="fm-delete-phrase">
+              <span>New password (8 to 64 characters)</span>
+              <input v-model="newPassword" type="password" autocomplete="new-password" spellcheck="false" @keydown.enter.prevent="newPassword && changeSharePassword(false)">
+            </label>
+            <div class="ui-dialog-actions">
+              <button class="ui-button" type="button" :disabled="changingPassword" @click="changeSharePassword(true)">Make a random one</button>
+              <button class="ui-button primary" type="button" :disabled="changingPassword || !newPassword" @click="changeSharePassword(false)">{{ changingPassword ? 'Saving…' : 'Save password' }}</button>
+            </div>
+          </details>
+          <p v-if="shareFailure" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> {{ shareFailure }}</p>
+          <p class="ui-hint">Only computers that can reach this NAS on the network (port 445) can open the share.</p>
+          <div class="ui-dialog-actions">
+            <button class="ui-button primary" type="button" :disabled="changingPassword" @click="closeShareDialog">Done</button>
+          </div>
+        </template>
       </section>
     </div>
   </main>

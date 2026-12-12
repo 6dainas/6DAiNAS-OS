@@ -9,7 +9,7 @@ vi.mock('./http', () => ({
   },
 }))
 
-import { LiveFilesService, assertDataPath, joinDataPath, validEntryName } from './files'
+import { LiveFilesService, assertDataPath, joinDataPath, uploadTimeoutMs, validEntryName } from './files'
 
 describe('LiveFilesService', () => {
   beforeEach(() => {
@@ -122,5 +122,55 @@ describe('LiveFilesService', () => {
 
     await expect(service.createFile('/DATA', '.hidden')).rejects.toThrow('Use a visible name')
     await expect(service.createFile('/etc', 'a.txt')).rejects.toThrow('restricted to /DATA')
+  })
+
+  it('gives big uploads more time than small ones', async () => {
+    expect(uploadTimeoutMs(0)).toBe(120_000)
+    expect(uploadTimeoutMs(500 * 1_048_576)).toBe(620_000)
+    apiRequestMock.mockResolvedValue({ success: 200 })
+    await new LiveFilesService().upload('/DATA', new File(['x'], 'a.txt'))
+    expect(apiRequestMock.mock.calls[0][1].timeoutMs).toBe(121_000)
+  })
+
+  it('shares a folder privately through the classic SMB API and stops sharing by id', async () => {
+    apiRequestMock.mockResolvedValue({ success: 200, data: {} })
+    const service = new LiveFilesService()
+    const folder = { name: 'Documents', path: '/DATA/Documents', isDirectory: true, size: 0, modifiedAt: '', kind: 'folder' as const, shared: false }
+    await service.shareFolder(folder)
+    const [path, options] = apiRequestMock.mock.calls[0]
+    expect(path).toBe('/v1/samba/shares')
+    expect(options.method).toBe('POST')
+    expect(JSON.parse(options.body as string)).toEqual([{ path: '/DATA/Documents', anonymous: false }])
+
+    await service.stopSharing({ ...folder, shared: true, shareId: 7 })
+    expect(apiRequestMock).toHaveBeenLastCalledWith('/v1/samba/shares/7', { method: 'DELETE' })
+
+    await expect(service.shareFolder({ ...folder, isDirectory: false, kind: 'file' })).rejects.toThrow('Only folders')
+    await expect(service.shareFolder({ ...folder, path: '/etc' })).rejects.toThrow()
+    await expect(service.stopSharing(folder)).rejects.toThrow('is not shared')
+  })
+
+  it('turns the core API share errors into plain messages', async () => {
+    const { ApiError } = await import('./http')
+    const folder = { name: 'Documents', path: '/DATA/Documents', isDirectory: true, size: 0, modifiedAt: '', kind: 'folder' as const, shared: false }
+    apiRequestMock.mockRejectedValueOnce(new ApiError('Share name already exists', 400))
+    await expect(new LiveFilesService().shareFolder(folder)).rejects.toThrow('Another shared folder is already called “Documents”')
+    apiRequestMock.mockResolvedValueOnce({ success: 60004, message: 'Directory does not exist' })
+    await expect(new LiveFilesService().shareFolder(folder)).rejects.toThrow('no longer on this NAS')
+  })
+
+  it('reads and changes the share account', async () => {
+    apiRequestMock.mockResolvedValueOnce({ success: 200, data: { username: '6dainas-share', password: 'abc12345' } })
+    const service = new LiveFilesService()
+    await expect(service.getShareAccount()).resolves.toEqual({ username: '6dainas-share', password: 'abc12345' })
+    expect(apiRequestMock).toHaveBeenLastCalledWith('/v1/samba/credentials')
+
+    apiRequestMock.mockResolvedValueOnce({ success: 200, data: { username: '6dainas-share', password: 'random-one-1' } })
+    await expect(service.setSharePassword('')).resolves.toEqual({ username: '6dainas-share', password: 'random-one-1' })
+    expect(apiRequestMock).toHaveBeenLastCalledWith('/v1/samba/credentials', { method: 'PUT', body: JSON.stringify({ password: '' }) })
+
+    await expect(service.setSharePassword('short')).rejects.toThrow('8 to 64 characters')
+    apiRequestMock.mockResolvedValueOnce({ success: 200, data: {} })
+    await expect(service.getShareAccount()).rejects.toThrow('not reported')
   })
 })

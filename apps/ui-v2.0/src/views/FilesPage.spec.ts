@@ -6,6 +6,7 @@ import type { FileEntry, FileSnapshot } from '@/types/files'
 
 const serviceMock = vi.hoisted(() => ({
   createFolder: vi.fn(), createFile: vi.fn(), rename: vi.fn(), operate: vi.fn(), deletePermanently: vi.fn(), upload: vi.fn(), download: vi.fn(),
+  shareFolder: vi.fn(), stopSharing: vi.fn(), getShareAccount: vi.fn(), setSharePassword: vi.fn(),
 }))
 const state = vi.hoisted(() => ({ snapshot: null as unknown as Ref<FileSnapshot>, refresh: null as unknown as ReturnType<typeof vi.fn> }))
 
@@ -58,10 +59,12 @@ describe('FilesPage', () => {
     serviceMock.rename.mockImplementation(async (target: FileEntry, name: string) => setEntries(state.snapshot.value.entries.map((item) => (item.path === target.path ? { ...item, name, path: `/DATA/${name}` } : item))))
   })
 
-  it('shows the command bar and drops the tiles, the gated cards and the disabled Share', async () => {
+  it('shows the command bar with Upload and Share, and drops the tiles and the gated cards', async () => {
     const wrapper = await render()
-    for (const label of ['New', 'Cut', 'Copy', 'Paste', 'Rename', 'Download', 'Delete']) expect(button(wrapper, label)).toBeTruthy()
-    expect(wrapper.findAll('.fm-commands button').some((item) => item.text().includes('Share'))).toBe(false)
+    for (const label of ['New', 'Upload', 'Cut', 'Copy', 'Paste', 'Rename', 'Download', 'Delete', 'Share']) expect(button(wrapper, label)).toBeTruthy()
+    // Upload is ready straight away; Share waits for one folder to be selected.
+    expect(button(wrapper, 'Upload').attributes('disabled')).toBeUndefined()
+    expect(button(wrapper, 'Share').attributes('disabled')).toBeDefined()
     expect(wrapper.text()).not.toContain('GATED')
     expect(wrapper.text()).not.toContain('Storage Free')
     expect(wrapper.text()).not.toContain('Not reported')
@@ -263,7 +266,7 @@ describe('FilesPage', () => {
     await row(wrapper, 'Report.pdf').trigger('contextmenu', { clientX: 200, clientY: 200 })
     expect(row(wrapper, 'Report.pdf').classes()).toContain('selected')
     const menu = wrapper.get('.fm-context')
-    expect(menu.findAll('button').map((item) => item.text().split(' ')[0])).toEqual(['Cut', 'Copy', 'Paste', 'Rename', 'Download', 'Copy', 'New', 'Delete'])
+    expect(menu.findAll('button').map((item) => item.text().split(' ')[0])).toEqual(['Cut', 'Copy', 'Paste', 'Rename', 'Download', 'Copy', 'Upload', 'New', 'Delete'])
 
     await menu.findAll('button').find((item) => item.text().startsWith('Cut'))!.trigger('click')
     expect(wrapper.find('.fm-context').exists()).toBe(false)
@@ -276,7 +279,143 @@ describe('FilesPage', () => {
     expect(wrapper.text()).toContain('files can be browsed but not changed here')
     expect(button(wrapper, 'New').attributes('disabled')).toBeDefined()
     await row(wrapper, 'Report.pdf').trigger('click')
-    for (const label of ['Cut', 'Copy', 'Rename', 'Download', 'Delete']) expect(button(wrapper, label).attributes('disabled')).toBeDefined()
+    for (const label of ['Upload', 'Cut', 'Copy', 'Rename', 'Download', 'Delete']) expect(button(wrapper, label).attributes('disabled')).toBeDefined()
+    await row(wrapper, 'Documents').trigger('click')
+    expect(button(wrapper, 'Share').attributes('disabled')).toBeDefined()
+    wrapper.unmount()
+  })
+
+  it('uploads with the Upload button, skips a file that already exists and still sends the rest', async () => {
+    serviceMock.upload.mockImplementation(async (_parent: string, file: File) => {
+      if (file.name === 'Report.pdf') throw new Error('file already exists; upload will not overwrite it')
+    })
+    const wrapper = await render()
+    const input = wrapper.get('input[type="file"]')
+    const click = vi.spyOn(input.element as HTMLInputElement, 'click').mockImplementation(() => undefined)
+    await button(wrapper, 'Upload').trigger('click')
+    expect(click).toHaveBeenCalled()
+
+    const files = [new File(['a'], 'notes.txt'), new File(['b'], 'Report.pdf'), new File(['c'], 'photo.jpg')]
+    Object.defineProperty(input.element, 'files', { value: files, configurable: true })
+    await input.trigger('change')
+    await flushPromises()
+
+    expect(serviceMock.upload.mock.calls.map(([parent, file]) => [parent, (file as File).name])).toEqual([
+      ['/DATA', 'notes.txt'], ['/DATA', 'Report.pdf'], ['/DATA', 'photo.jpg'],
+    ])
+    expect(state.refresh).toHaveBeenCalledWith('/DATA', true)
+    expect(wrapper.get('.ui-banner.ok').text()).toContain('2 files uploaded to Home')
+    expect(wrapper.get('.ui-banner.bad').text()).toContain('1 file not uploaded. Report.pdf: file already exists')
+    wrapper.unmount()
+  })
+
+  it('uploads files dropped on the list into the open folder', async () => {
+    serviceMock.upload.mockResolvedValue(undefined)
+    const wrapper = await render()
+    await row(wrapper, 'Documents').trigger('dblclick')
+    await flushPromises()
+    const file = new File(['x'], 'scan.pdf')
+    const dataTransfer = {
+      types: ['Files'], dropEffect: 'none',
+      items: [{ kind: 'file', getAsFile: () => file, webkitGetAsEntry: () => ({ isFile: true }) }],
+      files: [file],
+    }
+    await wrapper.get('.fm-list').trigger('dragover', { dataTransfer })
+    expect(wrapper.get('.fm-list').classes()).toContain('drop-active')
+    expect(wrapper.get('.fm-drop-hint').text()).toContain('Drop files to upload them to Documents')
+    await wrapper.get('.fm-list').trigger('drop', { dataTransfer })
+    await flushPromises()
+
+    expect(serviceMock.upload).toHaveBeenCalledWith('/DATA/Documents', file)
+    expect(wrapper.get('.fm-list').classes()).not.toContain('drop-active')
+    expect(wrapper.get('.ui-banner.ok').text()).toContain('1 file uploaded')
+    wrapper.unmount()
+  })
+
+  it('refuses a dropped folder and says what to do instead', async () => {
+    const wrapper = await render()
+    const dataTransfer = { types: ['Files'], items: [{ kind: 'file', getAsFile: () => null, webkitGetAsEntry: () => ({ isFile: false }) }], files: [] }
+    await wrapper.get('.fm-list').trigger('drop', { dataTransfer })
+    await flushPromises()
+    expect(serviceMock.upload).not.toHaveBeenCalled()
+    expect(wrapper.get('.ui-banner.bad').text()).toContain('Only files can be dropped here')
+    wrapper.unmount()
+  })
+
+  it('shares a selected folder over SMB and shows how to connect with the share account', async () => {
+    serviceMock.shareFolder.mockImplementation(async (target: FileEntry) => setEntries(state.snapshot.value.entries.map((item) => (item.path === target.path ? { ...item, shared: true, shareId: 3 } : item))))
+    serviceMock.getShareAccount.mockResolvedValue({ username: '6dainas-share', password: 'Secret-pass-42' })
+    const wrapper = await render()
+    await row(wrapper, 'Report.pdf').trigger('click')
+    expect(button(wrapper, 'Share').attributes('disabled')).toBeDefined()
+    await row(wrapper, 'Documents').trigger('click')
+    await button(wrapper, 'Share').trigger('click')
+    await flushPromises()
+
+    expect(serviceMock.shareFolder).toHaveBeenCalledWith(expect.objectContaining({ path: '/DATA/Documents' }))
+    expect(row(wrapper, 'Documents').text()).toContain('SMB share')
+    const dialog = wrapper.get('.fm-share-dialog')
+    expect(dialog.text()).toContain('“Documents” is shared on the network')
+    const host = window.location.hostname
+    expect(dialog.text()).toContain(`\\\\${host}\\Documents`)
+    expect(dialog.text()).toContain(`smb://${host}/Documents`)
+    expect(dialog.text()).toContain('6dainas-share')
+    // The password stays hidden until asked for.
+    expect(dialog.text()).not.toContain('Secret-pass-42')
+    await dialog.findAll('button').find((item) => item.text() === 'Show')!.trigger('click')
+    expect(wrapper.get('.fm-share-dialog').text()).toContain('Secret-pass-42')
+    // Once shared, the command becomes Stop sharing.
+    expect(button(wrapper, 'Stop sharing')).toBeTruthy()
+    wrapper.unmount()
+  })
+
+  it('shows a plain message when a share with the same name exists', async () => {
+    serviceMock.shareFolder.mockRejectedValue(new Error('Another shared folder is already called “Documents”. Rename this folder, or stop sharing the other one first.'))
+    const wrapper = await render()
+    await row(wrapper, 'Documents').trigger('click')
+    await button(wrapper, 'Share').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.fm-share-dialog').exists()).toBe(false)
+    expect(wrapper.get('.ui-banner.bad').text()).toContain('Another shared folder is already called')
+    wrapper.unmount()
+  })
+
+  it('asks before it stops sharing, and keeps the folder', async () => {
+    serviceMock.stopSharing.mockImplementation(async (target: FileEntry) => setEntries(state.snapshot.value.entries.map((item) => (item.path === target.path ? { ...item, shared: false, shareId: undefined } : item))))
+    const wrapper = await render({ entries: [entry('Documents', true, '/DATA', { shared: true, shareId: 3 }), entry('Report.pdf')] })
+    await row(wrapper, 'Documents').trigger('click')
+    await button(wrapper, 'Stop sharing').trigger('click')
+    expect(serviceMock.stopSharing).not.toHaveBeenCalled()
+    const dialog = wrapper.get('.fm-share-dialog')
+    expect(dialog.text()).toContain('The folder and its files stay on this NAS')
+    await dialog.findAll('button').find((item) => item.text() === 'Stop sharing')!.trigger('click')
+    await flushPromises()
+
+    expect(serviceMock.stopSharing).toHaveBeenCalledWith(expect.objectContaining({ path: '/DATA/Documents', shareId: 3 }))
+    expect(wrapper.find('.fm-share-dialog').exists()).toBe(false)
+    expect(row(wrapper, 'Documents').text()).toContain('Only this NAS')
+    expect(button(wrapper, 'Share')).toBeTruthy()
+    wrapper.unmount()
+  })
+
+  it('changes the share password from the connect dialog', async () => {
+    serviceMock.getShareAccount.mockResolvedValue({ username: '6dainas-share', password: 'old-password' })
+    serviceMock.setSharePassword.mockResolvedValue({ username: '6dainas-share', password: 'brand-new-pass' })
+    const wrapper = await render({ entries: [entry('Documents', true, '/DATA', { shared: true, shareId: 3 })] })
+    await row(wrapper, 'Documents').trigger('contextmenu', { clientX: 100, clientY: 100 })
+    await wrapper.get('.fm-context').findAll('button').find((item) => item.text().startsWith('How to connect'))!.trigger('click')
+    await flushPromises()
+
+    const dialog = wrapper.get('.fm-share-dialog')
+    await dialog.get('input[type="password"]').setValue('brand-new-pass')
+    await dialog.findAll('button').find((item) => item.text() === 'Save password')!.trigger('click')
+    await flushPromises()
+    expect(serviceMock.setSharePassword).toHaveBeenCalledWith('brand-new-pass')
+    expect(wrapper.get('.fm-share-dialog').text()).toContain('brand-new-pass')
+
+    await wrapper.get('.fm-share-dialog').findAll('button').find((item) => item.text() === 'Make a random one')!.trigger('click')
+    await flushPromises()
+    expect(serviceMock.setSharePassword).toHaveBeenLastCalledWith('')
     wrapper.unmount()
   })
 

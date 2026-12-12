@@ -1,5 +1,5 @@
 import { ApiError, apiRequest } from './http'
-import type { FileEntry, FileKind, FileSnapshot, FileStorage } from '@/types/files'
+import type { FileEntry, FileKind, FileSnapshot, FileStorage, ShareAccount } from '@/types/files'
 
 interface ApiEnvelope<T> { success?: number; message?: string; data: T }
 interface DirectoryPayload { content?: DirectoryEntryPayload[]; total?: number }
@@ -117,6 +117,23 @@ function storageFrom(groups: StorageGroupPayload[]): FileStorage | undefined {
   return { used, total, available, percent: Math.min(100, Math.max(0, (used / total) * 100)) }
 }
 
+/** Plain-English messages for the SMB share errors the core API returns. */
+function shareError(error: unknown, name: string): Error {
+  const message = error instanceof Error ? error.message : ''
+  if (/share name already exists/i.test(message)) {
+    return new Error(`Another shared folder is already called “${name}”. Rename this folder, or stop sharing the other one first.`)
+  }
+  if (/share already exists/i.test(message)) return new Error(`“${name}” is already shared.`)
+  if (/directory does not exist/i.test(message)) return new Error(`“${name}” is no longer on this NAS. Refresh and try again.`)
+  if (/not allowed/i.test(message)) return new Error(`“${name}” cannot be shared: its name or location is not allowed.`)
+  return error instanceof Error ? error : new Error('The folder could not be shared.')
+}
+
+/** Big files get more time: two minutes, plus one second for every megabyte. */
+export function uploadTimeoutMs(bytes: number): number {
+  return 120_000 + Math.ceil(Math.max(0, bytes) / 1_048_576) * 1_000
+}
+
 function safeDownloadName(entries: FileEntry[]): string {
   if (entries.length === 1 && !entries[0].isDirectory) return entries[0].name
   if (entries.length === 1) return `${entries[0].name}.zip`
@@ -209,7 +226,7 @@ export class LiveFilesService {
     form.append('parent', path)
     form.append('file', file, filename)
     const response = await apiRequest<ApiEnvelope<unknown>>('/v1/file-manager/upload', {
-      method: 'POST', body: form, timeoutMs: 120_000,
+      method: 'POST', body: form, timeoutMs: uploadTimeoutMs(file.size),
     })
     assertSuccess(response)
   }
@@ -220,6 +237,55 @@ export class LiveFilesService {
    */
   async createFile(parent: string, name: string): Promise<void> {
     await this.upload(parent, new File([], validEntryName(name), { type: 'text/plain' }))
+  }
+
+  /**
+   * Shares a folder on the network over SMB (Samba), as the classic
+   * dashboard does. The share is private: computers sign in with the share
+   * account from getShareAccount().
+   */
+  async shareFolder(entry: FileEntry): Promise<void> {
+    if (!entry.isDirectory) throw new Error('Only folders can be shared on the network.')
+    if (entry.shared) throw new Error(`“${entry.name}” is already shared.`)
+    let response: ApiEnvelope<unknown>
+    try {
+      response = await apiRequest<ApiEnvelope<unknown>>('/v1/samba/shares', {
+        method: 'POST', body: JSON.stringify([{ path: assertDataPath(entry.path), anonymous: false }]),
+      })
+      assertSuccess(response)
+    } catch (error) {
+      throw shareError(error, entry.name)
+    }
+  }
+
+  /** Stops sharing a folder. The folder and its files stay where they are. */
+  async stopSharing(entry: FileEntry): Promise<void> {
+    if (!entry.shared || !entry.shareId) throw new Error(`“${entry.name}” is not shared.`)
+    const response = await apiRequest<ApiEnvelope<unknown>>(`/v1/samba/shares/${encodeURIComponent(String(entry.shareId))}`, { method: 'DELETE' })
+    assertSuccess(response)
+  }
+
+  /** The account computers sign in with when they open a shared folder. */
+  async getShareAccount(): Promise<ShareAccount> {
+    const response = await apiRequest<ApiEnvelope<Partial<ShareAccount>>>('/v1/samba/credentials')
+    assertSuccess(response)
+    const { username, password } = response.data ?? {}
+    if (typeof username !== 'string' || !username || typeof password !== 'string') throw new Error('The share account was not reported.')
+    return { username, password }
+  }
+
+  /** Sets the share account password. An empty password makes the NAS pick a new random one. */
+  async setSharePassword(password: string): Promise<ShareAccount> {
+    if (password && (password.length < 8 || password.length > 64 || /[\u0000-\u001f\u007f]/.test(password))) {
+      throw new Error('Use 8 to 64 characters, or leave it empty to get a new random password.')
+    }
+    const response = await apiRequest<ApiEnvelope<Partial<ShareAccount>>>('/v1/samba/credentials', {
+      method: 'PUT', body: JSON.stringify({ password }),
+    })
+    assertSuccess(response)
+    const { username, password: saved } = response.data ?? {}
+    if (typeof username !== 'string' || typeof saved !== 'string') throw new Error('The new password was not confirmed. Try again.')
+    return { username, password: saved }
   }
 
   async download(entries: FileEntry[]): Promise<{ blob: Blob; filename: string }> {
