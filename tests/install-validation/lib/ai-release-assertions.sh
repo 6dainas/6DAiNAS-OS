@@ -107,6 +107,8 @@ assert_ai_release_payload() {
     _ai_assert_literal "${ai_impl_root}/provision-ollama-cpu.sh" \
         'OLLAMA_MODEL_DIR=' \
         "AI runtime uses transactionally selected model generations"
+    assert_file_not_contains "${ai_root}/run-ollama-cpu.sh" '--cpus 3.0' \
+        "AI runtime CPU limit never exceeds the host CPU count"
     assert_file_not_contains "${ai_root}/run-ollama-cpu.sh" 'OLLAMA_LLM_LIBRARY' \
         "AI runtime retains optimized CPU runner selection"
     _ai_assert_literal "${ai_impl_root}/provision-ollama-cpu.sh" '\"num_gpu\":0' \

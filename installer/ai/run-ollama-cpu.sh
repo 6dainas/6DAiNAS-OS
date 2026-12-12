@@ -100,8 +100,23 @@ remove_managed_container() {
     docker container rm --force "${SIXDAINAS_OLLAMA_CONTAINER}" >/dev/null
 }
 
+# Docker refuses `--cpus` values above the number of CPUs the daemon can see
+# ("range of CPUs is from 0.01 to N"), so the container would never start on
+# small hosts such as 2-vCPU cloud instances. Cap the limit at three CPUs and
+# never ask for more than the host has.
+cpu_limit() {
+    local online
+    online=$(nproc 2>/dev/null || true)
+    [[ ${online} =~ ^[0-9]+$ && ${online} -ge 1 ]] || online=1
+    if ((online >= 3)); then
+        printf '3.0\n'
+    else
+        printf '%s.0\n' "${online}"
+    fi
+}
+
 run_container() {
-    local image model_dir
+    local image model_dir cpus
     image=$(read_runtime_image) || {
         printf 'Invalid 6DAiNAS Ollama runtime configuration.\n' >&2
         exit 65
@@ -121,6 +136,7 @@ run_container() {
 
     install -d -m 0700 "${state_dir}" "${model_dir}"
     remove_managed_container
+    cpus=$(cpu_limit)
 
     exec docker run --rm \
         --name "${SIXDAINAS_OLLAMA_CONTAINER}" \
@@ -142,7 +158,7 @@ run_container() {
         --env HIP_VISIBLE_DEVICES=-1 \
         --env ROCR_VISIBLE_DEVICES=-1 \
         --env GGML_VK_VISIBLE_DEVICES=-1 \
-        --cpus 3.0 \
+        --cpus "${cpus}" \
         --memory 4g \
         --memory-swap 4g \
         --pids-limit 256 \
