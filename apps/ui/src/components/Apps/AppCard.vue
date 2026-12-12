@@ -7,6 +7,7 @@ import cTooltip from '@/components/basicComponents/tooltip/tooltip.vue'
 import business_ShowNewAppTag from '@/mixins/app/Business_ShowNewAppTag'
 import business_OpenThirdApp from '@/mixins/app/Business_OpenThirdApp'
 import { safeExternalUrl } from '@/mixins/app/app_url'
+import { uiV2PathFor } from '@/mixins/app/system_apps'
 import { trustedHtml } from '@/plugins/safe-messages'
 import business_LinkApp from '@/mixins/app/Business_LinkApp'
 import tipEditorModal from '@/components/Apps/TipEditorModal.vue'
@@ -187,8 +188,12 @@ export default {
         case 'Files':
           this.homeShowFiles()
           break
-        default:
+        default: {
+          const path = uiV2PathFor(item.name)
+          if (path)
+            window.open(path, '_blank', 'noopener')
           break
+        }
       }
     },
 

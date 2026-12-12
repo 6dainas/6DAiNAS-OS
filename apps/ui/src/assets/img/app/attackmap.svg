@@ -1,0 +1,25 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+	<rect width="64" height="64" rx="12" fill="url(#am_bg)"/>
+	<rect x="8" y="8" width="48" height="48" rx="8" fill="white" fill-opacity="0.12"/>
+	<!-- globe -->
+	<circle cx="30" cy="33" r="17" fill="#0B1E3A" fill-opacity="0.35" stroke="white" stroke-opacity="0.85" stroke-width="2"/>
+	<ellipse cx="30" cy="33" rx="7.5" ry="17" stroke="white" stroke-opacity="0.55" stroke-width="1.5"/>
+	<path d="M13 33H47M15.5 24.5H44.5M15.5 41.5H44.5" stroke="white" stroke-opacity="0.55" stroke-width="1.5"/>
+	<!-- attack arc -->
+	<path d="M18 40C22 27 34 21 42 25" stroke="#FFD54A" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3 3"/>
+	<circle cx="18" cy="40" r="2.5" fill="#FFD54A"/>
+	<circle cx="42" cy="25" r="3.5" fill="#FF4D4D" stroke="white" stroke-width="1.5"/>
+	<!-- shield -->
+	<path d="M45 34L53 37V43C53 47.5 49.8 51 45 53C40.2 51 37 47.5 37 43V37L45 34Z" fill="url(#am_shield)" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>
+	<path d="M41.5 43.5L44 46L48.5 41" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+	<defs>
+		<linearGradient id="am_bg" x1="10" y1="2" x2="54" y2="62" gradientUnits="userSpaceOnUse">
+			<stop stop-color="#FF6B6B"/>
+			<stop offset="1" stop-color="#8E1E3C"/>
+		</linearGradient>
+		<linearGradient id="am_shield" x1="45" y1="34" x2="45" y2="53" gradientUnits="userSpaceOnUse">
+			<stop stop-color="#2FD08A"/>
+			<stop offset="1" stop-color="#0E8A57"/>
+		</linearGradient>
+	</defs>
+</svg>
