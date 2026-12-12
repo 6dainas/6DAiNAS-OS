@@ -106,7 +106,8 @@ func TestIsUpgradable(t *testing.T) {
 
 	storeComposeApp.SetStoreAppID("test")
 
-	storeMainAppImage, _ := docker.ExtractImageAndTag(storeComposeApp.Services[0].Image)
+	mainName := storeComposeApp.ServiceNames()[0]
+	storeMainAppImage, _ := docker.ExtractImageAndTag(storeComposeApp.Services[mainName].Image)
 
 	storeComposeAppStoreInfo, err := storeComposeApp.StoreInfo(false)
 	assert.NilError(t, err)
@@ -129,7 +130,9 @@ func TestIsUpgradable(t *testing.T) {
 	assert.NilError(t, err)
 	assert.Assert(t, !upgradable)
 
-	storeComposeApp.Services[0].Image = storeMainAppImage + ":test"
+	mainService := storeComposeApp.Services[mainName]
+	mainService.Image = storeMainAppImage + ":test"
+	storeComposeApp.Services[mainName] = mainService
 
 	upgradable, err = appStoreManagement.IsUpdateAvailableWith(localComposeApp, storeComposeApp)
 	assert.NilError(t, err)

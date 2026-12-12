@@ -31,9 +31,11 @@ import (
 
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
+	dockercontainer "github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/filters"
 	"github.com/docker/docker/api/types/mount"
 	"github.com/docker/docker/api/types/network"
+	"github.com/docker/docker/api/types/system"
 	client2 "github.com/docker/docker/client"
 	"github.com/docker/go-connections/nat"
 )
@@ -56,10 +58,10 @@ type DockerService interface {
 	CheckContainerHealth(id string) (bool, error)
 	CreateContainer(m model.CustomizationPostData, id string) (containerID string, err error)
 	CreateContainerShellSession(container, row, col string) (hr types.HijackedResponse, err error)
-	DescribeContainer(ctx context.Context, name string) (*types.ContainerJSON, error)
-	GetContainer(id string) (types.Container, error)
+	DescribeContainer(ctx context.Context, name string) (*container.InspectResponse, error)
+	GetContainer(id string) (container.Summary, error)
 	GetContainerAppList(name, image, state *string) (*[]model.MyAppList, *[]model.MyAppList)
-	GetContainerByName(name string) (*types.Container, error)
+	GetContainerByName(name string) (*container.Summary, error)
 	GetContainerLog(name string) ([]byte, error)
 	GetContainerStats() []model.DockerStatsModel
 	RecreateContainer(ctx context.Context, id string, pull bool, force bool) error
@@ -69,10 +71,10 @@ type DockerService interface {
 	StopContainer(id string) error
 
 	// network
-	GetNetworkList() []types.NetworkResource
+	GetNetworkList() []network.Inspect
 
 	// docker server
-	GetServerInfo() (types.Info, error)
+	GetServerInfo() (system.Info, error)
 }
 
 type dockerService struct{}
@@ -88,13 +90,13 @@ func getContainerStats() {
 	ctx := context.Background()
 	ctx, cancel := context.WithCancel(ctx)
 
-	containers, err := cli.ContainerList(context.Background(), types.ContainerListOptions{All: true})
+	containers, err := cli.ContainerList(context.Background(), container.ListOptions{All: true})
 	if err != nil {
 		logger.Error("Failed to get container_list", zap.Any("err", err))
 	}
 	for i := 0; i < 100; i++ {
 		if i%10 == 0 {
-			containers, err = cli.ContainerList(context.Background(), types.ContainerListOptions{All: true})
+			containers, err = cli.ContainerList(context.Background(), container.ListOptions{All: true})
 			if err != nil {
 				logger.Error("Failed to get container_list", zap.Any("err", err))
 				continue
@@ -115,7 +117,7 @@ func getContainerStats() {
 				continue
 			}
 			wg.Add(1)
-			go func(v types.Container, i int) {
+			go func(v container.Summary, i int) {
 				defer wg.Done()
 				stats, err := cli.ContainerStatsOneShot(ctx, v.ID)
 				if err != nil {
@@ -224,27 +226,27 @@ func (ds *dockerService) CheckContainerHealth(id string) (bool, error) {
 }
 
 // 获取我的应用列表
-func (ds *dockerService) GetContainer(id string) (types.Container, error) {
+func (ds *dockerService) GetContainer(id string) (container.Summary, error) {
 	// 获取docker应用
 	cli, err := client2.NewClientWithOpts(client2.FromEnv, client2.WithAPIVersionNegotiation())
 	if err != nil {
 		logger.Error("Failed to init client", zap.Any("err", err))
-		return types.Container{}, err
+		return container.Summary{}, err
 	}
 	defer cli.Close()
 
 	filters := filters.NewArgs()
 	filters.Add("id", id)
-	containers, err := cli.ContainerList(context.Background(), types.ContainerListOptions{All: true, Filters: filters})
+	containers, err := cli.ContainerList(context.Background(), container.ListOptions{All: true, Filters: filters})
 	if err != nil {
 		logger.Error("Failed to get container_list", zap.Any("err", err))
-		return types.Container{}, err
+		return container.Summary{}, err
 	}
 
 	if len(containers) > 0 {
 		return containers[0], nil
 	}
-	return types.Container{}, nil
+	return container.Summary{}, nil
 }
 
 // 获取我的应用列表
@@ -258,7 +260,7 @@ func (ds *dockerService) GetContainerAppList(name, image, state *string) (*[]mod
 	// fts.Add("label", "casaos=casaos")
 	// fts.Add("label", "casaos")
 	// fts.Add("casaos", "casaos")
-	containers, err := cli.ContainerList(context.Background(), types.ContainerListOptions{All: true})
+	containers, err := cli.ContainerList(context.Background(), container.ListOptions{All: true})
 	if err != nil {
 		logger.Error("Failed to get container_list", zap.Any("err", err))
 	}
@@ -349,7 +351,7 @@ func (ds *dockerService) CreateContainerShellSession(container, row, col string)
 	}
 
 	ctx := context.Background()
-	ir, err := cli.ContainerExecCreate(ctx, container, types.ExecConfig{
+	ir, err := cli.ContainerExecCreate(ctx, container, dockercontainer.ExecOptions{
 		AttachStdin:  true,
 		AttachStdout: true,
 		AttachStderr: true,
@@ -361,7 +363,7 @@ func (ds *dockerService) CreateContainerShellSession(container, row, col string)
 		return types.HijackedResponse{}, err
 	}
 
-	return cli.ContainerExecAttach(ctx, ir.ID, types.ExecStartCheck{Detach: false, Tty: true})
+	return cli.ContainerExecAttach(ctx, ir.ID, dockercontainer.ExecStartOptions{Detach: false, Tty: true})
 }
 
 // 正式内容
@@ -480,7 +482,7 @@ func (ds *dockerService) CreateContainer(m model.CustomizationPostData, id strin
 	rp := container.RestartPolicy{}
 
 	if len(m.Restart) > 0 {
-		rp.Name = m.Restart
+		rp.Name = container.RestartPolicyMode(m.Restart)
 	}
 	// healthTest := []string{}
 	// if len(port) > 0 {
@@ -504,7 +506,7 @@ func (ds *dockerService) CreateContainer(m model.CustomizationPostData, id strin
 	if err == nil {
 		// info.HostConfig = &container.HostConfig{}
 		// info.Config = &container.Config{}
-		// info.NetworkSettings = &types.NetworkSettings{}
+		// info.NetworkSettings = &container.NetworkSettings{}
 		hostConfig = info.HostConfig
 		config = info.Config
 		if config.Labels["casaos"] == "casaos" {
@@ -791,8 +793,8 @@ func (ds *dockerService) GetContainerLog(name string) ([]byte, error) {
 		return []byte(""), err
 	}
 	defer cli.Close()
-	// body, err := cli.ContainerAttach(context.Background(), name, types.ContainerAttachOptions{Logs: true, Stream: false, Stdin: false, Stdout: false, Stderr: false})
-	body, err := cli.ContainerLogs(context.Background(), name, types.ContainerLogsOptions{ShowStdout: true, ShowStderr: true})
+	// body, err := cli.ContainerAttach(context.Background(), name, container.AttachOptions{Logs: true, Stream: false, Stdin: false, Stdout: false, Stderr: false})
+	body, err := cli.ContainerLogs(context.Background(), name, container.LogsOptions{ShowStdout: true, ShowStderr: true})
 	if err != nil {
 		return []byte(""), err
 	}
@@ -805,23 +807,23 @@ func (ds *dockerService) GetContainerLog(name string) ([]byte, error) {
 	return content, nil
 }
 
-func (ds *dockerService) GetContainerByName(name string) (*types.Container, error) {
+func (ds *dockerService) GetContainerByName(name string) (*container.Summary, error) {
 	cli, _ := client2.NewClientWithOpts(client2.FromEnv, client2.WithAPIVersionNegotiation())
 	defer cli.Close()
 	filter := filters.NewArgs()
 	filter.Add("name", name)
-	containers, err := cli.ContainerList(context.Background(), types.ContainerListOptions{All: true, Filters: filter})
+	containers, err := cli.ContainerList(context.Background(), container.ListOptions{All: true, Filters: filter})
 	if err != nil {
-		return &types.Container{}, err
+		return &container.Summary{}, err
 	}
 	if len(containers) == 0 {
-		return &types.Container{}, errors.New("not found")
+		return &container.Summary{}, errors.New("not found")
 	}
 	return &containers[0], nil
 }
 
 // 获取容器详情
-func (ds *dockerService) DescribeContainer(ctx context.Context, nameOrID string) (*types.ContainerJSON, error) {
+func (ds *dockerService) DescribeContainer(ctx context.Context, nameOrID string) (*container.InspectResponse, error) {
 	return docker.Container(ctx, nameOrID)
 }
 
@@ -834,17 +836,17 @@ func (ds *dockerService) RenameContainer(name, id string) (err error) {
 }
 
 // 获取网络列表
-func (ds *dockerService) GetNetworkList() []types.NetworkResource {
+func (ds *dockerService) GetNetworkList() []network.Inspect {
 	cli, _ := client2.NewClientWithOpts(client2.FromEnv, client2.WithAPIVersionNegotiation())
 	defer cli.Close()
-	networks, _ := cli.NetworkList(context.Background(), types.NetworkListOptions{})
+	networks, _ := cli.NetworkList(context.Background(), network.ListOptions{})
 	return networks
 }
 
-func (ds *dockerService) GetServerInfo() (types.Info, error) {
+func (ds *dockerService) GetServerInfo() (system.Info, error) {
 	cli, err := client2.NewClientWithOpts(client2.FromEnv, client2.WithAPIVersionNegotiation())
 	if err != nil {
-		return types.Info{}, err
+		return system.Info{}, err
 	}
 	defer cli.Close()
 
@@ -855,7 +857,7 @@ func NewDockerService() DockerService {
 	return &dockerService{}
 }
 
-func getV1AppStoreID(m *types.Container) uint {
+func getV1AppStoreID(m *container.Summary) uint {
 	if appStoreIDString, ok := m.Labels[common.ContainerLabelV1AppStoreID]; ok {
 		appStoreID, err := strconv.Atoi(appStoreIDString)
 		if err != nil {
