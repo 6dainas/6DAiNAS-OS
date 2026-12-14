@@ -38,7 +38,7 @@
     "clipboard-copy": "^4.0.1",
     "codemirror": "^5.41.0",
     "composerize": "^1.2.0",
-    "core-js": "^3.39.0",
+    "core-js": "^3.51.0",
     "csslint": "^1.0.5",
     "dateformat": "^5.0.3",
     "dayjs": "^1.11.9",
