@@ -162,6 +162,8 @@ jobs:
           ONEDRIVE_CLIENT_ID: ${{ secrets.ONEDRIVE_CLIENT_ID }}
           ONEDRIVE_CLIENT_SECRET: ${{ secrets.ONEDRIVE_CLIENT_SECRET }}
         run: |
+          # A self-hosted runner keeps /tmp from an earlier release.
+          rm -rf /tmp/build /tmp/packages
           bash scripts/release/build-binaries.sh "${VERSION}" "${MATRIX_GOARCH}" "${MATRIX_GOARM}" /tmp/build
           bash scripts/release/package.sh services "${VERSION}" "${ARCH}" /tmp/build /tmp/packages
           # rclone pinned and hash-checked in scripts/release/rclone.lock (#26)
@@ -212,7 +214,9 @@ jobs:
       - name: Package UI
         env:
           VERSION: ${{ steps.tag.outputs.version }}
-        run: bash scripts/release/package.sh ui "${VERSION}" /tmp/packages
+        run: |
+          rm -rf /tmp/packages
+          bash scripts/release/package.sh ui "${VERSION}" /tmp/packages
 
       - name: Upload UI artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -255,6 +259,10 @@ jobs:
             fi
           done
 
+      - name: Remove files of an earlier release
+        # A self-hosted runner keeps /tmp between jobs.
+        run: rm -rf /tmp/artifacts /tmp/release
+
       - name: Download all artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -264,48 +272,8 @@ jobs:
         env:
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          mkdir -p /tmp/release
-
-          # Collect all tarballs per architecture
-          for arch in amd64 arm64 arm-7; do
-            echo "=== Consolidating ${arch} ==="
-            mkdir -p "/tmp/consolidate-${arch}"
-
-            # Copy arch-specific packages
-            cp /tmp/artifacts/packages-${arch}/*.tar.gz "/tmp/consolidate-${arch}/" 2>/dev/null || true
-
-            # Copy UI (architecture-independent)
-            cp /tmp/artifacts/packages-ui/*.tar.gz "/tmp/consolidate-${arch}/" 2>/dev/null || true
-
-            # Create single archive per architecture. In a subshell: the
-            # package.sh call below runs from the repository root.
-            (
-              cd "/tmp/consolidate-${arch}"
-              tar -czf "/tmp/release/6dainas-os-${arch}-${VERSION}.tar.gz" -- *.tar.gz
-            )
-
-          done
-
-          # Also copy individual tarballs for installer compatibility
-          cp /tmp/artifacts/packages-amd64/*.tar.gz /tmp/release/ 2>/dev/null || true
-          cp /tmp/artifacts/packages-arm64/*.tar.gz /tmp/release/ 2>/dev/null || true
-          cp /tmp/artifacts/packages-arm-7/*.tar.gz /tmp/release/ 2>/dev/null || true
-          cp /tmp/artifacts/packages-ui/*.tar.gz /tmp/release/ 2>/dev/null || true
-
-          # install.sh, update.sh, upgrade.sh, 6dainas-uninstall.sh (#12)
-          bash scripts/release/package.sh scripts /tmp/release
-
-          (
-            cd /tmp/release
-            # Plain file names ("<hash>  name.tar.gz"); the installer looks
-            # packages up by name. "./" prefixes broke every install (#9).
-            sha256sum -- *.tar.gz *.sh > checksums.txt
-            sha256sum --check --strict --quiet checksums.txt
-            if grep -q '  \./' checksums.txt; then
-              echo "checksums.txt must list plain file names" >&2
-              exit 1
-            fi
-          )
+          # Stops when a package of any architecture is missing (#42).
+          bash scripts/release/collect.sh "${VERSION}" /tmp/artifacts /tmp/release
 
           echo "=== Release files ==="
           ls -lh /tmp/release/
@@ -398,8 +366,14 @@ jobs:
           else
             tag_args=(--verify-tag)
           fi
+          # v0.6.0-beta.11 is a prerelease; v0.6.0 and v0.6.0-stable are not.
+          case "${VERSION}" in
+            *-stable) prerelease_args=() ;;
+            *-*) prerelease_args=(--prerelease) ;;
+            *) prerelease_args=() ;;
+          esac
           gh release create "${VERSION}" /tmp/release/* \
             --repo "${GITHUB_REPOSITORY}" \
             --title "6DAiNAS-OS ${VERSION}" \
             --notes-file /tmp/release-notes.md \
-            "${tag_args[@]}"
+            "${prerelease_args[@]}" "${tag_args[@]}"
