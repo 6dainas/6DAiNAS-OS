@@ -1,6 +1,6 @@
 {
   "name": "casaos-main",
-  "version": "0.6.0-beta.10",
+  "version": "0.6.0-beta.11",
   "private": true,
   "scripts": {
     "dev": "vue-cli-service serve --mode dev",
