@@ -9,7 +9,7 @@ services:
       PUID: $PUID
       TZ: $TZ
     hostname: fileflows
-    image: revenz/fileflows:stable
+    image: revenz/fileflows:stable@sha256:2187b0f43fe69ec9cfa0db89b98159e971318bad66a7db0968be3908d40c4220
     labels:
       icon: https://fileflows.com/img/logo.svg
     restart: unless-stopped

@@ -1,7 +1,7 @@
 name: duckdns
 services:
   duckdns:
-    image: lscr.io/linuxserver/duckdns:latest
+    image: lscr.io/linuxserver/duckdns:latest@sha256:54f49bfc534baeedf68c451aad243771efd817e7ff047ad7127d8fbd30bcd2c2
     container_name: duckdns
     network_mode: host #optional
     environment:

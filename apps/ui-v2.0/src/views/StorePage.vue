@@ -2,17 +2,21 @@
 import { computed, onMounted, ref } from 'vue'
 import { AlertTriangle, ExternalLink, Plus, RefreshCw, Search, Trash2, X } from '@lucide/vue'
 import AppLogo from '@/components/AppLogo.vue'
+import AppRiskWarning from '@/components/AppRiskWarning.vue'
 import { useHomePreferences } from '@/composables/use-home-preferences'
 import { useStore } from '@/composables/use-store'
 import { useModalFocus } from '@/composables/use-modal-focus'
 import { ComposeValidationError, type ComposeValidationIssues } from '@/services/apps'
 import { storeService } from '@/services/store'
-import type { StoreApplication, StoreSource } from '@/types/store'
+import type { InstallValidation, StoreApplication, StoreSource } from '@/types/store'
+import { composeRisks, type RiskLine } from '@/utils/app-risks'
 
 /*
  * App Store, UI 2.0 final design: every free app from the app sources on this
  * NAS. Installing is one press; the NAS still checks the app's Compose file
- * (syntax, ports) first and installs only if that passes. Sources are added
+ * (syntax, ports) first and installs only if that passes. An app that asks for
+ * more access than most is listed with that access and needs a second press.
+ * Sources are added
  * and removed in their own tab. Paid products are in Marketplace, not here.
  */
 
@@ -32,6 +36,9 @@ const phase = ref<'idle' | 'checking' | 'installing'>('idle')
 const failure = ref('')
 const issues = ref<ComposeValidationIssues | null>(null)
 const started = ref<string[]>([])
+/** The checked app waiting for the owner's yes, and the access it asks for. */
+const risks = ref<RiskLine[]>([])
+const awaiting = ref<InstallValidation | null>(null)
 const detailDialog = ref<HTMLElement | null>(null)
 
 const sourceAddress = ref('')
@@ -98,17 +105,22 @@ function selectCategory(name: string): void {
   category.value = name
 }
 
-function open(app: StoreApplication): void {
-  selected.value = app
+function resetAttempt(): void {
   failure.value = ''
   issues.value = null
+  risks.value = []
+  awaiting.value = null
+}
+
+function open(app: StoreApplication): void {
+  selected.value = app
+  resetAttempt()
 }
 
 function closeDetails(): void {
   if (busy.value) return
   selected.value = null
-  failure.value = ''
-  issues.value = null
+  resetAttempt()
 }
 
 const portProblems = computed(() => {
@@ -121,16 +133,24 @@ const portProblems = computed(() => {
   ].filter(Boolean)
 })
 
-/** One press: the NAS checks the app first, and installs it only if the check passes. */
+/** The NAS checks the app first, and installs it only if the check passes and any extra access is accepted. */
 async function install(): Promise<void> {
   const app = selected.value
   if (!app || busy.value || stateOf(app) !== 'available') return
-  failure.value = ''
-  issues.value = null
+  const accepted = awaiting.value
+  resetAttempt()
   notice.value = ''
   try {
     phase.value = 'checking'
-    const validation = await storeService.validateInstall(app.id)
+    // The accepted file is the one installed, not a newer one with other access.
+    const validation = accepted ?? await storeService.validateInstall(app.id)
+    if (!accepted) {
+      risks.value = await composeRisks(validation.yaml)
+      if (risks.value.length) {
+        awaiting.value = validation
+        return
+      }
+    }
     phase.value = 'installing'
     await storeService.install(validation)
     started.value = [...started.value, app.id]
@@ -336,11 +356,12 @@ onMounted(() => void refreshStore())
             <ul v-if="portProblems.length"><li v-for="problem in portProblems" :key="problem">{{ problem }}</li></ul>
           </span>
         </div>
-        <p v-if="stateOf(selected) === 'available'" class="ui-hint">The NAS checks the app's ports and settings first, and installs it only if the check passes.</p>
+        <AppRiskWarning v-if="awaiting" :name="selected.title" :risks="risks" />
+        <p v-else-if="stateOf(selected) === 'available'" class="ui-hint">The NAS checks the app's ports and settings first, and installs it only if the check passes.</p>
         <div class="ui-dialog-actions">
           <template v-if="stateOf(selected) === 'available'">
             <button class="ui-button" type="button" :disabled="busy" data-modal-initial-focus @click="closeDetails">Cancel</button>
-            <button class="ui-button primary" type="button" :disabled="busy" @click="install">{{ phase === 'checking' ? 'Checking…' : phase === 'installing' ? 'Installing…' : 'Install' }}</button>
+            <button class="ui-button primary" type="button" :disabled="busy" @click="install">{{ phase === 'checking' ? 'Checking…' : phase === 'installing' ? 'Installing…' : awaiting ? 'Install anyway' : 'Install' }}</button>
           </template>
           <template v-else>
             <span class="ui-pill" :class="stateOf(selected) === 'installed' ? 'ok' : 'muted'">{{ stateOf(selected) === 'installed' ? '✓ Installed' : 'Installing…' }}</span>

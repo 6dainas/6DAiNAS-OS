@@ -120,6 +120,7 @@ describe('StorePage', () => {
     expect(service.validateInstall).not.toHaveBeenCalled()
 
     await dialogButton(wrapper, 'Install').trigger('click')
+    await vi.waitFor(() => expect(service.install).toHaveBeenCalled())
     await flushPromises()
     expect(service.validateInstall).toHaveBeenCalledWith('ollama')
     expect(service.install).toHaveBeenCalledWith({ appId: 'ollama', yaml: 'services: {}', message: 'ok' })
@@ -128,6 +129,31 @@ describe('StorePage', () => {
     expect(wrapper.get('.ui-banner.ok').text()).toContain('Ollama is being installed')
     expect(card(wrapper, 'Ollama').text()).toContain('Installing…')
     expect(card(wrapper, 'Ollama').find('button.ui-button.primary').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('names the extra access of a risky app and installs only after a second press', async () => {
+    const validation = { appId: 'ollama', yaml: 'services:\n  a:\n    privileged: true\n    cap_add: [SYS_ADMIN]\n', message: 'ok' }
+    service.validateInstall.mockResolvedValue(validation)
+    const wrapper = mount(StorePage, { attachTo: document.body })
+    await card(wrapper, 'Ollama').get('button.ui-button.primary').trigger('click')
+    await dialogButton(wrapper, 'Install').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('.app-risks').exists()).toBe(true))
+    expect(wrapper.get('.app-risks').text()).toContain('Full control of this NAS')
+    expect(wrapper.get('.app-risks').text()).toContain('SYS_ADMIN')
+    expect(service.install).not.toHaveBeenCalled()
+
+    // Closing forgets the warning; the next attempt checks and warns again.
+    await dialogButton(wrapper, 'Cancel').trigger('click')
+    await card(wrapper, 'Ollama').get('button.ui-button.primary').trigger('click')
+    expect(wrapper.find('.app-risks').exists()).toBe(false)
+    await dialogButton(wrapper, 'Install').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('.app-risks').exists()).toBe(true))
+
+    await dialogButton(wrapper, 'Install anyway').trigger('click')
+    await flushPromises()
+    expect(service.validateInstall).toHaveBeenCalledTimes(2)
+    expect(service.install).toHaveBeenCalledWith(validation)
     wrapper.unmount()
   })
 

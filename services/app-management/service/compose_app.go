@@ -213,6 +213,10 @@ func (a *ComposeApp) Update(ctx context.Context) error {
 	for _, service := range storeComposeApp.Services {
 		localComposeAppService := a.App(service.Name)
 
+		if followsPinnedTag(localComposeAppService.Image, service.Image) {
+			continue
+		}
+
 		for _, tag := range common.NeedCheckDigestTags {
 			if strings.HasSuffix(service.Image, tag) {
 				// keep latest

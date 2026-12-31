@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import { AlertTriangle, CheckCircle2, LoaderCircle, PackagePlus, ShieldCheck, Upload, X } from '@lucide/vue'
+import AppRiskWarning from '@/components/AppRiskWarning.vue'
 import { useApps } from '@/composables/use-apps'
 import { useModalFocus } from '@/composables/use-modal-focus'
 import { appsService, ComposeValidationError, MAX_COMPOSE_BYTES, type ComposeValidationIssues } from '@/services/apps'
+import { composeRisks, type RiskLine } from '@/utils/app-risks'
 import { composeAppName, hasServicesSection, publishedPorts } from '@/utils/compose'
 
 const props = defineProps<{ open: boolean }>()
@@ -23,6 +25,7 @@ const error = ref('')
 const issues = ref<ComposeValidationIssues | null>(null)
 const validatedYaml = ref<string | null>(null)
 const validationMessage = ref('')
+const risks = ref<RiskLine[]>([])
 const trackedName = ref('')
 let pollTimer: ReturnType<typeof setInterval> | undefined
 let pollStarted = 0
@@ -57,6 +60,7 @@ function reset(): void {
   issues.value = null
   validatedYaml.value = null
   validationMessage.value = ''
+  risks.value = []
   trackedName.value = ''
 }
 
@@ -97,6 +101,7 @@ async function validate(): Promise<void> {
   validatedYaml.value = null
   try {
     validationMessage.value = await appsService.validateCompose(content)
+    risks.value = await composeRisks(content)
     validatedYaml.value = content
   } catch (reason) {
     describeError(reason, 'The compose file did not pass validation.')
@@ -239,6 +244,8 @@ onBeforeUnmount(stopPolling)
           <ShieldCheck :size="15" /> Validation passed<template v-if="ports.length">; host ports {{ ports.join(', ') }} are free</template>.
         </p>
 
+        <AppRiskWarning v-if="isValidated && !error && risks.length" :name="appName || 'This app'" :risks="risks" />
+
         <div class="app-modal-actions">
           <button type="button" :disabled="busy" @click="close">Cancel</button>
           <button type="button" class="custom-install-validate" :disabled="!canValidate" @click="validate">
@@ -251,7 +258,7 @@ onBeforeUnmount(stopPolling)
             :title="isValidated ? undefined : 'Validate the current file before installing'"
             @click="install"
           >
-            <LoaderCircle v-if="phase === 'installing'" class="spinning" :size="14" /><PackagePlus v-else :size="14" /> Install
+            <LoaderCircle v-if="phase === 'installing'" class="spinning" :size="14" /><PackagePlus v-else :size="14" /> {{ isValidated && risks.length ? 'Install anyway' : 'Install' }}
           </button>
         </div>
       </template>

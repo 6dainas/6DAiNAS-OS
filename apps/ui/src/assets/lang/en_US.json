@@ -461,5 +461,18 @@
   "Restarting now": "Restarting now",
   "Now shutting down": "Now shutting down",
   "Please wait for about 90 seconds.": "Please wait for about 90 seconds.",
-  "Please wait for about 30 seconds before cutting off the power.": "Please wait for about 30 seconds before cutting off the power."
+  "Please wait for about 30 seconds before cutting off the power.": "Please wait for about 30 seconds before cutting off the power.",
+  "This app asks for more access than most apps": "This app asks for more access than most apps",
+  "If you install it, it gets:": "If you install it, it gets:",
+  "Install it only if you trust its maker. A fault in the app, or an attacker who gets into it, could reach the rest of this NAS.": "Install it only if you trust its maker. A fault in the app, or an attacker who gets into it, could reach the rest of this NAS.",
+  "Install anyway": "Install anyway",
+  "The settings of this app could not be checked": "The settings of this app could not be checked",
+  "Full control of this NAS (privileged mode)": "Full control of this NAS (privileged mode)",
+  "Control of Docker, which is as good as full control of this NAS": "Control of Docker, which is as good as full control of this NAS",
+  "Access to system folders of this NAS": "Access to system folders of this NAS",
+  "Extra system rights": "Extra system rights",
+  "Access to other programs that run on this NAS": "Access to other programs that run on this NAS",
+  "Direct use of the NAS network, without the usual separation": "Direct use of the NAS network, without the usual separation",
+  "Some of the usual security limits are turned off": "Some of the usual security limits are turned off",
+  "Direct access to hardware of this NAS": "Direct access to hardware of this NAS"
 }

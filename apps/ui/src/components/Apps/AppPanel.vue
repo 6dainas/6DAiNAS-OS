@@ -21,6 +21,7 @@ import business_OpenThirdApp from '@/mixins/app/Business_OpenThirdApp'
 import business_ShowNewAppTag from '@/mixins/app/Business_ShowNewAppTag'
 import AppsInstallationLocation from '@/components/Apps/AppsInstallationLocation'
 import { trustedHtml } from '@/plugins/safe-messages'
+import { riskSummary } from '../../../../shared/app-risks.mjs'
 
 const data = [
   'AUDIT_CONTROL',
@@ -639,8 +640,10 @@ export default {
                 animation: 'zoom-in',
                 events: {
                   submit: () => {
-                    this.currentInstallId = id
-                    this.installComposeApp(res.data, id)
+                    this.confirmRisks(res.data, () => {
+                      this.currentInstallId = id
+                      this.installComposeApp(res.data, id)
+                    })
                   },
                 },
                 props: {
@@ -649,7 +652,7 @@ export default {
               })
             }
             else {
-              this.installComposeApp(res.data, id)
+              this.confirmRisks(res.data, () => this.installComposeApp(res.data, id))
             }
           }
           else {
@@ -719,6 +722,35 @@ export default {
     },
 
     /**
+     * Installs at once when the app is an ordinary container. An app that asks
+     * for more access to the NAS is installed only after the owner accepts it (#38).
+     */
+    confirmRisks(composeYAML, install) {
+      let risks
+      try {
+        risks = riskSummary(parse(composeYAML, { merge: true }))
+      }
+      catch {
+        risks = [{ code: 'unreadable', text: 'The settings of this app could not be checked', details: [] }]
+      }
+      if (!risks.length) {
+        install()
+        return
+      }
+      this.$buefy.modal.open({
+        parent: this,
+        component: () => import('@/components/Apps/AppRiskModal.vue'),
+        hasModalCard: true,
+        trapFocus: true,
+        canCancel: ['escape'],
+        scroll: 'keep',
+        animation: 'zoom-in',
+        events: { submit: install },
+        props: { risks },
+      })
+    },
+
+    /**
      * @description: Submit datas after valid
      * @param {*}
      * @return {*} void
@@ -754,11 +786,13 @@ export default {
     checkComposeAppAndInstallComposeApp(dockerComposeCommands, appName) {
       this.$refs.ComposeConfig.checkStep().then((valid) => {
         if (valid.every(v => v === true)) {
-          this.isLoading = true
-          this.installComposeApp(dockerComposeCommands, appName)
-            .finally(() => {
-              this.isLoading = false
-            })
+          this.confirmRisks(dockerComposeCommands, () => {
+            this.isLoading = true
+            this.installComposeApp(dockerComposeCommands, appName)
+              .finally(() => {
+                this.isLoading = false
+              })
+          })
         }
         else {
           // toast info error.

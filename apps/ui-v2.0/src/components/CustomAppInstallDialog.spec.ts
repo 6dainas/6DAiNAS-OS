@@ -63,7 +63,7 @@ describe('CustomAppInstallDialog', () => {
     expect(wrapper.text()).toContain('ports 8085')
 
     await wrapper.get('.custom-install-validate').trigger('click')
-    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Validation passed'))
 
     expect(service.validateCompose).toHaveBeenCalledWith(YAML)
     expect(wrapper.text()).toContain('Validation passed')
@@ -78,14 +78,24 @@ describe('CustomAppInstallDialog', () => {
     expect(wrapper.get('[role="status"]').text()).toContain('Who Am I is installed')
   })
 
+  it('names the extra access a risky file asks for', async () => {
+    service.validateCompose.mockResolvedValue('')
+    const wrapper = mount(CustomAppInstallDialog, { props: { open: false } })
+    await wrapper.setProps({ open: true })
+    await wrapper.get('textarea').setValue('name: x\nservices:\n  x:\n    image: x\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock\n')
+    await wrapper.get('.custom-install-validate').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('.app-risks').exists()).toBe(true))
+    expect(wrapper.get('.app-risks').text()).toContain('Control of Docker')
+    expect(wrapper.get('.custom-install-submit').text()).toContain('Install anyway')
+  })
+
   it('requires a fresh validation when the YAML changes', async () => {
     service.validateCompose.mockResolvedValue('')
     const wrapper = mount(CustomAppInstallDialog, { props: { open: false } })
     await wrapper.setProps({ open: true })
     await wrapper.get('textarea').setValue(YAML)
     await wrapper.get('.custom-install-validate').trigger('click')
-    await flushPromises()
-    expect(wrapper.get('.custom-install-submit').attributes('disabled')).toBeUndefined()
+    await vi.waitFor(() => expect(wrapper.get('.custom-install-submit').attributes('disabled')).toBeUndefined())
 
     await wrapper.get('textarea').setValue(`${YAML}\n# edited`)
 

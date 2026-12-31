@@ -227,7 +227,9 @@ jobs:
         run: pnpm audit --prod --audit-level high
 
       - name: Validate the app catalog
-        run: node scripts/validate-catalog.mjs
+        run: |
+          node --test tests/catalog/*.test.mjs
+          node scripts/validate-catalog.mjs
 
       - name: Lint and test the UI
         run: |
