@@ -46,7 +46,7 @@ env:
   GOVULNCHECK_VERSION: "v1.9.0"
   GOTOOLCHAIN: local
   GO_MODULES: >-
-    pkg/platform apps/cli services/gateway services/message-bus
+    pkg/platform pkg/casaos-common apps/cli services/gateway services/message-bus
     services/user-service services/core-api services/storage-service
     services/app-management
 
@@ -123,6 +123,12 @@ jobs:
         run: |
           for module in ${GO_MODULES}; do
             (cd "$module" && go vet ./...)
+          done
+
+      - name: Build every module on its own, without go.work
+        run: |
+          for module in ${GO_MODULES}; do
+            (cd "$module" && GOWORK=off go build -mod=readonly ./...)
           done
 
       - name: Build release binaries (arm64, arm-7)

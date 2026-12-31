@@ -21,6 +21,7 @@ updates:
   - package-ecosystem: gomod
     directories:
       - /apps/cli
+      - /pkg/casaos-common
       - /pkg/platform
       - /services/app-management
       - /services/core-api

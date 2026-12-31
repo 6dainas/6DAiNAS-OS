@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
-	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
+	file "github.com/IceWhaleTech/CasaOS-Common/utils/commonfile"
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 )
