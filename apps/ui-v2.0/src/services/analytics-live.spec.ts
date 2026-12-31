@@ -53,6 +53,17 @@ describe('LiveAnalyticsService', () => {
     expect(sample.topApps.map((app) => app.id)).toEqual(['heavy', 'light'])
   })
 
+  it('works out used storage from size and free space when "used" is empty', async () => {
+    const answer = apiRequestMock.getMockImplementation()!
+    apiRequestMock.mockImplementation((path: string) => path === '/v1/storage?system=show'
+      ? Promise.resolve({ data: [{ children: [{ size: '1000', used: '', avail: '940' }] }] })
+      : answer(path))
+
+    const sample = await new LiveAnalyticsService().getSample()
+
+    expect(sample.point.storagePercent).toBe(6)
+  })
+
   it('calculates network rates from consecutive backend counters', async () => {
     const service = new LiveAnalyticsService()
     await service.getSample()
