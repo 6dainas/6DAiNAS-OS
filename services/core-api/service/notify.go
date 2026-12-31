@@ -20,11 +20,13 @@ import (
 	socketio "github.com/googollee/go-socket.io"
 	"github.com/gorilla/websocket"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type NotifyServer interface {
 	GetLog(id string) model.AppNotify
 	AddLog(log model.AppNotify) error
+	AddLogOnce(log model.AppNotify) error
 	UpdateLog(log model.AppNotify) error
 	UpdateLogByCustomID(log model.AppNotify) error
 	DelLog(id string) error
@@ -246,6 +248,12 @@ func (i *notifyServer) SSR() {
 func (i *notifyServer) GetList(c int) (list []model.AppNotify) {
 	i.db.Where("class = ?", c).Where(i.db.Where("state = ?", types.NOTIFY_DYNAMICE).Or("state = ?", types.NOTIFY_UNREAD)).Find(&list)
 	return
+}
+
+// AddLogOnce adds a notification unless there is one with the same CustomId,
+// the table's primary key.
+func (i *notifyServer) AddLogOnce(log model.AppNotify) error {
+	return i.db.Clauses(clause.OnConflict{DoNothing: true}).Create(&log).Error
 }
 
 func (i *notifyServer) AddLog(log model.AppNotify) error {

@@ -94,3 +94,27 @@ func TestPeerWritesReturnTheirErrors(t *testing.T) {
 		t.Error("a failed peer insert reported success")
 	}
 }
+
+// Update notices had no id, so after the first one, ever, none was saved.
+func TestAddLogOnceSavesOneNotificationPerID(t *testing.T) {
+	db := openWriteTestDB(t)
+	n := NewNotifyService(db)
+	// Left by an older release.
+	if err := n.AddLog(model2.AppNotify{Message: "old"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"system-update-1", "system-update-1", "system-update-2"} {
+		if err := n.AddLogOnce(model2.AppNotify{CustomId: id}); err != nil {
+			t.Fatalf("%s: %v", id, err)
+		}
+	}
+	var count int64
+	db.Model(&model2.AppNotify{}).Count(&count)
+	if count != 3 {
+		t.Errorf("%d notifications, want the old one and one per version", count)
+	}
+	failWrites(t, db, "o_notify", "INSERT")
+	if err := n.AddLogOnce(model2.AppNotify{CustomId: "system-update-3"}); err == nil {
+		t.Error("a failed insert reported success")
+	}
+}

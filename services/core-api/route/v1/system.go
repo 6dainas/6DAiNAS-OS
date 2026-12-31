@@ -9,7 +9,6 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
@@ -28,15 +27,6 @@ import (
 	"go.uber.org/zap"
 )
 
-// updateNoticeFor is the version the last update notification was about.
-var updateNoticeFor atomic.Value
-
-// firstUpdateNotice reports whether version has no notification yet. Every
-// version check used to add another one (#40).
-func firstUpdateNotice(version string) bool {
-	return updateNoticeFor.Swap(version) != version
-}
-
 // @Summary check version
 // @Produce  application/json
 // @Accept application/json
@@ -46,8 +36,11 @@ func firstUpdateNotice(version string) bool {
 // @Router /sys/version/check [get]
 func GetSystemCheckVersion(ctx echo.Context) error {
 	need, version := version.IsNeedUpdate(service.MyService.Casa().GetCasaosVersion())
-	if need && firstUpdateNotice(version.Version) {
+	if need {
 		installLog := model2.AppNotify{}
+		// One notification per version, however often this is called (#40).
+		// Without an id only the first one ever could be saved.
+		installLog.CustomId = "system-update-" + version.Version
 		installLog.State = 0
 		installLog.Message = "New version " + version.Version + " is ready, ready to upgrade"
 		installLog.Type = types.NOTIFY_TYPE_NEED_CONFIRM
@@ -55,8 +48,7 @@ func GetSystemCheckVersion(ctx echo.Context) error {
 		installLog.UpdatedAt = strconv.FormatInt(time.Now().Unix(), 10)
 		installLog.Name = "CasaOS System"
 		// The version check itself succeeded; a lost notification is logged.
-		if err := service.MyService.Notify().AddLog(installLog); err != nil {
-			updateNoticeFor.Store("")
+		if err := service.MyService.Notify().AddLogOnce(installLog); err != nil {
 			logger.Error("failed to save the update notification", zap.Error(err))
 		}
 	}
