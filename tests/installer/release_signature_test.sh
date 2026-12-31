@@ -33,6 +33,17 @@ for script in install.sh update.sh; do
     fi
 done
 
+# ── nothing the update runs or ships pipes a download into a shell ────────
+# Comments and the updater's own usage hint (a Show line) are not code paths.
+piped="$(grep -rnE '(curl|wget)[^|]*[|][[:space:]]*(sudo[[:space:]]+)?(ba)?sh([[:space:]]|$)' \
+    "${repo}/installer/update.sh" "${repo}/installer/upgrade.sh" \
+    "${repo}"/services/*/build/sysroot | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(#|Show )' || true)"
+if [[ -z "${piped}" ]]; then
+    pass "no download is piped into a shell in the update path"
+else
+    fail "a download is piped into a shell:"; printf '%s\n' "${piped}"
+fi
+
 # ── signatures made the way the release workflow makes them ───────────────
 cd "${work}"
 openssl genpkey -algorithm ed25519 -out release.key 2>/dev/null

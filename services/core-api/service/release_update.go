@@ -49,6 +49,8 @@ var (
 	ErrReleaseSignature = errors.New("the release signature does not match")
 	// ErrReleaseChecksum means a file does not match checksums.txt.
 	ErrReleaseChecksum = errors.New("the file does not match the release checksums")
+	// ErrReleaseVersion means the checksums belong to another release.
+	ErrReleaseVersion = errors.New("the release checksums are for another version")
 )
 
 // releaseClient refuses to follow redirects to plain http.
@@ -126,6 +128,21 @@ func checksumFor(checksums []byte, name string) (string, bool) {
 	return "", false
 }
 
+// checksumsAreFor reports whether checksums lists a package of release tag.
+// update.sh has no version in its name, so without this check the validly
+// signed files of an older release, served under a newer tag, would pass and
+// downgrade the system.
+func checksumsAreFor(checksums []byte, tag string) bool {
+	scanner := bufio.NewScanner(bytes.NewReader(checksums))
+	for scanner.Scan() {
+		fields := strings.Fields(scanner.Text())
+		if len(fields) == 2 && strings.HasSuffix(fields[1], "-"+tag+".tar.gz") {
+			return true
+		}
+	}
+	return false
+}
+
 func fetchReleaseFile(ctx context.Context, url string, limit int64) ([]byte, int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
@@ -181,6 +198,10 @@ func FetchVerifiedUpdateScript(ctx context.Context, baseURL, version, keyB64 str
 		if err := VerifyReleaseChecksums(key, checksums, signature); err != nil {
 			return "", err
 		}
+	}
+
+	if !checksumsAreFor(checksums, tag) {
+		return "", fmt.Errorf("%w: no %s package is listed", ErrReleaseVersion, tag)
 	}
 
 	script, _, err := fetchReleaseFile(ctx, release+"update.sh", maxScriptBytes)

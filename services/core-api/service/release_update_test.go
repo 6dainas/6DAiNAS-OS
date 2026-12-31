@@ -111,9 +111,17 @@ func TestFetchVerifiedUpdateScriptRefusals(t *testing.T) {
 	})
 	t.Run("script missing from checksums", func(t *testing.T) {
 		r := newFakeRelease(t, goodScript, nil)
-		r.files["checksums.txt"] = []byte(strings.Repeat("0", 64) + "  other.sh\n")
+		r.files["checksums.txt"] = []byte(strings.Repeat("0", 64) + "  linux-all-6dainas-v1.2.3.tar.gz\n")
 		_, err := FetchVerifiedUpdateScript(context.Background(), r.serve(t), "v1.2.3", "")
 		assert.True(t, errors.Is(err, ErrReleaseChecksum), "%v", err)
+	})
+	t.Run("older signed release served under a newer tag", func(t *testing.T) {
+		r := newFakeRelease(t, goodScript, priv)
+		old := []byte(strings.ReplaceAll(string(r.files["checksums.txt"]), "v1.2.3", "v1.2.3-beta.1"))
+		r.files["checksums.txt"] = old
+		r.files["checksums.txt.sig"] = []byte(base64.StdEncoding.EncodeToString(ed25519.Sign(priv, old)))
+		_, err := FetchVerifiedUpdateScript(context.Background(), r.serve(t), "v1.2.3", pub)
+		assert.True(t, errors.Is(err, ErrReleaseVersion), "%v", err)
 	})
 	t.Run("bad versions never reach the network", func(t *testing.T) {
 		for _, v := range []string{"", "latest", "1.2", "1.2.3/../../evil", "1.2.3?x=y", "v1.2.3 ; rm -rf /"} {
