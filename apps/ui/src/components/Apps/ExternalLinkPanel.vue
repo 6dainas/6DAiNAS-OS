@@ -1,4 +1,5 @@
 <script>
+import { apiErrorMessage } from '@/service/errors'
 import smoothReflow from 'vue-smooth-reflow'
 import { ValidationObserver, ValidationProvider } from 'vee-validate'
 import '@/plugins/vee-validate'
@@ -118,7 +119,7 @@ export default {
       }).catch((err) => {
         this.isLoading = false
         this.$buefy.toast.open({
-          message: err.response.data.message || 'NOT FOUND',
+          message: apiErrorMessage(err),
           type: 'is-danger',
         })
       })
@@ -145,7 +146,7 @@ export default {
       }).catch((err) => {
         this.isLoading = false
         this.$buefy.toast.open({
-          message: err.response.data.message || 'NOT FOUND',
+          message: apiErrorMessage(err),
           type: 'is-danger',
         })
       })

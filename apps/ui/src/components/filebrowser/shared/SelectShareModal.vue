@@ -61,6 +61,7 @@
 </template>
 
 <script>
+import { apiErrorMessage } from '@/service/errors'
 export default {
 	data() {
 		return {
@@ -178,7 +179,7 @@ export default {
 			} catch (error) {
 				this.isSaving = false
 				this.$buefy.toast.open({
-					message: error.response.data.message,
+					message: apiErrorMessage(error),
 					type: 'is-danger'
 				})
 			}

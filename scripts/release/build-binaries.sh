@@ -7,6 +7,9 @@
 # exactly what a release ships. Runs from the repository root in go.work mode.
 set -euo pipefail
 
+# shellcheck source=scripts/release/reproducible.sh
+. "$(dirname "${BASH_SOURCE[0]}")/reproducible.sh"
+
 version="${1:?version, e.g. v0.6.0}"
 goarch="${2:?goarch}"
 goarm="${3-}"
@@ -33,7 +36,7 @@ cloud_oauth_var dropbox.ClientSecret "${DROPBOX_CLIENT_SECRET-}"
 cloud_oauth_var onedrive.ClientID "${ONEDRIVE_CLIENT_ID-}"
 cloud_oauth_var onedrive.ClientSecret "${ONEDRIVE_CLIENT_SECRET-}"
 commit="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-ldflags="-s -w -X main.commit=${commit} -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
+ldflags="-s -w -X main.commit=${commit} -X main.date=$(date -u -d "@${SOURCE_DATE_EPOCH}" +%Y-%m-%dT%H:%M:%SZ) \
   -X github.com/IceWhaleTech/CasaOS-Gateway/common.Version=${release_version} \
   -X github.com/IceWhaleTech/CasaOS-MessageBus/common.MessageBusVersion=${release_version} \
   -X github.com/IceWhaleTech/CasaOS-UserService/common.Version=${release_version} \

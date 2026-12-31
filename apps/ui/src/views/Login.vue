@@ -36,6 +36,7 @@
 <script>
 import {ValidationObserver, ValidationProvider} from "vee-validate";
 import "@/plugins/vee-validate";
+import { apiErrorMessage } from "@/service/errors";
 
 export default {
 
@@ -77,13 +78,13 @@ export default {
 				this.$store.commit("SET_ACCESS_TOKEN", userRes.data.data.token.access_token);
 				this.$store.commit("SET_REFRESH_TOKEN", userRes.data.data.token.refresh_token);
 
-				const versionRes = await this.$api.sys.getVersion();
-				if (versionRes.data.success == 200) {
-					localStorage.setItem("version", versionRes.data.data.current_version);
-				}
+				// The router wants a version to be stored. Signing in must work
+				// without core-api too, so that the dashboard can say it is down.
+				const versionRes = await this.$api.sys.getVersion().catch(() => null);
+				localStorage.setItem("version", versionRes?.data?.data?.current_version || "");
 				this.$router.push("/");
 			} catch (err) {
-				this.message = this.$t(err.response.data.message)
+				this.message = this.$t(apiErrorMessage(err))
 				this.notificationShow = true
 			}
 		}

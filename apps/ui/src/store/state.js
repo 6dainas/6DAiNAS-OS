@@ -22,7 +22,9 @@ const state = {
   searchEngineSwitch: true,
   existingAppsSwitch: true,
   recommendSwitch: true,
-  rssSwitch: true,
+  // Off until the saved settings say that the user accepted the news feed:
+  // the dashboard fetches the feed as soon as this is true.
+  rssSwitch: false,
 
   siteLoading: true,
   needInitialization: false,
