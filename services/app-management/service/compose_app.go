@@ -360,8 +360,9 @@ func (a *ComposeApp) Pull(ctx context.Context) error {
 }
 
 func (a *ComposeApp) injectEnvVariableToComposeApp() {
+	global := config.GlobalSnapshot()
 	for _, service := range a.Services {
-		for k, v := range config.Global {
+		for k, v := range global {
 			// if there is same name var declared in environment in compose yaml
 			// we should not reassign a value to it.
 			if service.Environment[k] == nil {

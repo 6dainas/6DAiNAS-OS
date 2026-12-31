@@ -113,33 +113,11 @@ func (a *AppStoreManagement) OnAppStoreUnregister(fn func(string) error) {
 }
 
 func (a *AppStoreManagement) ChangeGlobal(key string, value string) error {
-	config.Global[key] = value
-
-	go func() {
-		if err := config.SaveGlobal(); err != nil {
-			logger.Error("failed to save global env", zap.Error(err), zap.String("key", key), zap.String("value", value))
-			return
-		}
-	}()
-
-	return nil
+	return config.SetGlobal(key, value)
 }
 
 func (a *AppStoreManagement) DeleteGlobal(key string) error {
-	for k := range config.Global {
-		if k == key {
-			delete(config.Global, k)
-		}
-	}
-
-	go func() {
-		if err := config.SaveGlobal(); err != nil {
-			logger.Error("failed to delete global env", zap.Error(err), zap.String("key", key))
-			return
-		}
-	}()
-
-	return nil
+	return config.DeleteGlobal(key)
 }
 
 func (a *AppStoreManagement) RegisterAppStore(ctx context.Context, appstoreURL string, callbacks ...func(*codegen.AppStoreMetadata)) error {

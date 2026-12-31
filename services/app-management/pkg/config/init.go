@@ -1,8 +1,6 @@
 package config
 
 import (
-	"bufio"
-	"bytes"
 	"fmt"
 	"log"
 	"os"
@@ -31,14 +29,10 @@ var (
 		AppStoreList: []string{},
 	}
 
-	// Global is a map to inject environment variables to the app.
-	Global = make(map[string]string)
-
 	CasaOSGlobalVariables = &model.CasaOSGlobalVariables{}
 
-	Cfg               *ini.File
-	ConfigFilePath    string
-	GlobalEnvFilePath string
+	Cfg            *ini.File
+	ConfigFilePath string
 )
 
 func ReloadConfig() {
@@ -98,50 +92,6 @@ func SaveSetup() error {
 	}
 
 	return platform.WriteToFileAtomic(ConfigFilePath, 0o644, Cfg)
-}
-
-func InitGlobal(config string) {
-	// read file
-	// file content like this:
-	// OPENAI_API_KEY=123456
-
-	// read file
-	GlobalEnvFilePath = AppManagementGlobalEnvFilePath
-	if len(config) > 0 {
-		ConfigFilePath = config
-	}
-
-	// from file read key and value
-	// set to Global
-	file, err := os.Open(GlobalEnvFilePath)
-	// there can't to panic err. because the env file is a new file
-	// very much user didn't have the file.
-	if err != nil {
-		// log.Fatal will exit the program. So we only can to log the error.
-		log.Println("open global env file error:", err)
-	} else {
-		defer file.Close()
-		scanner := bufio.NewScanner(file)
-		scanner.Split(bufio.ScanLines)
-
-		for scanner.Scan() {
-			line := scanner.Text()
-			parts := strings.Split(line, "=")
-			Global[parts[0]] = parts[1]
-		}
-	}
-}
-
-func SaveGlobal() error {
-	// file content like this:
-	// OPENAI_API_KEY=123456
-	var buf bytes.Buffer
-	for key, value := range Global {
-		fmt.Fprintf(&buf, "%s=%s\n", key, value)
-	}
-
-	// The global env can hold API keys: create it readable by root only.
-	return platform.WriteFileAtomic(AppManagementGlobalEnvFilePath, buf.Bytes(), 0o600)
 }
 
 func mapTo(section string, v interface{}) {
