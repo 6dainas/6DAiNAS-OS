@@ -73,7 +73,7 @@ make_test_build() { # <body of the extra setup script>
     TEST_BUILD=$(mktemp -d /tmp/6dainas-reinstall-build.XXXXXXXX)
     ln -s /build/sysroot "${TEST_BUILD}/sysroot"
     cp -a /build/scripts "${TEST_BUILD}/scripts"
-    cat > "${TEST_BUILD}/scripts/migration/script.d/99-test.sh" <<'SCRIPT'
+    cat > "${TEST_BUILD}/scripts/setup/script.d/98-test.sh" <<'SCRIPT'
 #!/usr/bin/env bash
 set -e
 printf 'migration-created\n' > /etc/6dainas-os/test-reinstall-migration.conf
@@ -86,7 +86,7 @@ SCRIPT
         printf "printf 'setup-db\\\\n' > /var/lib/6dainas-os/db/test-reinstall-setup.sqlite\n"
         printf '%s\n' "$1"
     } > "${TEST_BUILD}/scripts/setup/script.d/99-test.sh"
-    chmod 0755 "${TEST_BUILD}/scripts/migration/script.d/99-test.sh" \
+    chmod 0755 "${TEST_BUILD}/scripts/setup/script.d/98-test.sh" \
         "${TEST_BUILD}/scripts/setup/script.d/99-test.sh"
 }
 

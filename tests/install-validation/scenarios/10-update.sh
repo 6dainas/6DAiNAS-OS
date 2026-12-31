@@ -292,7 +292,7 @@ prepare_rollback_mutation_build() {
     ln -s "${UPDATE_TEST_BUILD}/sysroot" "${ROLLBACK_MUTATION_BUILD}/sysroot"
     cp -a "${UPDATE_TEST_BUILD}/scripts" "${ROLLBACK_MUTATION_BUILD}/scripts"
 
-    cat > "${ROLLBACK_MUTATION_BUILD}/scripts/migration/script.d/99-test-rollback-mutations.sh" <<'SCRIPT'
+    cat > "${ROLLBACK_MUTATION_BUILD}/scripts/setup/script.d/98-test-rollback-mutations.sh" <<'SCRIPT'
 #!/usr/bin/env bash
 set -e
 mkdir -p /etc/6dainas-os /var/lib/6dainas-os/db
@@ -315,7 +315,7 @@ printf 'test fixture created setup live files\n'
 SCRIPT
 
     chmod 0755 \
-        "${ROLLBACK_MUTATION_BUILD}/scripts/migration/script.d/99-test-rollback-mutations.sh" \
+        "${ROLLBACK_MUTATION_BUILD}/scripts/setup/script.d/98-test-rollback-mutations.sh" \
         "${ROLLBACK_MUTATION_BUILD}/scripts/setup/script.d/99-test-rollback-mutations.sh"
 }
 

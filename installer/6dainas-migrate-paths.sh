@@ -127,10 +127,11 @@ done
 
 # Not readonly: --resume reuses the backup of the run it continues.
 BACKUP_DIR="${BACKUP_ROOT}/6dainas-os.migration-backup-${TIMESTAMP}"
-# Log lives in /tmp because /var/log/casaos itself gets mv'd during stage 4.
+# Log lives in /var/log because /var/log/casaos itself gets mv'd during stage
+# 4, and not in /tmp, where another user could plant a link at its name (#37).
 # After successful migration we copy it into ${LOG_DIR_NEW}/migration-*.log
 # (in finalize_log_location).
-readonly REPORT_LOG="/tmp/6dainas-os-migration-${TIMESTAMP}.log"
+readonly REPORT_LOG="/var/log/6dainas-os-migration-${TIMESTAMP}.log"
 
 ###############################################################################
 # Logging helpers
@@ -726,9 +727,9 @@ move_paths() {
     log_ok "all 5 paths moved successfully"
 }
 
-# After moves succeed, copy the in-flight /tmp log into the new log dir so
+# After moves succeed, copy the in-flight log into the new log dir so
 # users finding it via the symlink (/var/log/casaos/migration-*.log) get a
-# permanent record. /tmp may be tmpfs and disappear on reboot.
+# permanent record.
 finalize_log_location() {
     if [[ "${DRY_RUN}" == "true" ]]; then
         return 0

@@ -80,9 +80,9 @@ if [[ -z "${MANIFEST_PATH}" ]]; then
     fi
 fi
 
-# Log lives in /tmp because /var/log/casaos symlink gets removed in
+# Log lives in /var/log because /var/log/casaos symlink gets removed in
 # remove_symlinks before move-back can recreate the directory.
-readonly REPORT_LOG="/tmp/6dainas-os-migration-rollback-${TIMESTAMP}.log"
+readonly REPORT_LOG="/var/log/6dainas-os-migration-rollback-${TIMESTAMP}.log"
 
 ###############################################################################
 # Logging
