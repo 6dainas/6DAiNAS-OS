@@ -91,6 +91,14 @@ func init() {
 	}
 	service.MyService = service.NewService(sqliteDB, config.CommonInfo.RuntimePath)
 
+	// Per-user folders moved from the data dir to the user service's own
+	// directory (#24); point stored avatar paths at the new place.
+	if moved, err := service.MoveUserFilePaths(sqliteDB, platform.DataDir(), config.AppInfo.UserDataPath); err != nil {
+		logger.Error("failed to update avatar paths after moving the user folders", zap.Error(err))
+	} else if moved > 0 {
+		logger.Info("updated avatar paths after moving the user folders", zap.Int("users", moved))
+	}
+
 	// -ru is a one-shot command: it must exit here, before main() starts a
 	// second user service that registers routes and rewrites the address
 	// file of the running one (which breaks login).
@@ -220,7 +228,8 @@ func writeAddressFile(runtimePath string, filename string, address string) (stri
 	}
 
 	filepath := filepath.Join(runtimePath, filename)
-	return filepath, os.WriteFile(filepath, []byte(address), 0o600)
+	// Group-readable: every service reads the others' addresses (#24).
+	return filepath, os.WriteFile(filepath, []byte(address), 0o640)
 }
 
 // logRegistration routes platform.KeepRegistered's progress to the service log.
