@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/utils"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/codegen"
@@ -90,7 +91,7 @@ func (s *LocalStorageService) CreateMerge(merge *model2.Merge) error {
 		return ErrNilReference
 	}
 
-	if err := file.IsNotExistMkDir(merge.MountPoint); err != nil {
+	if err := platform.EnsureUserDir(merge.MountPoint); err != nil {
 		return err
 	}
 
@@ -271,7 +272,7 @@ func buildSources(merge *model2.Merge) ([]string, error) {
 		}
 
 		// create source path if it does not exists
-		if err := file.IsNotExistMkDir(*merge.SourceBasePath); err != nil {
+		if err := platform.EnsureUserDir(*merge.SourceBasePath); err != nil {
 			return nil, err
 		}
 

@@ -25,7 +25,6 @@ import (
 	"github.com/IceWhaleTech/CasaOS-MessageBus/repository"
 	"github.com/IceWhaleTech/CasaOS-MessageBus/route"
 	"github.com/IceWhaleTech/CasaOS-MessageBus/service"
-	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
 	"github.com/coreos/go-systemd/daemon"
 	"go.uber.org/zap"
 )
@@ -75,7 +74,7 @@ func main() {
 	platform.InstallServiceTokenTransport()
 
 	// repository
-	if err := file.IsNotExistMkDir(config.CommonInfo.RuntimePath); err != nil {
+	if err := platform.EnsureDir(config.CommonInfo.RuntimePath, platform.SharedDirMode); err != nil {
 		panic(err)
 	}
 

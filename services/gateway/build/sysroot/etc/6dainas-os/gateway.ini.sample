@@ -7,3 +7,13 @@ port=
 ; Behind a reverse proxy that doesn't forward the original Host header, list
 ; its public origin here (comma-separated), e.g. https://nas.example.com
 AllowedOrigins=
+; HTTPS for the web UI: set HTTPS=true and restart 6dainas-gateway. Plain HTTP
+; then redirects to HTTPS. Without a certificate of your own a self-signed one
+; is made. All settings: docs/HTTPS.md in the 6DAiNAS-OS repository.
+HTTPS=false
+HTTPSPort=443
+HTTPSCert=
+HTTPSKey=
+ACMEDomains=
+ACMEEmail=
+HSTS=false

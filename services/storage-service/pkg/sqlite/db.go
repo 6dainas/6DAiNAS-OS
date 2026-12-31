@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"time"
 
-	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 
@@ -138,7 +138,7 @@ func GetGlobalDB(dbPath string) *gorm.DB {
 		return _gdb
 	}
 
-	if err := file.IsNotExistMkDir(dbPath); err != nil {
+	if err := platform.EnsureStateDir(dbPath); err != nil {
 		panic(err)
 	}
 

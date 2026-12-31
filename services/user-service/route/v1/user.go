@@ -9,6 +9,7 @@ import (
 	"image"
 	"image/png"
 	"io"
+	"math"
 	"net/http"
 	url2 "net/url"
 	"os"
@@ -19,7 +20,6 @@ import (
 	"time"
 
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
-	"github.com/IceWhaleTech/CasaOS-Common/external"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/common_err"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/jwt"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
@@ -33,7 +33,6 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/tidwall/gjson"
 	"go.uber.org/zap"
-	"golang.org/x/time/rate"
 
 	"github.com/IceWhaleTech/CasaOS-UserService/service"
 )
@@ -102,8 +101,6 @@ func PostUserRegister(ctx echo.Context) error {
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }
 
-var limiter = rate.NewLimiter(rate.Every(time.Minute), 5)
-
 // writeFailed answers a request whose database write failed: the change did
 // not happen, so the caller must not see success (#53).
 func writeFailed(ctx echo.Context, what string, err error) error {
@@ -120,14 +117,6 @@ func writeFailed(ctx echo.Context, what string, err error) error {
 // @Success 200 {string} string "ok"
 // @Router /user/login [post]
 func PostUserLogin(ctx echo.Context) error {
-	if !limiter.Allow() {
-		return ctx.JSON(common_err.TOO_MANY_REQUEST,
-			model.Result{
-				Success: common_err.TOO_MANY_LOGIN_REQUESTS,
-				Message: common_err.GetMsg(common_err.TOO_MANY_LOGIN_REQUESTS),
-			})
-	}
-
 	json := make(map[string]string)
 	ctx.Bind(&json)
 
@@ -142,16 +131,27 @@ func PostUserLogin(ctx echo.Context) error {
 				Message: common_err.GetMsg(common_err.INVALID_PARAMS),
 			})
 	}
+	client := ctx.RealIP()
+	if wait := logins.begin(client, username); wait > 0 {
+		ctx.Response().Header().Set(echo.HeaderRetryAfter, strconv.Itoa(int(math.Ceil(wait.Seconds()))))
+		return ctx.JSON(common_err.TOO_MANY_REQUEST,
+			model.Result{
+				Success: common_err.TOO_MANY_LOGIN_REQUESTS,
+				Message: common_err.GetMsg(common_err.TOO_MANY_LOGIN_REQUESTS),
+			})
+	}
 	user := service.MyService.User().GetUserAllInfoByName(username)
 	if user.Id == 0 {
-		return ctx.JSON(common_err.CLIENT_ERROR,
-			model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
+		// Same work and same answer as for a wrong password, so neither
+		// tells whether the account exists (#35).
+		user.Password = unknownUserHash()
 	}
 	valid, needsUpgrade := encryption.VerifyPassword(user.Password, password)
-	if !valid {
+	if user.Id == 0 || !valid {
 		return ctx.JSON(common_err.CLIENT_ERROR,
 			model.Result{Success: common_err.USER_NOT_EXIST_OR_PWD_INVALID, Message: common_err.GetMsg(common_err.USER_NOT_EXIST_OR_PWD_INVALID)})
 	}
+	logins.succeeded(client, username)
 	if needsUpgrade {
 		passwordHash, err := encryption.HashPassword(password)
 		if err != nil {
@@ -786,22 +786,22 @@ func GetUserImage(ctx echo.Context) error {
 	if len(filePath) == 0 {
 		return ctx.JSON(http.StatusNotFound, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 	}
-	// Unauthenticated (wallpapers are shown before login), so only image
-	// files inside the user data folder are served, symlinks resolved;
-	// a substring check let paths like <elsewhere>/<data path>/../x through.
-	absFilePath, err := sharedImagePath(filePath)
-	if err != nil {
-		return ctx.JSON(http.StatusNotFound, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: common_err.GetMsg(common_err.INSUFFICIENT_PERMISSIONS)})
+	c, ok := currentCaller(ctx)
+	if !ok || c.service {
+		return ctx.JSON(http.StatusNotFound, model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
 	}
-	if !file.Exists(absFilePath) {
+	// Only an image in the caller's own folder, and never through a
+	// symlink (#39).
+	f, info, err := openUserImage(c.user.Id, filePath)
+	if err != nil {
 		return ctx.JSON(http.StatusNotFound, model.Result{Success: common_err.FILE_DOES_NOT_EXIST, Message: common_err.GetMsg(common_err.FILE_DOES_NOT_EXIST)})
 	}
-
-	fileName := path.Base(absFilePath)
+	defer f.Close()
 
 	// @tiger - RESTful 规范下不应该返回文件本身内容，而是返回文件的静态URL，由前端去解析
-	ctx.Response().Header().Set("Content-Disposition", "attachment; filename*=utf-8''"+url2.PathEscape(fileName))
-	return ctx.File(absFilePath)
+	ctx.Response().Header().Set("Content-Disposition", "attachment; filename*=utf-8''"+url2.PathEscape(info.Name()))
+	http.ServeContent(ctx.Response(), ctx.Request(), info.Name(), info.ModTime(), f)
+	return nil
 }
 
 func DeleteUserImage(ctx echo.Context) error {
@@ -962,11 +962,9 @@ func GetUserStatus(ctx echo.Context) error {
 		data["key"] = key
 		data["initialized"] = false
 	}
-	gpus, err := external.NvidiaGPUInfoList()
-	if err != nil {
-		logger.Error("NvidiaGPUInfoList error", zap.Error(err))
-	}
-	data["gpus"] = len(gpus)
+	// Anyone on the network can call this, so it says only whether the
+	// device is set up. It used to count the GPUs too, running nvidia-smi
+	// for every request (#40).
 	return ctx.JSON(common_err.SUCCESS,
 		model.Result{
 			Success: common_err.SUCCESS,

@@ -16,7 +16,7 @@ require (
 	go.uber.org/zap v1.27.0
 	golang.org/x/crypto v0.61.0
 	golang.org/x/net v0.65.0
-	golang.org/x/time v0.15.0
+	golang.org/x/time v0.15.0 // indirect
 	gopkg.in/ini.v1 v1.67.3
 	gorm.io/gorm v1.25.0
 )

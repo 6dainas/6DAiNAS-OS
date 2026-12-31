@@ -129,6 +129,9 @@ func TestBrowserCookieOnlyOnAllowListedRoutes(t *testing.T) {
 		{"GET", "/v1/batch"},
 		{"GET", "/v1/image"},
 		{"GET", "/v1/users/avatar"},
+		{"GET", "/v1/users/image"},
+		{"GET", "/doc/v2/casaos"},
+		{"GET", "/v1doc/v1/app_management"},
 		{"GET", "/v1/sys/wsssh"},
 		{"GET", "/v1/file/ws"},
 		{"GET", "/v2/casaos/health/logs"},
@@ -143,6 +146,9 @@ func TestBrowserCookieOnlyOnAllowListedRoutes(t *testing.T) {
 		{"PUT", "/v1/file"},         // write
 		{"GET", "/v1/file/content"}, // read through the JSON API
 		{"GET", "/v1/users/current"},
+		{"DELETE", "/v1/users/current/image"},
+		{"GET", "/v1/users/name"},
+		{"GET", "/doc/"},
 		{"PUT", "/v1/sys/state/off"},
 		{"GET", "/v1/container/terminal"},
 		{"GET", "/v1/container//terminal"},

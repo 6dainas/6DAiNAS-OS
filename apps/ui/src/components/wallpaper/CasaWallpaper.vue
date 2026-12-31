@@ -35,14 +35,14 @@ export default {
 		return {
 			isWelcome: false,
 			backgroundStyleObj: {
-				backgroundImage: localStorage.getItem("wallpaper") ? `url(${this.parseUrl(localStorage.getItem("wallpaper"))})` : `url(${this.$store.state.wallpaperObject.path})`
+				backgroundImage: this.backgroundImage(localStorage.getItem("wallpaper") || this.$store.state.wallpaperObject.path)
 			},
 		}
 	},
 	watch: {
 		'$store.state.wallpaperObject': {
 			handler(val) {
-				this.backgroundStyleObj.backgroundImage = `url(${this.parseUrl(val.path)})`
+				this.backgroundStyleObj.backgroundImage = this.backgroundImage(val.path)
 			},
 			deep: true
 		},
@@ -54,6 +54,11 @@ export default {
 		});
 	},
 	methods: {
+		// The user's own wallpaper needs a session, so on the login page it may
+		// not load: the built-in one below it shows instead.
+		backgroundImage(path) {
+			return `url("${this.parseUrl(path)}"), url("${require('@/assets/background/wallpaper01.jpg')}")`
+		},
 		showChangeWallpaperModal() {
 			this.$buefy.modal.open({
 				parent: this,

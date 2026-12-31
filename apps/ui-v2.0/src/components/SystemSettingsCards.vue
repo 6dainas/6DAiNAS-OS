@@ -181,6 +181,11 @@ async function reviewPort(): Promise<void> {
   }
 }
 
+/** The setting is the plain HTTP port: a page opened over HTTPS stays where it is. */
+function overHttps(): boolean {
+  return window.location.protocol === 'https:'
+}
+
 async function applyPort(port: number): Promise<void> {
   portBusy.value = true
   portError.value = ''
@@ -189,6 +194,12 @@ async function applyPort(port: number): Promise<void> {
   } catch (reason) {
     portBusy.value = false
     portError.value = message(reason, 'Unable to change the Web UI port.')
+    return
+  }
+  if (overHttps()) {
+    portBusy.value = false
+    currentPort.value = port
+    portStatus.value = `HTTP port changed to ${port}. This page uses HTTPS and keeps its address.`
     return
   }
   portStatus.value = `Port changed. Waiting for the Web UI on port ${port}…`
@@ -330,7 +341,9 @@ const confirmCopy = computed(() => {
   if (value.kind === 'port') {
     return {
       title: `Move the Web UI to port ${value.port}?`,
-      body: `The Web UI stops answering on port ${currentPort.value ?? 'the current port'} and this page reloads at ${urlAtPort(value.port)}. Update bookmarks and firewall rules that use the old port.`,
+      body: overHttps()
+        ? `The Web UI stops answering over HTTP on port ${currentPort.value ?? 'the current port'}. This page uses HTTPS and keeps its address. Update bookmarks and firewall rules that use the old port.`
+        : `The Web UI stops answering on port ${currentPort.value ?? 'the current port'} and this page reloads at ${urlAtPort(value.port)}. Update bookmarks and firewall rules that use the old port.`,
       confirm: 'Change port',
       danger: false,
     }

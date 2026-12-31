@@ -577,7 +577,7 @@ func PutDockerDaemonConfiguration(ctx echo.Context) error {
 
 		dockerConfig.Root = filepath.Join(dockerRootDir, "docker")
 
-		if err := file.IsNotExistMkDir(dockerConfig.Root); err != nil {
+		if err := platform.EnsureDir(dockerConfig.Root, 0o711); err != nil {
 			return ctx.JSON(http.StatusInternalServerError, &modelCommon.Result{Success: common_err.SERVICE_ERROR, Message: "error when trying to create " + dockerConfig.Root, Data: err})
 		}
 	}

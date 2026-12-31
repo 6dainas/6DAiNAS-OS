@@ -28,7 +28,6 @@ import (
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/pkg/utils/merge"
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/route"
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/service"
-	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
 	"github.com/coreos/go-systemd/daemon"
 	"github.com/robfig/cron/v3"
 	"github.com/samber/lo"
@@ -150,7 +149,7 @@ func ensureDefaultDirectories() {
 	}
 
 	for _, v := range dirArray {
-		if err := file.IsNotExistMkDir(v); err != nil {
+		if err := platform.EnsureUserDir(v); err != nil {
 			logger.Error("ensureDefaultDirectories", zap.Error(err))
 		}
 	}

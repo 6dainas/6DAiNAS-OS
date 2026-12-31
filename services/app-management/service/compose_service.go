@@ -30,7 +30,8 @@ type ComposeService struct {
 func (s *ComposeService) PrepareWorkingDirectory(name string) (string, error) {
 	workingDirectory := filepath.Join(config.AppInfo.AppsPath, name)
 
-	if err := file.IsNotExistMkDir(workingDirectory); err != nil {
+	// It holds the compose file, which decides what runs as root (#39).
+	if err := platform.EnsureStateDir(workingDirectory); err != nil {
 		logger.Error("failed to create working dir", zap.Error(err), zap.String("path", workingDirectory))
 		return "", err
 	}

@@ -9,11 +9,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	command2 "github.com/IceWhaleTech/CasaOS-Common/utils/command"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/pkg/mount"
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/pkg/utils/httper"
-	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
 	_ "github.com/rclone/rclone/backend/all"
 	"github.com/rclone/rclone/cmd/mountlib"
 	"github.com/rclone/rclone/fs"
@@ -45,7 +45,7 @@ var (
 )
 
 func (s *storageStruct) MountStorage(mountPoint, deviceName string) error {
-	file.IsNotExistMkDir(mountPoint)
+	platform.EnsureDir(mountPoint, platform.SharedDirMode)
 	mountMu.Lock()
 	defer mountMu.Unlock()
 	currentFS, err := fs.NewFs(context.TODO(), deviceName+":")

@@ -7,16 +7,22 @@ package v1
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
+	"strings"
+	"syscall"
 
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-UserService/pkg/config"
 	"github.com/IceWhaleTech/CasaOS-UserService/pkg/utils/file"
 )
 
-var errInvalidUserFileName = errors.New("invalid name")
+var (
+	errInvalidUserFileName = errors.New("invalid name")
+	errNotRegularFile      = errors.New("not a regular file")
+)
 
 // userKeyRE matches setting and image keys: the UI uses names like
 // "app_order", "widgets_config" and "wallpaper".
@@ -65,15 +71,45 @@ func avatarPath(id int, stored string) string {
 	return p
 }
 
-// sharedImagePath returns path if it is an image file inside the folder
-// that holds every user's files; used by the unauthenticated image URL.
-func sharedImagePath(path string) (string, error) {
-	p, err := platform.ResolveWithin(path, []string{config.AppInfo.UserDataPath})
+// openUserImage opens the image that path, from an image URL, names in the
+// user's own folder (#39). Symlinks are refused rather than resolved: the
+// file is opened without following one, and what is served is the opened
+// file, so it can't be swapped after the check.
+//
+// URLs are saved in the user's settings (the wallpaper), so one that names
+// the user's folder directly under the data directory, where it used to be,
+// finds the same file at its current place.
+func openUserImage(id int, path string) (*os.File, os.FileInfo, error) {
+	if !filepath.IsAbs(path) || strings.ContainsRune(path, 0) {
+		return nil, nil, errInvalidUserFileName
+	}
+	path = filepath.Clean(path)
+	dir := userDir(id)
+	if parent := filepath.Dir(path); parent != filepath.Clean(dir) && parent != filepath.Join(platform.DataDir(), strconv.Itoa(id)) {
+		return nil, nil, platform.ErrOutsideFileRoots
+	}
+	name := filepath.Base(path)
+	if _, err := imageSuffix(name); err != nil {
+		return nil, nil, err
+	}
+
+	if info, err := os.Lstat(dir); err != nil {
+		return nil, nil, err
+	} else if !info.IsDir() {
+		return nil, nil, errNotRegularFile
+	}
+	// O_NONBLOCK: opening a named pipe must not hang.
+	f, err := os.OpenFile(filepath.Join(dir, name), os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
 	if err != nil {
-		return "", err
+		return nil, nil, err
 	}
-	if _, err := imageSuffix(p); err != nil {
-		return "", err
+	info, err := f.Stat()
+	if err == nil && !info.Mode().IsRegular() {
+		err = errNotRegularFile
 	}
-	return p, nil
+	if err != nil {
+		f.Close()
+		return nil, nil, err
+	}
+	return f, info, nil
 }

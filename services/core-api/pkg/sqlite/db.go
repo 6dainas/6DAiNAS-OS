@@ -14,8 +14,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
-	"github.com/IceWhaleTech/CasaOS/pkg/utils/file"
 	model2 "github.com/IceWhaleTech/CasaOS/service/model"
 	"github.com/glebarez/sqlite"
 	"go.uber.org/zap"
@@ -54,7 +54,9 @@ func GetDb(dbPath string) (*gorm.DB, error) {
 	// Refer https://github.com/go-sql-driver/mysql#dsn-data-source-name
 	// dsn := fmt.Sprintf("%v:%v@tcp(%v:%v)/%v?charset=utf8mb4&parseTime=True&loc=Local", m.User, m.PWD, m.IP, m.Port, m.DBName)
 	// db, err := gorm.Open(mysql2.Open(dsn), &gorm.Config{})
-	file.IsNotExistMkDir(dbPath)
+	if err := platform.EnsureStateDir(dbPath); err != nil {
+		return nil, fmt.Errorf("prepare the casaOS database directory: %w", err)
+	}
 	db, err := gorm.Open(sqlite.Open(dbPath+"/casaOS.db"+connectionPragmas), &gorm.Config{})
 	if err != nil {
 		return nil, fmt.Errorf("open casaOS database: %w", err)

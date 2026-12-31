@@ -195,7 +195,7 @@ func (s *LocalStorage) InitMerge(ctx echo.Context) error {
 				return ctx.JSON(http.StatusBadRequest, codegen.ResponseBadRequest{Message: &message})
 			}
 		}
-		err := file.MkDir(m.MountPoint)
+		err := platform.EnsureUserDir(m.MountPoint)
 		if err != nil {
 			fmt.Println(err)
 			message := "create " + m.MountPoint + " failed"

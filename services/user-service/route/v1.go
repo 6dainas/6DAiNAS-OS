@@ -27,11 +27,7 @@ func InitRouter() http.Handler {
 
 	e.POST("/v1/users/register", v1.PostUserRegister)
 	e.POST("/v1/users/login", v1.PostUserLogin)
-	e.GET("/v1/users/name", v1.GetUserAllUsername) // all/name
 	e.POST("/v1/users/refresh", v1.PostUserRefreshToken)
-	// No short-term modifications
-	e.GET("/v1/users/image", v1.GetUserImage)
-
 	e.GET("/v1/users/status", v1.GetUserStatus) // init/check
 
 	v1Group := e.Group("/v1")
@@ -91,6 +87,8 @@ func InitRouter() http.Handler {
 		v1UsersGroup.PUT("/current/image/:key", v1.PutUserImage)
 		// v1UserGroup.POST("/file/image/:key", v1.PostUserFileImage)
 		v1UsersGroup.DELETE("/current/image", v1.DeleteUserImage)
+		// Images are <img> and CSS URLs: they use the session cookie.
+		v1UsersGroup.GET("/image", v1.GetUserImage)
 
 		v1UsersGroup.PUT("/avatar", v1.PutUserAvatar)
 		v1UsersGroup.GET("/avatar", v1.GetUserAvatar)
@@ -98,6 +96,7 @@ func InitRouter() http.Handler {
 		// Managing accounts needs the admin role (#17). DELETE /v1/users,
 		// which removed every account and reopened first-run setup to
 		// anyone on the network, is gone; nothing used it.
+		v1UsersGroup.GET("/name", v1.GetUserAllUsername, v1.RequireAdmin) // all/name
 		v1UsersGroup.DELETE("/:id", v1.DeleteUser, v1.RequireAdmin)
 		v1UsersGroup.GET("/:username", v1.GetUserInfoByUsername)
 	}
