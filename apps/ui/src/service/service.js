@@ -1,6 +1,7 @@
 import axios from 'axios'
 import router from '@/router'
 import store from '@/store'
+import { requestTokens } from '@/service/session'
 // import { ToastProgrammatic as Toast } from 'buefy'
 
 
@@ -48,67 +49,51 @@ instance.interceptors.request.use(
 
 // Response interception
 
-let isRefreshing = false
-let requests = []
+// A 401 on these is their answer, not an expired access token.
+const NO_REFRESH = /\/users\/(?:login|register|refresh|logout)$/
 
-function logout() {
-	store.commit("SET_ACCESS_TOKEN", "");
-	store.commit("SET_REFRESH_TOKEN", "");
-	router.replace({ //Jump to the logout page
-		path: '/logout'
-	})
+// The refresh that is running, shared by every request that needs it.
+let refreshing = null
+
+function refreshSession() {
+	if (!refreshing) {
+		refreshing = requestTokens(localStorage.getItem("refresh_token")).then((tokens) => {
+			localStorage.setItem("access_token", tokens.access_token);
+			localStorage.setItem("refresh_token", tokens.refresh_token);
+			localStorage.setItem("expires_at", tokens.expires_at);
+			store.commit("SET_ACCESS_TOKEN", tokens.access_token);
+			store.commit("SET_REFRESH_TOKEN", tokens.refresh_token);
+			return tokens.access_token
+		}).catch((error) => {
+			// Clears the session and goes on to the login page.
+			router.replace({ path: '/logout' }).catch(() => {})
+			throw error
+		}).finally(() => {
+			refreshing = null
+		})
+	}
+	return refreshing
 }
 
 instance.interceptors.response.use(
-	(response) => {
-		return response;
-	},
+	response => response,
 	async (error) => {
-		const originalConfig = error?.config;
-		const refresh_token = localStorage.getItem("refresh_token")
-		if (originalConfig.url !== "/users/register" && error?.response?.status === 401) {
-			// Access Token was expired
-			if (!isRefreshing) {
-				isRefreshing = true
-
-				instance.post("/v1/users/refresh", {
-					refresh_token: refresh_token,
-				}).then(tokenRes => {
-					if (tokenRes.data.success == 200) {
-						localStorage.setItem("access_token", tokenRes.data.data.access_token);
-						localStorage.setItem("refresh_token", tokenRes.data.data.refresh_token);
-						localStorage.setItem("expires_at", tokenRes.data.data.expires_at);
-
-						store.commit("SET_ACCESS_TOKEN", tokenRes.data.data.access_token);
-						store.commit("SET_REFRESH_TOKEN", tokenRes.data.data.refresh_token);
-						originalConfig.headers.Authorization = tokenRes.data.data.access_token
-						instance.defaults.headers.Authorization = tokenRes.data.data.access_token
-						isRefreshing = false
-						return tokenRes.data.data.access_token
-					} else {
-						logout()
-					}
-				}).then(token => {
-					requests.forEach(cb => cb(token))
-					requests = []
-				}).catch(error => {
-					logout()
-					console.log(error);
-				})
-
-			} else if (originalConfig.url === "/v1/users/refresh" && error?.response?.status === 401) {
-				logout()
-			}
-			return new Promise(resolve => {
-				requests.push((token) => {
-					originalConfig.headers = {}
-					originalConfig.headers.Authorization = token
-					resolve(instance(originalConfig))
-				})
-			})
+		const config = error?.config
+		if (error?.response?.status !== 401 || !config || config.retriedAfterRefresh || NO_REFRESH.test(config.url)) {
+			return Promise.reject(error)
 		}
-		return Promise.reject(error)
-
+		let token
+		try {
+			token = await refreshSession()
+		} catch (refreshError) {
+			console.error(refreshError)
+			// The caller gets its own 401, so it can stop waiting.
+			return Promise.reject(error)
+		}
+		// Only once: a new token that is refused too must not loop.
+		config.retriedAfterRefresh = true
+		config.headers.Authorization = token
+		return instance(config)
 	}
 )
 

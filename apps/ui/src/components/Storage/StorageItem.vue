@@ -48,6 +48,7 @@
 </template>
 
 <script>
+import { apiErrorMessage } from '@/service/errors';
 import {mixin} from '@/mixins/mixin';
 import delay   from 'lodash/delay';
 
@@ -109,7 +110,7 @@ export default {
 						this.isRemoving = false;
 						this.$buefy.toast.open({
 							duration: 3000,
-							message: e.response.data.message,
+							message: apiErrorMessage(e),
 							type: 'is-danger'
 						})
 						console.error(e)
@@ -160,7 +161,7 @@ export default {
 						this.isFormating = false;
 						this.$buefy.toast.open({
 							duration: 3000,
-							message: e.response.data.message,
+							message: apiErrorMessage(e),
 							type: 'is-danger'
 						})
 						console.error(e)

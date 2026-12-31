@@ -461,5 +461,8 @@
   "Restarting now": "Restarting now",
   "Now shutting down": "Now shutting down",
   "Please wait for about 90 seconds.": "Please wait for about 90 seconds.",
-  "Please wait for about 30 seconds before cutting off the power.": "Please wait for about 30 seconds before cutting off the power."
+  "Please wait for about 30 seconds before cutting off the power.": "Please wait for about 30 seconds before cutting off the power.",
+  "The request failed. Check the connection to your device and try again.": "The request failed. Check the connection to your device and try again.",
+  "The dashboard could not be loaded. Your device may be starting up or not connected.": "The dashboard could not be loaded. Your device may be starting up or not connected.",
+  "The system information could not be loaded. A service on your device is not responding.": "The system information could not be loaded. A service on your device is not responding."
 }

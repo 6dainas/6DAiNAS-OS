@@ -1,4 +1,5 @@
 <script>
+import { apiErrorMessage } from '@/service/errors'
 import { ValidationObserver, ValidationProvider } from 'vee-validate'
 import '@/plugins/vee-validate'
 import { Cropper, Preview } from 'vue-advanced-cropper'
@@ -159,7 +160,7 @@ export default {
         this.goto(1)
       }
       catch (error) {
-        console.error(error.response.message)
+        console.error(error)
       }
     },
     async saveUser() {
@@ -172,7 +173,7 @@ export default {
         this.isLoading = false
       }
       catch (error) {
-        console.error(error.response.message)
+        console.error(error)
         this.isLoading = false
       }
     },
@@ -203,7 +204,7 @@ export default {
       catch (error) {
         this.isLoading = false
         this.notificationShow = true
-        this.message = error.response.data.message
+        this.message = apiErrorMessage(error)
       }
     },
 

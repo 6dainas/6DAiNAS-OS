@@ -75,6 +75,7 @@
 </template>
 
 <script>
+import { apiErrorMessage } from '@/service/errors';
 import smoothReflow from 'vue-smooth-reflow'
 import events from '@/events/events';
 
@@ -164,7 +165,7 @@ export default {
 					}).catch(err => {
 						this.isConnecting = false
 						this.$buefy.toast.open({
-							message: this.$t(err.response.data.data || err.response.data.message),
+							message: this.$t(apiErrorMessage(err, ['data', 'message'])),
 							type: 'is-danger'
 						})
 					})

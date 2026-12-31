@@ -29,6 +29,7 @@
 </template>
 
 <script>
+import { apiErrorMessage } from '@/service/errors'
 
 export default {
 	name: "port-panel",
@@ -90,7 +91,7 @@ export default {
 			}).catch(err => {
 				this.isLoading = false;
 				this.errorType = "is-danger"
-				this.errors = err.response.data.message
+				this.errors = apiErrorMessage(err)
 			})
 		},
 		checkUpdate() {

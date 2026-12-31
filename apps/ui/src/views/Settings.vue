@@ -5,6 +5,7 @@ import UpdateModal from '@/components/settings/UpdateModal.vue'
 import events from '@/events/events'
 import messages from '@/assets/lang'
 import { mixin } from '@/mixins/mixin'
+import { apiErrorMessage } from '@/service/errors'
 import '@/plugins/vee-validate'
 
 const systemConfigName = 'system'
@@ -246,7 +247,7 @@ export default {
         // No response: the device may already be going down. A refusal is
         // different, and must not look like a restart.
         if (error.response) {
-          this.$buefy.toast.open({ message: error.response.data?.message || this.$t('Update failure'), type: 'is-danger' })
+          this.$buefy.toast.open({ message: apiErrorMessage(error), type: 'is-danger' })
           return
         }
       }
@@ -289,7 +290,7 @@ export default {
         this.$buefy.toast.open({ message: this.$t('Update successful'), type: 'is-success' })
       }
       catch (error) {
-        const message = error.response?.data?.message || this.$t('Update failure')
+        const message = apiErrorMessage(error)
         this.$buefy.toast.open({ message, type: 'is-danger' })
       }
       finally {
