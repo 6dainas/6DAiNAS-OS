@@ -22,6 +22,7 @@ expect() {
 expect ui   'UI 2.0 source only'            'apps/ui-v2.0/src/views/LoginPage.vue\napps/ui-v2.0/src/styles/main.css\n'
 expect ui   'old UI source only'            'apps/ui/src/App.vue\n'
 expect ui   'both UI source trees'          'apps/ui/src/a.ts\napps/ui-v2.0/src/b.ts\n'
+expect ui   'UI 2.0 look and its screenshot' 'apps/ui-v2.0/src/styles/main.css\napps/ui-v2.0/tests/visual/screenshots/menu-390.png\n'
 expect ui   'no newline at the end'         'apps/ui-v2.0/src/main.ts'
 expect ui   'a name with a space'           'apps/ui-v2.0/src/assets/my file.svg\n'
 

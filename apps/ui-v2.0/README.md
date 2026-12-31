@@ -62,10 +62,17 @@ pnpm dev
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm test:visual
 pnpm parity:capture
 pnpm parity:capture -- --mode failure
 pnpm parity:responsive
 ```
+
+`pnpm test:visual` opens the build in Chromium at the five planned widths, with test data, and
+compares it with `tests/visual/screenshots`. It also checks Tab order, contrast and overflow. Run
+`pnpm build` first, and once `pnpm exec playwright install chromium`, or set
+`PLAYWRIGHT_CHROMIUM_PATH` to a Chromium you have. When a change to the look is intended, run
+`pnpm test:visual --update-snapshots` and commit the new pictures.
 
 The parity commands capture the gateway-served production bundle with test-only intercepted reads.
 They write dated references, candidates, overlays, diffs, per-route geometry, failure-state evidence,

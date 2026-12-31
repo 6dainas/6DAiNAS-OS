@@ -28,6 +28,8 @@ const wideQuery = canMatch ? window.matchMedia('(min-width: 901px)') : null
 const railQuery = canMatch ? window.matchMedia('(min-width: 681px) and (max-width: 900px)') : null
 const wideLayout = ref(wideQuery ? wideQuery.matches : true)
 const railLayout = ref(railQuery ? railQuery.matches : false)
+// Up to 680px: the slide-in drawer.
+const drawerLayout = computed(() => !wideLayout.value && !railLayout.value)
 const navigationCollapsed = computed(() => railLayout.value || (appearance.sidebar === 'icons' && wideLayout.value))
 function syncWideLayout(event: MediaQueryListEvent): void { wideLayout.value = event.matches }
 function syncRailLayout(event: MediaQueryListEvent): void { railLayout.value = event.matches }
@@ -87,7 +89,13 @@ function sessionExpired(): void {
   void router.replace({ name: 'login', query: { reason: 'expired' } })
 }
 
-function openProfileDialog(): void {
+async function openProfileDialog(): Promise<void> {
+  // From the phone drawer: let it close and hand focus back first, so the two do not both hold the keyboard.
+  if (navigationOpen.value) {
+    navigationOpen.value = false
+    await nextTick()
+    await nextTick()
+  }
   profileDialogOpen.value = true
   if (!account.profile.value) void account.loadAccount()
 }
@@ -164,6 +172,7 @@ onBeforeUnmount(() => {
     />
     <SideNavigation
       :open="navigationOpen"
+      :drawer="drawerLayout"
       :current-path="route.path"
       :current-tab="typeof route.query.tab === 'string' ? route.query.tab : undefined"
       :collapsed="navigationCollapsed"

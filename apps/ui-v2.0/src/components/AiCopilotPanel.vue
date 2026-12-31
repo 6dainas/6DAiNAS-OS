@@ -39,6 +39,7 @@ const sending = ref(false)
 const chatError = ref('')
 const chatNotice = ref('')
 const conversationLog = ref<HTMLOListElement | null>(null)
+const panel = ref<HTMLElement | null>(null)
 let activeRequest: AbortController | null = null
 let messageSequence = 0
 
@@ -263,9 +264,17 @@ function externalRefresh(): void {
 }
 
 watch(() => props.open, (open, wasOpen) => {
-  if (open && !wasOpen) void refreshStatus()
-  if (!open && wasOpen) void nextTick(() => {
-    document.querySelector<HTMLElement>('button[aria-label="Toggle AI Copilot"]')?.focus()
+  if (open && !wasOpen) {
+    void refreshStatus()
+    void nextTick(() => {
+      const box = panel.value?.querySelector<HTMLElement>('#copilot-question:not(:disabled)')
+      ;(box ?? panel.value?.querySelector<HTMLElement>('.mobile-copilot-close'))?.focus({ preventScroll: true })
+    })
+  }
+  // Give focus back only if the panel had it. Safari leaves it on the body after a click on a button.
+  const active = document.activeElement
+  if (!open && wasOpen && (active === document.body || panel.value?.contains(active))) void nextTick(() => {
+    document.querySelector<HTMLElement>('.ask-ai-button')?.focus({ preventScroll: true })
   })
 })
 
@@ -281,11 +290,13 @@ onBeforeUnmount(() => {
 
 <template>
   <aside
+    ref="panel"
     class="copilot-panel glass-panel"
     :class="{ open }"
     aria-label="6D AI Copilot"
     :aria-hidden="open ? undefined : 'true'"
     :inert="open ? undefined : true"
+    @keydown.esc.stop="emit('close')"
   >
     <div class="copilot-heading">
       <div class="copilot-brand"><Sparkles :size="17" /><strong>6D AI Copilot</strong><span>LOCAL</span></div>

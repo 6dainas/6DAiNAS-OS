@@ -1,12 +1,16 @@
 package route
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"os"
+	"path"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/IceWhaleTech/CasaOS-Gateway/service"
@@ -101,19 +105,37 @@ var indexRE = regexp.MustCompile(`/($|modules/[^\/]*/($|(index\.(html?|aspx?|cgi
 var faviconRE = regexp.MustCompile(`^/(favicon\.(?:ico|svg)|site\.webmanifest|browserconfig\.xml|img/icon/(?:favicon-(?:16x16|32x32)|apple-touch-icon|android-chrome-(?:192x192|512x512)|mstile-150x150)\.png)$`)
 
 func setStaticResponseHeaders(ctx echo.Context) {
-	path := ctx.Request().URL.Path
+	urlPath := ctx.Request().URL.Path
 	header := ctx.Response().Header()
 	header.Set("X-Content-Type-Options", "nosniff")
 
-	if path == "/site.webmanifest" {
+	if urlPath == "/site.webmanifest" {
 		header.Set(echo.HeaderContentType, "application/manifest+json; charset=utf-8")
 	}
 
 	// Browser favicon caches are unusually persistent. Always revalidate the
 	// stable compatibility URLs; HTML also carries content-versioned URLs.
-	if faviconRE.MatchString(path) {
+	if faviconRE.MatchString(urlPath) {
 		header.Set(echo.HeaderCacheControl, "no-cache, must-revalidate")
 	}
+}
+
+const uiV2Prefix = "/ui-v2/"
+
+// uiV2DeepLink maps a UI 2.0 page typed without the hash (/ui-v2/apps) to the
+// address its hash router reads (/ui-v2/#/apps). A name with a dot is a file
+// that is really missing, so it keeps its 404.
+func uiV2DeepLink(u *url.URL) (string, bool) {
+	page, ok := strings.CutPrefix(u.EscapedPath(), uiV2Prefix)
+	page = strings.Trim(page, "/")
+	if !ok || page == "" || strings.Contains(path.Base(page), ".") {
+		return "", false
+	}
+	target := uiV2Prefix + "#/" + page
+	if u.RawQuery != "" {
+		target += "?" + u.RawQuery
+	}
+	return target, true
 }
 
 func (s *StaticRoute) GetRoute() http.Handler {
@@ -126,7 +148,13 @@ func (s *StaticRoute) GetRoute() http.Handler {
 			if indexRE.MatchString(ctx.Request().URL.Path) {
 				ctx.Response().Writer.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate, proxy-revalidate, max-age=0")
 			}
-			return next(ctx)
+			err := next(ctx)
+			if errors.Is(err, echo.ErrNotFound) && ctx.Request().Method == http.MethodGet {
+				if target, ok := uiV2DeepLink(ctx.Request().URL); ok {
+					return ctx.Redirect(http.StatusFound, target)
+				}
+			}
+			return err
 		}
 	})
 
