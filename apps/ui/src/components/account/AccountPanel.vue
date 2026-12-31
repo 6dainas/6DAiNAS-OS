@@ -256,7 +256,7 @@ export default {
             <div class=" is-relative ">
               <div class="edit-avatar is-absolute">
                 <b-icon icon="edit-outline" pack="casa" />
-                <input type="file" class="file-input" accept="image/*" @change="loadImage($event)">
+                <input type="file" :aria-label="$t('Change Avatar')" class="file-input" accept="image/*" @change="loadImage($event)">
               </div>
               <b-image :src="avatarUrl" :src-fallback="require('@/assets/img/account/default-avatar.svg')" class="is-80x80" rounded />
             </div>
@@ -269,9 +269,9 @@ export default {
               <div class="has-text-emphasis-02 is-flex-grow-1">
                 {{ userInfo.username }}
               </div>
-              <div class="edit-button" @click.stop="goto(2);">
+              <button class="edit-button" type="button" :aria-label="$t('Change name')" @click.stop="goto(2)">
                 <b-icon class="close-button ml-2 has-text-gray-font" icon="edit-outline" pack="casa" />
-              </div>
+              </button>
             </div>
           </div>
           <div>
@@ -282,9 +282,9 @@ export default {
               <div class="has-text-emphasis-02 is-flex-grow-1 has-text-gray-font">
                 ••••••
               </div>
-              <div class="edit-button" @click.stop="goto(3);">
+              <button class="edit-button" type="button" :aria-label="$t('Change Password')" @click.stop="goto(3)">
                 <b-icon class="close-button ml-2 has-text-gray-font" icon="edit-outline" pack="casa" />
-              </div>
+              </button>
             </div>
           </div>
         </template>
@@ -350,6 +350,12 @@ export default {
 </template>
 
 <style lang="scss" scoped>
+button.edit-button {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
 .modal-card {
   @include mobile {
     margin: 0 !important;
@@ -386,7 +392,8 @@ export default {
     color: #fff !important;
   }
 
-  &:hover {
+  &:hover,
+  &:focus-within {
     opacity: 1;
   }
 }

@@ -7,7 +7,7 @@
 				<div class="is-flex-grow-1">
 					<h3 class="title is-header">{{ title }}</h3>
 				</div>
-				<b-icon class="close-button" icon="close-outline" pack="casa" @click.native="$emit('close');" />
+				<CloseButton @click="$emit('close')" />
 			</header>
 
 			<!-- Modal-Card Body Start -->
@@ -79,9 +79,7 @@
 									<p class="is-size-14px">
 										{{ $t("The selected drive will be emptied.") }}<br>
 										{{
-											$t(`Please make sure again that there is no important data on the selected drive
-										that needs to be
-										backed up.`)
+											$t(`Please make sure again that there is no important data on the selected drive that needs to be backed up.`)
 										}}
 									</p>
 								</div>
@@ -101,14 +99,10 @@
 									<p class="is-size-14px">
 										{{ $t("The drive you select can be used directly as storage.") }}<br>
 										{{
-											$t(`You can also choose to create it after formatting. If formatted, the
-										selected drive will be
-										emptied.`)
+											$t(`You can also choose to create it after formatting. If formatted, the selected drive will be emptied.`)
 										}}<br>
 										{{
-											$t(`Please make sure again that there is no important data on the selected drive
-										that needs to be
-										backed up.`)
+											$t(`Please make sure again that there is no important data on the selected drive that needs to be backed up.`)
 										}}
 									</p>
 								</div>

@@ -1,6 +1,7 @@
 import 'intersection-observer'
 import Vue from 'vue'
 import App from '@/App.vue'
+import CloseButton from '@/components/CloseButton.vue'
 import router from '@/router'
 import store from '@/store'
 import i18n from '@/plugins/i18n'
@@ -68,6 +69,8 @@ Vue.use(VueDOMPurifyHTML, {
 		ALLOWED_ATTR: ['target', 'href']
 	}
 });
+
+Vue.component('CloseButton', CloseButton)
 
 Vue.config.productionTip = false
 Vue.prototype.$api = api;

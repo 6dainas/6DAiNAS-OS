@@ -4,7 +4,7 @@
 		<header class="modal-card-head">
 			<div class="is-flex-grow-1 is-flex ">
 			</div>
-			<b-icon class="close-button" icon="close-outline" pack="casa" @click.native="$emit('close');" />
+			<CloseButton @click="$emit('close')" />
 		</header>
 		<!-- Header End -->
 		<!-- Modal-Card Body Start -->

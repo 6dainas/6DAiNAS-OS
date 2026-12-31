@@ -580,9 +580,9 @@ const PNOTE = {
   'web-phone':'Mobile browser: tab bar layout. Background backup and push need the native app.',
   'windows-desktop':'Tauri 2 window on WebView2. Tray icon, Windows Hello unlock, toast notifications, Z: drive, MSI and winget.',
   'linux-desktop':'Tauri 2 on WebKitGTK. Top-bar indicator, libsecret, libnotify, gvfs SMB mount; AppImage, deb, rpm, Flatpak.',
-  'android-phone':'Capacitor 6. Five-slot tab bar, fingerprint unlock, FCM push, share-sheet upload, WorkManager photo backup.',
-  'android-tablet':'Capacitor 6 on large screens: icon rail, two-pane lists, keyboard and mouse support, same push and backup.',
-  'ios-phone':'Capacitor 6 on WKWebView. Face ID, APNs push, BGProcessingTask backup, Files app provider, share extension.',
+  'android-phone':'Capacitor 9. Five-slot tab bar, fingerprint unlock, FCM push, share-sheet upload, WorkManager photo backup.',
+  'android-tablet':'Capacitor 9 on large screens: icon rail, two-pane lists, keyboard and mouse support, same push and backup.',
+  'ios-phone':'Capacitor 9 on WKWebView. Face ID, APNs push, BGProcessingTask backup, Files app provider, share extension.',
   'ios-tablet':'iPadOS: icon rail, Stage Manager friendly, pointer and keyboard shortcuts, drag files from Files.'
 };
 function spec() {
@@ -901,7 +901,7 @@ function arch() {
   const ar = (d, lab, lx, ly, acc) => `<path d="${d}" fill="none" class="${acc ? 's-acc' : 's-mute'}" stroke-width="1.6" marker-end="url(#${acc ? 'ahA' : 'ah'})"/>` + (lab ? T(lx, ly, lab, 't-mute lab', 11.5) : '');
   o += lane(24, 116, 'Clients') + lane(152, 72, 'Shared core') + lane(240, 76, 'Edge') + lane(332, 128, 'Services') + lane(476, 120, 'Host');
   const cx = i => X0 + i * 205;
-  [['Web V1','apps/ui · Vue 2|web only'],['Web V2','apps/ui-v2.0 · Vue 3|served at /ui-v2/'],['Desktop app','Tauri 2|Windows · Linux'],['Mobile app','Capacitor 6|Android · iOS, phone + tab'],['CLI','apps/cli · Go|scripts, headless']].forEach(([t, s], i) => o += box(cx(i), 40, 190, 84, t, s, i === 2 || i === 3 ? 'new' : ''));
+  [['Web V1','apps/ui · Vue 2|web only'],['Web V2','apps/ui-v2.0 · Vue 3|served at /ui-v2/'],['Desktop app','Tauri 2|Windows · Linux'],['Mobile app','Capacitor 9|Android · iOS, phone + tab'],['CLI','apps/cli · Go|scripts, headless']].forEach(([t, s], i) => o += box(cx(i), 40, 190, 84, t, s, i === 2 || i === 3 ? 'new' : ''));
   o += box(cx(1), 162, 600, 52, 'packages/client-core (new)', 'http · tokenStore · services · types · offline cache · native-bridge', 'new');
   o += box(X0, 252, CW, 52, 'gateway', 'routes /v1 and /v2 · reverse proxy · JWT check · serves / and /ui-v2/ · WebSocket upgrade');
   const sv = [['user-service','users, roles*, invites*,|sessions*, audit*'],['app-management','compose, app store,|categories, logs'],['storage-service','disks, merges,|samba shares'],['core-api','sys, file-manager,|copilot, security'],['message-bus','events, actions,|WebSocket fan-out']];
@@ -990,7 +990,7 @@ function tables() {
   E.screens.forEach(s => s.api.forEach(([m, p, t]) => { if (t === 'native' || !/users|invitations|roles|audit|sessions|admin|devices|access-requests|shares/.test(p)) return; const k = m + p; if (seen.has(k)) return; seen.add(k); rows.push([m, p, s.t, t]); }));
   rows.push(['POST','/v1/users/register','Welcome wizard','live']);
   $('#apitab').innerHTML = `<thead><tr><th>Method</th><th>Endpoint</th><th>First used by</th><th>Status</th></tr></thead><tbody>${rows.map(r => `<tr><td data-l="Method"><span class="m">${r[0]}</span></td><td data-l="Endpoint"><code>${esc(r[1])}</code></td><td data-l="Used by">${esc(r[2])}</td><td data-l="Status"><span class="tag t-${r[3]}">${r[3] === 'live' ? 'Live' : 'New'}</span></td></tr>`).join('')}</tbody>`;
-  const model = [['o_users (extend)','id, username, password, role, email, nickname, avatar, created_at, updated_at','status, mfa_secret, quota_gb, invited_by, last_seen_at'],['invitations','','id, email, role, token_sha256, scopes json, quota_gb, expires_at, status, created_by, accepted_user_id, created_at'],['roles','','id, name, preset, permissions json (area → level), locked'],['sessions','','id, user_id, device_name, platform, ip, via (lan | connect), refresh_sha256, last_seen_at, revoked_at'],['audit_events','','id, at, actor_id, action, target_type, target_id, detail json, ip (append-only)'],['share_members','','share_id, user_id, level (read | write), granted_by, granted_at']];
+  const model = [['o_users (extend)','id, username, password, role, email, nickname, avatar, created_at, updated_at','status, invited_by, last_seen_at · later: mfa_secret, quota_gb'],['invitations','','id, email, role, token_sha256, scopes json, quota_gb, expires_at, status, created_by, accepted_user_id, created_at'],['roles','','id, name, preset, permissions json (area → level), locked'],['sessions','','session_id (the one in the token’s jti), user_id, device_name, platform, ip, via (lan | connect), last_seen_at, revoked_at'],['audit_events','','id, at, actor_id, action, target_type, target_id, detail json, ip (append-only)'],['share_members','','share_id, user_id, level (read | write), granted_by, granted_at']];
   $('#model').innerHTML = model.map(([t, have, add]) => `<div class="card"><h3><code style="font-size:15px">${t}</code></h3>${have ? `<p class="note" style="margin:4px 0">Has: ${have}</p>` : ''}<p style="margin:4px 0;font-size:14px"><span class="tag t-new">New</span> ${add}</p></div>`).join('');
   const P = ['Web','Windows','Linux','Android phone','Android tablet','iPhone','iPad'];
   const cell = v => { const [k, ...n] = v.split(':'); const note = n.join(':'); return k === 'y' ? `<span class="y">Yes</span>${note ? `<div class="note">${note}</div>` : ''}` : k === 'p' ? `<span class="p">${note || 'Partial'}</span>` : '<span class="n">—</span>'; };

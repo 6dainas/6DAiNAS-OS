@@ -8,7 +8,7 @@
 			<div id="bread-container" class="is-flex-grow-1 is-flex breadcrumb-container">
 				<h3 class="title is-header mb-0">{{ $t("FilesDrop") }}</h3>
 			</div>
-			<b-icon class="close-button" icon="close-outline" pack="casa" @click.native="$emit('close');" />
+			<CloseButton @click="$emit('close')" />
 		</header>
 		<!-- Header End -->
 		<!-- Contents Start -->

@@ -16,7 +16,7 @@
 				<h3 class="title is-3">{{ $t('Select Shared Folder') }}</h3>
 			</div>
 			<div>
-				<button class="delete" type="button" @click="$emit('close')"/>
+				<button class="delete" type="button" :aria-label="$t('Close')" @click="$emit('close')"/>
 			</div>
 		</header>
 		<!-- Modal-Card Header End -->

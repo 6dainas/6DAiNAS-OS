@@ -10,19 +10,29 @@
 			>
 			</app-section-title-tip>
 
-			<b-dropdown animation="fade1" aria-role="menu" class="file-dropdown" position="is-bottom-left">
+			<b-dropdown
+				ref="addMenu"
+				:trigger-tabindex="-1"
+				animation="fade1"
+				aria-role="menu"
+				class="file-dropdown"
+				position="is-bottom-left"
+				@active-change="open => moveDropdownFocus($refs.addMenu, open)"
+			>
 				<template #trigger>
-					<b-icon
-						class="polymorphic is-clickable has-text-grey-100"
-						icon="plus-outline"
-						pack="casa"
-						size="is-24"
-					></b-icon>
+					<button class="bar-button" type="button" :aria-label="$t('Add')">
+						<b-icon
+							class="polymorphic is-clickable has-text-grey-100"
+							icon="plus-outline"
+							pack="casa"
+							size="is-24"
+						></b-icon>
+					</button>
 				</template>
-				<b-dropdown-item aria-role="menuitem" @click="showInstall(0, 'custom')">
+				<b-dropdown-item aria-role="menuitem" @click="showInstall(0, 'custom')" @keydown.native.enter="$event.currentTarget.click()">
 					{{ $t('Custom Install APP') }}
 				</b-dropdown-item>
-				<b-dropdown-item aria-role="menuitem" @click="showExternalLinkPanel">
+				<b-dropdown-item aria-role="menuitem" @click="showExternalLinkPanel" @keydown.native.enter="$event.currentTarget.click()">
 					{{ $t('Add external link/APP') }}
 				</b-dropdown-item>
 			</b-dropdown>
@@ -106,6 +116,7 @@ import last from 'lodash/last'
 import business_ShowNewAppTag from '@/mixins/app/Business_ShowNewAppTag'
 import business_LinkApp from '@/mixins/app/Business_LinkApp'
 import isEqual from 'lodash/isEqual'
+import { moveDropdownFocus } from '@/mixins/dropdown-focus'
 import { ice_i18n } from '@/mixins/base/common-i18n'
 import { ATTACK_MAP_APP_NAME } from '@/mixins/app/system_apps'
 
@@ -221,6 +232,8 @@ export default {
 		this.getSkCount()
 	},
 	methods: {
+		moveDropdownFocus,
+
 		isMobile () {
 			const userAgent = navigator.userAgent
 			const mobileRegex =

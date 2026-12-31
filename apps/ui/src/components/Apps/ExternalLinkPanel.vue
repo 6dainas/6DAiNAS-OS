@@ -164,7 +164,7 @@ export default {
           {{ panelTitle }}
         </h3>
       </div>
-      <b-icon class="close-button" icon="close-outline" pack="casa" @click.native="$emit('close');" />
+      <CloseButton @click="$emit('close')" />
     </header>
     <!-- Modal-Card Header End -->
     <!-- Modal-Card Body Start -->
@@ -183,7 +183,7 @@ export default {
                 </template>
                 <b-autocomplete
                   ref="inputs" v-model="hostname" :data="filteredDataObj"
-                  :placeholder="$t('Local URL,Pblic URL')" append-to-body field="hostname"
+                  :placeholder="$t('Local URL,Public URL')" append-to-body field="hostname"
                   max-height="120px" open-on-focus
                 />
               </b-field>

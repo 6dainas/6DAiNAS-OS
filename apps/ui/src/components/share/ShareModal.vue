@@ -3,10 +3,10 @@
 		<!-- Modal-Card Header Start -->
 		<header class="modal-card-head">
 			<div class="is-flex-grow-1">
-				<h3 class="title is-3">{{ $t('Share CasaOS') }}</h3>
+				<h3 class="title is-3">{{ $t('Share 6DAiNAS-OS') }}</h3>
 			</div>
 			<div>
-				<button class="delete" type="button" @click="$emit('close')"/>
+				<button class="delete" type="button" :aria-label="$t('Close')" @click="$emit('close')"/>
 			</div>
 		</header>
 		<!-- Modal-Card Header End -->
@@ -16,12 +16,9 @@
 
 				<div>
 					<div class=" is-size-14px">{{
-						$t('Please invite more friends who are concerned about family and data privacy to join and use CasaOS.')
+						$t('Please invite more friends who are concerned about family and data privacy to join and use 6DAiNAS-OS.')
 						}}
 					</div>
-
-					<b-image :src="require('@/assets/img//social/share_img.png')"
-							 class="share-img-shadow share-img"></b-image>
 				</div>
 
 				<div class="buttons is-justify-content-center mb-6 mt-4">
@@ -54,8 +51,8 @@ export default {
 		return {
 			timer: 0,
 			updateTimer: 0,
-			githubUrl: `https://raw.githubusercontent.com/IceWhaleTech/logo/main/casaos/0.4/casaos_social_share.png`,
-			shareTitle: `I'm using CasaOS, a simple, easy-to-use, elegant open-source home cloud system, try it like me.`,
+			githubUrl: `https://github.com/6dainas/6DAiNAS-OS`,
+			shareTitle: `I'm using 6DAiNAS-OS, a simple, easy-to-use, elegant open-source home cloud system, try it like me.`,
 			shareSites: [
 				'facebook',
 				'twitter',

@@ -1,7 +1,8 @@
 <template>
 	<fullscreen :class="{ 'mt-4': !fullscreen }" :fullscreen.sync="fullscreen" :page-only="true" :teleport="true"
 		class="fullScreen  pl-2 pt-2 pb-2 fdark-bg" @change="onWindowResize">
-		<a class="fullscreen-button" @click="toggleFullScreen">
+		<a :aria-label="fullscreen ? $t('Exit full screen') : $t('Full screen')" class="fullscreen-button" role="button" tabindex="0" @click="toggleFullScreen"
+			@keydown.enter.prevent="toggleFullScreen">
 			<b-icon :icon="buttonIcon"></b-icon>
 		</a>
 		<div id="logs" :class="[fullscreen ? 'fullheight' : 'sheight']" class="logs scrollbars">
