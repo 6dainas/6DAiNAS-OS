@@ -1,4 +1,5 @@
 <script>
+import { apiErrorMessage } from '@/service/errors'
 import isNull from 'lodash/isNull'
 import YAML from 'yaml'
 import FileSaver from 'file-saver'
@@ -233,7 +234,7 @@ export default {
         }
       }).catch((err) => {
         this.$buefy.toast.open({
-          message: err.response.data.data || err.response.data.message,
+          message: apiErrorMessage(err, ['data', 'message']),
           type: 'is-danger',
           position: 'is-top',
           duration: 5000,
@@ -248,7 +249,7 @@ export default {
         this.updateState()
       }).catch((err) => {
         this.$buefy.toast.open({
-          message: err.response.data.data || err.response.data.message,
+          message: apiErrorMessage(err, ['data', 'message']),
           type: 'is-danger',
           position: 'is-top',
           duration: 5000,
@@ -306,7 +307,7 @@ export default {
           }
         }).catch((err) => {
           this.$buefy.toast.open({
-            message: err.response.data.data,
+            message: apiErrorMessage(err, ['data', 'message']),
             type: 'is-danger',
             position: 'is-top',
             duration: 5000,
@@ -321,7 +322,7 @@ export default {
           }
         }).catch((err) => {
           this.$buefy.toast.open({
-            message: err.response.data.data,
+            message: apiErrorMessage(err, ['data', 'message']),
             type: 'is-danger',
             position: 'is-top',
             duration: 5000,
@@ -415,7 +416,7 @@ export default {
         }
       }).catch((err) => {
         this.$buefy.toast.open({
-          message: err.response.data.data || err.response.data.message,
+          message: apiErrorMessage(err, ['data', 'message']),
           type: 'is-danger',
           position: 'is-top',
           duration: 3000,
@@ -432,7 +433,7 @@ export default {
       }).catch((err) => {
         this.$buefy.dialog.alert({
           title: 'Error',
-          message: err.response.data.data || err.response.data.message,
+          message: apiErrorMessage(err, ['data', 'message']),
           type: 'is-danger',
           ariaRole: 'alertdialog',
           ariaModal: true,
@@ -475,7 +476,7 @@ export default {
 
           this.$api.container.install(initData).catch((err) => {
             this.$buefy.toast.open({
-              message: err.response.data.message,
+              message: apiErrorMessage(err),
               type: 'is-warning',
             })
           }).then(() => {
@@ -497,7 +498,7 @@ export default {
         FileSaver.saveAs(blob, `${item.image}.yaml`)
       }).catch((err) => {
         this.$buefy.toast.open({
-          message: err.response.data.message,
+          message: apiErrorMessage(err),
           type: 'is-warning',
         })
       })

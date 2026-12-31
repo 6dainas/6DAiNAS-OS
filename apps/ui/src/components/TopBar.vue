@@ -49,7 +49,7 @@ export default {
         if (res.data.success === 200) {
           localStorage.setItem('arch', res.data.data.arch || '')
         }
-      })
+      }).catch(error => console.error(error))
     },
 
     checkVersion() {
@@ -60,7 +60,7 @@ export default {
             this.$messageBus('dashboardsetting_versionavailable_show', true.toString())
           }
         }
-      })
+      }).catch(error => console.error(error))
     },
 
     async getUserInfo() {
