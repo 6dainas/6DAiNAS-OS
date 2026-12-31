@@ -12,6 +12,7 @@ import VueRouter from 'vue-router'
 import api       from '@/service/api'
 import store     from '@/store'
 import route     from './route.js'
+import { clearSession, revokeSession } from '@/service/session'
 
 Vue.use(VueRouter)
 
@@ -73,20 +74,11 @@ router.beforeEach(async (to, from, next) => {
 						break;
 
 					case "/logout":
-						// Revoke this session on the server (its tokens and session
-						// cookie stop working), without waiting: plain fetch, so the
-						// axios refresh logic can't hold up the redirect.
-						if (accessToken) {
-							fetch("/v1/users/logout", {
-								method: "POST",
-								headers: { Authorization: accessToken },
-								keepalive: true,
-							}).catch(() => {});
-						}
-						localStorage.removeItem("access_token");
-						localStorage.removeItem("refresh_token");
-						localStorage.removeItem("wallpaper");
-						localStorage.removeItem("user");
+						// Without waiting: the server may be slow or down.
+						revokeSession(accessToken, localStorage.getItem("refresh_token"));
+						clearSession();
+						store.commit("SET_ACCESS_TOKEN", "");
+						store.commit("SET_REFRESH_TOKEN", "");
 						next('/login');
 						break;
 

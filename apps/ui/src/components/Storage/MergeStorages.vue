@@ -142,6 +142,7 @@
 </template>
 
 <script>
+import { apiErrorMessage } from '@/service/errors';
 import {mixin}    from "@/mixins/mixin";
 import events     from '@/events/events';
 import cToolTip   from '@/components/basicComponents/tooltip/tooltip.vue';
@@ -334,7 +335,7 @@ export default {
 					this.$EventBus.$emit(events.RELOAD_APP_LIST)
 				}).catch(e => {
 					this.$buefy.toast.open({
-						message: e.response.data.data || e.response.data.message,
+						message: apiErrorMessage(e, ['data', 'message']),
 						type: "is-danger",
 						position: "is-top",
 						duration: 5000,
@@ -378,7 +379,7 @@ export default {
 				return res.data.data
 			}).catch(e => {
 				this.$buefy.toast.open({
-					message: e.response.data.data || e.response.data.message,
+					message: apiErrorMessage(e, ['data', 'message']),
 					type: "is-danger",
 					position: "is-top",
 					duration: 5000,
@@ -446,7 +447,7 @@ export default {
 							}).catch(e => {
 								this.isConnecting = false
 								this.$buefy.toast.open({
-									message: e.response.data.data || e.response.data.message,
+									message: apiErrorMessage(e, ['data', 'message']),
 									type: "is-danger",
 									position: "is-top",
 									duration: 5000,
@@ -461,7 +462,7 @@ export default {
 					this.isConnecting = false
 					this.$buefy.toast.open({
 						duration: 5000,
-						message: e.response.data.data || e.response.data.message,
+						message: apiErrorMessage(e, ['data', 'message']),
 						position: "is-top",
 						type: 'is-danger'
 					})

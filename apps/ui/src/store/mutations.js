@@ -99,10 +99,6 @@ const mutations = {
   },
 
   // public params
-  SET_DEVICE_ID(state, val) {
-    state.device_id = val
-  },
-
   SET_ACCESS_ID(state, val) {
     state.access_id = val
   },

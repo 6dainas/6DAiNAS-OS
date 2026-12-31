@@ -41,6 +41,7 @@
 </template>
 
 <script>
+import { apiErrorMessage } from '@/service/errors';
 import YAML from "yaml";
 import merge from "lodash/merge";
 import MarkdownView from '@/components/basicComponents/MarkdownView.vue';
@@ -135,7 +136,7 @@ export default {
 			}).catch(e => {
 				console.log('Error in saving tips:', e)
 				this.$buefy.toast.open({
-					message: e.response.data.data,
+					message: apiErrorMessage(e, ['data', 'message']),
 					type: 'is-danger',
 					position: 'is-top',
 					duration: 5000
