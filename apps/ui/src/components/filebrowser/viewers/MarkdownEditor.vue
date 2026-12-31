@@ -136,12 +136,12 @@ export default {
 			if (this.isChange) {
 				this.$buefy.dialog.confirm({
 					title: this.$t("Want to save?"),
-					message: this.$t("Your changes will be lost if you don’t save them."),
+					message: this.$t("Your changes will be lost if you don't save them."),
 
 					hasIcon: true,
 					canCancel: ["button"],
 					confirmText: this.$t("Save"),
-					cancelText: this.$t("Don’t Save"),
+					cancelText: this.$t("Don't Save"),
 					onConfirm: () => {
 						this.saveFile(true);
 					},

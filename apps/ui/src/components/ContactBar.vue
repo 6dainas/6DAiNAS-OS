@@ -33,7 +33,7 @@
 			<div class="popper  tooltip-content">
 				{{ $t('Visit our Github') }}
 			</div>
-			<a slot="reference" rel="noopener" href="https://github.com/IceWhaleTech/CasaOS" target="_blank"
+			<a slot="reference" rel="noopener" href="https://github.com/6dainas/6DAiNAS-OS" target="_blank"
 				@click="$messageBus('connect_github')">
 				<b-icon icon="github" pack="casa"></b-icon>
 			</a>
@@ -44,9 +44,9 @@
 			modifiers: { offset: { offset: '0,4px' } }
 		}" enter-active-class="fade-enter-active" leave-active-class="" transition='fade' trigger="hover">
 			<div class="popper  tooltip-content">
-				{{ $t('Share CasaOS') }}
+				{{ $t('Share 6DAiNAS-OS') }}
 			</div>
-			<a slot="reference" @click="showShareModal">
+			<a slot="reference" :aria-label="$t('Share 6DAiNAS-OS')" href="#" @click.prevent="showShareModal">
 				<b-icon icon="chat" pack="casa"></b-icon>
 			</a>
 		</popper>

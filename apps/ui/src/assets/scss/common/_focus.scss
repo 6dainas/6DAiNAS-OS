@@ -1,0 +1,22 @@
+// Keyboard focus is always visible (#49). Many rules in this UI remove the
+// outline, some with high specificity, hence !important. :focus-visible does
+// not match a mouse click, so nothing changes for a pointer.
+:focus-visible {
+	outline: 2px solid hsl(208, 100%, 45%) !important;
+	outline-offset: 2px;
+	// On dark wallpaper the blue alone is hard to see.
+	box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.85) !important;
+}
+
+// The visible part of a switch or checkbox is the sibling of its hidden input.
+.switch input[type="checkbox"]:focus-visible + .check,
+.b-checkbox.checkbox input[type="checkbox"]:focus-visible + .check {
+	outline: 2px solid hsl(208, 100%, 45%);
+	outline-offset: 2px;
+}
+
+// Focused by script as a container, not as a control.
+[tabindex="-1"]:focus-visible {
+	outline: none !important;
+	box-shadow: none !important;
+}

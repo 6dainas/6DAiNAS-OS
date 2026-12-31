@@ -3,9 +3,10 @@
 		<div class="blur-background"></div>
 
 		<div ref="wsettings" class="wsettings">
-			<b-dropdown :mobile-modal="false" :position="position" animation="fade1" aria-role="list">
+			<b-dropdown :mobile-modal="false" :position="position" :trigger-tabindex="-1" animation="fade1" aria-role="dialog">
 				<template #trigger>
-					<div class="widget-content" @click="$messageBus('widget_widgetsetting')">
+					<div class="widget-content" role="button" tabindex="0" @click="$messageBus('widget_widgetsetting')"
+						@keydown.enter.prevent="$event.currentTarget.click()" @keydown.space.prevent="$event.currentTarget.click()">
 						<!-- Header Start -->
 						<div class="widget-header is-flex is-clickable	">
 							<div class="widget-title is-flex-grow-1">
@@ -28,7 +29,7 @@
 						</div>
 						<b-field>
 							<b-switch v-model="item.show" class="is-flex-direction-row-reverse mr-0" size="is-small"
-								type="is-dark" @input="handleInput"></b-switch>
+								type="is-dark" @input="handleInput"><span class="is-sr-only">{{ $t(getTitle(item.name)) }}</span></b-switch>
 						</b-field>
 					</div>
 				</b-dropdown-item>

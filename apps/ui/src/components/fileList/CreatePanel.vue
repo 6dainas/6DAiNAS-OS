@@ -19,7 +19,7 @@
 		<!-- Modal-Card Header End -->
 		<!-- Modal-Card Body Start -->
 		<section class="modal-card-body">
-			<b-field :label="$t('Name ')" :message="message" :type="errorType">
+			<b-field :label="$t('Name')" :message="message" :type="errorType">
 				<b-input v-model="name" expanded maxlength="255"></b-input>
 			</b-field>
 

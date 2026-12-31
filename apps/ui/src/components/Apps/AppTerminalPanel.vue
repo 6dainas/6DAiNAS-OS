@@ -3,7 +3,7 @@
 		<!-- Modal-Card Body Start -->
 		<section class="modal-card-body ">
 			<div class="close-container">
-				<button class="delete" type="button" @click="$emit('close')" />
+				<button class="delete" type="button" :aria-label="$t('Close')" @click="$emit('close')" />
 			</div>
 			<h3 class="title is-3">{{ serviceName || appName }}</h3>
 			<div class="is-flex-grow-1">

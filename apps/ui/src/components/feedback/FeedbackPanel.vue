@@ -6,7 +6,7 @@
 
 			<h3 class="title is-3">{{ $t('Feedback / Issue Report') }}</h3>
 			<div class="close-container">
-				<button class="delete" type="button" @click="$emit('close')"/>
+				<button class="delete" type="button" :aria-label="$t('Close')" @click="$emit('close')"/>
 			</div>
 
 			<div class="is-flex-grow-1 is-relative">
@@ -30,7 +30,7 @@
 			<div class="is-flex-grow-1">
 				<a class="is-size-14px" rel="noopener"
 				   href="https://github.com/IceWhaleTech/CasaOS/issues/new/choose"
-				   target="_blank">{{ $t('For more feedback options, visit CasaOS project on GitHub...') }}</a>
+				   target="_blank">{{ $t('For more feedback options, visit 6DAiNAS-OS project on GitHub...') }}</a>
 			</div>
 			<div>
 				<b-button :label="$t('Submit')" rounded type="is-primary" @click="submitIssue"/>

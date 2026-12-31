@@ -20,7 +20,9 @@
 			<div class="columns mt-5 mb-5 is-variable is-2">
 				<div v-for="(item, index) in wallpaperItems" :key="'wallpaper' + index" class="column">
 					<div :class="{ active: checkActive(item.path) }" class="image-list-item is-clickable"
-						@click="changeWallpaper(item.path)">
+						role="button" tabindex="0" :aria-label="`${$t('Wallpaper')} ${index + 1}`" :aria-pressed="checkActive(item.path) ? 'true' : 'false'"
+						@click="changeWallpaper(item.path)" @keydown.enter.prevent="changeWallpaper(item.path)"
+						@keydown.space.prevent="changeWallpaper(item.path)">
 						<b-image :src="item.path"></b-image>
 					</div>
 				</div>

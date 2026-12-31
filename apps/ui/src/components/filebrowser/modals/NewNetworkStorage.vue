@@ -6,7 +6,7 @@
 			<div class="is-flex-grow-1">
 				<h3 class="title is-header">{{ $t('Connect Network Storage') }}</h3>
 			</div>
-			<b-icon class="close-button" icon="close-outline" pack="casa" @click.native="$emit('close');" />
+			<CloseButton @click="$emit('close')" />
 		</header>
 		<!-- Modal-Card Header End -->
 

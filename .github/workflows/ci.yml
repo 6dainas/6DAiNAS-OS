@@ -233,6 +233,7 @@ jobs:
         run: |
           cd apps/ui
           pnpm run lint --no-fix
+          pnpm run check:i18n
           pnpm exec vitest run
 
       - name: Build the UI
