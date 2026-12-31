@@ -366,9 +366,9 @@ jobs:
           \`\`\`bash
           curl -fsSL https://install.6dainas.cloud | sudo bash
           \`\`\`
-          The installer checks every package against \`checksums.txt\`, and
-          against its signature \`checksums.txt.sig\` once a release signing
-          key is configured.
+          The installer checks the signature of \`checksums.txt\`
+          (\`checksums.txt.sig\`), then every package against it, and stops
+          if either does not match.
 
           ### Downloads
           | Architecture | File |
