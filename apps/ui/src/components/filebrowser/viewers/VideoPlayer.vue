@@ -124,8 +124,9 @@ export default {
 					// 将图片作为div.v-container的背景图，并且增加模糊效果
 
 
-					this.audioTitle = metadata.common.title;
-					this.audioArtist = metadata.common.artist;
+					// A file without tags keeps showing its own name.
+					this.audioTitle = metadata.common.title || this.audioTitle;
+					this.audioArtist = metadata.common.artist || this.audioArtist;
 				})().catch((e) => {
 					// The player still plays the file, just without cover art and tags.
 					console.warn('Could not read the audio file tags:', e);
