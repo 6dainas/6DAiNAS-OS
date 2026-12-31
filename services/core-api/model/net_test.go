@@ -45,6 +45,10 @@ func TestNewIOCountersStatCopiesEveryField(t *testing.T) {
 // TestNoUnsafeCastsToIOCountersStat guards against the pattern returning.
 func TestNoUnsafeCastsToIOCountersStat(t *testing.T) {
 	err := filepath.Walk("..", func(path string, info os.FileInfo, err error) error {
+		// other packages' tests run at the same time and remove their temporary folders
+		if os.IsNotExist(err) {
+			return nil
+		}
 		if err != nil || info.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return err
 		}

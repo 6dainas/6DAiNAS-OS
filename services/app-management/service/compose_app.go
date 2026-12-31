@@ -31,11 +31,12 @@ import (
 	"github.com/compose-spec/compose-go/v2/cli"
 	"github.com/compose-spec/compose-go/v2/loader"
 	"github.com/compose-spec/compose-go/v2/types"
-	composeCmd "github.com/docker/compose/v2/cmd/compose"
 
-	"github.com/docker/compose/v2/cmd/formatter"
-	"github.com/docker/compose/v2/pkg/api"
+	"github.com/docker/compose/v5/cmd/formatter"
+	"github.com/docker/compose/v5/pkg/api"
+	"github.com/docker/compose/v5/pkg/compose"
 	"github.com/go-resty/resty/v2"
+	"github.com/moby/moby/api/types/container"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 	"gopkg.in/yaml.v3"
@@ -391,8 +392,7 @@ func (a *ComposeApp) Up(ctx context.Context, service api.Compose) error {
 
 	if err := service.Up(ctx, (*codegen.ComposeApp)(a), api.UpOptions{
 		Start: api.StartOptions{
-			OnExit: api.CascadeStop,
-			Wait:   true,
+			Wait: true,
 		},
 	}); err != nil {
 		logger.Error("failed to start original compose app", zap.Error(err), zap.String("name", a.Name))
@@ -571,8 +571,7 @@ func (a *ComposeApp) PullAndInstall(ctx context.Context) error {
 	defer PublishEventWrapper(ctx, common.EventTypeContainerStartEnd, nil)
 
 	if err := service.Start(ctx, a.Name, api.StartOptions{
-		OnExit: api.CascadeStop,
-		Wait:   true,
+		Wait: true,
 	}); err != nil {
 		go PublishEventWrapper(ctx, common.EventTypeContainerStartError, map[string]string{
 			common.PropertyTypeMessage.Name: err.Error(),
@@ -616,7 +615,7 @@ func (a *ComposeApp) Uninstall(ctx context.Context, deleteConfigFolder bool) err
 
 	if err := service.Down(ctx, a.Name, api.DownOptions{
 		RemoveOrphans: true,
-		Images:        "all",
+		Images:        api.ImagePruneAll,
 		Volumes:       true,
 	}); err != nil {
 		go PublishEventWrapper(ctx, common.EventTypeImageRemoveError, map[string]string{
@@ -729,7 +728,7 @@ func (a *ComposeApp) SetStatus(ctx context.Context, status codegen.RequestCompos
 				for _, containerSummary := range containerSummarys {
 					// to make sure every service of the container is stopped
 					// I think "exited" can be replace by constant value.
-					isContainerExited = isContainerExited && (containerSummary.State == "exited")
+					isContainerExited = isContainerExited && (containerSummary.State == container.StateExited)
 				}
 				if isContainerExited {
 					break
@@ -738,8 +737,7 @@ func (a *ComposeApp) SetStatus(ctx context.Context, status codegen.RequestCompos
 			}
 
 			if err := service.Start(ctx, a.Name, api.StartOptions{
-				OnExit: api.CascadeStop,
-				Wait:   true,
+				Wait: true,
 			}); err != nil {
 				go PublishEventWrapper(ctx, common.EventTypeAppStartError, map[string]string{
 					common.PropertyTypeMessage.Name: err.Error(),
@@ -914,12 +912,7 @@ func (a *ComposeApp) HealthCheck() (bool, error) {
 }
 
 func LoadComposeAppFromConfigFile(appID string, configFile string) (*ComposeApp, error) {
-	options := composeCmd.ProjectOptions{
-		ProjectDir:  filepath.Dir(configFile),
-		ProjectName: appID,
-		// Never fetch remote (git/OCI) includes for an installed app.
-		Offline: true,
-	}
+	workingDir := filepath.Dir(configFile)
 
 	env := []string{fmt.Sprintf("%s=%s", "AppID", appID)}
 	for k, v := range baseInterpolationMap() {
@@ -939,21 +932,30 @@ func LoadComposeAppFromConfigFile(appID string, configFile string) (*ComposeApp,
 	}
 	env = append(env, secrets...)
 
-	// load project
-	project, _, err := options.ToProject(
-		context.Background(),
-		nil, // no Docker CLI needed: Offline disables the remote loaders
-		nil,
-		cli.WithWorkingDirectory(options.ProjectDir), // this has to be the first option, otherwise it will assume the dir where this program is running is the working directory.
+	// no Docker CLI needed: Offline disables the remote loaders
+	backend, err := compose.NewComposeService(nil)
+	if err != nil {
+		return nil, err
+	}
 
-		cli.WithOsEnv,
-		cli.WithDotEnv,
-		cli.WithEnv(env),
-		cli.WithConfigFileEnv,
-		cli.WithDefaultConfigPath,
-		cli.WithEnvFiles(options.EnvFiles...),
-		cli.WithName(options.ProjectName),
-	)
+	// load project
+	project, err := backend.LoadProject(context.Background(), api.ProjectLoadOptions{
+		ProjectName: appID,
+		WorkingDir:  workingDir,
+		// Never fetch remote (git/OCI) includes for an installed app.
+		Offline: true,
+		ProjectOptionsFns: []cli.ProjectOptionsFn{
+			cli.WithWorkingDirectory(workingDir), // this has to be the first option, otherwise it will assume the dir where this program is running is the working directory.
+
+			cli.WithOsEnv,
+			cli.WithDotEnv,
+			cli.WithEnv(env),
+			cli.WithConfigFileEnv,
+			cli.WithDefaultConfigPath,
+			cli.WithEnvFiles(),
+			cli.WithName(appID),
+		},
+	})
 
 	return (*ComposeApp)(project), err
 }

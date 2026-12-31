@@ -10,10 +10,8 @@ import (
 	"github.com/IceWhaleTech/CasaOS-AppManagement/common"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/pkg/docker"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
-	"github.com/docker/docker/api/types/filters"
-	"github.com/docker/docker/api/types/image"
-	client2 "github.com/docker/docker/client"
-	"github.com/docker/docker/pkg/jsonmessage"
+	"github.com/moby/moby/api/types/jsonstream"
+	client2 "github.com/moby/moby/client"
 	"go.uber.org/zap"
 )
 
@@ -24,12 +22,11 @@ func (ds *dockerService) IsExistImage(imageName string) bool {
 		return false
 	}
 	defer cli.Close()
-	filter := filters.NewArgs()
-	filter.Add("reference", imageName)
+	list, err := cli.ImageList(context.Background(), client2.ImageListOptions{
+		Filters: make(client2.Filters).Add("reference", imageName),
+	})
 
-	list, err := cli.ImageList(context.Background(), image.ListOptions{Filters: filter})
-
-	if err == nil && len(list) > 0 {
+	if err == nil && len(list.Items) > 0 {
 		return true
 	}
 
@@ -138,7 +135,7 @@ func (ds *dockerService) RemoveImage(name string) error {
 		return err
 	}
 	defer cli.Close()
-	imageList, err := cli.ImageList(context.Background(), image.ListOptions{})
+	imageList, err := cli.ImageList(context.Background(), client2.ImageListOptions{})
 	if err != nil {
 		return err
 	}
@@ -146,7 +143,7 @@ func (ds *dockerService) RemoveImage(name string) error {
 	imageID := ""
 
 Loop:
-	for _, ig := range imageList {
+	for _, ig := range imageList.Items {
 		for _, i := range ig.RepoTags {
 			if i == name {
 				imageID = ig.ID
@@ -154,7 +151,7 @@ Loop:
 			}
 		}
 	}
-	_, err = cli.ImageRemove(context.Background(), imageID, image.RemoveOptions{})
+	_, err = cli.ImageRemove(context.Background(), imageID, client2.ImageRemoveOptions{})
 	return err
 }
 
@@ -206,7 +203,7 @@ func pullImageProgress(ctx context.Context, out io.ReadCloser, notificationType 
 	throttler := NewThrottler(500 * time.Millisecond)
 
 	for decoder.More() {
-		var message jsonmessage.JSONMessage
+		var message jsonstream.Message
 		if err := decoder.Decode(&message); err != nil {
 			logger.Error("failed to decode json message", zap.Error(err))
 			continue

@@ -11,9 +11,8 @@ import (
 	"github.com/IceWhaleTech/CasaOS-AppManagement/pkg/docker"
 	"github.com/docker/distribution/manifest/manifestlist"
 	"github.com/docker/distribution/manifest/schema1"
-	"github.com/docker/docker/api/types/image"
-	"github.com/docker/docker/client"
 	"github.com/mitchellh/mapstructure"
+	"github.com/moby/moby/client"
 	"github.com/samber/lo"
 	"go.uber.org/goleak"
 	"gotest.tools/v3/assert"
@@ -49,7 +48,7 @@ func TestCompareDigest(t *testing.T) {
 
 	imageName := "alpine:latest"
 
-	out, err := cli.ImagePull(ctx, imageName, image.PullOptions{})
+	out, err := cli.ImagePull(ctx, imageName, client.ImagePullOptions{})
 	assert.NilError(t, err)
 	defer out.Close()
 
@@ -58,7 +57,7 @@ func TestCompareDigest(t *testing.T) {
 
 	t.Log(string(str))
 
-	imageInfo, _, err := cli.ImageInspectWithRaw(ctx, imageName)
+	imageInfo, err := cli.ImageInspect(ctx, imageName)
 	assert.NilError(t, err)
 
 	match, err := docker.CompareDigest(imageName, imageInfo.RepoDigests)

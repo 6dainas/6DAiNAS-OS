@@ -9,10 +9,10 @@ import (
 	"strings"
 
 	"github.com/IceWhaleTech/CasaOS-Common/utils"
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/api/types/image"
-	"github.com/docker/docker/api/types/network"
-	"github.com/docker/docker/client"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/image"
+	"github.com/moby/moby/api/types/network"
+	"github.com/moby/moby/client"
 	"github.com/samber/lo"
 )
 
@@ -33,12 +33,12 @@ func Container(ctx context.Context, id string) (*container.InspectResponse, erro
 	}
 	defer cli.Close()
 
-	containerInfo, err := cli.ContainerInspect(ctx, id)
+	result, err := cli.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
 	if err != nil {
 		return nil, err
 	}
 
-	return &containerInfo, nil
+	return &result.Container, nil
 }
 
 func CloneContainer(ctx context.Context, id string, newName string) (string, error) {
@@ -63,20 +63,25 @@ func CloneContainer(ctx context.Context, id string, newName string) (string, err
 	}
 	defer cli.Close()
 
-	newContainer, err := cli.ContainerCreate(ctx, config, hostConfig, simpleNetworkConfig, nil, newName)
+	newContainer, err := cli.ContainerCreate(ctx, client.ContainerCreateOptions{
+		Config:           config,
+		HostConfig:       hostConfig,
+		NetworkingConfig: simpleNetworkConfig,
+		Name:             newName,
+	})
 	if err != nil {
 		return "", err
 	}
 
 	if !(hostConfig.NetworkMode.IsHost()) {
 		for k := range simpleNetworkConfig.EndpointsConfig {
-			if err := cli.NetworkDisconnect(ctx, k, newContainer.ID, true); err != nil {
+			if _, err := cli.NetworkDisconnect(ctx, k, client.NetworkDisconnectOptions{Container: newContainer.ID, Force: true}); err != nil {
 				return newContainer.ID, err
 			}
 		}
 
 		for k, v := range networkConfig.EndpointsConfig {
-			if err := cli.NetworkConnect(ctx, k, newContainer.ID, v); err != nil {
+			if _, err := cli.NetworkConnect(ctx, k, client.NetworkConnectOptions{Container: newContainer.ID, EndpointConfig: v}); err != nil {
 				return newContainer.ID, err
 			}
 		}
@@ -92,7 +97,8 @@ func RemoveContainer(ctx context.Context, id string) error {
 	}
 	defer cli.Close()
 
-	return cli.ContainerRemove(ctx, id, container.RemoveOptions{Force: true})
+	_, err = cli.ContainerRemove(ctx, id, client.ContainerRemoveOptions{Force: true})
+	return err
 }
 
 func RenameContainer(ctx context.Context, id string, name string) error {
@@ -102,7 +108,8 @@ func RenameContainer(ctx context.Context, id string, name string) error {
 	}
 	defer cli.Close()
 
-	return cli.ContainerRename(ctx, id, name)
+	_, err = cli.ContainerRename(ctx, id, client.ContainerRenameOptions{NewName: name})
+	return err
 }
 
 func StartContainer(ctx context.Context, id string) error {
@@ -112,13 +119,14 @@ func StartContainer(ctx context.Context, id string) error {
 	}
 	defer cli.Close()
 
-	containerInfo, err := cli.ContainerInspect(ctx, id)
+	result, err := cli.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
 	if err != nil {
 		return err
 	}
 
-	if !containerInfo.State.Running {
-		return cli.ContainerStart(ctx, id, container.StartOptions{})
+	if !result.Container.State.Running {
+		_, err = cli.ContainerStart(ctx, id, client.ContainerStartOptions{})
+		return err
 	}
 
 	return nil
@@ -131,13 +139,13 @@ func StopContainer(ctx context.Context, id string) error {
 	}
 	defer cli.Close()
 
-	containerInfo, err := cli.ContainerInspect(ctx, id)
+	result, err := cli.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
 	if err != nil {
 		return err
 	}
 
-	if containerInfo.State.Running {
-		if err := cli.ContainerStop(ctx, id, container.StopOptions{}); err != nil {
+	if result.Container.State.Running {
+		if _, err := cli.ContainerStop(ctx, id, client.ContainerStopOptions{}); err != nil {
 			return err
 		}
 
@@ -156,14 +164,12 @@ func WaitContainer(ctx context.Context, id string, condition container.WaitCondi
 	}
 	defer cli.Close()
 
-	wait, errChan := cli.ContainerWait(ctx, id, condition)
-	for {
-		select {
-		case err := <-errChan:
-			return err
-		case <-wait:
-			return nil
-		}
+	wait := cli.ContainerWait(ctx, id, client.ContainerWaitOptions{Condition: condition})
+	select {
+	case err := <-wait.Error:
+		return err
+	case <-wait.Result:
+		return nil
 	}
 }
 
@@ -205,7 +211,7 @@ func runtimeConfig(containerInfo *container.InspectResponse, imageInfo *image.In
 
 	// subtract ports exposed in image from container
 	for k := range config.ExposedPorts {
-		if _, ok := imageConfig.ExposedPorts[string(k)]; ok {
+		if _, ok := imageConfig.ExposedPorts[k.String()]; ok {
 			delete(config.ExposedPorts, k)
 		}
 	}

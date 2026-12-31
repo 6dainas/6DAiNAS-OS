@@ -22,11 +22,11 @@ import (
 	"github.com/IceWhaleTech/CasaOS-Common/utils/ssh"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/systemctl"
 	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/errdefs"
+	"github.com/containerd/errdefs"
 	"github.com/gorilla/websocket"
 	jsoniter "github.com/json-iterator/go"
 	"github.com/labstack/echo/v4"
+	"github.com/moby/moby/api/types/container"
 	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
 	"go.uber.org/zap"
@@ -231,7 +231,7 @@ func UninstallApp(ctx echo.Context) error {
 
 	container, err := service.MyService.Docker().DescribeContainer(httpCtx, containerID)
 	if err != nil {
-		if _, ok := err.(errdefs.ErrNotFound); ok {
+		if errdefs.IsNotFound(err) {
 			return ctx.JSON(http.StatusNotFound, modelCommon.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 		}
 

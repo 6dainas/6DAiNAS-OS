@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/docker/docker/api/types/container"
+	"github.com/moby/moby/api/types/container"
 	uuid "github.com/satori/go.uuid"
 	"go.uber.org/zap"
 
@@ -26,7 +26,7 @@ func GetCustomizationPostData(info container.InspectResponse) model.Customizatio
 			CommendPort:   v[0].HostPort,
 			ContainerPort: k.Port(),
 
-			Protocol: strings.ToLower(k.Proto()),
+			Protocol: strings.ToLower(string(k.Proto())),
 		}
 		port = append(port, temp)
 	}
