@@ -30,6 +30,7 @@ COPY services/storage-service/go.mod services/storage-service/go.sum* ./services
 COPY services/app-management/go.mod services/app-management/go.sum* ./services/app-management/
 COPY apps/cli/go.mod                apps/cli/go.sum*                ./apps/cli/
 COPY pkg/platform/go.mod            pkg/platform/go.sum             ./pkg/platform/
+COPY pkg/casaos-common/go.mod       pkg/casaos-common/go.sum        ./pkg/casaos-common/
 
 # Download all workspace module dependencies
 RUN go work sync || true && \
@@ -39,12 +40,13 @@ RUN go work sync || true && \
 COPY services/ ./services/
 COPY apps/cli/ ./apps/cli/
 COPY pkg/platform/ ./pkg/platform/
+COPY pkg/casaos-common/ ./pkg/casaos-common/
 
 # Run go generate for services that require codegen before compilation.
 # The generated files may already exist in source (committed); go generate is
-# idempotent and will overwrite them. We suppress network failures gracefully
-# since the message-bus OpenAPI URL is external — committed codegen files are
-# used as fallback if the URL is unreachable at build time.
+# idempotent and will overwrite them. The specs are the ones in this
+# repository, but the generator itself is downloaded: without a network the
+# committed codegen files are used.
 RUN set -e; \
     for svc in message-bus user-service core-api storage-service app-management; do \
         echo ">>> go generate ./services/${svc}/..."; \

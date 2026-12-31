@@ -44,8 +44,11 @@ type Listener struct {
 // shutdown. Hijacked connections (websockets) are not waited for.
 func ServeUntilShutdown(ctx context.Context, timeout time.Duration, listeners ...Listener) error {
 	serveErr := make(chan error, len(listeners))
+	var serving sync.WaitGroup
 	for _, l := range listeners {
+		serving.Add(1)
 		go func(l Listener) {
+			defer serving.Done()
 			if err := l.Server.Serve(l.Listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 				serveErr <- err
 				return
@@ -67,6 +70,9 @@ func ServeUntilShutdown(ctx context.Context, timeout time.Duration, listeners ..
 	if err := ShutdownServers(timeout, servers...); err != nil && firstErr == nil {
 		firstErr = err
 	}
+	// A server that was shut down before its Serve call began closes its
+	// listener only inside Serve, so wait for every Serve to return.
+	serving.Wait()
 	return firstErr
 }
 

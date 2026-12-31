@@ -151,7 +151,8 @@ require (
 )
 
 require (
-	github.com/IceWhaleTech/CasaOS-Common v0.4.11-alpha4
+	github.com/6dainas/6DAiNAS-OS/pkg/platform v0.0.0-00010101000000-000000000000
+	github.com/IceWhaleTech/CasaOS-Common v0.0.0-00010101000000-000000000000
 	github.com/coreos/go-systemd v0.0.0-20191104093116-d3cd4ed1dbcf
 	github.com/docker/cli v29.10.1+incompatible
 	github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674
@@ -165,8 +166,14 @@ require (
 	go.uber.org/goleak v1.3.0
 	go.uber.org/zap v1.27.0
 	golang.org/x/crypto v0.61.0 // indirect
-	golang.org/x/net v0.65.0
+	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	gopkg.in/ini.v1 v1.67.3
 )
+
+replace github.com/6dainas/6DAiNAS-OS/pkg/platform => ../../pkg/platform
+
+replace github.com/IceWhaleTech/CasaOS-Common => ../../pkg/casaos-common
+
+godebug default=go1.21
