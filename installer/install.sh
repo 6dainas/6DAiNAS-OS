@@ -103,7 +103,7 @@ TARGET_ARCH=""
 # swap a package between its check and its extraction (#37).
 TMP_ROOT=/var/cache/6dainas-installer
 SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
-readonly DEFAULT_SIXDAINAS_VERSION="v0.6.0-beta.10"
+readonly DEFAULT_SIXDAINAS_VERSION="v0.6.0-beta.11"
 SIXDAINAS_VERSION="${SIXDAINAS_VERSION:-${DEFAULT_SIXDAINAS_VERSION}}"
 TEMP_MANIFEST=""
 # Ed25519 key (base64 DER) that signs each release's checksums.txt; see
