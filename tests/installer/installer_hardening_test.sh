@@ -61,7 +61,8 @@ if command -v gpg > /dev/null; then
     done
     DOCKER_KEY_FINGERPRINT="$(gpg --batch --with-colons --list-keys good | awk -F: '$1 == "fpr" { print $10; exit }')"
     gpg --batch --armor --export good other > "${work}/both.asc"
-    Docker_Key_Valid "${work}/good.asc" || fail "the expected key was refused"
+    # As on a new system: no ~/.gnupg yet.
+    (unset GNUPGHOME; HOME="${work}/newhome" Docker_Key_Valid "${work}/good.asc") || fail "the expected key was refused"
     if Docker_Key_Valid "${work}/other.asc"; then fail "another key was accepted"; fi
     if Docker_Key_Valid "${work}/both.asc"; then fail "a second key in the file was accepted"; fi
     echo '<html>' > "${work}/none.asc"

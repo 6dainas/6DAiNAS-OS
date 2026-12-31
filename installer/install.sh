@@ -1000,8 +1000,12 @@ readonly DOCKER_REPO="${SIXDAINAS_DOCKER_REPO:-https://download.docker.com}"
 
 # True when the file holds exactly one key, the expected one.
 Docker_Key_Valid() { # <key file>
-    local keys
-    keys=$(gpg --batch --no-options --show-keys --with-colons "$1" 2>/dev/null) || return 1
+    local keys home status=0
+    # Its own home: on a new system ~/.gnupg does not exist and gpg stops.
+    home=$(mktemp -d) || return 1
+    keys=$(gpg --homedir "${home}" --batch --no-options --show-keys --with-colons "$1" 2>/dev/null) || status=1
+    rm -rf -- "${home}"
+    [[ ${status} == 0 ]] || return 1
     [[ "$(grep -c '^pub:' <<<"${keys}")" == 1 ]] || return 1
     [[ "$(awk -F: '$1 == "fpr" { print $10; exit }' <<<"${keys}")" == "${DOCKER_KEY_FINGERPRINT}" ]]
 }
