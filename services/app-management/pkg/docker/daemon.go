@@ -3,7 +3,7 @@ package docker
 import (
 	"context"
 
-	"github.com/docker/docker/client"
+	"github.com/moby/moby/client"
 )
 
 func IsDaemonRunning() bool {
@@ -13,7 +13,7 @@ func IsDaemonRunning() bool {
 	}
 	defer cli.Close()
 
-	_, err = cli.Ping(context.Background())
+	_, err = cli.Ping(context.Background(), client.PingOptions{})
 	return err == nil
 }
 
@@ -24,7 +24,7 @@ func CurrentArchitecture() (string, error) {
 	}
 	defer cli.Close()
 
-	ver, err := cli.ServerVersion(context.Background())
+	ver, err := cli.ServerVersion(context.Background(), client.ServerVersionOptions{})
 	if err != nil {
 		return "", err
 	}

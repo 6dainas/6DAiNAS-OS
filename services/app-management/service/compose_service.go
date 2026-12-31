@@ -16,9 +16,9 @@ import (
 
 	"github.com/docker/cli/cli/command"
 	"github.com/docker/cli/cli/flags"
-	"github.com/docker/compose/v2/pkg/api"
-	"github.com/docker/compose/v2/pkg/compose"
-	"github.com/docker/docker/client"
+	"github.com/docker/compose/v5/pkg/api"
+	"github.com/docker/compose/v5/pkg/compose"
+	"github.com/moby/moby/client"
 
 	"go.uber.org/zap"
 )
@@ -231,7 +231,12 @@ func apiService() (api.Compose, client.APIClient, error) {
 		return nil, nil, err
 	}
 
-	return compose.NewComposeService(dockerCli), dockerCli.Client(), nil
+	service, err := compose.NewComposeService(dockerCli)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return service, dockerCli.Client(), nil
 }
 
 func ApiService() (api.Compose, client.APIClient, error) {
