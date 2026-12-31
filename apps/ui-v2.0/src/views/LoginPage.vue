@@ -5,6 +5,7 @@ import { ArrowRight, Eye, EyeOff, LockKeyhole, UserRound } from '@lucide/vue'
 import logoUrl from '../../../../docs/6DAINAS-Assets/Logo/logo/6dainas-white.svg'
 import { apiRequest, ApiError } from '@/services/http'
 import { authService } from '@/services/auth'
+import { forgetUpdate, updateStartedRecently } from '@/services/update-session'
 
 interface StatusResponse {
   data?: { initialized?: boolean }
@@ -26,6 +27,14 @@ const redirectTarget = computed(() => {
   return target.startsWith('/') && !target.startsWith('//') ? target : '/'
 })
 
+/** Why the person is here, when it was not their own choice. */
+const notice = computed(() => {
+  if (route.query.reason !== 'expired') return ''
+  return updateStartedRecently()
+    ? '6DAiNAS-OS restarted its services for the update. Sign in again, then check the version under Settings, System.'
+    : 'Your session ended. Sign in again to continue.'
+})
+
 onMounted(async () => {
   try {
     const status = await apiRequest<StatusResponse>('/v1/users/status', { auth: false })
@@ -42,6 +51,7 @@ async function submit(): Promise<void> {
     await authService.login(username.value.trim(), password.value)
     password.value = ''
     showPassword.value = false
+    forgetUpdate()
     await router.replace(redirectTarget.value)
   } catch (reason) {
     error.value = reason instanceof ApiError && reason.status === 429
@@ -66,6 +76,8 @@ async function submit(): Promise<void> {
           <h1 id="login-title">Sign in to this NAS</h1>
           <span v-if="host" class="ui-pill muted login-host">{{ host }}</span>
         </header>
+
+        <p v-if="notice && !error" class="login-notice" role="status">{{ notice }}</p>
 
         <form @submit.prevent="submit">
           <label>

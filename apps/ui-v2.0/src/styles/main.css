@@ -1396,6 +1396,13 @@ button {
   opacity: 0.65;
 }
 
+.login-notice {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .login-error {
   margin: -5px 0 0;
   color: var(--bad);

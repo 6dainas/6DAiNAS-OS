@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import LoginPage from './LoginPage.vue'
 import { authService } from '@/services/auth'
 import { apiRequest } from '@/services/http'
+import { rememberUpdateStarted, updateStartedRecently } from '@/services/update-session'
 
 vi.mock('@/services/auth', () => ({ authService: { login: vi.fn() } }))
 vi.mock('@/services/http', () => ({
@@ -15,9 +16,9 @@ vi.mock('@/services/http', () => ({
   },
 }))
 
-async function render() {
+async function render(path = '/login') {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/login', component: LoginPage }, { path: '/', component: { template: '<p>home</p>' } }] })
-  await router.push('/login')
+  await router.push(path)
   const wrapper = mount(LoginPage, { global: { plugins: [router] } })
   await flushPromises()
   return { wrapper, router }
@@ -33,6 +34,22 @@ describe('LoginPage', () => {
     const { wrapper } = await render()
     expect(wrapper.get('h1').text()).toBe('Sign in to this NAS')
     expect(wrapper.get('.login-host').text()).toBe(window.location.host)
+  })
+
+  it('says why it opened when the session ended, and names an update as the cause', async () => {
+    window.sessionStorage.clear()
+    expect((await render()).wrapper.find('.login-notice').exists()).toBe(false)
+    expect((await render('/login?reason=expired')).wrapper.get('.login-notice').text()).toContain('Your session ended')
+
+    rememberUpdateStarted()
+    vi.mocked(authService.login).mockResolvedValue(undefined as never)
+    const { wrapper } = await render('/login?reason=expired')
+    expect(wrapper.get('.login-notice').text()).toContain('for the update')
+    await wrapper.get('input[autocomplete="username"]').setValue('maya')
+    await wrapper.get('input[autocomplete="current-password"]').setValue('secret-pass')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(updateStartedRecently()).toBe(false)
   })
 
   it('shows and hides the password, and hides it again after signing in', async () => {
