@@ -105,6 +105,9 @@ assert_ai_release_payload() {
         'readonly phase_timeout_seconds=900' \
         "AI provisioning has a bounded whole-phase deadline"
     _ai_assert_literal "${ai_impl_root}/provision-ollama-cpu.sh" \
+        'readonly image_pull_timeout_seconds=3600' \
+        "AI runtime image download has its own bounded deadline"
+    _ai_assert_literal "${ai_impl_root}/provision-ollama-cpu.sh" \
         'OLLAMA_MODEL_DIR=' \
         "AI runtime uses transactionally selected model generations"
     assert_file_not_contains "${ai_root}/run-ollama-cpu.sh" '--cpus 3.0' \

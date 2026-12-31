@@ -28,7 +28,8 @@ UI 2.0
   Ollama application installed by the user from the App Store.
 
 Fresh installs and supported updates run the packaged provisioner automatically after the main OS
-payload is healthy. AI provisioning has a bounded execution time. Insufficient resources, an
+payload is healthy. AI provisioning has a bounded execution time: up to 60 minutes for the
+3.3 GB runtime image, then up to 15 minutes for the rest. Insufficient resources, an
 unavailable registry, a failed model verification, or an unsupported architecture becomes an
 explicit Copilot state instead of failing or rolling back an otherwise healthy OS install. After
 correcting the host condition, an administrator can retry with:
