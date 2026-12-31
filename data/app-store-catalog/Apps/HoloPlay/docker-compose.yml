@@ -6,7 +6,6 @@ services:
       - target: 3000
         published: "3000"
         protocol: tcp
-    privileged: true
     restart: unless-stopped
     container_name: holoplay
 x-casaos:

@@ -64,12 +64,6 @@
     ],
     "reason": "From the upstream catalog, for optical drives and hardware encoding."
   },
-  "HoloPlay": {
-    "access": [
-      "privileged"
-    ],
-    "reason": "From the upstream catalog; no known need, a candidate for removal once tested without it."
-  },
   "HomeAssistant": {
     "access": [
       "privileged",
@@ -101,12 +95,6 @@
       "host-path:/var/lib/docker/volumes/b098c98b2c5dec792246dc33375853c05958ace7c144f4aa157326a6f6c0de4c/_data"
     ],
     "reason": "From the upstream catalog: the Jenkins home folder is a fixed Docker volume path. Moving it needs a migration for installed apps."
-  },
-  "Logseq": {
-    "access": [
-      "privileged"
-    ],
-    "reason": "From the upstream catalog; no known need, a candidate for removal once tested without it."
   },
   "Lucky": {
     "access": [
@@ -149,12 +137,6 @@
       "host-network"
     ],
     "reason": "Finds devices on the home network."
-  },
-  "OpenClaw": {
-    "access": [
-      "privileged"
-    ],
-    "reason": "From the upstream catalog; the need is not documented, a candidate for removal once tested without it."
   },
   "OpenHAB": {
     "access": [
