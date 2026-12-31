@@ -14,7 +14,7 @@ import (
 	"path"
 	"strings"
 
-	types "github.com/compose-spec/compose-go/types"
+	types "github.com/compose-spec/compose-go/v2/types"
 	"github.com/deepmap/oapi-codegen/pkg/runtime"
 	api "github.com/docker/compose/v2/pkg/api"
 	"github.com/getkin/kin-openapi/openapi3"
