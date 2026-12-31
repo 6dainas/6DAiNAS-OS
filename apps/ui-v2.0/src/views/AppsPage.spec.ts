@@ -133,7 +133,7 @@ describe('AppsPage', () => {
   })
 
   it('uninstalls and keeps the data folders unless told otherwise', async () => {
-    const wrapper = mount(AppsPage, { attachTo: document.body })
+    let wrapper = mount(AppsPage, { attachTo: document.body })
     let menu = await openMenu(wrapper, 'Photo Box')
     await menu.findAll('button').find((item) => item.text().includes('Uninstall'))!.trigger('click')
     await flushPromises()
@@ -142,7 +142,9 @@ describe('AppsPage', () => {
     await dialogButton(wrapper, 'Uninstall').trigger('click')
     await flushPromises()
     expect(service.uninstall).toHaveBeenLastCalledWith('photos', false)
+    wrapper.unmount()
 
+    wrapper = mount(AppsPage, { attachTo: document.body })
     menu = await openMenu(wrapper, 'Photo Box')
     await menu.findAll('button').find((item) => item.text().includes('Uninstall'))!.trigger('click')
     await flushPromises()
@@ -150,6 +152,20 @@ describe('AppsPage', () => {
     await dialogButton(wrapper, 'Uninstall').trigger('click')
     await flushPromises()
     expect(service.uninstall).toHaveBeenLastCalledWith('photos', true)
+    wrapper.unmount()
+  })
+
+  it('locks an app while its uninstall runs, so it cannot be uninstalled twice', async () => {
+    service.uninstall.mockResolvedValue(undefined)
+    const wrapper = mount(AppsPage, { attachTo: document.body })
+    await (await menuItem(wrapper, 'Photo Box', 'Uninstall')).trigger('click')
+    await flushPromises()
+    await dialogButton(wrapper, 'Uninstall').trigger('click')
+    await flushPromises()
+    expect(service.uninstall).toHaveBeenCalledTimes(1)
+    expect(card(wrapper, 'Photo Box').text()).toContain('Uninstalling')
+    expect(action(wrapper, 'Photo Box', 'Start').attributes('disabled')).toBeDefined()
+    expect((await menuItem(wrapper, 'Photo Box', 'Uninstall')).attributes('disabled')).toBeDefined()
     wrapper.unmount()
   })
 

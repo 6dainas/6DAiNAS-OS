@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AlertTriangle, ChevronDown, Download, ExternalLink, FileText, HeartPulse, Lightbulb, MoreHorizontal, Play, Plus, RefreshCw, RotateCw,
   Settings, Square, Store, Trash2, X,
@@ -40,6 +40,10 @@ const failure = ref('')
 const pending = ref<Pending | null>(null)
 const deleteSettings = ref(false)
 const working = ref(false)
+/** Apps whose uninstall was accepted. The server removes them in the background, so
+ * the card stays for a while; locking it stops a second uninstall (which fails with
+ * "not found" and drops the "also delete data folders" choice) or a stray start. */
+const uninstalling = ref<string[]>([])
 const menuFor = ref<string | null>(null)
 const addMenuOpen = ref(false)
 const logApp = ref<ManagedApp | null>(null)
@@ -58,6 +62,12 @@ const logsDialog = ref<HTMLElement | null>(null)
 const tipsDialog = ref<HTMLElement | null>(null)
 
 const apps = computed(() => snapshot.value?.apps ?? [])
+watch(apps, (list) => {
+  const ids = new Set(list.map((app) => app.id))
+  if (uninstalling.value.some((id) => !ids.has(id))) uninstalling.value = uninstalling.value.filter((id) => ids.has(id))
+})
+const isUninstalling = (app: ManagedApp): boolean => uninstalling.value.includes(app.id)
+const manageable = (app: ManagedApp): boolean => app.canManage && !isUninstalling(app)
 const isRunning = (app: ManagedApp): boolean => app.status === 'running'
 const isStopped = (app: ManagedApp): boolean => app.status === 'exited'
 const needsAttention = (app: ManagedApp): boolean => ATTENTION.includes(app.status)
@@ -108,6 +118,7 @@ function formatBytes(value: number): string {
 
 /** State as a shape and a word, never colour alone. */
 function stateOf(app: ManagedApp): { tone: 'ok' | 'muted' | 'warn' | 'bad'; mark: string; label: string } {
+  if (isUninstalling(app)) return { tone: 'warn', mark: '▲', label: 'Uninstalling' }
   if (isRunning(app)) return { tone: 'ok', mark: '✓', label: 'Running' }
   if (isStopped(app)) return { tone: 'muted', mark: '■', label: 'Stopped' }
   if (app.status === 'restarting') return { tone: 'warn', mark: '▲', label: 'Restarting' }
@@ -174,6 +185,7 @@ async function confirmPending(): Promise<void> {
   }, `The action on ${name} failed.`)
   if (!done) return
   pending.value = null
+  if (action.kind === 'uninstall' && !uninstalling.value.includes(action.app.id)) uninstalling.value = [...uninstalling.value, action.app.id]
   afterAction(action.kind === 'update' ? `${name} is updating.` : action.kind === 'uninstall' ? `${name} is being uninstalled.` : action.action === 'stop' ? `${name} is stopping.` : `${name} is restarting.`)
 }
 
@@ -355,13 +367,13 @@ onBeforeUnmount(() => {
                 <MoreHorizontal :size="16" aria-hidden="true" />
               </button>
               <div v-if="menuFor === app.id" class="ui-menu ui-menu-right" role="menu" :aria-label="`More for ${app.name}`">
-                <button type="button" role="menuitem" :disabled="!app.canManage" @click="showTips(app)"><Lightbulb :size="15" aria-hidden="true" /> Tips</button>
-                <button type="button" role="menuitem" :disabled="!app.canManage" @click="openSettings(app)"><Settings :size="15" aria-hidden="true" /> Settings</button>
-                <button type="button" role="menuitem" :disabled="!app.canManage || !isRunning(app)" @click="checkHealth(app)"><HeartPulse :size="15" aria-hidden="true" /> Check health</button>
-                <button v-if="app.updateAvailable" type="button" role="menuitem" :disabled="!app.canManage" @click="ask({ kind: 'update', app })"><RefreshCw :size="15" aria-hidden="true" /> Update{{ app.updateVersion ? ` to ${app.updateVersion}` : '' }}</button>
-                <button type="button" role="menuitem" :disabled="!app.canManage" @click="exportCompose(app)"><Download :size="15" aria-hidden="true" /> Export Compose file</button>
+                <button type="button" role="menuitem" :disabled="!manageable(app)" @click="showTips(app)"><Lightbulb :size="15" aria-hidden="true" /> Tips</button>
+                <button type="button" role="menuitem" :disabled="!manageable(app)" @click="openSettings(app)"><Settings :size="15" aria-hidden="true" /> Settings</button>
+                <button type="button" role="menuitem" :disabled="!manageable(app) || !isRunning(app)" @click="checkHealth(app)"><HeartPulse :size="15" aria-hidden="true" /> Check health</button>
+                <button v-if="app.updateAvailable" type="button" role="menuitem" :disabled="!manageable(app)" @click="ask({ kind: 'update', app })"><RefreshCw :size="15" aria-hidden="true" /> Update{{ app.updateVersion ? ` to ${app.updateVersion}` : '' }}</button>
+                <button type="button" role="menuitem" :disabled="!manageable(app)" @click="exportCompose(app)"><Download :size="15" aria-hidden="true" /> Export Compose file</button>
                 <hr>
-                <button type="button" role="menuitem" class="danger" :disabled="!app.canManage" @click="ask({ kind: 'uninstall', app })"><Trash2 :size="15" aria-hidden="true" /> Uninstall…</button>
+                <button type="button" role="menuitem" class="danger" :disabled="!manageable(app)" @click="ask({ kind: 'uninstall', app })"><Trash2 :size="15" aria-hidden="true" /> Uninstall…</button>
               </div>
             </div>
           </div>
@@ -375,11 +387,11 @@ onBeforeUnmount(() => {
             <a v-if="app.launchUrl && isRunning(app)" class="ui-button primary" :href="app.launchUrl" target="_blank" rel="noopener noreferrer"><ExternalLink :size="14" aria-hidden="true" /> Open</a>
             <button v-else class="ui-button" type="button" disabled :title="isRunning(app) ? `${app.name} has no address to open` : app.status === 'restarting' ? `${app.name} is restarting` : `Start ${app.name} to open it`"><ExternalLink :size="14" aria-hidden="true" /> Open</button>
             <template v-if="isRunning(app) || app.status === 'restarting'">
-              <button class="ui-button" type="button" :disabled="!app.canManage || working" @click="ask({ kind: 'lifecycle', app, action: 'stop' })"><Square :size="13" aria-hidden="true" /> Stop</button>
-              <button class="ui-button" type="button" :disabled="!app.canManage || working" @click="ask({ kind: 'lifecycle', app, action: 'restart' })"><RotateCw :size="14" aria-hidden="true" /> Restart</button>
+              <button class="ui-button" type="button" :disabled="!manageable(app) || working" @click="ask({ kind: 'lifecycle', app, action: 'stop' })"><Square :size="13" aria-hidden="true" /> Stop</button>
+              <button class="ui-button" type="button" :disabled="!manageable(app) || working" @click="ask({ kind: 'lifecycle', app, action: 'restart' })"><RotateCw :size="14" aria-hidden="true" /> Restart</button>
             </template>
-            <button v-else class="ui-button" type="button" :disabled="!app.canManage || working" @click="startApp(app)"><Play :size="14" aria-hidden="true" /> Start</button>
-            <button class="ui-button" type="button" :disabled="!app.canManage" @click="showLogs(app)"><FileText :size="14" aria-hidden="true" /> Logs</button>
+            <button v-else class="ui-button" type="button" :disabled="!manageable(app) || working" @click="startApp(app)"><Play :size="14" aria-hidden="true" /> Start</button>
+            <button class="ui-button" type="button" :disabled="!manageable(app)" @click="showLogs(app)"><FileText :size="14" aria-hidden="true" /> Logs</button>
           </div>
         </article>
       </div>
