@@ -99,8 +99,9 @@ readonly GREEN_SEPARATOR="${aCOLOUR[0]}:$COLOUR_RESET"
 
 # 6DAINAS-OS VARIABLES
 TARGET_ARCH=""
-TMP_ROOT=/tmp/6dainas-installer
-REGION="UNKNOWN"
+# Root-owned and not under /tmp: no other local user can create it first or
+# swap a package between its check and its extraction (#37).
+TMP_ROOT=/var/cache/6dainas-installer
 SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
 readonly DEFAULT_SIXDAINAS_VERSION="v0.6.0-beta.10"
 SIXDAINAS_VERSION="${SIXDAINAS_VERSION:-${DEFAULT_SIXDAINAS_VERSION}}"
@@ -596,17 +597,6 @@ exist_file() {
 
 
 
-# 0 Get download url domain
-# To solve the problem that Chinese users cannot access github.
-Get_Download_Url_Domain() {
-    # Use ipconfig.io/country and https://ifconfig.io/country_code to get the country code
-    REGION=$(${sudo_cmd} curl --connect-timeout 2 -s ipconfig.io/country || echo "")
-    if [ "${REGION}" = "" ]; then
-       REGION=$(${sudo_cmd} curl --connect-timeout 2 -s https://ifconfig.io/country_code || echo "")
-    fi
-    # China mirror can be added later if needed
-}
-
 # 1 Check Arch
 Check_Arch() {
     [[ "${SIXDAINAS_VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z][0-9A-Za-z.-]*)?$ ]] \
@@ -1001,20 +991,84 @@ Check_Docker_Install() {
     fi
 }
 
+# Docker's own package signing key, the same for every distribution.
+readonly DOCKER_KEY_FINGERPRINT=9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+# Where Docker's packages come from. A mirror (for example
+# https://mirrors.aliyun.com/docker-ce where docker.com is slow or blocked)
+# must serve the same packages, signed with the key above.
+readonly DOCKER_REPO="${SIXDAINAS_DOCKER_REPO:-https://download.docker.com}"
+
+# True when the file holds exactly one key, the expected one.
+Docker_Key_Valid() { # <key file>
+    local keys
+    keys=$(gpg --batch --no-options --show-keys --with-colons "$1" 2>/dev/null) || return 1
+    [[ "$(grep -c '^pub:' <<<"${keys}")" == 1 ]] || return 1
+    [[ "$(awk -F: '$1 == "fpr" { print $10; exit }' <<<"${keys}")" == "${DOCKER_KEY_FINGERPRINT}" ]]
+}
+
+# "<repository> <codename>" for Docker's apt repository, from os-release.
+# Derivatives name the release they are based on. 32-bit Raspberry Pi OS uses
+# the Debian packages: 6DAiNAS-OS needs ARMv7 anyway.
+Docker_Apt_Release() { # [os-release file]
+    # shellcheck disable=SC1090
+    (
+        unset ID ID_LIKE VERSION_CODENAME UBUNTU_CODENAME DEBIAN_CODENAME
+        . "${1:-/etc/os-release}"
+        if [[ -n "${UBUNTU_CODENAME:-}" ]]; then
+            echo "ubuntu ${UBUNTU_CODENAME}"
+        elif [[ -n "${DEBIAN_CODENAME:-}" ]]; then
+            echo "debian ${DEBIAN_CODENAME}"
+        elif [[ "${ID:-}" == ubuntu && -n "${VERSION_CODENAME:-}" ]]; then
+            echo "ubuntu ${VERSION_CODENAME}"
+        elif [[ "${ID:-}" =~ ^(debian|raspbian)$ && -n "${VERSION_CODENAME:-}" ]]; then
+            echo "debian ${VERSION_CODENAME}"
+        else
+            exit 1
+        fi
+    )
+}
+
+# Installs Docker from Docker's signed apt repository. No downloaded script
+# is run (#37). The file names are the ones Docker's own setup uses, so an
+# earlier or later setup of the same repository does not clash.
+Install_Docker_Packages() {
+    local release codename arch key
+    local by_hand="Install Docker by hand (https://docs.docker.com/engine/install/), then run this installer again."
+    [[ "${DOCKER_REPO}" =~ ^https://[A-Za-z0-9./_-]+$ ]] || Show 1 "SIXDAINAS_DOCKER_REPO must be an https:// address."
+    command -v apt-get >/dev/null 2>&1 || Show 1 "Docker can be installed automatically only on Debian, Ubuntu and systems based on them. ${by_hand}"
+    release=$(Docker_Apt_Release) || Show 1 "Docker's packages for this system are not known. ${by_hand}"
+    codename="${release#* }"
+    release="${release%% *}"
+    arch=$(dpkg --print-architecture)
+
+    GreyStart
+    ${sudo_cmd} apt-get -y -q install ca-certificates gnupg || Show 1 "Failed to install the packages needed to check Docker's signing key."
+    curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o /dev/null "${DOCKER_REPO}/linux/${release}/dists/${codename}/Release" \
+        || Show 1 "${DOCKER_REPO} has no Docker packages for ${release} ${codename}, or can't be reached. ${by_hand}"
+    key=$(mktemp) || Show 1 "Failed to create a temporary file."
+    curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "${key}" "${DOCKER_REPO}/linux/${release}/gpg" \
+        || { rm -f "${key}"; Show 1 "Failed to download Docker's signing key."; }
+    Docker_Key_Valid "${key}" \
+        || { rm -f "${key}"; Show 1 "Docker's signing key from ${DOCKER_REPO} is not the expected one; nothing was installed."; }
+    ${sudo_cmd} install -D -m 0644 -o root -g root "${key}" /etc/apt/keyrings/docker.asc \
+        || Show 1 "Failed to install Docker's signing key."
+    rm -f "${key}"
+    echo "deb [arch=${arch} signed-by=/etc/apt/keyrings/docker.asc] ${DOCKER_REPO}/linux/${release} ${codename} stable" \
+        | ${sudo_cmd} tee /etc/apt/sources.list.d/docker.list >/dev/null \
+        || Show 1 "Failed to add Docker's package repository."
+    ${sudo_cmd} apt-get -q update || Show 1 "Failed to read the package lists."
+    ${sudo_cmd} apt-get -y -q install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin \
+        || Show 1 "Docker installation failed, please try again."
+    if [[ -d /run/systemd/system ]]; then
+        ${sudo_cmd} systemctl enable --now docker || true
+    fi
+    ColorReset
+}
+
 #Install Docker
 Install_Docker() {
     Show 2 "Install the necessary dependencies: \e[33mDocker \e[0m"
-    GreyStart
-    if [[ "${REGION}" = "CN" ]]; then
-        ${sudo_cmd} curl -fsSL https://get.docker.com | bash -s docker --mirror Aliyun
-    else
-        ${sudo_cmd} curl -fsSL https://get.docker.com | bash
-    fi
-    ColorReset
-    if [[ $? -ne 0 ]]; then
-        Show 1 "Docker installation failed, please try again."
-        exit 1
-    fi
+    Install_Docker_Packages
 
     # Wait for Docker daemon to be ready
     Show 2 "Waiting for Docker to start..."
@@ -1169,8 +1223,8 @@ Unit_File_Present() { # <unit>
 # Download And Install 6DAiNAS-OS
 DownloadAndInstallCasaOS() {
     if [ -z "${BUILD_DIR}" ]; then
-        ${sudo_cmd} mkdir -p "${TMP_ROOT}" || Show 1 "Failed to create temporary directory"
-        TMP_DIR=$(${sudo_cmd} mktemp -d -p ${TMP_ROOT} || Show 1 "Failed to create temporary directory")
+        ${sudo_cmd} install -d -m 0755 -o root -g root "${TMP_ROOT}" || Show 1 "Failed to create temporary directory"
+        TMP_DIR=$(${sudo_cmd} mktemp -d -p "${TMP_ROOT}" || Show 1 "Failed to create temporary directory")
         # mktemp makes it readable by root only. When this script runs as a
         # normal user with sudo, that user must be able to enter it and read
         # the downloads; only root can still write to it.
@@ -1237,7 +1291,7 @@ DownloadAndInstallCasaOS() {
             Show 1 "Migration script not in build (${MIGRATE_SCRIPT}); refusing an unsafe upgrade."
         else
             if ! ${sudo_cmd} bash "${MIGRATE_SCRIPT}" "${MIGRATE_ARGS[@]}"; then
-                Show 1 "Path-rename migration failed. See /tmp/6dainas-os-migration-*.log; the commands above finish or undo it, or re-run this script to resume."
+                Show 1 "Path-rename migration failed. See /var/log/6dainas-os-migration-*.log; the commands above finish or undo it, or re-run this script to resume."
             fi
             Show 0 "Migration complete."
         fi
@@ -1246,15 +1300,6 @@ DownloadAndInstallCasaOS() {
     SYSROOT_DIR=$(realpath -e "${BUILD_DIR}"/sysroot || Show 1 "Failed to find sysroot directory")
     # Last step before anything is changed: save what this install replaces.
     Snapshot_Installed_Release "${SYSROOT_DIR}"
-
-    MIGRATION_SCRIPT_DIR=$(realpath -e "${BUILD_DIR}"/scripts/migration/script.d || Show 1 "Failed to find migration script directory")
-
-    for MIGRATION_SCRIPT in "${MIGRATION_SCRIPT_DIR}"/*.sh; do
-        Show 2 "Running migration step $(basename "${MIGRATION_SCRIPT}")..."
-        GreyStart
-        ${sudo_cmd} bash "${MIGRATION_SCRIPT}" || Show 1 "Failed to run migration script"
-        ColorReset
-    done
 
     Show 2 "Installing 6DAiNAS-OS..."
 
@@ -1411,8 +1456,6 @@ if [[ -n "${BUILD_DIR}" ]]; then
     Preflight_Release_Payload "${BUILD_DIR}"
 fi
 
-# Step 0 : Get Download Url Domain
-Get_Download_Url_Domain
 # Step 1: Check ARCH
 Check_Arch
 

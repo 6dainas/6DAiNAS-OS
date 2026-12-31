@@ -10,7 +10,7 @@
 //   GET /install.sh                    → installer/install.sh
 //   GET /uninstall.sh                  → installer/6dainas-uninstall.sh
 //   GET /update | /update.sh           → installer/update.sh
-//   GET /upgrade.sh                    → installer/upgrade.sh
+//   GET /upgrade.sh                    → installer/update.sh
 //   GET /releases/<tag>/<filename>     → GitHub release asset for that tag,
 //                                        prereleases INCLUDED (this is the
 //                                        difference from the v1 Worker that
@@ -45,7 +45,7 @@ const SCRIPT_ROUTES = {
   '/uninstall.sh':  'installer/6dainas-uninstall.sh',
   '/update':        'installer/update.sh',
   '/update.sh':     'installer/update.sh',
-  '/upgrade.sh':    'installer/upgrade.sh',
+  '/upgrade.sh':    'installer/update.sh',
 };
 
 const RELEASES_PREFIX = '/releases/';

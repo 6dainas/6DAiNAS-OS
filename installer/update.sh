@@ -57,7 +57,9 @@ readonly COLOUR_RESET='\e[0m'
 
 # CASAOS VARIABLES
 TARGET_ARCH=""
-TMP_ROOT=/tmp/6dainas-installer
+# Root-owned and not under /tmp: no other local user can create it first or
+# swap a package between its check and its extraction (#37).
+TMP_ROOT=/var/cache/6dainas-installer
 SIXDAINAS_DOWNLOAD_DOMAIN="https://install.6dainas.cloud/releases/"
 readonly DEFAULT_SIXDAINAS_VERSION="v0.6.0-beta.10"
 SIXDAINAS_VERSION="${SIXDAINAS_VERSION:-${DEFAULT_SIXDAINAS_VERSION}}"
@@ -168,7 +170,7 @@ trap onCtrlC INT TERM HUP
 
 # API-triggered and current installations write directly to the stable file
 # polled by UI 1. A legacy installation without the new log directory stays in
-# /tmp until its path migration creates the permanent directory.
+# /var/log until its path migration creates the permanent directory.
 readonly PERMANENT_UPGRADE_LOG=/var/log/6dainas-os/upgrade.log
 if [[ -n "${SIXDAINAS_UPGRADE_LOG:-}" && "${SIXDAINAS_UPGRADE_LOG}" != "${PERMANENT_UPGRADE_LOG}" ]]; then
     echo "Unsupported SIXDAINAS_UPGRADE_LOG path" >&2
@@ -177,7 +179,7 @@ fi
 if [[ -d "${PERMANENT_UPGRADE_LOG%/*}" ]]; then
     upgradeFile="${PERMANENT_UPGRADE_LOG}"
 else
-    upgradeFile="/tmp/6dainas-os-upgrade-$(date -u +%Y%m%dT%H%M%SZ).log"
+    upgradeFile="/var/log/6dainas-os-upgrade-$(date -u +%Y%m%dT%H%M%SZ).log"
 fi
 
 ###############################################################################
@@ -1011,8 +1013,8 @@ DownloadAndInstallCasaOS() {
 
     if [ -z "${BUILD_DIR}" ]; then
 
-        ${sudo_cmd} mkdir -p ${TMP_ROOT} || Show 1 "Failed to create temporary directory"
-        TMP_DIR=$(${sudo_cmd} mktemp -d -p ${TMP_ROOT} || Show 1 "Failed to create temporary directory")
+        ${sudo_cmd} install -d -m 0755 -o root -g root "${TMP_ROOT}" || Show 1 "Failed to create temporary directory"
+        TMP_DIR=$(${sudo_cmd} mktemp -d -p "${TMP_ROOT}" || Show 1 "Failed to create temporary directory")
 
         pushd "${TMP_DIR}" >/dev/null
 
@@ -1138,7 +1140,7 @@ DownloadAndInstallCasaOS() {
             Show 1 "Migration script not in build (${MIGRATE_SCRIPT}); refusing an unsafe upgrade."
         else
             if ! ${sudo_cmd} bash "${MIGRATE_SCRIPT}" "${MIGRATE_ARGS[@]}"; then
-                Show 1 "Path-rename migration failed. See /tmp/6dainas-os-migration-*.log; the commands above finish or undo it, or re-run this script to resume."
+                Show 1 "Path-rename migration failed. See /var/log/6dainas-os-migration-*.log; the commands above finish or undo it, or re-run this script to resume."
             fi
             Show 0 "Migration complete."
         fi
@@ -1148,15 +1150,6 @@ DownloadAndInstallCasaOS() {
     # version/setup scripts may touch. The old manifest remains installed until
     # service and HTTP health checks pass.
     create_release_transaction
-
-    MIGRATION_SCRIPT_DIR=$(realpath -e "${BUILD_DIR}"/scripts/migration/script.d || Show 1 "Failed to find migration script directory")
-
-    for MIGRATION_SCRIPT in "${MIGRATION_SCRIPT_DIR}"/*.sh; do
-        Show 2 "Running migration step $(basename "${MIGRATION_SCRIPT}")..."
-
-        ${sudo_cmd} bash "${MIGRATION_SCRIPT}" || Show 1 "Failed to run migration script"
-
-    done
 
     Show 2 "Installing 6DAiNAS-OS release payload..."
     ${sudo_cmd} cp -a --no-preserve=ownership "${SYSROOT_DIR}"/. / >> /dev/null \
