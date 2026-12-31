@@ -53,8 +53,9 @@ func TestServiceTokenIsCreatedOncePrivatelyAndShared(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0o600 {
-		t.Fatalf("token file mode = %v, want 0600", info.Mode().Perm())
+	// Root and the 6dainas group (the non-root services, #24); nobody else.
+	if info.Mode().Perm() != 0o640 {
+		t.Fatalf("token file mode = %v, want 0640", info.Mode().Perm())
 	}
 	if leftovers, _ := filepath.Glob(filepath.Join(RuntimeDir(), ".service-token-*")); len(leftovers) != 0 {
 		t.Fatalf("temporary files left behind: %v", leftovers)

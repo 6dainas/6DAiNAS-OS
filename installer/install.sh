@@ -240,6 +240,7 @@ itx_snapshot() { # <transaction> <sysroot>
         [[ -d "/${live}" && ! -L "/${live}" ]] || continue
         find "/${live}" \( -type f -o -type l \) -printf "${live}/%P\n" >> "${dir}/live-mutable.raw" || return 1
     done
+    itx_list_service_databases >> "${dir}/live-mutable.raw" || return 1
     while IFS= read -r path; do
         case "${path}" in
             etc/6dainas-os/*.sample) printf '%s\n' "${path%.sample}" >> "${dir}/live-mutable.raw" ;;
@@ -268,6 +269,41 @@ itx_snapshot() { # <transaction> <sysroot>
     itx_set_phase "${dir}" MUTATING
 }
 
+# Databases of the services that run as their own users and keep them in their
+# own directories (#24). The per-user folders next to them are not saved.
+itx_list_service_databases() {
+    local dir
+    for dir in var/lib/6dainas-os/user-service var/lib/6dainas-os/message-bus; do
+        [[ -d "/${dir}" && ! -L "/${dir}" ]] || continue
+        find "/${dir}" -maxdepth 1 -type f -name '*.db*' -printf "${dir}/%P\n" || return 1
+    done
+}
+
+# Hands the state shared with those services back to root. Runs after the
+# previous release's files are back, with the services stopped. The same step
+# as undo_service_users in update.sh.
+itx_undo_service_users() {
+    local dir name
+    # Without this, an older release (which runs these services as root) can't
+    # start: with fs.protected_regular=2, the default on Debian and Ubuntu, not
+    # even root may reopen another user's file in a sticky shared directory.
+    # A release with its own service users sets both directories up again at start.
+    for dir in /run/6dainas-os /var/log/6dainas-os; do
+        [[ -d "${dir}" && ! -L "${dir}" ]] || continue
+        chown -R -h root:root "${dir}" || return 1
+        chmod 00755 "${dir}" || return 1 # five digits: also clears setgid
+    done
+    [[ ! -e /usr/share/6dainas-os/shell/prepare-service-user.sh ]] || return 0
+    # The older release looks for the per-user folders in the data directory.
+    for dir in /var/lib/6dainas-os/user-service/files/*; do
+        name="${dir##*/}"
+        [[ "${name}" =~ ^[0-9]+$ && -d "${dir}" && ! -L "${dir}" ]] || continue
+        [[ ! -e "/var/lib/6dainas-os/${name}" && ! -L "/var/lib/6dainas-os/${name}" ]] || continue
+        mv -T -- "${dir}" "/var/lib/6dainas-os/${name}" || return 1
+        chown -R -h root:root "/var/lib/6dainas-os/${name}" || return 1
+    done
+}
+
 # Puts the saved files back: removes every file the release or the scripts
 # wrote, then unpacks the snapshot.
 itx_rollback_payload() { # <transaction>
@@ -287,6 +323,7 @@ itx_rollback_payload() { # <transaction>
         [[ -d "/${live}" && ! -L "/${live}" ]] || continue
         find "/${live}" \( -type f -o -type l \) -printf "${live}/%P\n" >> "${dir}/live-after-install.list" || return 1
     done
+    itx_list_service_databases >> "${dir}/live-after-install.list" || return 1
     comm -23 <(LC_ALL=C sort -u "${dir}/live-after-install.list") \
         <(LC_ALL=C sort -u "${dir}/existing-files.list") > "${dir}/created-during-install.list" || return 1
     while IFS= read -r path; do
@@ -298,6 +335,7 @@ itx_rollback_payload() { # <transaction>
     done < "${dir}/created-during-install.list"
 
     tar -xpf "${dir}/payload-backup.tar" -C / || return 1
+    itx_undo_service_users || return 1
     itx_set_phase "${dir}" ROLLED_BACK
 }
 
@@ -403,6 +441,7 @@ itx_commit() { # <transaction>
 }
 
 readonly INSTALL_TXN_FUNCTIONS=(itx_valid_path itx_canonicalize itx_set_phase itx_begin
+    itx_list_service_databases itx_undo_service_users
     itx_snapshot itx_rollback_payload itx_restore_services itx_remove itx_undo
     itx_recover_stale itx_commit)
 
@@ -1253,6 +1292,13 @@ DownloadAndInstallCasaOS() {
         /var/lib/6dainas-os \
         /var/run/6dainas-os \
         || Show 1 "Failed to create 6dainas-os runtime/log/lib directories"
+
+    # The gateway, message bus and user service run as their own users (#24).
+    # systemd resolves User= before it runs any ExecStartPre=, so the accounts
+    # (and the shared runtime and log directories) must exist before those
+    # services start.
+    ${sudo_cmd} bash /usr/share/6dainas-os/shell/prepare-service-user.sh accounts \
+        || Show 1 "Failed to create the 6DAiNAS-OS service accounts."
 
     [[ -f "${SECURITY_SENSOR_PROVISIONER}" && ! -L "${SECURITY_SENSOR_PROVISIONER}" && \
        -x "${SECURITY_SENSOR_PROVISIONER}" ]] \

@@ -485,9 +485,17 @@ export default {
 
       // Devices
       composeServicesItem.devices = this.makeArray(composeServicesItemInput.devices).map((item) => {
-        const ii = item.split(':')
+        // compose-go v2 returns devices as {source, target, permissions};
+        // compose files written by hand still use "host:container[:perms]".
+        if (item && typeof item === 'object') {
+          return {
+            container: item.target || item.source,
+            host: item.source,
+          }
+        }
+        const ii = String(item).split(':')
         return {
-          container: ii[1],
+          container: ii[1] || ii[0],
           host: ii[0],
         }
       })
