@@ -67,6 +67,21 @@ describe('LiveDashboardService', () => {
     ])
   })
 
+  it('works out used space from size and free space when storage leaves "used" empty', async () => {
+    const answer = apiRequestMock.getMockImplementation()!
+    apiRequestMock.mockImplementation((path: string) => path === '/v1/storage?system=show'
+      ? Promise.resolve({ success: 200, data: [{
+        disk_name: 'System', path: '/dev/sdd', type: 'disk',
+        children: [{ size: '10000', used: '', avail: '7500' }],
+      }] })
+      : answer(path))
+
+    const snapshot = await new LiveDashboardService().getSnapshot()
+
+    expect(snapshot.storage.percent).toBe(25)
+    expect(snapshot.storage.disks[0]).toMatchObject({ used: '25%' })
+  })
+
   it('does not call a board without a temperature sensor cold, or unhealthy', async () => {
     const answer = apiRequestMock.getMockImplementation()!
     apiRequestMock.mockImplementation((path: string) => path === '/v1/sys/utilization'

@@ -1,4 +1,5 @@
 import { apiRequest, ApiError } from './http'
+import { volumeUsedBytes } from './volume-usage'
 import type { DashboardSnapshot, FavoriteApp, HealthCheck, Insight, Metric, StorageDisk } from '@/types/dashboard'
 
 interface ApiEnvelope<T> {
@@ -208,7 +209,7 @@ export class LiveDashboardService implements DashboardService {
     const volumes = storageGroups.flatMap((group) => group.children ?? [])
     const storageTotal = volumes.reduce((total, volume) => total + numeric(volume.size), 0)
       || numeric(utilization.sys_disk?.size)
-    const storageUsed = volumes.reduce((total, volume) => total + numeric(volume.used), 0)
+    const storageUsed = volumes.reduce((total, volume) => total + volumeUsedBytes(volume), 0)
       || numeric(utilization.sys_disk?.used)
     const storagePercent = storageTotal > 0 ? percent((storageUsed / storageTotal) * 100) : 0
 
@@ -247,7 +248,7 @@ export class LiveDashboardService implements DashboardService {
     const disks: StorageDisk[] = availability.storage ? storageGroups.map((group, index) => {
       const groupVolumes = group.children ?? []
       const total = groupVolumes.reduce((sum, volume) => sum + numeric(volume.size), 0) || numeric(group.size)
-      const used = groupVolumes.reduce((sum, volume) => sum + numeric(volume.used), 0)
+      const used = groupVolumes.reduce((sum, volume) => sum + volumeUsedBytes(volume), 0)
       return {
         id: group.path || `disk-${index}`,
         name: group.disk_name || group.path || `Disk ${index + 1}`,

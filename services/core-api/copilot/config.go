@@ -38,6 +38,7 @@ const MaxRequestBodyBytes int64 = maxRequestBytes
 
 var modelNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$`)
 var modelDigestPattern = regexp.MustCompile(`^sha256:[a-f0-9]{64}$`)
+var bareDigestPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
 // Config contains server-owned Copilot settings. None of these values can be
 // overridden by an API client.

@@ -102,6 +102,10 @@ async function openPasswordSettings(): Promise<void> {
 }
 
 watch(() => route.fullPath, () => { navigationOpen.value = false })
+// Each page filters its own list, so a word typed on one page must not carry over
+// and quietly hide everything on the next (it emptied the App Store). A tab change
+// within a page keeps the same route name and keeps the text.
+watch(() => route.name, (current, previous) => { if (current !== previous) searchQuery.value = '' })
 
 watch(shellVisible, (visible) => {
   if (visible) {

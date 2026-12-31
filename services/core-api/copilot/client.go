@@ -345,6 +345,11 @@ func safeMetadata(value string) string {
 
 func safeDigest(value string) string {
 	value = strings.TrimSpace(value)
+	// Ollama's /api/tags reports the digest as bare hex. Give it the sha256:
+	// prefix the configured digest carries, so the two compare equal.
+	if bareDigestPattern.MatchString(value) {
+		value = "sha256:" + value
+	}
 	if !modelDigestPattern.MatchString(value) {
 		return ""
 	}

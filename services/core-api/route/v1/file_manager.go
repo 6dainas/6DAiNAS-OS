@@ -157,6 +157,25 @@ func virtualFileManagerPath(absolute string) (string, error) {
 	return fileManagerVirtualRoot + "/" + filepath.ToSlash(relative), nil
 }
 
+// The folders 6DAiNAS creates at the top of DATA. Apps keep their settings in AppData, and the
+// rest are where shares and apps expect to find media and downloads, so none of them can be
+// deleted, renamed or moved away from Files. Their contents can.
+var fileManagerSystemFolders = map[string]struct{}{
+	"AppData": {}, "Documents": {}, "Downloads": {}, "Gallery": {}, "Media": {},
+}
+
+func isFileManagerSystemFolder(absolute, root string) bool {
+	if filepath.Dir(absolute) != root {
+		return false
+	}
+	_, protected := fileManagerSystemFolders[filepath.Base(absolute)]
+	return protected
+}
+
+func fileManagerSystemFolderError(ctx echo.Context, absolute string) error {
+	return fileManagerError(ctx, http.StatusForbidden, fmt.Errorf("%s is a system folder and cannot be deleted, renamed or moved", filepath.Base(absolute)))
+}
+
 func fileManagerError(ctx echo.Context, status int, err error) error {
 	return ctx.JSON(status, model.Result{Success: status, Message: err.Error()})
 }
@@ -270,6 +289,9 @@ func PutFileManagerName(ctx echo.Context) error {
 	if source == root {
 		return fileManagerError(ctx, http.StatusForbidden, errors.New("the File Manager root cannot be renamed"))
 	}
+	if isFileManagerSystemFolder(source, root) {
+		return fileManagerSystemFolderError(ctx, source)
+	}
 	if hasFileManagerShareWithin(source) {
 		return fileManagerError(ctx, http.StatusConflict, errors.New("remove the SMB share before renaming this item"))
 	}
@@ -375,6 +397,9 @@ func PostFileManagerOperate(ctx echo.Context) error {
 			return fileManagerError(ctx, http.StatusBadRequest, errors.New("duplicate source path"))
 		}
 		seenSource[source] = struct{}{}
+		if request.Type == "move" && isFileManagerSystemFolder(source, root) {
+			return fileManagerSystemFolderError(ctx, source)
+		}
 		if request.Type == "move" && hasFileManagerShareWithin(source) {
 			return fileManagerError(ctx, http.StatusConflict, errors.New("remove SMB shares before moving shared items"))
 		}
@@ -438,6 +463,9 @@ func PostFileManagerPermanentDelete(ctx echo.Context) error {
 		absolute, err := resolveFileManagerPath(virtual, true)
 		if err != nil || absolute == root {
 			return fileManagerError(ctx, http.StatusBadRequest, errors.New("invalid deletion path"))
+		}
+		if isFileManagerSystemFolder(absolute, root) {
+			return fileManagerSystemFolderError(ctx, absolute)
 		}
 		if hasFileManagerShareWithin(absolute) {
 			return fileManagerError(ctx, http.StatusConflict, errors.New("remove SMB shares before deleting shared items"))

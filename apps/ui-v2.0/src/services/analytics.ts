@@ -1,5 +1,6 @@
 import { ApiError, apiRequest } from './http'
 import { appsService } from './apps'
+import { volumeUsedBytes, type VolumeSizes } from './volume-usage'
 import type { AnalyticsSample } from '@/types/analytics'
 
 interface ApiEnvelope<T> { data: T }
@@ -10,7 +11,7 @@ interface Utilization {
   net?: NetworkCounter[]
   sys_disk?: { size?: number; used?: number }
 }
-interface StorageGroup { children?: Array<{ size?: string | number; used?: string | number }> }
+interface StorageGroup { children?: VolumeSizes[] }
 interface CounterSample { sent: number; received: number; timestamp: number }
 
 function numeric(value: unknown): number {
@@ -54,7 +55,7 @@ export class LiveAnalyticsService {
     const volumes = storage.flatMap((group) => group.children ?? [])
     const storageTotalBytes = volumes.reduce((sum, volume) => sum + numeric(volume.size), 0)
       || numeric(utilization.sys_disk?.size)
-    const storageUsedBytes = volumes.reduce((sum, volume) => sum + numeric(volume.used), 0)
+    const storageUsedBytes = volumes.reduce((sum, volume) => sum + volumeUsedBytes(volume), 0)
       || numeric(utilization.sys_disk?.used)
     const activeNetworks = (utilization.net ?? []).filter((network) => network.state === 'up')
     const counters = activeNetworks.reduce<CounterSample>((total, network) => ({
