@@ -10,7 +10,6 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
-	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"io"
 	"io/fs"
 	"mime/multipart"
@@ -19,6 +18,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 )
 
 // GetSize get the file size

@@ -3,6 +3,7 @@
 # These are floors a little below what was reached in December 2026, not goals:
 # raise one when the tests of its module grow, never lower one.
 pkg/platform 73
+pkg/casaos-common 15
 apps/cli 5
 services/gateway 40
 services/message-bus 37

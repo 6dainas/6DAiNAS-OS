@@ -13,6 +13,7 @@ godebug default=go1.21
 
 use (
 	./apps/cli
+	./pkg/casaos-common
 	./pkg/platform
 	./services/app-management
 	./services/core-api

@@ -1,5 +1,5 @@
 module github.com/6dainas/6DAiNAS-OS/pkg/platform
 
-go 1.22.5
+go 1.26.0
 
 require gopkg.in/natefinch/lumberjack.v2 v2.2.1
