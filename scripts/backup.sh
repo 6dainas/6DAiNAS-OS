@@ -17,6 +17,18 @@ DBDIR="${SIXDAINAS_DB_DIR}"
 RUNDIR="${SIXDAINAS_RUNTIME_DIR}"
 LOGDIR="${SIXDAINAS_LOG_DIR}"
 
+# The user service and the message bus run as their own users and keep their
+# databases in their own directories (#24). Archives still hold every
+# database under var/lib/6dainas-os/db/, so old and new archives restore the
+# same way; this maps a database to the directory it lives in.
+db_home() { # <file name>
+  case "$1" in
+    user.db)        printf '%s\n' "${SIXDAINAS_DATA_DIR}/user-service" ;;
+    message-bus.db) printf '%s\n' "${SIXDAINAS_DATA_DIR}/message-bus" ;;
+    *)              printf '%s\n' "$DBDIR" ;;
+  esac
+}
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 CYAN='\033[0;36m'
@@ -63,6 +75,13 @@ cmd_backup() {
       # from a later WAL generation, which corrupts the restored database.
       # Commits not yet checkpointed into the .db are not in this backup.
       cp -a "$db" "$staging/var/lib/6dainas-os/db/"
+    done
+    local name
+    for name in user.db message-bus.db; do
+      # Where both exist, the service's own directory is the live one.
+      if [[ -f "$(db_home "$name")/$name" ]]; then
+        cp -a "$(db_home "$name")/$name" "$staging/var/lib/6dainas-os/db/"
+      fi
     done
     local db_count; db_count=$(find "$staging/var/lib/6dainas-os/db" -name '*.db' 2>/dev/null | wc -l)
     info "Databases: $db_count durable .db files (ephemeral security.db excluded)"
@@ -164,8 +183,10 @@ cmd_restore() {
 	  [[ "$(basename "$db")" == "security.db" ]] && continue
 	  # A -wal/-shm left from the live database belongs to the old file
 	  # and would be replayed onto the restored one (#53).
-	  rm -f -- "$DBDIR/$(basename "$db")-wal" "$DBDIR/$(basename "$db")-shm"
-	  cp -a "$db" "$DBDIR/"
+	  local home; home=$(db_home "$(basename "$db")")
+	  mkdir -p "$home"
+	  rm -f -- "$home/$(basename "$db")-wal" "$home/$(basename "$db")-shm"
+	  cp -a "$db" "$home/"
 	done
     ok "Databases restored to $DBDIR"
   fi
