@@ -112,6 +112,10 @@ func (s *selfSigned) create() (*tls.Certificate, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Not filled in by X509KeyPair with the go1.21 defaults in go.work.
+	if cert.Leaf, err = x509.ParseCertificate(der); err != nil {
+		return nil, err
+	}
 	// If only one file gets written, the pair doesn't match at the next
 	// start and a new one is made.
 	if err := writeFileAtomic(s.keyFile, keyPEM, 0o600); err != nil {
