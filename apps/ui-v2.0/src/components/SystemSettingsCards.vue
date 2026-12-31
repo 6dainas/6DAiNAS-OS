@@ -37,6 +37,8 @@ const UPDATE_MAX_POLLS = 900 // 30 minutes
 const PORT_PROBE_MS = 1_000
 const PORT_MAX_PROBES = 30
 const POWER_POLL_MS = 30_000
+/** Still answering after this many polls (3 minutes) without ever going offline: the power action did not happen. */
+const POWER_MAX_ONLINE_POLLS = 6
 
 function message(reason: unknown, fallback: string): string {
   return reason instanceof Error && reason.message ? reason.message : fallback
@@ -289,11 +291,33 @@ async function runPower(action: PowerAction): Promise<void> {
     const backendMessage = await setPowerState(action)
     powerAction.value = action
     powerMessage.value = backendMessage || powerCopy[action].wait
-    every(POWER_POLL_MS, async () => {
+    // Reload only once the NAS has gone away and come back. A NAS that is
+    // still answering has not restarted (or shut down) yet, and one that
+    // keeps answering never did: say so instead of reloading as if it had.
+    let wentOffline = false
+    let onlinePolls = 0
+    const poll = every(POWER_POLL_MS, async () => {
+      let online = false
       try {
-        if (await isSystemOnline()) reloadPage()
+        online = await isSystemOnline()
       } catch {
-        /* still offline */
+        online = false
+      }
+      if (!online) {
+        wentOffline = true
+        return
+      }
+      if (wentOffline) {
+        reloadPage()
+        return
+      }
+      onlinePolls += 1
+      if (onlinePolls >= POWER_MAX_ONLINE_POLLS) {
+        stop(poll)
+        powerAction.value = null
+        powerError.value = action === 'restart'
+          ? 'The NAS did not restart: it kept answering for 3 minutes. Restart it from the device or its host.'
+          : 'The NAS did not shut down: it kept answering for 3 minutes. Shut it down from the device or its host.'
       }
     })
   } catch (reason) {
