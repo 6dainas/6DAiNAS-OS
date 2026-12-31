@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Gateway/service"
 	"github.com/labstack/echo/v4"
 	echo_middleware "github.com/labstack/echo/v4/middleware"
@@ -140,6 +141,7 @@ func uiV2DeepLink(u *url.URL) (string, bool) {
 
 func (s *StaticRoute) GetRoute() http.Handler {
 	e := echo.New()
+	e.IPExtractor = platform.ClientIP
 
 	e.Use(echo_middleware.Gzip())
 	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
