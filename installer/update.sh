@@ -650,6 +650,31 @@ remove_files_created_during_update() {
     done < "${created}"
 }
 
+# Hands the state shared with the services that run as their own users (#24)
+# back to root. Runs after the previous release's files are back, with the
+# managed services stopped.
+undo_service_users() {
+    local dir name
+    # Without this, an older release (which runs these services as root) can't
+    # start: with fs.protected_regular=2, the default on Debian and Ubuntu, not
+    # even root may reopen another user's file in a sticky shared directory.
+    # A release with its own service users sets both directories up again at start.
+    for dir in /run/6dainas-os /var/log/6dainas-os; do
+        [[ -d "${dir}" && ! -L "${dir}" ]] || continue
+        chown -R -h root:root "${dir}" || return 1
+        chmod 00755 "${dir}" || return 1 # five digits: also clears setgid
+    done
+    [[ ! -e /usr/share/6dainas-os/shell/prepare-service-user.sh ]] || return 0
+    # The older release looks for the per-user folders in the data directory.
+    for dir in /var/lib/6dainas-os/user-service/files/*; do
+        name="${dir##*/}"
+        [[ "${name}" =~ ^[0-9]+$ && -d "${dir}" && ! -L "${dir}" ]] || continue
+        [[ ! -e "/var/lib/6dainas-os/${name}" && ! -L "/var/lib/6dainas-os/${name}" ]] || continue
+        mv -T -- "${dir}" "/var/lib/6dainas-os/${name}" || return 1
+        chown -R -h root:root "/var/lib/6dainas-os/${name}" || return 1
+    done
+}
+
 rollback_release_payload() {
     local path target
     [[ -n "${UPDATE_TRANSACTION_DIR}" && -d "${UPDATE_TRANSACTION_DIR}" ]] || return 1
@@ -676,6 +701,7 @@ rollback_release_payload() {
     remove_files_created_during_update || return 1
 
     tar -xpf "${UPDATE_TRANSACTION_DIR}/payload-backup.tar" -C / || return 1
+    undo_service_users || return 1
     set_transaction_phase ROLLED_BACK || return 1
     return 0
 }
