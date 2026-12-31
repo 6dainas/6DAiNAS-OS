@@ -626,7 +626,8 @@ export default {
         .then((res) => {
           if (res.status == 200) {
             const composeJSON = parse(res.data)
-            if (composeJSON['x-casaos']?.tips?.before_install?.en_us) {
+            // Catalog apps name their languages en_us or en_US.
+            if (ice_i18n(composeJSON['x-casaos']?.tips?.before_install)) {
               this.$buefy.modal.open({
                 parent: this,
                 component: () => import('@/components/Apps/TipEditorModal.vue'),
