@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -91,6 +92,11 @@ func init() {
 		os.Exit(1)
 	}
 	service.MyService = service.NewService(sqliteDB, config.CommonInfo.RuntimePath)
+
+	// Per-user folders created world-writable by older releases (#39).
+	if err := platform.TightenStateSubdirs(config.AppInfo.UserDataPath, isUserID); err != nil {
+		logger.Error("failed to tighten the permissions of the user folders", zap.Error(err))
+	}
 
 	// Per-user folders moved from the data dir to the user service's own
 	// directory (#24); point stored avatar paths at the new place.
@@ -220,6 +226,13 @@ func main() {
 		os.Exit(1)
 	}
 	logger.Info("user service stopped")
+}
+
+// isUserID reports whether name, a folder in the user data directory, is a
+// user's folder: those are named after the numeric user id.
+func isUserID(name string) bool {
+	id, err := strconv.Atoi(name)
+	return err == nil && id > 0
 }
 
 func writeAddressFile(runtimePath string, filename string, address string) (string, error) {

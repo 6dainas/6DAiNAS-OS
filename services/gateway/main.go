@@ -35,6 +35,7 @@ var (
 
 	_state   *service.State
 	_gateway *http.Server
+	_https   *service.HTTPS
 
 	_managementServiceReady = make(chan struct{})
 	_gatewayServiceReady    = make(chan struct{})
@@ -101,6 +102,16 @@ func init() {
 		config.Set(common.ConfigKeyGatewayPort, port)
 		return common.WriteConfigAtomic(config)
 	})
+
+	// A mistake in the HTTPS settings must not take the web UI away, which
+	// is where the owner would notice it: it is logged and HTTP stays (#36).
+	settings, err := service.LoadHTTPSSettings(config)
+	if err == nil && settings.Enabled {
+		_https, err = service.NewHTTPS(settings, common.TLSDir(config))
+	}
+	if err != nil {
+		logger.Error("HTTPS is off: the settings in gateway.ini can't be used", zap.Error(err))
+	}
 }
 
 func main() {
@@ -239,7 +250,15 @@ func run(
 	lifecycle.Append(
 		fx.Hook{
 			OnStart: func(ctx context.Context) error {
-				route := gatewayRoute.GetRoute()
+				var route http.Handler = gatewayRoute.GetRoute()
+				if _https != nil {
+					if err := _https.Start(route); err != nil {
+						logger.Error("HTTPS is off: it could not be started", zap.Error(err))
+					} else {
+						logger.Info("HTTPS is on", zap.String("address", _https.Addr()))
+						route = _https.RedirectHTTP(route)
+					}
+				}
 
 				if _state.GetGatewayPort() == "" {
 					// check if a port is available starting from port 80/8080
@@ -287,10 +306,14 @@ func run(
 				return nil
 			},
 			OnStop: func(ctx context.Context) error {
-				if _gateway == nil {
-					return nil
+				var errs []error
+				if _https != nil {
+					errs = append(errs, _https.Shutdown(ctx))
 				}
-				return _gateway.Shutdown(ctx)
+				if _gateway != nil {
+					errs = append(errs, _gateway.Shutdown(ctx))
+				}
+				return errors.Join(errs...)
 			},
 		})
 
@@ -341,7 +364,7 @@ func run(
 	})
 }
 
-func reloadGateway(port string, route *http.ServeMux) error {
+func reloadGateway(port string, route http.Handler) error {
 	listener, err := net.Listen("tcp", net.JoinHostPort("", port))
 	if err != nil {
 		return err

@@ -437,7 +437,7 @@ func (d *diskService) MountDisk(path, mountPoint string) (string, error) {
 		return "", nil
 	}
 
-	if err := file.IsNotExistMkDir(mountPoint); err != nil {
+	if err := platform.EnsureDir(mountPoint, platform.SharedDirMode); err != nil {
 		logger.Error("error when checking if mount point already exists, or when creating the mount point if it does not exists", zap.Error(err), zap.String("mount point", mountPoint))
 		return "", err
 	}

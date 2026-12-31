@@ -29,12 +29,6 @@ func InitV1Router() http.Handler {
 	// Path only: query strings never reach the logs (#18).
 	e.Use(echo_middleware.LoggerWithConfig(echo_middleware.LoggerConfig{Format: platform.AccessLogFormat}))
 
-	e.GET("/v1/sys/debug", v1.GetSystemConfigDebug) // //debug
-
-	e.GET("/v1/sys/version/check", v1.GetSystemCheckVersion)
-	e.GET("/v1/sys/version/current", func(ctx echo.Context) error {
-		return ctx.String(200, common.VERSION)
-	})
 	e.GET("/ping", func(ctx echo.Context) error {
 		return ctx.String(200, "pong")
 	})
@@ -90,6 +84,13 @@ func InitV1Router() http.Handler {
 		v1SysGroup.Use()
 		{
 			v1SysGroup.GET("/version", v1.GetSystemCheckVersion) // version/check
+			// These three told anyone on the network the OS, disks and
+			// version, and could be used to fill the notification list (#40).
+			v1SysGroup.GET("/version/check", v1.GetSystemCheckVersion)
+			v1SysGroup.GET("/version/current", func(ctx echo.Context) error {
+				return ctx.String(http.StatusOK, common.VERSION)
+			})
+			v1SysGroup.GET("/debug", v1.GetSystemConfigDebug)
 
 			v1SysGroup.POST("/update", v1.SystemUpdate)
 

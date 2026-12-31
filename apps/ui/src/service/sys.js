@@ -94,11 +94,6 @@ const sys = {
 		return api.post(`${PREFIX}/stop`);
 	},
 
-	//Check web ui Port
-	checkUiPort(url) {
-		return api.get(url);
-	},
-
 	// Get system apps
 	getSystemApps() {
 		return api.get(`${PREFIX}/apps-state`)

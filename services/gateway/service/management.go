@@ -91,6 +91,13 @@ func (g *Management) GetRoutes() []*model.Route {
 	return routes
 }
 
+// target returns the address registered for exactly path, or "".
+func (g *Management) target(path string) string {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	return g.pathTargetMap[path]
+}
+
 func (g *Management) GetProxy(path string) *httputil.ReverseProxy {
 	g.mu.RLock()
 	defer g.mu.RUnlock()

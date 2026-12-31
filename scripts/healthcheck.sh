@@ -48,7 +48,7 @@ build_service_table() {
   [[ -z "$storage_port" ]] && storage_port=36101
 
   # 401 is a healthy answer: the service runs and asks for a sign-in.
-  echo "gateway|6dainas-gateway|management.url|http://127.0.0.1:${gw_mgmt_port:-40201}/v1/gateway/port|200"
+  echo "gateway|6dainas-gateway|management.url|http://127.0.0.1:${gw_mgmt_port:-40201}/ping|200"
   echo "message-bus|6dainas-message-bus|message-bus.url|http://127.0.0.1:${mb_port:-43529}/v2/message_bus/event_type|200:401"
   echo "user-service|6dainas-user-ser|user-service.url|http://127.0.0.1:${us_port:-45873}/v1/users/status|200"
   # core-api: /v2/casaos/* routes panic (index OOB at v2.go:122); use root as liveness probe

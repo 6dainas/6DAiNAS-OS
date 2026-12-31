@@ -361,6 +361,30 @@ describe('SettingsPage', () => {
       expect(system.navigateTo).toHaveBeenCalledWith(expect.stringContaining(':8081'))
     })
 
+    it('stays on this page when the port changes while it is open over HTTPS', async () => {
+      vi.stubGlobal('location', { ...window.location, protocol: 'https:' })
+      try {
+        vi.mocked(system.isPortAvailable).mockResolvedValue(true)
+        vi.mocked(system.setGatewayPort).mockResolvedValue()
+        const wrapper = mount(SettingsPage)
+        await flushPromises()
+        const card = wrapper.get('.settings-access-card')
+        await card.get('input').setValue('8081')
+        await card.get('form').trigger('submit')
+        await flushPromises()
+        const dialog = wrapper.get('[role="dialog"]')
+        expect(dialog.text()).toContain('keeps its address')
+        await dialog.get('.ui-dialog-actions button:last-child').trigger('click')
+        await flushPromises()
+        expect(system.setGatewayPort).toHaveBeenCalledWith(8081)
+        expect(card.text()).toContain('HTTP port changed to 8081')
+        expect(system.probeGatewayPort).not.toHaveBeenCalled()
+        expect(system.navigateTo).not.toHaveBeenCalled()
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
     it('toggles USB auto-mount through a real switch', async () => {
       vi.mocked(system.setUsbAutoMount).mockResolvedValue()
       const wrapper = mount(SettingsPage)

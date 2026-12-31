@@ -95,16 +95,20 @@ export default {
 			})
 		},
 		checkUpdate() {
-
+			// The setting is the plain HTTP port: a page opened over HTTPS
+			// keeps its address.
+			if (this.$protocol === 'https:') {
+				window.location.reload();
+				return;
+			}
 			this.timer = setInterval(() => {
-				const checkUrl = `${this.$protocol}//${this.$baseIp}:${this.port}`
-				this.$api.sys.checkUiPort(checkUrl + '/v1/gateway/port').then(res => {
-					if (res.data.success == 200) {
-						clearInterval(this.timer);
-						const url = `${this.$protocol}//${this.$baseIp}:${res.data.data}`
-						window.open(url, '_self');
-					}
-				})
+				const url = `${this.$protocol}//${this.$baseIp}:${this.port}`
+				// Another port is another origin, so the answer can't be
+				// read; getting one shows the UI has moved.
+				fetch(`${url}/ping`, {mode: 'no-cors', cache: 'no-store'}).then(() => {
+					clearInterval(this.timer);
+					window.open(url, '_self');
+				}).catch(() => {})
 			}, 1000)
 		},
 	},

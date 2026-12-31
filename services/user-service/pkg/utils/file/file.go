@@ -1,6 +1,7 @@
 package file
 
 import (
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"io"
 	"mime/multipart"
 	"os"
@@ -31,15 +32,11 @@ func IsNotExistMkDir(src string) error {
 	return nil
 }
 
-// MkDir create a directory
+// MkDir creates a directory only the service (and its group) can enter; the
+// user service only makes state directories. It used to chmod them to 0777,
+// which let any local user replace user.db or plant links in them (#39).
 func MkDir(src string) error {
-	err := os.MkdirAll(src, os.ModePerm)
-	if err != nil {
-		return err
-	}
-	os.Chmod(src, 0o777)
-
-	return nil
+	return platform.EnsureStateDir(src)
 }
 
 // IsNotExistMkDir create a directory if it does not exist

@@ -136,6 +136,8 @@ func TestChangePort(t *testing.T) {
 
 	// get
 	req, _ = http.NewRequest(http.MethodGet, "/v1/gateway/port", nil)
+	req.RemoteAddr = "127.0.0.1:0"
+	req.Header.Set(platform.ServiceTokenHeader, _serviceToken)
 
 	w = httptest.NewRecorder()
 	_router.ServeHTTP(w, req)
@@ -176,6 +178,8 @@ func TestChangePortNegative(t *testing.T) {
 
 	// get
 	req, _ = http.NewRequest(http.MethodGet, "/v1/gateway/port", nil)
+	req.RemoteAddr = "127.0.0.1:0"
+	req.Header.Set(platform.ServiceTokenHeader, _serviceToken)
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 
 	w = httptest.NewRecorder()
@@ -214,6 +218,8 @@ func TestChangePortNegative(t *testing.T) {
 
 	// get
 	req, _ = http.NewRequest(http.MethodGet, "/v1/gateway/port", nil)
+	req.RemoteAddr = "127.0.0.1:0"
+	req.Header.Set(platform.ServiceTokenHeader, _serviceToken)
 
 	w = httptest.NewRecorder()
 	_router.ServeHTTP(w, req)

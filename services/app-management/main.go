@@ -85,6 +85,11 @@ func main() {
 		}
 		platform.InstallServiceTokenTransport()
 
+		// Compose projects created world-writable by older releases (#39).
+		if err := platform.TightenStateSubdirs(config.AppInfo.AppsPath, nil); err != nil {
+			logger.Error("failed to tighten the permissions of the app folders", zap.Error(err))
+		}
+
 		service.MyService = service.NewService(config.CommonInfo.RuntimePath)
 
 		config.RemoveRuntimeIfNoNvidiaGPUFlag = *removeRuntimeIfNoNvidiaGPUFlag

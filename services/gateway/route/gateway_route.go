@@ -18,14 +18,23 @@ type GatewayRoute struct {
 	// allowedOrigins are extra browser origins, besides the gateway's own,
 	// that may call the APIs (gateway.ini [gateway] AllowedOrigins).
 	allowedOrigins []string
+
+	health *service.Health
+
+	// hsts makes HTTPS responses carry Strict-Transport-Security.
+	hsts bool
 }
 
 func NewGatewayRoute(management *service.Management) *GatewayRoute {
 	route := &GatewayRoute{
 		management: management,
+		health:     service.NewHealth(management),
 	}
 	if config, err := common.LoadConfig(); err == nil {
 		route.allowedOrigins = parseAllowedOrigins(config.GetString(common.ConfigKeyAllowedOrigins))
+		if https, err := service.LoadHTTPSSettings(config); err == nil {
+			route.hsts = https.HSTS
+		}
 	}
 	return route
 }
@@ -88,6 +97,15 @@ func (g *GatewayRoute) GetRoute() *http.ServeMux {
 	gatewayMux.HandleFunc("/", func(rw http.ResponseWriter, r *http.Request) {
 		w := &securityHeaderWriter{ResponseWriter: rw}
 
+		if r.TLS != nil {
+			// The services mark the session cookie Secure when they see
+			// this. The connection is ours, so no client value counts.
+			r.Header.Set("X-Forwarded-Proto", "https")
+			if g.hsts {
+				w.Header().Set("Strict-Transport-Security", "max-age=31536000")
+			}
+		}
+
 		if !isAllowedOrigin(r, g.allowedOrigins) {
 			http.Error(w, "cross-origin request refused", http.StatusForbidden)
 			return
@@ -98,6 +116,17 @@ func (g *GatewayRoute) GetRoute() *http.ServeMux {
 			if _, err := w.Write([]byte("pong from gateway service")); err != nil {
 				logger.Error("Failed to `pong` in resposne to `ping`", zap.Any("error", err))
 			}
+			return
+		}
+
+		if r.URL.Path == "/healthz" {
+			g.serveHealth(w, r)
+			return
+		}
+
+		// The API reference pages describe every endpoint: admins only (#40).
+		if isDocPath(r.URL.Path) && !g.isAdmin(r) {
+			http.Error(w, "Authentication is required.", http.StatusUnauthorized)
 			return
 		}
 

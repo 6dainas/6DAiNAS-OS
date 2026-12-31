@@ -123,7 +123,7 @@ func (s *FileUploadService) UploadFile(
 		// uploaded file is folder
 		folderPath := filepath.Dir(target)
 		if _, err := os.Stat(folderPath); os.IsNotExist(err) {
-			err := os.MkdirAll(folderPath, os.ModePerm)
+			err := os.MkdirAll(folderPath, platform.SharedDirMode)
 			if err != nil {
 				s.lock.Unlock()
 				return err

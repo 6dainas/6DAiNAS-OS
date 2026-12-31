@@ -285,6 +285,11 @@ var browserCookieRoutes = []struct {
 	{path: "/v1/batch", allowed: []string{http.MethodGet}},
 	{path: "/v1/image", allowed: []string{http.MethodGet}},
 	{path: "/v1/users/avatar", allowed: []string{http.MethodGet}},
+	{path: "/v1/users/image", allowed: []string{http.MethodGet}},
+	// The API reference pages, which the gateway serves to signed-in
+	// admins only (#40).
+	{path: "/doc/", prefix: true, allowed: []string{http.MethodGet}},
+	{path: "/v1doc/", prefix: true, allowed: []string{http.MethodGet}},
 	{path: "/v1/sys/wsssh", allowed: []string{http.MethodGet}},
 	{path: "/v1/file/ws", allowed: []string{http.MethodGet}},
 	{path: "/v2/casaos/health/logs", allowed: []string{http.MethodGet}},

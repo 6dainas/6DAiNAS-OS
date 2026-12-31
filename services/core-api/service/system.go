@@ -211,7 +211,7 @@ func (c *systemService) MkdirAll(path string) (int, error) {
 		return common_err.DIR_ALREADY_EXISTS, nil
 	} else {
 		if os.IsNotExist(err) {
-			os.MkdirAll(path, os.ModePerm)
+			os.MkdirAll(path, platform.SharedDirMode)
 			return common_err.SUCCESS, nil
 		} else if strings.Contains(err.Error(), ": not a directory") {
 			return common_err.FILE_OR_DIR_EXISTS, err

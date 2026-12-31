@@ -20,6 +20,7 @@ require (
 )
 
 require (
+	github.com/6dainas/6DAiNAS-OS/pkg/platform v0.0.0-00010101000000-000000000000
 	github.com/frankban/quicktest v1.14.6 // indirect
 	github.com/godbus/dbus/v5 v5.1.0 // indirect
 	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
@@ -40,3 +41,5 @@ require (
 	golang.org/x/time v0.16.0 // indirect
 	mvdan.cc/sh/v3 v3.7.0 // indirect
 )
+
+replace github.com/6dainas/6DAiNAS-OS/pkg/platform => ../platform

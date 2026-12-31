@@ -20,8 +20,7 @@ type loginResult struct {
 	cookie          *http.Cookie
 }
 
-// login signs in through the real endpoint (rate limited to 5 a minute, so
-// tests use it sparingly).
+// login signs in through the real endpoint.
 func (a *accounts) login(t *testing.T, username, password string) loginResult {
 	t.Helper()
 	body, _ := json.Marshal(map[string]string{"username": username, "password": password})

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"io"
 	"io/fs"
 	"io/ioutil"
@@ -53,15 +54,10 @@ func IsNotExistMkDir(src string) error {
 	return nil
 }
 
-// MkDir create a directory
+// MkDir creates a directory (mount points, upload folders). One that exists
+// keeps its permissions; it used to be changed to 0777 (#39).
 func MkDir(src string) error {
-	err := os.MkdirAll(src, os.ModePerm)
-	if err != nil {
-		return err
-	}
-	os.Chmod(src, 0o777)
-
-	return nil
+	return platform.EnsureDir(src, platform.SharedDirMode)
 }
 
 // RMDir remove a directory

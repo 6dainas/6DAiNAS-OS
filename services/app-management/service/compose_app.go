@@ -416,7 +416,7 @@ func (a *ComposeApp) UpWithCheckRequire(ctx context.Context, service api.Compose
 			}
 
 			path := volume.Source
-			if err := file.IsNotExistMkDir(path); err != nil {
+			if err := platform.EnsureUserDir(path); err != nil {
 				go PublishEventWrapper(ctx, common.EventTypeContainerStartError, map[string]string{
 					common.PropertyTypeMessage.Name: err.Error(),
 				})
@@ -537,7 +537,7 @@ func (a *ComposeApp) PullAndInstall(ctx context.Context) error {
 				}
 
 				path := volume.Source
-				if err := file.IsNotExistMkDir(path); err != nil {
+				if err := platform.EnsureUserDir(path); err != nil {
 					go PublishEventWrapper(ctx, common.EventTypeContainerCreateError, map[string]string{
 						common.PropertyTypeMessage.Name: err.Error(),
 					})

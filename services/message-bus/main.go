@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/IceWhaleTech/CasaOS-Common/external"
-	file "github.com/IceWhaleTech/CasaOS-Common/utils/commonfile"
 	util_http "github.com/IceWhaleTech/CasaOS-Common/utils/http"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-MessageBus/codegen"
@@ -76,7 +75,7 @@ func main() {
 	platform.InstallServiceTokenTransport()
 
 	// repository
-	if err := file.IsNotExistMkDir(config.CommonInfo.RuntimePath); err != nil {
+	if err := platform.EnsureDir(config.CommonInfo.RuntimePath, platform.SharedDirMode); err != nil {
 		panic(err)
 	}
 

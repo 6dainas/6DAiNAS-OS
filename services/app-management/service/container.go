@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/go-resty/resty/v2"
 	"github.com/pkg/errors"
 	"github.com/samber/lo"
@@ -455,7 +456,7 @@ func (ds *dockerService) CreateContainer(m model.CustomizationPostData, id strin
 		// reg1 := regexp.MustCompile(`([^<>/\\\|:""\*\?]+\.\w+$)`)
 		// result1 := reg1.FindAllStringSubmatch(path, -1)
 		// if len(result1) == 0 {
-		err = file.IsNotExistMkDir(path)
+		err = platform.EnsureUserDir(path)
 		if err != nil {
 			logger.Error("Failed to create a folder", zap.Any("err", err))
 			continue

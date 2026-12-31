@@ -1,16 +1,13 @@
 package route
 
 import (
-	"crypto/ecdsa"
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	echojwt "github.com/labstack/echo-jwt/v4"
 	"net/http"
 	"strconv"
 
-	"github.com/IceWhaleTech/CasaOS-Common/external"
 	"github.com/IceWhaleTech/CasaOS-Common/model"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/common_err"
-	"github.com/IceWhaleTech/CasaOS-Common/utils/jwt"
 	"github.com/IceWhaleTech/CasaOS-Gateway/service"
 	"github.com/labstack/echo/v4"
 	echo_middleware "github.com/labstack/echo/v4/middleware"
@@ -84,29 +81,7 @@ func (m *ManagementRoute) buildV1RouteGroup(v1Group *echo.Group) {
 
 				return ctx.NoContent(http.StatusCreated)
 			},
-			echojwt.WithConfig(echojwt.Config{
-				Skipper: func(c echo.Context) bool {
-					return platform.IsTrustedServiceRequest(c.Request().Header.Get(platform.ServiceTokenHeader), c.RealIP())
-					// return true
-				},
-				ParseTokenFunc: func(c echo.Context, token string) (interface{}, error) {
-					valid, claims, err := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(m.management.State.GetRuntimePath()) })
-					if err != nil || !valid {
-						return nil, echo.ErrUnauthorized
-					}
-					if platform.CheckToken(claims.Issuer, platform.IssuerAccess, claims.ID, claims.RegisteredClaims.ID) != nil {
-						return nil, echo.ErrUnauthorized
-					}
-					c.Request().Header.Set("user_id", strconv.Itoa(claims.ID))
-
-					return claims, nil
-				},
-				TokenLookupFuncs: []echo_middleware.ValuesExtractor{
-					func(c echo.Context) ([]string, error) {
-						return []string{c.Request().Header.Get(echo.HeaderAuthorization)}, nil
-					},
-				},
-			}),
+			m.requireToken(),
 			// Then the account's role (#17).
 			requireRole(trustedServiceRequest))
 
@@ -116,7 +91,9 @@ func (m *ManagementRoute) buildV1RouteGroup(v1Group *echo.Group) {
 				Message: common_err.GetMsg(common_err.SUCCESS),
 				Data:    m.management.GetGatewayPort(),
 			})
-		})
+		},
+			// Signed-in admins only (#40), like changing it.
+			m.requireToken(), requireRole(trustedServiceRequest))
 
 		v1GatewayGroup.PUT("/port",
 			func(ctx echo.Context) error {
@@ -141,30 +118,28 @@ func (m *ManagementRoute) buildV1RouteGroup(v1Group *echo.Group) {
 					Message: common_err.GetMsg(common_err.SUCCESS),
 				})
 			},
-			echojwt.WithConfig(echojwt.Config{
-				Skipper: func(c echo.Context) bool {
-					return platform.IsTrustedServiceRequest(c.Request().Header.Get(platform.ServiceTokenHeader), c.RealIP())
-					// return true
-				},
-				ParseTokenFunc: func(c echo.Context, token string) (interface{}, error) {
-					valid, claims, err := jwt.Validate(token, func() (*ecdsa.PublicKey, error) { return external.GetPublicKey(m.management.State.GetRuntimePath()) })
-					if err != nil || !valid {
-						return nil, echo.ErrUnauthorized
-					}
-					if platform.CheckToken(claims.Issuer, platform.IssuerAccess, claims.ID, claims.RegisteredClaims.ID) != nil {
-						return nil, echo.ErrUnauthorized
-					}
-					c.Request().Header.Set("user_id", strconv.Itoa(claims.ID))
-
-					return claims, nil
-				},
-				TokenLookupFuncs: []echo_middleware.ValuesExtractor{
-					func(c echo.Context) ([]string, error) {
-						return []string{c.Request().Header.Get(echo.HeaderAuthorization)}, nil
-					},
-				},
-			}),
+			m.requireToken(),
 			// Then the account's role (#17).
 			requireRole(trustedServiceRequest))
 	}
+}
+
+// requireToken accepts an access token, or another 6DAiNAS service.
+func (m *ManagementRoute) requireToken() echo.MiddlewareFunc {
+	return echojwt.WithConfig(echojwt.Config{
+		Skipper: trustedServiceRequest,
+		ParseTokenFunc: func(c echo.Context, token string) (interface{}, error) {
+			claims, err := checkToken(m.management.State.GetRuntimePath(), token, platform.IssuerAccess)
+			if err != nil {
+				return nil, echo.ErrUnauthorized
+			}
+			c.Request().Header.Set("user_id", strconv.Itoa(claims.ID))
+			return claims, nil
+		},
+		TokenLookupFuncs: []echo_middleware.ValuesExtractor{
+			func(c echo.Context) ([]string, error) {
+				return []string{c.Request().Header.Get(echo.HeaderAuthorization)}, nil
+			},
+		},
+	})
 }

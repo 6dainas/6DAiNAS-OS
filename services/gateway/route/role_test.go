@@ -4,14 +4,11 @@ import (
 	"bytes"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
-	"github.com/IceWhaleTech/CasaOS-Common/external"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/jwt"
 	"github.com/labstack/echo/v4"
 )
@@ -68,19 +65,7 @@ func TestRequireRoleUnit(t *testing.T) {
 // settings routes: only an admin gets past the role check (#17).
 func TestGatewaySettingsNeedTheAdminRole(t *testing.T) {
 	defer setup(t)(t)
-	priv, pub, err := jwt.GenerateKeyPair()
-	if err != nil {
-		t.Fatal(err)
-	}
-	jwks, err := jwt.GenerateJwksJSON(pub)
-	if err != nil {
-		t.Fatal(err)
-	}
-	server := httptest.NewServer(jwt.JWKSHandler(jwks))
-	defer server.Close()
-	if err := os.WriteFile(filepath.Join(_state.GetRuntimePath(), external.UserServiceAddressFilename), []byte(server.URL), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	priv := serveTestKey(t, _state.GetRuntimePath())
 	t.Setenv(platform.EnvDataDir, t.TempDir())
 	if err := platform.SetUserRoles(map[int]string{1: platform.RoleAdmin, 2: platform.RoleUser}); err != nil {
 		t.Fatal(err)
@@ -94,6 +79,7 @@ func TestGatewaySettingsNeedTheAdminRole(t *testing.T) {
 	}
 	const roleRefusal = "role does not allow this"
 	for _, r := range []struct{ method, path string }{
+		{http.MethodGet, "/v1/gateway/port"},
 		{http.MethodPut, "/v1/gateway/port"},
 		{http.MethodPost, "/v1/gateway/routes"},
 	} {

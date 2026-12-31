@@ -18,7 +18,6 @@ import (
 	"strings"
 	"time"
 
-	file "github.com/IceWhaleTech/CasaOS-Common/utils/commonfile"
 	util_http "github.com/IceWhaleTech/CasaOS-Common/utils/http"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/codegen/message_bus"
@@ -147,7 +146,7 @@ func ensureDefaultDirectories() {
 	}
 
 	for _, v := range dirArray {
-		if err := file.IsNotExistMkDir(v); err != nil {
+		if err := platform.EnsureUserDir(v); err != nil {
 			logger.Error("ensureDefaultDirectories", zap.Error(err))
 		}
 	}

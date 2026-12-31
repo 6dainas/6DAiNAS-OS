@@ -35,7 +35,9 @@ func GetDb(dbPath string) (*gorm.DB, error) {
 		return gdb, nil
 	}
 
-	file.IsNotExistMkDir(dbPath)
+	if err := file.MkDir(dbPath); err != nil {
+		return nil, fmt.Errorf("prepare the user database directory: %w", err)
+	}
 	path := dbPath + "/user.db"
 	db, err := gorm.Open(sqlite.Open(path+connectionPragmas), &gorm.Config{})
 	if err != nil {

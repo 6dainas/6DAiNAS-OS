@@ -24,6 +24,15 @@ const (
 	ConfigKeyAllowedOrigins = "gateway.AllowedOrigins"
 	ConfigKeyRuntimePath    = "common.RuntimePath"
 
+	// HTTPS (#36); see docs/HTTPS.md.
+	ConfigKeyHTTPS       = "gateway.HTTPS"
+	ConfigKeyHTTPSPort   = "gateway.HTTPSPort"
+	ConfigKeyHTTPSCert   = "gateway.HTTPSCert"
+	ConfigKeyHTTPSKey    = "gateway.HTTPSKey"
+	ConfigKeyACMEDomains = "gateway.ACMEDomains"
+	ConfigKeyACMEEmail   = "gateway.ACMEEmail"
+	ConfigKeyHSTS        = "gateway.HSTS"
+
 	GatewayName       = "gateway"
 	GatewayConfigType = "ini"
 )
@@ -58,6 +67,17 @@ func LoadConfig() (*viper.Viper, error) {
 	}
 
 	return config, nil
+}
+
+// TLSDir is where the gateway keeps certificates it makes or obtains: next to
+// the config file. The config file may be a link into the one directory the
+// gateway is allowed to write, so the link is followed.
+func TLSDir(config *viper.Viper) string {
+	path := config.ConfigFileUsed()
+	if real, err := filepath.EvalSymlinks(path); err == nil {
+		path = real
+	}
+	return filepath.Join(filepath.Dir(path), "tls")
 }
 
 // WriteConfigAtomic saves config back to the file it was read from. viper's
