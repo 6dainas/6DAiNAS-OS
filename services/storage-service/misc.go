@@ -47,7 +47,7 @@ func sendDiskBySocket() {
 		if reflect.DeepEqual(temp, model.SmartctlA{}) {
 			healthy = true
 		} else {
-			if len(temp.ModelName) > 0 {
+			if len(temp.ModelName) > 0 && temp.SmartStatus.Reported {
 				healthy = temp.SmartStatus.Passed
 			} else {
 				healthy = true
