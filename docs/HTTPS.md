@@ -17,15 +17,15 @@ Plain HTTP then redirects to HTTPS. If the settings can't be used, or the HTTPS 
 
 ## Certificates
 
-**Self-signed (default).** The gateway makes its own certificate, so browsers show a warning the first time. Compare the fingerprint the browser shows with the one on the NAS before you accept it. The files are in the `tls` folder next to `gateway.ini`:
+**Self-signed (default).** The gateway makes its own certificate, so browsers show a warning the first time. Compare the fingerprint the browser shows with the one on the NAS before you accept it. The certificate is in `/etc/6dainas-os/gateway.d/tls`:
 
 ```sh
-sudo openssl x509 -noout -fingerprint -sha256 -in "$(dirname "$(readlink -f /etc/6dainas-os/gateway.ini)")/tls/self-signed.crt"
+sudo openssl x509 -noout -fingerprint -sha256 -in /etc/6dainas-os/gateway.d/tls/self-signed.crt
 ```
 
 To get rid of the warning, add that `.crt` file to the trusted certificates of your devices. The certificate is replaced about every two years.
 
-**Your own.** Set both files (PEM). The gateway must be able to read them. It picks up renewed files by itself.
+**Your own.** Set both files (PEM). The gateway runs as the user `6dainas-gateway`, which must be able to read them. It picks up renewed files by itself.
 
 ```ini
 HTTPSCert=/path/to/fullchain.pem

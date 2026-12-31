@@ -5,5 +5,5 @@ RuntimePath=/var/run/6dainas-os
 LogPath = /var/log/6dainas-os
 LogSaveName = user-service
 LogFileExt = log
-DBPath     = /var/lib/6dainas-os/db
-UserDataPath = /var/lib/6dainas-os
+DBPath     = /var/lib/6dainas-os/user-service
+UserDataPath = /var/lib/6dainas-os/user-service/files

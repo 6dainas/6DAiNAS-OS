@@ -22,7 +22,7 @@ import (
 	"github.com/IceWhaleTech/CasaOS-Common/utils/ssh"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/systemctl"
 	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
-	"github.com/docker/docker/api/types"
+	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/errdefs"
 	"github.com/gorilla/websocket"
 	jsoniter "github.com/json-iterator/go"
@@ -688,7 +688,7 @@ func pullAndInstall(ctx context.Context, imageName string, m *model.Customizatio
 	return nil
 }
 
-func uninstall(ctx context.Context, container *types.ContainerJSON, isDelete bool) error {
+func uninstall(ctx context.Context, container *container.InspectResponse, isDelete bool) error {
 	// step：停止容器
 	if err := func() error {
 		go service.PublishEventWrapper(ctx, common.EventTypeContainerStopBegin, nil)

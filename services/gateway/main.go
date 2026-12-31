@@ -428,7 +428,7 @@ func reloadGateway(port string, route http.Handler) error {
 func writePidFile(runtimePath string) (string, error) {
 	filename := "gateway.pid"
 	filepath := filepath.Join(runtimePath, filename)
-	return filename, os.WriteFile(filepath, []byte(fmt.Sprintf("%d", os.Getpid())), 0o600)
+	return filename, os.WriteFile(filepath, []byte(fmt.Sprintf("%d", os.Getpid())), 0o640)
 }
 
 func writeAddressFile(runtimePath string, filename string, address string) (string, error) {
@@ -438,7 +438,9 @@ func writeAddressFile(runtimePath string, filename string, address string) (stri
 	}
 
 	filepath := filepath.Join(runtimePath, filename)
-	return filepath, os.WriteFile(filepath, []byte(address), 0o600)
+	// Group-readable: every service reads the others' addresses to know
+	// where the service token may be sent (#24).
+	return filepath, os.WriteFile(filepath, []byte(address), 0o640)
 }
 
 func cleanupFiles(runtimePath string, filenames ...string) {
