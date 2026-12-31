@@ -17,6 +17,9 @@
 # repository root.
 set -euo pipefail
 
+# shellcheck source=scripts/release/reproducible.sh
+. "$(dirname "${BASH_SOURCE[0]}")/reproducible.sh"
+
 add_migration_scripts() { # <stage dir>
     install -Dm755 installer/6dainas-migrate-paths.sh \
         "$1/build/scripts/6dainas-migrate-paths.sh"
@@ -71,11 +74,9 @@ package_services() {
         fi
         if [[ -d "${dir}/build/scripts" ]]; then
             cp -r "${dir}/build/scripts" "${stage}/build/"
-        else
-            # Empty script dirs so the installer doesn't fail
-            mkdir -p "${stage}/build/scripts/migration/script.d" \
-                     "${stage}/build/scripts/setup/script.d"
         fi
+        # The installer stops when this directory is missing.
+        mkdir -p "${stage}/build/scripts/setup/script.d"
         add_migration_scripts "${stage}"
         if [[ "${svc}" == app-management ]]; then
             add_default_appstore "${stage}"
@@ -83,7 +84,7 @@ package_services() {
         if [[ "${svc}" == core-api ]]; then
             add_core_runtime_files "${stage}"
         fi
-        tar -czf "${outdir}/linux-${arch}-6dainas-${svc}-${version}.tar.gz" -C "${stage}" .
+        reproducible_tar "${outdir}/linux-${arch}-6dainas-${svc}-${version}.tar.gz" "${stage}"
         echo "Packaged: linux-${arch}-6dainas-${svc}-${version}.tar.gz"
     done <<'EOF'
 gateway         services/gateway          6dainas-gateway
@@ -101,13 +102,12 @@ package_ui() {
     local version="$1" outdir="$2" stage
     stage="$(mktemp -d)"
     mkdir -p "${outdir}" "${stage}/build/sysroot" \
-             "${stage}/build/scripts/migration/script.d" \
              "${stage}/build/scripts/setup/script.d"
     cp -r apps/ui/build/sysroot/* "${stage}/build/sysroot/"
     # UI 2.0 (pnpm run build:sysroot in apps/ui-v2.0), served at /ui-v2/.
     cp -r apps/ui-v2.0/build/sysroot/* "${stage}/build/sysroot/"
     add_migration_scripts "${stage}"
-    tar -czf "${outdir}/linux-all-6dainas-${version}.tar.gz" -C "${stage}" .
+    reproducible_tar "${outdir}/linux-all-6dainas-${version}.tar.gz" "${stage}"
     echo "Packaged: linux-all-6dainas-${version}.tar.gz"
     rm -rf "${stage}"
 }
@@ -149,7 +149,7 @@ package_rclone() {
     chmod 0755 "${work}/stage/build/rclone/rclone"
     printf '%s\n' "${RCLONE_VERSION}" > "${work}/stage/build/rclone/VERSION"
     mkdir -p "${outdir}"
-    tar -czf "${outdir}/linux-${arch}-6dainas-rclone-${version}.tar.gz" -C "${work}/stage" .
+    reproducible_tar "${outdir}/linux-${arch}-6dainas-rclone-${version}.tar.gz" "${work}/stage"
     echo "Packaged: linux-${arch}-6dainas-rclone-${version}.tar.gz (rclone ${RCLONE_VERSION})"
     rm -rf "${work}"
 }

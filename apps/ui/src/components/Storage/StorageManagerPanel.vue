@@ -155,6 +155,7 @@
 </template>
 
 <script>
+import { apiErrorMessage } from '@/service/errors';
 import LottieAnimation from "lottie-web-vue";
 import smoothReflow from 'vue-smooth-reflow'
 import delay from 'lodash/delay';
@@ -281,7 +282,7 @@ export default {
 				this.diskData = diskRes.data.data.disks
 				this.unDiskData = diskRes.data.data.avail
 			} catch (error) {
-				console.log(error.response.message);
+				console.log(error);
 			}
 
 			// get storage list
@@ -486,7 +487,7 @@ export default {
 				this.isValiding = false
 				this.$buefy.toast.open({
 					duration: 3000,
-					message: err.response.data.message,
+					message: apiErrorMessage(err),
 					type: 'is-danger'
 				})
 				console.error(err)
@@ -529,11 +530,11 @@ export default {
 			}).catch(err => {
 				this.$buefy.toast.open({
 					duration: 3000,
-					message: err.response.data.message,
+					message: apiErrorMessage(err),
 					type: 'is-danger'
 				})
 				console.error(err)
-			}).finaly(() => {
+			}).finally(() => {
 				this.isCreating = false
 			})
 		},

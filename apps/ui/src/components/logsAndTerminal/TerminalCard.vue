@@ -43,6 +43,7 @@
 </template>
 
 <script>
+import { apiErrorMessage } from '@/service/errors'
 import 'xterm/css/xterm.css'
 import { Terminal } from 'xterm'
 import { FitAddon } from 'xterm-addon-fit'
@@ -122,7 +123,7 @@ export default {
 			} catch (error) {
 				this.notificationShow = true
 				this.isConnecting = false
-				this.message = error.response.data.data
+				this.message = apiErrorMessage(error, ['data', 'message'])
 			}
 
 		},

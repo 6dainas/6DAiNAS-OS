@@ -254,6 +254,22 @@ jobs:
           pnpm exec vitest run --maxWorkers=2
           pnpm run build:sysroot
 
+      - name: Check how UI 2.0 looks
+        # Opens the build made above at the five planned widths, with test data.
+        run: |
+          cd apps/ui-v2.0
+          pnpm exec playwright install --with-deps --only-shell chromium
+          pnpm test:visual
+
+      - name: Upload the pictures that differ
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ui-v2-visual-results
+          path: apps/ui-v2.0/node_modules/.tmp/visual-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload the UI build for the install test
         # Only the install test reads these two builds; it is skipped when only UI source changed.
         if: ${{ needs.changes.outputs.scope != 'ui' }}

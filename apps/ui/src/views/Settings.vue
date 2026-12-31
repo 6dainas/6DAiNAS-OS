@@ -4,7 +4,9 @@ import PortPanel from '@/components/settings/PortPanel.vue'
 import UpdateModal from '@/components/settings/UpdateModal.vue'
 import events from '@/events/events'
 import messages from '@/assets/lang'
+import { UI_V2_BASE } from '@/mixins/app/system_apps'
 import { mixin } from '@/mixins/mixin'
+import { apiErrorMessage } from '@/service/errors'
 import '@/plugins/vee-validate'
 
 const systemConfigName = 'system'
@@ -42,6 +44,7 @@ export default {
         { url: 'https://search.brave.com/search?source=web&q=', name: 'Brave' },
       ],
 
+      uiV2Base: UI_V2_BASE,
       port: '',
       autoUsbMount: false,
       deviceModel: '',
@@ -246,7 +249,7 @@ export default {
         // No response: the device may already be going down. A refusal is
         // different, and must not look like a restart.
         if (error.response) {
-          this.$buefy.toast.open({ message: error.response.data?.message || this.$t('Update failure'), type: 'is-danger' })
+          this.$buefy.toast.open({ message: apiErrorMessage(error), type: 'is-danger' })
           return
         }
       }
@@ -289,7 +292,7 @@ export default {
         this.$buefy.toast.open({ message: this.$t('Update successful'), type: 'is-success' })
       }
       catch (error) {
-        const message = error.response?.data?.message || this.$t('Update failure')
+        const message = apiErrorMessage(error)
         this.$buefy.toast.open({ message, type: 'is-danger' })
       }
       finally {
@@ -412,6 +415,12 @@ export default {
             <b-switch v-model="autoUsbMount" type="is-dark" @input="saveUsbMount">
                 <span class="is-sr-only">{{ $t('Automount USB Drive') }}</span>
               </b-switch>
+          </div>
+          <div class="settings-row">
+            <span>{{ $t('UI 2.0 (preview)') }} <small>{{ $t('Try the new interface. This one stays as it is.') }}</small></span>
+            <b-button :href="uiV2Base" :aria-label="`${$t('UI 2.0 (preview)')}: ${$t('Open')}`" rounded size="is-small" tag="a" type="is-dark">
+              {{ $t('Open') }}
+            </b-button>
           </div>
           <div class="settings-power" aria-live="polite">
             <b-button rounded icon-left="restart" @click="power('restart')">

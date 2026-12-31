@@ -2,12 +2,17 @@
 After=6dainas-gateway.service
 After=6dainas-message-bus.service
 Description=6DAiNAS Local Storage Service
+Wants=6dainas-gateway.service 6dainas-message-bus.service
+# Keep trying (#44): at boot a dependency may need a while, and the default
+# start limit would leave the service failed until someone steps in.
+StartLimitIntervalSec=0
 
 [Service]
 ExecStartPre=/usr/bin/6dainas-local-storage -v
 ExecStart=/usr/bin/6dainas-local-storage -c /etc/6dainas-os/local-storage.conf
 PIDFile=/var/run/6dainas-os/local-storage.pid
 Restart=always
+RestartSec=5s
 Type=notify
 
 # Sandboxing (#24), deliberately minimal: this service mounts disks, manages

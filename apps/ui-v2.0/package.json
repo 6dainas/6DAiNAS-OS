@@ -4,6 +4,13 @@
   "private": true,
   "packageManager": "pnpm@9.0.6",
   "type": "module",
+  "browserslist": [
+    "chrome >= 111",
+    "edge >= 111",
+    "firefox >= 114",
+    "safari >= 16.4",
+    "ios_saf >= 16.4"
+  ],
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vue-tsc -b && vite build",
@@ -15,6 +22,7 @@
     "parity:responsive": "node scripts/responsive-smoke.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:visual": "playwright test",
     "typecheck": "vue-tsc -b"
   },
   "dependencies": {
@@ -26,6 +34,9 @@
     "yaml": "^2.9.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@fontsource/inter": "^6.0.2",
+    "@playwright/test": "1.58.2",
     "@types/node": "^26.2.0",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vue/test-utils": "^2.4.11",

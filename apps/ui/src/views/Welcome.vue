@@ -79,6 +79,7 @@
 </template>
 
 <script>
+import { apiErrorMessage } from '@/service/errors';
 import {ValidationObserver, ValidationProvider} from "vee-validate";
 import "@/plugins/vee-validate";
 import LottieAnimation                          from "lottie-web-vue";
@@ -152,12 +153,12 @@ export default {
 					this.login().then(() => {
 						// First login set default app order
 						this.$api.users.setCustomStorage("app_order", {data: ["App Store", "Files"]})
-					});
+					}).catch(console.error); // not signed in: complete() goes to the login page
 					this.goToStep(3);
 				}
 			}).catch(err => {
 				this.$buefy.toast.open({
-					message: err.response.data.message,
+					message: apiErrorMessage(err),
 					type: 'is-danger',
 					position: 'is-top',
 					duration: 5000,
@@ -184,10 +185,10 @@ export default {
 				this.$store.commit("SET_ACCESS_TOKEN", userRes.data.data.token.access_token);
 				this.$store.commit("SET_REFRESH_TOKEN", userRes.data.data.token.refresh_token);
 
-				const versionRes = await this.$api.sys.getVersion();
-				if (versionRes.data.success == 200) {
-					localStorage.setItem("version", versionRes.data.data.current_version);
-				}
+				// The router wants a version to be stored. Signing in must work
+				// without core-api too, so that the dashboard can say it is down.
+				const versionRes = await this.$api.sys.getVersion().catch(() => null);
+				localStorage.setItem("version", versionRes?.data?.data?.current_version || "");
 				sessionStorage.setItem("fromWelcome", true);
 				this.isLogin = true
 

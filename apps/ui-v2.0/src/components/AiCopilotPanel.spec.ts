@@ -265,4 +265,24 @@ describe('AiCopilotPanel', () => {
     expect(panel.attributes('aria-hidden')).toBeUndefined()
     expect(panel.attributes('inert')).toBeUndefined()
   })
+
+  it('moves focus in when it opens, closes with Esc and gives focus back to Ask 6D AI', async () => {
+    const ask = document.createElement('button')
+    ask.className = 'ask-ai-button'
+    document.body.append(ask)
+    const wrapper = mountPanel()
+    document.body.append(wrapper.element)
+    await flushPromises()
+    await wrapper.setProps({ open: false })
+    await wrapper.setProps({ open: true })
+    await flushPromises()
+    expect(wrapper.element.contains(document.activeElement)).toBe(true)
+
+    await wrapper.get('textarea').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    await wrapper.setProps({ open: false })
+    await flushPromises()
+    expect(document.activeElement).toBe(ask)
+    wrapper.unmount()
+  })
 })

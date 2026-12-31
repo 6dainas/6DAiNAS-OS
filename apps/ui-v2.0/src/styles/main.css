@@ -814,6 +814,12 @@ button {
   box-shadow: var(--focus-ring);
 }
 
+/* the box around it shows the focus ring */
+.copilot-prompt textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 .copilot-prompt textarea {
   width: calc(100% - 30px);
   min-height: 64px;
@@ -1813,7 +1819,6 @@ button {
     place-content: center;
   }
 
-  .global-search input,
   .search-shortcut {
     display: none;
   }
@@ -1948,7 +1953,7 @@ button {
     min-width: 16px;
     padding: 0 4px;
     border-radius: 8px;
-    color: #fff;
+    color: var(--bad-ink);
     background: var(--bad);
     font-size: 9px;
     line-height: 16px;

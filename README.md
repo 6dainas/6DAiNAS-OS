@@ -8,7 +8,7 @@ Built on the [CasaOS](https://github.com/IceWhaleTech/CasaOS) ecosystem, rebrand
 
 - **Website**: https://6dainas.cloud
 - **OS Portal**: https://os.6dainas.cloud
-- **Blog & Telemetry**: https://os-blog.6dainas.cloud
+- **Blog**: https://os-blog.6dainas.cloud
 - **Admin Dashboard**: https://admin.6dainas.cloud
 
 ## Structure

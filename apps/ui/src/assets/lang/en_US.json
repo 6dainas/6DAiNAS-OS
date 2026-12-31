@@ -474,5 +474,10 @@
   "Access to other programs that run on this NAS": "Access to other programs that run on this NAS",
   "Direct use of the NAS network, without the usual separation": "Direct use of the NAS network, without the usual separation",
   "Some of the usual security limits are turned off": "Some of the usual security limits are turned off",
-  "Direct access to hardware of this NAS": "Direct access to hardware of this NAS"
+  "Direct access to hardware of this NAS": "Direct access to hardware of this NAS",
+  "UI 2.0 (preview)": "UI 2.0 (preview)",
+  "Try the new interface. This one stays as it is.": "Try the new interface. This one stays as it is.",
+  "The request failed. Check the connection to your device and try again.": "The request failed. Check the connection to your device and try again.",
+  "The dashboard could not be loaded. Your device may be starting up or not connected.": "The dashboard could not be loaded. Your device may be starting up or not connected.",
+  "The system information could not be loaded. A service on your device is not responding.": "The system information could not be loaded. A service on your device is not responding."
 }
