@@ -37,21 +37,52 @@ AppShell
     └── Uptime / LAN / quick actions / settings
 ```
 
-## 3. Milestone 0 — foundation selected
+## 3. Milestone 0 — closed 2026-12-31
 
-Implemented foundation decisions:
+- [x] **Foundation.** Vue 3 + TypeScript + Vite.
+- [x] **Route and build base.** `/ui-v2/`, with a hash router (`/ui-v2/#/apps`). The gateway sends
+  an address typed without the hash (`/ui-v2/apps`) to the right page.
+- [x] **API inventory.** The table in
+  [PRODUCTION_INTEGRATION_PLAN.md](PRODUCTION_INTEGRATION_PLAN.md#confirmed-service-map) lists
+  every endpoint UI 2.0 calls. A new call adds a row there in the same change.
+- [x] **Browser support.** See below.
+- [x] **Where 6D AI runs.** On the NAS. A cloud plan can be added later, see below.
+- [x] **Security boundary.** Provider keys stay on a server, see below.
+- [x] **Languages.** Reuse the classic UI's translations, see below.
 
-1. Vue 3 + TypeScript + Vite is the UI 2.0 foundation.
-2. The independent route and build base is `/ui-v2/`.
-3. Inventory existing gateway APIs for authentication, metrics, storage, applications, alerts, and
-   settings.
-4. Define browser support and target display sizes.
-5. Decide whether the AI Copilot is locally hosted, cloud hosted, or provider-pluggable.
-6. Define the security boundary: provider credentials remain server-side and never enter browser
-   persistence, logs, or build-time environment files.
+### Browser support and screen sizes
 
-The core API inventory and authenticated dashboard integration are complete. AI hosting/security,
-browser support policy, and unsupported write contracts remain explicit rollout gates.
+Chrome and Edge 111, Firefox 114, Safari and iOS Safari 16.4, and anything newer. These are the
+versions Vite's default build already aimed at, now written down. The list lives in `browserslist` in
+`package.json`, and `vite.config.ts` compiles for exactly that list. The classic UI keeps its own list.
+
+Screen widths checked on every change: 1672, 1440, 1024, 768 and 390 px.
+
+### 6D AI: hosting and security
+
+- **Now:** a local model on the NAS, described in
+  [LOCAL_AI_COPILOT.md](../../../docs/LOCAL_AI_COPILOT.md). The browser talks only to the signed-in
+  core API. It cannot pick a model or an address, and nothing leaves the NAS.
+- **Later, opt-in:** the 6D AI NAS plan. The owner's choice of 2026-12-09
+  (`design/ecosystem/index.html`) is a saved setting, Local AI or the plan, with an optional fall
+  back to local. Its GPU threshold, plans and billing are still open there. They do not block API
+  integration, because the browser keeps calling the same core API.
+- **Rule for both:** a provider key never reaches the browser or the NAS image, a log, a URL or a
+  build-time environment file. AI answers never run a system change by themselves.
+
+### Languages
+
+UI 2.0 is English only today. The classic UI has 31 languages in `apps/ui/src/assets/lang`.
+
+1. Use the Vue 3 line of `vue-i18n`, with the English text as the key, as the classic UI does. Where
+   the wording is the same, the existing translation then works as it is.
+2. Move the language files to a folder both UIs import, so a translation is fixed once. Load only
+   the chosen language, as its own chunk, to stay inside the size budget in section 6.
+3. Read and save the choice where the classic UI does (`lang` in the user's `system` settings), so
+   one choice covers both. Fall back to English for a missing text.
+4. Go page by page, starting with the shell, sign-in and Settings. Extend the
+   `check:i18n` script to UI 2.0 so a new text without an English entry fails CI.
+5. Use logical CSS properties in the pages as they are moved, because Arabic reads right to left.
 
 ## 4. Milestone 1 — static application shell implemented
 
@@ -79,18 +110,26 @@ typed live service adapters. Fixtures remain test-only and are excluded from the
 - Introduce one API interface with a mock implementation; do not call endpoints directly from cards.
 - Use semantic HTML and accessible labels for icon-only actions.
 
-### Milestone 1 acceptance criteria
+### Milestone 1 acceptance criteria — met 2026-12-31
 
-- Matches the supplied 1672 × 941 mockup at its reference viewport.
-- Remains usable at 1440 px, 1024 px, 768 px, and 390 px widths.
-- Supports keyboard-only navigation with a logical focus order.
-- Meets WCAG AA contrast for text, controls, alerts, and focus indicators.
-- Has no horizontal page overflow at supported widths.
-- Includes visual tests for the shell and unit tests for navigation/collapsible regions.
-- Builds independently without changing the `apps/ui` production output.
-- Contains no real NAS data, API keys, tokens, passwords, or hard-coded device addresses.
+- [x] **Matches the design at 1672 × 941.** The August mockup was replaced by the UI 2.0 final design
+  of 2026-12-09 (`design/ecosystem/`), so that is the reference now. The approved look of the built
+  shell is `tests/visual/screenshots/dashboard-1672.png`.
+- [x] **Usable at 1440, 1024, 768 and 390 px.** One screenshot per width. On a phone the search icon
+  opens the search box.
+- [x] **Keyboard only, in a logical order.** Tab never lands on a control outside the window. The
+  phone menu and the 6D AI drawer take focus when they open, close with Esc and give focus back.
+- [x] **WCAG AA contrast.** axe checks the dashboard at all five widths in the default theme. It
+  cannot judge text over a gradient or a blurred background, so check that by eye when it changes.
+- [x] **No horizontal overflow** at the five widths.
+- [x] **Visual tests for the shell** (`pnpm test:visual`) and unit tests for the menu and the drawers.
+- [x] **Builds on its own**, without changing the `apps/ui` output.
+- [x] **No real NAS data, keys or device addresses in the build.** The address in `.env.example` and
+  `vite.config.ts` is a development proxy target and is not shipped.
 
 ### Implementation versus visual acceptance — 2026-08-13
+
+This is the August record against the first mockups. The final design of 2026-12-09 replaced them.
 
 Implementation status and mockup acceptance are deliberately tracked separately:
 

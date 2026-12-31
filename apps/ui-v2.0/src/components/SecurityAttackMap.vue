@@ -257,7 +257,7 @@ function sensorLabel(sensor: SecurityAttackSensorHealth): string {
 .cyber-map-plot { position: relative; width: min(100%, 540px); aspect-ratio: 2 / 1; margin: 0 auto; }
 .cyber-map-plot svg { display: block; width: 100%; height: 100%; }
 .cyber-map-marker { position: absolute; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; transform: translate(-50%, -50%); border: 2px solid var(--canvas); border-radius: 999px; background: var(--text-muted); color: var(--canvas); font: inherit; font-size: 11px; font-weight: 700; line-height: 1; cursor: pointer; }
-.cyber-map-marker.critical, .cyber-map-marker.high { background: var(--bad); color: #fff; }
+.cyber-map-marker.critical, .cyber-map-marker.high { background: var(--bad); color: var(--bad-ink); }
 .cyber-map-marker.medium { background: var(--warn); color: #1a1205; }
 .cyber-map-marker.selected { outline: 2px solid var(--text); outline-offset: 2px; }
 .cyber-map-marker:focus-visible { outline: none; box-shadow: var(--focus-ring); }

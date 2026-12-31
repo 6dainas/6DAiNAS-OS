@@ -19,6 +19,8 @@
   --ok: #4ce7a1;
   --warn: #ffc35a;
   --bad: #ff6b81;
+  /* text on a solid --bad fill: white is only 2.8:1 there */
+  --bad-ink: #2a0610;
   /* glass */
   --glass-alpha: 0.13;
   --glass-blur: 22px;

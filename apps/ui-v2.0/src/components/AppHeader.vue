@@ -105,7 +105,7 @@ onBeforeUnmount(() => {
       </a>
     </div>
 
-    <label class="global-search">
+    <label class="global-search" :class="{ filled: Boolean(searchQuery), unavailable: !searchEnabled }">
       <Search :size="18" aria-hidden="true" />
       <span class="sr-only">Filter running applications</span>
       <input

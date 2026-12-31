@@ -32,6 +32,20 @@ the production UI 1.x until parity and rollback requirements are met.
 | App logs | `GET /v2/app_management/compose/{id}/logs` | Implemented on demand, limited to 200 lines |
 | Realtime events | `/v2/message_bus/socket.io/` | Planned |
 | Password reset | `PUT /v1/users/current/password` | Implemented |
+| First-run account | `POST /v1/users/register` | Implemented on the Welcome page |
+| Profile and picture | `PUT /v1/users/current`, `GET` and `PUT /v1/users/avatar` | Implemented |
+| Disks | `GET /v1/disks`, `DELETE /v1/disks` (unmount) | Implemented on Storage page with confirmation |
+| Create and format storage | `POST /v1/storage`, `PUT /v1/storage` | Implemented on Storage page with confirmation |
+| Merged storage | `GET` and `POST /v2/local_storage/merge`, `GET` and `POST /v2/local_storage/merge/init` | Implemented on Storage page |
+| Custom app install, settings and removal | `POST /v2/app_management/compose`, `GET`, `PUT` and `DELETE /v2/app_management/compose/{id}` | Implemented on Apps page |
+| App store sources | `POST /v2/app_management/appstore`, `DELETE /v2/app_management/appstore/{id}` | Implemented on Store page |
+| Folder sharing | `POST /v1/samba/shares`, `DELETE /v1/samba/shares/{id}`, `GET` and `PUT /v1/samba/credentials` | Implemented on Files page |
+| Logs and terminal | `GET /v1/sys/logs`, `GET /v2/casaos/health/logs`, `POST /v1/sys/ssh-login` | Implemented on System page |
+| System update | `POST /v1/sys/update`, `GET /v1/file/content` (update log) | Implemented in Settings with confirmation |
+| Restart and shut down | `PUT /v1/sys/state/{state}` | Implemented in Settings with confirmation |
+| Web port | `PUT /v1/gateway/port`, `GET /v1/port/state/{port}` | Implemented in Settings |
+| USB auto-mount | `GET` and `PUT /v1/usb/usb-auto-mount` | Implemented in Settings |
+| Hardware | `GET /v1/sys/hardware` | Implemented on Store, Security and Settings |
 | Local AI Copilot status and chat | `GET /v1/copilot/status`, `POST /v1/copilot/chat` | Source implemented with access-token auth and release-managed CPU-only Ollama provisioning |
 | Email / SMTP | No server contract yet | Gated in UI; backend required |
 | Domain control | No server contract yet | Gated in UI; backend required |

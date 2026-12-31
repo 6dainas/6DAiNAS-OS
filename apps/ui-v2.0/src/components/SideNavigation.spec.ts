@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { describe, expect, it } from 'vitest'
 import SideNavigation from './SideNavigation.vue'
 import { HOME_PREFERENCES_STORAGE_KEY, reloadHomePreferences } from '@/composables/use-home-preferences'
@@ -10,6 +11,30 @@ function render(props: Record<string, unknown> = {}) {
 }
 
 describe('curved sidebar', () => {
+  it('is inert as a closed phone drawer, and only then', async () => {
+    const nav = render({ drawer: true })
+    expect(nav.get('aside').attributes('inert')).toBeDefined()
+    await nav.setProps({ open: true })
+    expect(nav.get('aside').attributes('inert')).toBeUndefined()
+    await nav.setProps({ open: false, drawer: false })
+    expect(nav.get('aside').attributes('inert')).toBeUndefined()
+  })
+
+  it('closes the open phone drawer with Esc, but leaves Esc alone in the desktop sidebar', async () => {
+    const nav = render({ drawer: true })
+    await nav.setProps({ open: true })
+    await nextTick()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(nav.emitted('close')).toHaveLength(1)
+    nav.unmount()
+
+    const desktop = render()
+    await desktop.setProps({ open: true })
+    await nextTick()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(desktop.emitted('close')).toBeUndefined()
+  })
+
   it('takes you to the dashboard from the logo', () => {
     const home = render({ currentPath: '/storage' }).get('.curved-nav-top a.nav-home')
     expect(home.attributes('href')).toBe('/ui-v2/#/')
@@ -127,7 +152,8 @@ describe('curved sidebar', () => {
 
   it('names the notice with the running version', () => {
     const nav = render()
-    expect(nav.get('.nav-notice').attributes('aria-label')).toContain('version 0.6.0-beta.9')
+    expect(nav.get('.nav-notice').text()).toContain('0.6.0-beta.9')
+    expect(render({ collapsed: true }).get('.nav-notice').attributes('aria-label')).toContain('UI 2.0 is in preview')
     // The notice opens Settings > System, where the version and updates are.
     expect(nav.get('.nav-notice').attributes('href')).toBe('/ui-v2/#/settings?tab=system')
   })
