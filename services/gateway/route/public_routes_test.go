@@ -54,9 +54,9 @@ func serveTestKey(t *testing.T, runtimePath string) *ecdsa.PrivateKey {
 }
 
 // securedGateway is a gateway with every core service registered. It returns
-// an admin's and a regular user's access token and a function that stops one
-// service.
-func securedGateway(t *testing.T) (gateway *GatewayRoute, admin, user string, stop func(), seen *http.Header) {
+// an admin's and a regular user's access token, a function that stops one
+// service, and one that reads a header of the last request a service got.
+func securedGateway(t *testing.T) (gateway *GatewayRoute, admin, user string, stop func(), seen func(header string) string) {
 	t.Helper()
 	runtime := t.TempDir()
 	t.Setenv(platform.EnvRuntimeDir, runtime)
@@ -70,8 +70,19 @@ func securedGateway(t *testing.T) (gateway *GatewayRoute, admin, user string, st
 	admin, _ = jwt.GetAccessToken("admin", priv, 1)
 	user, _ = jwt.GetAccessToken("user", priv, 2)
 
-	seen = &http.Header{}
-	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { *seen = r.Header.Clone() }))
+	// The health check asks several services at once, so requests overlap.
+	var mu sync.Mutex
+	var last http.Header
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		last = r.Header.Clone()
+	}))
+	seen = func(header string) string {
+		mu.Lock()
+		defer mu.Unlock()
+		return last.Get(header)
+	}
 	t.Cleanup(backend.Close)
 	other := httptest.NewServer(http.NotFoundHandler())
 	t.Cleanup(other.Close)
@@ -136,8 +147,8 @@ func TestHealthzAndDocs(t *testing.T) {
 	r.TLS = &tls.ConnectionState{}
 	rec := httptest.NewRecorder()
 	gateway.GetRoute().ServeHTTP(rec, r)
-	if seen.Get("X-Forwarded-Proto") != "https" || rec.Header().Get("Strict-Transport-Security") != "" {
-		t.Errorf("X-Forwarded-Proto %q, HSTS %q", seen.Get("X-Forwarded-Proto"), rec.Header().Get("Strict-Transport-Security"))
+	if seen("X-Forwarded-Proto") != "https" || rec.Header().Get("Strict-Transport-Security") != "" {
+		t.Errorf("X-Forwarded-Proto %q, HSTS %q", seen("X-Forwarded-Proto"), rec.Header().Get("Strict-Transport-Security"))
 	}
 	gateway.hsts = true
 	rec = httptest.NewRecorder()
