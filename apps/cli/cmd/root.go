@@ -38,7 +38,7 @@ const (
 	FlagRootURL = "root-url"
 
 	DefaultTimeout = 10 * time.Second
-	RootGroupID    = "casaos-cli"
+	RootGroupID    = "6dainas-cli"
 )
 
 // GatewayPath resolves to <ConfigDir>/gateway.ini (defaults to
@@ -55,8 +55,8 @@ var (
 
 // rootCmd represents the base command when called without any subcommands
 var rootCmd = &cobra.Command{
-	Use:   "casaos-cli",
-	Short: "A command line interface for CasaOS",
+	Use:   "6dainas-cli",
+	Short: "A command line interface for 6DAiNAS OS",
 	// Uncomment the following line if your bare application
 	// has an action associated with it:
 	// Run: func(cmd *cobra.Command, args []string) { },

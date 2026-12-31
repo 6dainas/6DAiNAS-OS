@@ -32,6 +32,7 @@ import (
 	"github.com/robfig/cron/v3"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 )
 
 const localhost = "127.0.0.1"
@@ -70,7 +71,7 @@ func init() {
 
 	config.InitSetup(*configFlag, _confSample)
 
-	logger.LogInit(config.AppInfo.LogPath, config.AppInfo.LogSaveName, config.AppInfo.LogFileExt)
+	logger.LogInitWithWriterSyncers(zapcore.AddSync(os.Stdout), zapcore.AddSync(platform.LogFile(config.AppInfo.LogPath, config.AppInfo.LogSaveName, config.AppInfo.LogFileExt)))
 
 	// Service-to-service authentication (#4): load or create the per-boot
 	// service token and send it on this service's own calls to other local
@@ -172,6 +173,13 @@ func main() {
 	listener, err := net.Listen("tcp", net.JoinHostPort(localhost, "0"))
 	if err != nil {
 		panic(err)
+	}
+
+	// Tells the dev scripts and health checks where this service listens, as
+	// the other services do.
+	urlFilePath := filepath.Join(config.CommonInfo.RuntimePath, "local-storage.url")
+	if err := os.WriteFile(urlFilePath, []byte("http://"+listener.Addr().String()), 0o644); err != nil {
+		logger.Error("error when creating address file", zap.Error(err), zap.String("filepath", urlFilePath))
 	}
 
 	// register at gateway

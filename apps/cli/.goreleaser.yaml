@@ -1,6 +1,6 @@
 # This is an example .goreleaser.yml file with some sensible defaults.
 # Make sure to check the documentation at https://goreleaser.com
-project_name: casaos-cli
+project_name: 6dainas-cli
 before:
   hooks:
     - go generate
@@ -8,8 +8,8 @@ before:
     - go mod tidy
     - go test -race -v ./...
 builds:
-  - id: casaos-cli-amd64
-    binary: build/sysroot/usr/bin/casaos-cli
+  - id: 6dainas-cli-amd64
+    binary: build/sysroot/usr/bin/6dainas-cli
     hooks:
       post:
         - upx --best --lzma -v --no-progress "{{ .Path }}"
@@ -29,8 +29,8 @@ builds:
       - linux
     goarch:
       - amd64
-  - id: casaos-cli-arm64
-    binary: build/sysroot/usr/bin/casaos-cli
+  - id: 6dainas-cli-arm64
+    binary: build/sysroot/usr/bin/6dainas-cli
     hooks:
       post:
         - upx --best --lzma -v --no-progress "{{ .Path }}"
@@ -50,8 +50,8 @@ builds:
       - linux
     goarch:
       - arm64
-  - id: casaos-cli-arm-7
-    binary: build/sysroot/usr/bin/casaos-cli
+  - id: 6dainas-cli-arm-7
+    binary: build/sysroot/usr/bin/6dainas-cli
     hooks:
       post:
         - upx --best --lzma -v --no-progress "{{ .Path }}"
@@ -73,8 +73,8 @@ builds:
       - arm
     goarm:
       - "7"
-  - id: casaos-cli-riscv64
-    binary: build/sysroot/usr/bin/casaos-cli
+  - id: 6dainas-cli-riscv64
+    binary: build/sysroot/usr/bin/6dainas-cli
     env:
       - CC=riscv64-linux-gnu-gcc
     ldflags:
@@ -94,12 +94,12 @@ builds:
 archives:
   - name_template: >-
       {{ .Os }}-{{- if eq .Arch "arm" }}arm-7{{- else }}{{ .Arch }}{{- end }}-{{ .ProjectName }}-v{{ .Version }}
-    id: casaos-cli
+    id: 6dainas-cli
     builds:
-      - casaos-cli-amd64
-      - casaos-cli-arm64
-      - casaos-cli-arm-7
-      - casaos-cli-riscv64
+      - 6dainas-cli-amd64
+      - 6dainas-cli-arm64
+      - 6dainas-cli-arm-7
+      - 6dainas-cli-riscv64
     files:
       - build/**/*
 checksum:

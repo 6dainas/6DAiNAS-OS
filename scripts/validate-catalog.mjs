@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { accessProblems, imageProblems } from './lib/catalog-policy.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // The UI workspace owns js-yaml; resolving from its package works both with
@@ -14,6 +15,8 @@ const dataCatalog = path.join(root, 'data/app-store-catalog')
 const embeddedCatalog = path.join(root, 'services/app-store-api')
 const composeNames = new Set(['docker-compose.yml', 'docker-compose.yaml'])
 const failures = []
+// Apps that may ask for more access than a normal container, each with a reason (#38).
+const approvals = JSON.parse(fs.readFileSync(path.join(root, 'scripts/catalog-approvals.json'), 'utf8'))
 
 function listComposeFiles(directory) {
   const appsDirectory = path.join(directory, 'Apps')
@@ -144,6 +147,9 @@ function validateCatalog(catalog, categories) {
     for (const problem of credentialProblems(app, fs.readFileSync(file, 'utf8'), manifest)) {
       failures.push(`${label}: ${problem}`)
     }
+    for (const problem of [...accessProblems(app, manifest, approvals), ...imageProblems(manifest)]) {
+      failures.push(`${label}: ${problem}`)
+    }
 
     if (manifest.name) {
       const duplicates = names.get(manifest.name) ?? []
@@ -172,6 +178,10 @@ for (const [relativePath, dataFile] of dataByRelativePath) {
   } else if (!fs.readFileSync(dataFile).equals(fs.readFileSync(embeddedFile))) {
     failures.push(`catalog copies differ: ${relativePath}`)
   }
+}
+const catalogApps = new Set(dataFiles.map((file) => path.basename(path.dirname(file))))
+for (const app of Object.keys(approvals)) {
+  if (!catalogApps.has(app)) failures.push(`scripts/catalog-approvals.json: ${app} is not in the catalog`)
 }
 for (const relativePath of embeddedByRelativePath.keys()) {
   if (!dataByRelativePath.has(relativePath)) failures.push(`data catalog missing ${relativePath}`)

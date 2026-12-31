@@ -10,7 +10,7 @@ set -euo pipefail
 # shellcheck disable=SC1091
 . "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
 
-BASEDIR="/home/sixdainas/6DAiNAS-OS"
+BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SERVICES_DIR="$BASEDIR/services"
 RUNDIR="${SIXDAINAS_RUNTIME_DIR}"
 LOGDIR="${SIXDAINAS_LOG_DIR}"
@@ -60,7 +60,7 @@ declare -A IS_DEPENDENCY=(
 
 get_pid() {
   local binary="$1"
-  pgrep -f "$SERVICES_DIR/[a-z-]*/bin/$binary" 2>/dev/null | head -1 || true
+  pgrep -f "^$SERVICES_DIR/[a-z-]*/bin/$binary( |\$)" 2>/dev/null | head -1 || true
 }
 
 is_alive() {
@@ -91,7 +91,7 @@ wait_for_url() {
   while [[ ! -f "$url_file" || ! -s "$url_file" ]]; do
     (( elapsed >= timeout )) && return 1
     sleep 1
-    (( elapsed++ ))
+    elapsed=$(( elapsed + 1 ))
   done
   return 0
 }
@@ -101,7 +101,7 @@ restart_service() {
   local bin_path="$SERVICES_DIR/$name/bin/$binary"
 
   if [[ ! -f "$bin_path" ]]; then
-    wlog "ERROR" "$name: binary not found at $bin_path — cannot restart"
+    wlog "ERROR" "$name: binary not found at $bin_path — run service-manager.sh build"
     return 1
   fi
 

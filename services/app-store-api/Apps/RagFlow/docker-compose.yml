@@ -1191,7 +1191,7 @@ services:
       timeout: 5s
       interval: 10s
       retries: 5
-    image: infiniflow/sandbox-executor-manager:latest
+    image: infiniflow/sandbox-executor-manager:latest@sha256:fe923aa5d077d2eebdd91792535f39085604a8472cbfe51db95d21d7758fc6e6
     ports:
       - target: 9385
         host_ip: 127.0.0.1

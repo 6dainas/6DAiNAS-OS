@@ -38,7 +38,6 @@ export default {
 			syncBaseURL: "",
 			isSyncInstalled: false,
 			isSyncRunning: false,
-			syncPort: "",
 			syncId: ""
 		}
 	},
@@ -61,41 +60,13 @@ export default {
 
 	methods: {
 		async checkSyncStatus() {
-			// const res = await this.$api.sys.getSystemApps()
-			const listRes = await this.$api.container.getMyAppList();
-			const systemApps = listRes.data ? listRes.data.data.casaos_apps : [];
-			const is8384SyncInstalled = systemApps.some(app => {
-				return app.image.includes('syncthing') && app.port === 8384
-			})
-			if (is8384SyncInstalled) {
-				this.isSyncInstalled = true
-				this.syncBaseURL = `http://${this.$baseIp}:8384`
-				this.syncPort = 8384
-				this.syncId = systemApps.find(app => {
-					return app.image.includes('syncthing') && app.port === 8384
-				}).port
-				this.isSyncRunning = systemApps.some(app => {
-					return app.image.includes('syncthing') && app.port === 8384 && app.state === 'running'
-				})
-			} else {
-				this.isSyncInstalled = systemApps.some(app => {
-					return app.image.includes('syncthing')
-				})
-				if (this.isSyncInstalled) {
-					this.isSyncRunning = systemApps.some(app => {
-						return app.image.includes('syncthing') && app.state === "running"
-					})
-					this.syncPort = systemApps.find(app => {
-						return app.image.includes('syncthing')
-					}).port
-					this.syncId = systemApps.find(app => {
-						return app.image.includes('syncthing')
-					}).id
-					this.syncBaseURL = `http://${this.$baseIp}:${this.syncPort}`
-				}
-			}
-
-
+			const apps = await this.$openAPI.appGrid.getAppGrid().then(res => res.data.data || []).catch(() => [])
+			const syncApps = apps.filter(app => app.app_type === 'v2app' && app.image?.includes('syncthing'))
+			const app = syncApps.find(({ port }) => String(port) === '8384') || syncApps[0]
+			this.isSyncInstalled = Boolean(app)
+			this.isSyncRunning = app?.status === 'running'
+			this.syncId = app?.name || ''
+			this.syncBaseURL = app ? `${app.scheme || 'http'}://${app.hostname || this.$baseIp}:${app.port}` : ''
 		},
 		async openSyncPanel() {
 			await this.checkSyncStatus()
@@ -117,21 +88,17 @@ export default {
 								message: this.$t(`Starting Syncthing...`),
 								type: 'is-white'
 							})
-							this.$api.container.updateState(this.syncId, "start").then((res) => {
-								this.isStarting = false
-								if (res.data.success == 200) {
-									this.$EventBus.$emit(events.RELOAD_APP_LIST);
-									setTimeout(() => {
-										close()
-										window.open(this.syncBaseURL, '_blank');
-
-									}, 2000)
-								} else {
-									this.$buefy.toast.open({
-										message: this.$t(`Failed to start, please try again.`),
-										type: 'is-danger'
-									})
-								}
+							this.$openAPI.appManagement.compose.setComposeAppStatus(this.syncId, "start").then(() => {
+								this.$EventBus.$emit(events.RELOAD_APP_LIST);
+								setTimeout(() => {
+									close()
+									window.open(this.syncBaseURL, '_blank');
+								}, 2000)
+							}).catch(() => {
+								this.$buefy.toast.open({
+									message: this.$t(`Failed to start, please try again.`),
+									type: 'is-danger'
+								})
 							})
 						}
 					})

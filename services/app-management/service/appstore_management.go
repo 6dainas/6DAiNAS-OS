@@ -632,8 +632,29 @@ func (a *AppStoreManagement) IsUpdateAvailableWith(composeApp *ComposeApp, store
 		// match means no update available
 		return !match, nil
 	}
+	storeMainService, err := storeComposeApp.MainService()
+	if err != nil {
+		return false, err
+	}
+	if followsPinnedTag(mainService.Image, storeMainService.Image) {
+		return false, nil
+	}
 	storeTag, err := storeComposeApp.MainTag()
 	return currentTag != storeTag, err
+}
+
+// followsPinnedTag reports whether an installed image follows the same tag that
+// the store has since pinned to a digest ("app:latest" and
+// "app:latest@sha256:..."). Such an app keeps following its tag: the image it
+// runs may be newer than the pinned one, and an update must not go back.
+func followsPinnedTag(localImage, storeImage string) bool {
+	reference, _, pinned := strings.Cut(storeImage, "@")
+	if !pinned || strings.Contains(localImage, "@") {
+		return false
+	}
+	localName, localTag := docker.ExtractImageAndTag(localImage)
+	storeName, storeTag := docker.ExtractImageAndTag(reference)
+	return localName == storeName && localTag == storeTag
 }
 
 func (a *AppStoreManagement) IsUpdating(appID string) bool {

@@ -69,7 +69,7 @@ var healthcheckLogsCmd = &cobra.Command{
 		}
 
 		if outDir == "" {
-			outDir, err = os.MkdirTemp("", "casaos-cli-*")
+			outDir, err = os.MkdirTemp("", "6dainas-cli-*")
 			if err != nil {
 				return err
 			}
