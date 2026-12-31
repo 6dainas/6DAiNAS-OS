@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func openTestDb(t *testing.T, dir string) {
+func openTestDb(t *testing.T, dir string) *gorm.DB {
 	t.Helper()
 	gdb = nil
 	db, err := GetDb(dir)
@@ -21,6 +21,7 @@ func openTestDb(t *testing.T, dir string) {
 		}
 		gdb = nil
 	})
+	return db
 }
 
 // #53: every connection waits for locks and uses the write-ahead log.
