@@ -17,6 +17,9 @@ readonly endpoint=${SIXDAINAS_AI_ENDPOINT:-http://127.0.0.1:11435}
 readonly retry_command='sudo 6dainas-ai-retry'
 readonly lock_file=${SIXDAINAS_AI_LOCK_FILE:-/run/lock/6dainas-ai-provision.lock}
 readonly phase_timeout_seconds=900
+# The runtime image is a 3.3 GB download, too much for the phase deadline on an
+# ordinary home connection. It gets its own limit: an hour allows about 1 MB/s.
+readonly image_pull_timeout_seconds=3600
 
 phase_started=${SECONDS}
 
@@ -238,6 +241,25 @@ check_host_resources() {
     [[ ${model_free_kib} -ge 2097152 ]]
 }
 
+# Downloads the runtime image and shows Docker's progress. Dropped connections
+# are retried within one overall limit. Returns 124 when that limit is reached.
+pull_image() {
+    local started=${SECONDS} remaining status=1 attempt
+    for attempt in 1 2 3; do
+        remaining=$((image_pull_timeout_seconds - (SECONDS - started)))
+        ((remaining > 0)) || return 124
+        status=0
+        timeout --foreground --kill-after=10s "${remaining}s" \
+            docker image pull "${image}" || status=$?
+        case ${status} in
+            0) return 0 ;;
+            124|137) return 124 ;;
+        esac
+        ((attempt == 3)) || sleep $((attempt * 5))
+    done
+    return "${status}"
+}
+
 pull_model() {
     local attempt response remaining request_timeout
     response=$(mktemp "${state_dir}/.pull-response.XXXXXXXX")
@@ -457,19 +479,20 @@ fi
 
 write_status provisioning offline missing pulling_runtime
 if ! docker image inspect "${image}" >/dev/null 2>&1; then
-    pulled=0
-    for attempt in 1 2 3; do
-        if bounded_timeout 480 docker image pull "${image}" >/dev/null; then
-            pulled=1
-            break
-        fi
-        phase_remaining >/dev/null || break
-        sleep $((attempt * 5))
-    done
-    if [[ ${pulled} -ne 1 ]]; then
+    printf 'Downloading the local AI runtime (about 3.3 GB). This can take a while on a slow connection.\n'
+    pull_status=0
+    pull_image || pull_status=$?
+    # The rest of the phase keeps its full time after a long download.
+    phase_started=${SECONDS}
+    if [[ ${pull_status} -ne 0 ]]; then
         write_status runtime_missing offline missing image_pull_failed
-        printf 'Failed to pull the pinned Ollama CPU image. Retry with: %s\n' \
-            "${retry_command}" >&2
+        if [[ ${pull_status} -eq 124 ]]; then
+            printf 'The local AI runtime download did not finish within %s minutes. Download it without a time limit, then retry:\n  sudo docker pull %s\n  %s\n' \
+                "$((image_pull_timeout_seconds / 60))" "${image}" "${retry_command}" >&2
+        else
+            printf 'Failed to pull the pinned Ollama CPU image; Docker reported the reason above. Retry with: %s\n' \
+                "${retry_command}" >&2
+        fi
         if [[ ${network_created} -eq 1 && $(network_owner) == ollama-cpu-network ]]; then
             docker network rm "${SIXDAINAS_OLLAMA_NETWORK}" >/dev/null 2>&1 || true
         fi
