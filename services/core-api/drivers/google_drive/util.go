@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
@@ -12,14 +13,17 @@ import (
 	"github.com/IceWhaleTech/CasaOS/model"
 	"github.com/IceWhaleTech/CasaOS/pkg/utils"
 	"github.com/go-resty/resty/v2"
-	log "github.com/sirupsen/logrus"
 	"go.uber.org/zap"
 )
 
+// OAuth app credentials, set at build time (scripts/release/build-binaries.sh).
 var (
-	client_id     = "private build"
-	client_secret = "private build"
+	ClientID     = ""
+	ClientSecret = ""
 )
+
+// Configured reports whether this build can sign in to Google Drive.
+func Configured() bool { return base.OAuthConfigured(ClientID, ClientSecret) }
 
 // do others that not defined in Driver interface
 
@@ -33,12 +37,13 @@ func (d *GoogleDrive) getRefreshToken() error {
 			"client_secret": d.ClientSecret,
 			"code":          d.Code,
 			"grant_type":    "authorization_code",
-			"redirect_uri":  "https://cloudoauth.files.casaos.app",
+			"redirect_uri":  base.OAuthRelayURL,
 		}).Post(url)
 	if err != nil {
 		return err
 	}
-	logger.Info("get refresh token", zap.String("res", res.String()))
+	// Never log the body: it holds the access and refresh tokens (#21).
+	logger.Info("exchanged OAuth code", zap.Int("status", res.StatusCode()))
 	if e.Error != "" {
 		return fmt.Errorf("%s", e.Error)
 	}
@@ -60,7 +65,8 @@ func (d *GoogleDrive) refreshToken() error {
 	if err != nil {
 		return err
 	}
-	log.Debug(res.String())
+	// Never log the body: it holds the access and refresh tokens (#21).
+	logger.Info("refreshed access token", zap.Int("status", res.StatusCode()))
 	if e.Error != "" {
 		return fmt.Errorf("%s", e.Error)
 	}
@@ -157,10 +163,10 @@ func (d *GoogleDrive) chunkUpload(ctx context.Context, stream model.FileStreamer
 }
 func GetConfig() GoogleDrive {
 	config := GoogleDrive{}
-	config.ClientID = client_id
-	config.ClientSecret = client_secret
+	config.ClientID = ClientID
+	config.ClientSecret = ClientSecret
 	config.RootFolderID = "root"
-	config.AuthUrl = "https://accounts.google.com/o/oauth2/auth/oauthchooseaccount?response_type=code&client_id=" + client_id + "&redirect_uri=https%3A%2F%2Fcloudoauth.files.casaos.app&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdrive&access_type=offline&approval_prompt=force&state=${HOST}%2Fv1%2Frecover%2FGoogleDrive&service=lso&o2v=1&flowName=GeneralOAuthFlow"
+	config.AuthUrl = "https://accounts.google.com/o/oauth2/auth/oauthchooseaccount?response_type=code&client_id=" + url.QueryEscape(ClientID) + "&redirect_uri=" + url.QueryEscape(base.OAuthRelayURL) + "&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdrive&access_type=offline&approval_prompt=force&state=${HOST}%2Fv1%2Frecover%2FGoogleDrive&service=lso&o2v=1&flowName=GeneralOAuthFlow"
 	config.Icon = "./img/driver/GoogleDrive.svg"
 
 	return config

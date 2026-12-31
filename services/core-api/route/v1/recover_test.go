@@ -11,6 +11,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/IceWhaleTech/CasaOS/drivers/base"
+	"github.com/IceWhaleTech/CasaOS/drivers/dropbox"
+	"github.com/IceWhaleTech/CasaOS/drivers/google_drive"
+	"github.com/IceWhaleTech/CasaOS/drivers/onedrive"
 	"github.com/IceWhaleTech/CasaOS/model"
 	"github.com/IceWhaleTech/CasaOS/pkg/oauthstate"
 	"github.com/labstack/echo/v4"
@@ -96,7 +100,51 @@ func TestRecoverCallbackEscapesErrorsAndAllowsNoOtherScript(t *testing.T) {
 	}
 }
 
+// configureOAuth gives the build credentials and a relay for one test.
+func configureOAuth(t *testing.T, relay, clientID string) {
+	t.Helper()
+	vars := []*string{
+		&base.OAuthRelayURL,
+		&google_drive.ClientID, &google_drive.ClientSecret,
+		&dropbox.ClientID, &dropbox.ClientSecret,
+		&onedrive.ClientID, &onedrive.ClientSecret,
+	}
+	for i, v := range vars {
+		old := *v
+		t.Cleanup(func() { *v = old })
+		*v = clientID
+		if i == 0 {
+			*v = relay
+		}
+	}
+}
+
+// A build without its own OAuth apps or relay offers no cloud drives, rather
+// than sending people through someone else's (#21).
+func TestDriverListIsEmptyWithoutOwnOAuthApps(t *testing.T) {
+	for _, tc := range []struct{ name, relay, clientID string }{
+		{"default build", "", ""},
+		{"no relay", "", "id"},
+		{"plain http relay", "http://relay.example", "id"},
+		{"no credentials", "https://relay.example", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			configureOAuth(t, tc.relay, tc.clientID)
+			rec := httptest.NewRecorder()
+			if err := ListDriverInfo(echo.New().NewContext(httptest.NewRequest(http.MethodGet, "/v1/driver", nil), rec)); err != nil {
+				t.Fatal(err)
+			}
+			// The UI reads .length, so it must be [] and not null.
+			if !strings.Contains(rec.Body.String(), `"data":[]`) {
+				t.Fatalf("body = %s", rec.Body)
+			}
+		})
+	}
+}
+
 func TestDriverListBindsAStateToEachAuthURL(t *testing.T) {
+	const relay = "https://relay.example/cb"
+	configureOAuth(t, relay, "own-app")
 	e := echo.New()
 	req := httptest.NewRequest(http.MethodGet, "/v1/driver", nil)
 	req.Header.Set("user_id", "1")
@@ -119,6 +167,12 @@ func TestDriverListBindsAStateToEachAuthURL(t *testing.T) {
 		u, err := url.Parse(d.AuthUrl)
 		if err != nil {
 			t.Fatalf("%s: %v", d.Name, err)
+		}
+		if got := u.Query().Get("redirect_uri"); got != relay {
+			t.Fatalf("%s: redirect_uri = %q", d.Name, got)
+		}
+		if got := u.Query().Get("client_id"); got != "own-app" {
+			t.Fatalf("%s: client_id = %q", d.Name, got)
 		}
 		// The relay redirects to "<state>/?code=…"; the state must end in
 		// /v1/recover/<type>/<32 hex>.

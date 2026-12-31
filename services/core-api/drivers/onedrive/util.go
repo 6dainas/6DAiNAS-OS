@@ -3,6 +3,7 @@ package onedrive
 import (
 	"errors"
 	"fmt"
+	"net/url"
 
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS/drivers/base"
@@ -10,10 +11,14 @@ import (
 	"go.uber.org/zap"
 )
 
+// OAuth app credentials, set at build time (scripts/release/build-binaries.sh).
 var (
-	client_id     = "private build"
-	client_secret = "private build"
+	ClientID     = ""
+	ClientSecret = ""
 )
+
+// Configured reports whether this build can sign in to OneDrive.
+func Configured() bool { return base.OAuthConfigured(ClientID, ClientSecret) }
 
 var onedriveHostMap = map[string]Host{
 	"global": {
@@ -81,7 +86,8 @@ func (d *Onedrive) getRefreshToken() error {
 	if err != nil {
 		return err
 	}
-	logger.Info("get refresh token", zap.String("res", res.String()))
+	// Never log the body: it holds the access and refresh tokens (#21).
+	logger.Info("exchanged OAuth code", zap.Int("status", res.StatusCode()))
 	if e.Error != "" {
 		return fmt.Errorf("%s", e.ErrorDescription)
 	}
@@ -107,7 +113,8 @@ func (d *Onedrive) _refreshToken() error {
 	if err != nil {
 		return err
 	}
-	logger.Info("get refresh token", zap.String("res", res.String()))
+	// Never log the body: it holds the access and refresh tokens (#21).
+	logger.Info("refreshed access token", zap.Int("status", res.StatusCode()))
 	if e.Error != "" {
 		return fmt.Errorf("%s", e.ErrorDescription)
 	}
@@ -148,13 +155,13 @@ func (d *Onedrive) Request(url string, method string, callback base.ReqCallback,
 
 func GetConfig() Onedrive {
 	config := Onedrive{}
-	config.ClientID = client_id
-	config.ClientSecret = client_secret
+	config.ClientID = ClientID
+	config.ClientSecret = ClientSecret
 	config.RootFolderID = "/"
-	config.AuthUrl = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=" + client_id + "&response_type=code&redirect_uri=https%3A%2F%2Fcloudoauth.files.casaos.app&scope=offline_access+files.readwrite.all&state=${HOST}%2Fv1%2Frecover%2FOnedrive"
+	config.AuthUrl = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=" + url.QueryEscape(ClientID) + "&response_type=code&redirect_uri=" + url.QueryEscape(base.OAuthRelayURL) + "&scope=offline_access+files.readwrite.all&state=${HOST}%2Fv1%2Frecover%2FOnedrive"
 	config.Icon = "./img/driver/OneDrive.svg"
 	config.Region = "global"
-	config.RedirectUri = "https://cloudoauth.files.casaos.app"
+	config.RedirectUri = base.OAuthRelayURL
 
 	return config
 }

@@ -208,7 +208,6 @@ services/app-management/service/appstore.go   — store paths
 | Item | Reason |
 |------|--------|
 | Go module paths (`github.com/IceWhaleTech/CasaOS-*`) | Breaking module resolution, 500+ import references |
-| OAuth redirect URIs (`cloudoauth.files.casaos.app`) | Registered with Google/Dropbox/OneDrive |
 | Third-party Docker images (`icewhaletech/*`) | External vendor images |
 | App Store catalog Docker compose files | External community content |
 
