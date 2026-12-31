@@ -380,3 +380,43 @@ func TestProviderTimeoutIsSafelyClassified(t *testing.T) {
 		t.Fatalf("expected safe timeout classification, got %v", err)
 	}
 }
+
+// Ollama's /api/tags reports digests as bare hex, without the sha256: prefix.
+func TestStatusAcceptsBareHexDigestFromOllama(t *testing.T) {
+	bare := strings.TrimPrefix(defaultModelDigest, "sha256:")
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		switch request.URL.Path {
+		case "/api/tags":
+			_, _ = writer.Write([]byte(`{"models":[{"name":"qwen3:0.6b","digest":"` + bare + `","size":523456789}]}`))
+		case "/api/version":
+			_, _ = writer.Write([]byte(`{"version":"0.11.4"}`))
+		default:
+			writer.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer server.Close()
+	cfg := DefaultConfig()
+	cfg.Endpoint = server.URL
+	normalized, err := normalizeConfig(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := newOllamaClient(normalized)
+	service := newService(normalized, client, verifiedProvision())
+	status := service.Status(context.Background())
+	if status.State != "ready" || !status.Ready || len(status.AvailableModels) != 1 || status.AvailableModels[0].Digest != defaultModelDigest {
+		t.Fatalf("unexpected status: %+v", status)
+	}
+	if verifyErr := client.verifyModel(context.Background(), cfg.Model, normalized.ModelDigest); verifyErr != nil {
+		t.Fatalf("verifyModel refused the bare-hex digest: %+v", verifyErr)
+	}
+}
+
+func TestSafeDigestRejectsMalformedValues(t *testing.T) {
+	for _, value := range []string{"", "sha256:", "abc", strings.Repeat("g", 64), "sha512:" + strings.Repeat("a", 64)} {
+		if got := safeDigest(value); got != "" {
+			t.Fatalf("safeDigest(%q) = %q, want empty", value, got)
+		}
+	}
+}
