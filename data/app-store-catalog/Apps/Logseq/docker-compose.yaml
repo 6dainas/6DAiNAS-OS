@@ -17,7 +17,6 @@ services:
       - target: 12315
         published: "12315"
         protocol: tcp
-    privileged: true
     restart: unless-stopped
     volumes:
       - type: bind

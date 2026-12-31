@@ -23,7 +23,6 @@ services:
         protocol: tcp
     init: true
     restart: unless-stopped
-    privileged: true
     command:
       - /bin/bash
       - -c
