@@ -12,13 +12,14 @@ package service
 
 import (
 	"context"
-	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"io"
 	"os"
 	"path/filepath"
-	"strings"
+	"slices"
 	"sync"
 	"time"
+
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS/model"
@@ -27,9 +28,72 @@ import (
 	"go.uber.org/zap"
 )
 
-var FileQueue sync.Map
+// The copies and moves the user started run one after another. API handlers,
+// the copy itself, the progress check and the notifier all use the queue at
+// once, so it is only reachable through the functions below.
+var (
+	opMu    sync.Mutex
+	opQueue []fileOperation
+)
 
-var OpStrArr []string
+type fileOperation struct {
+	id      string
+	started bool
+	model.FileOperate
+}
+
+// AddFileOperation puts op at the end of the queue and reports whether it is
+// the only one, in which case the caller has to start it.
+func AddFileOperation(id string, op model.FileOperate) bool {
+	opMu.Lock()
+	defer opMu.Unlock()
+	opQueue = append(opQueue, fileOperation{id: id, FileOperate: op})
+	return len(opQueue) == 1
+}
+
+// CancelFileOperation takes an operation, or with id "0" all of them, out of
+// the queue. One that is already running still runs to its end.
+func CancelFileOperation(id string) {
+	opMu.Lock()
+	defer opMu.Unlock()
+	opQueue = slices.DeleteFunc(opQueue, func(op fileOperation) bool { return id == "0" || op.id == id })
+}
+
+// FileOperations returns a copy of the queue.
+func FileOperations() []fileOperation {
+	opMu.Lock()
+	defer opMu.Unlock()
+	ops := slices.Clone(opQueue)
+	for i := range ops {
+		ops[i].Item = slices.Clone(ops[i].Item)
+	}
+	return ops
+}
+
+// updateFileOperation changes the queued operation id, if it is still there.
+func updateFileOperation(id string, change func(op *fileOperation)) {
+	opMu.Lock()
+	defer opMu.Unlock()
+	for i := range opQueue {
+		if opQueue[i].id == id {
+			change(&opQueue[i])
+		}
+	}
+}
+
+// takeFinishedFileOperations removes the finished operations from the queue.
+func takeFinishedFileOperations() []fileOperation {
+	opMu.Lock()
+	defer opMu.Unlock()
+	var finished []fileOperation
+	opQueue = slices.DeleteFunc(opQueue, func(op fileOperation) bool {
+		if op.Finished {
+			finished = append(finished, op)
+		}
+		return op.Finished
+	})
+	return finished
+}
 
 type reader struct {
 	ctx context.Context
@@ -81,105 +145,94 @@ func (w *writer) Write(p []byte) (n int, err error) {
 	}
 }
 
-func FileOperate(k string) {
-	list, ok := FileQueue.Load(k)
-	if !ok {
-		return
-	}
-
-	temp := list.(model.FileOperate)
-	if temp.ProcessedSize > 0 {
-		return
-	}
-	for i := 0; i < len(temp.Item); i++ {
-		v := temp.Item[i]
-		if temp.Type == "move" {
-			lastPath := v.From[strings.LastIndex(v.From, "/")+1:]
-			if !file.CheckNotExist(temp.To + "/" + lastPath) {
-				if temp.Style == "skip" {
-					temp.Item[i].Finished = true
+// runFileOperation copies or moves every item of op.
+func runFileOperation(op fileOperation) {
+	for i, v := range op.Item {
+		var err error
+		switch op.Type {
+		case "copy":
+			err = file.CopyDir(v.From, op.To, op.Style)
+		case "move":
+			target := filepath.Join(op.To, filepath.Base(v.From))
+			if !file.CheckNotExist(target) {
+				if op.Style == "skip" {
+					updateFileOperation(op.id, func(op *fileOperation) { op.Item[i].Finished = true })
 					continue
-				} else {
-					os.RemoveAll(temp.To + "/" + lastPath)
+				}
+				if err = os.RemoveAll(target); err != nil {
+					break
 				}
 			}
-			err := file.CopyDir(v.From, temp.To, temp.Style)
-			if err == nil {
+			// The source goes only once all of it has been copied: with a
+			// full disk or an unreadable file it has to stay.
+			if err = file.CopyDir(v.From, op.To, op.Style); err == nil {
 				err = os.RemoveAll(v.From)
-				if err != nil {
-					logger.Error("file move error", zap.Any("err", err))
-					err = file.MoveFile(v.From, temp.To+"/"+lastPath)
-					if err != nil {
-						logger.Error("MoveFile error", zap.Any("err", err))
-						continue
-					}
-
-				}
 			}
-
-		} else if temp.Type == "copy" {
-			err := file.CopyDir(v.From, temp.To, temp.Style)
-			if err != nil {
-				continue
-			}
-		} else {
-			continue
 		}
-
+		if err != nil {
+			logger.Error("file operation failed", zap.String("type", op.Type), zap.String("from", v.From), zap.String("to", op.To), zap.Error(err))
+		}
 	}
-	temp.Finished = true
-	FileQueue.Store(k, temp)
 }
 
+// ExecOpFile starts the first operation in the queue, unless it already runs.
 func ExecOpFile() {
-	len := len(OpStrArr)
-	if len == 0 {
+	opMu.Lock()
+	if len(opQueue) == 0 || opQueue[0].started {
+		opMu.Unlock()
 		return
 	}
-	if len > 1 {
-		len = 1
-	}
-	for i := 0; i < len; i++ {
-		// Tracked, so a shutdown waits for the copy or move (#33).
-		k := OpStrArr[i]
-		platform.Go(context.Background(), "file operation", func(context.Context) { FileOperate(k) })
-	}
+	opQueue[0].started = true
+	op := opQueue[0]
+	op.Item = slices.Clone(op.Item)
+	opMu.Unlock()
+
+	// Tracked, so a shutdown waits for the copy or move (#33).
+	platform.Go(context.Background(), "file operation", func(context.Context) {
+		runFileOperation(op)
+		updateFileOperation(op.id, func(op *fileOperation) { op.Finished = true })
+	})
 }
 
-// file move or copy and send notify
+// CheckFileStatus keeps the progress of the running operation up to date
+// until the queue is empty.
 func CheckFileStatus() {
 	for {
-		if len(OpStrArr) == 0 {
+		ops := FileOperations()
+		if len(ops) == 0 {
 			return
 		}
-		for _, v := range OpStrArr {
-			var total int64 = 0
-			item, ok := FileQueue.Load(v)
-			if !ok {
-				continue
+		for _, op := range ops {
+			if op.started && !op.Finished {
+				checkProgress(op)
 			}
-			temp := item.(model.FileOperate)
-			for i := 0; i < len(temp.Item); i++ {
-				if !temp.Item[i].Finished {
-					size, err := file.GetFileOrDirSize(temp.To + "/" + filepath.Base(temp.Item[i].From))
-					if err != nil {
-						continue
-					}
-					temp.Item[i].ProcessedSize = size
-					if size == temp.Item[i].Size {
-						temp.Item[i].Finished = true
-					}
-					total += size
-				} else {
-					total += temp.Item[i].ProcessedSize
-				}
-			}
-			temp.ProcessedSize = total
-			FileQueue.Store(v, temp)
 		}
 		time.Sleep(time.Second * 3)
 	}
 }
+
+func checkProgress(op fileOperation) {
+	sizes := make([]int64, len(op.Item))
+	for i, item := range op.Item {
+		if item.Finished {
+			sizes[i] = item.ProcessedSize
+			continue
+		}
+		size, err := file.GetFileOrDirSize(filepath.Join(op.To, filepath.Base(item.From)))
+		if err == nil {
+			sizes[i] = size
+		}
+	}
+	updateFileOperation(op.id, func(op *fileOperation) {
+		op.ProcessedSize = 0
+		for i := range op.Item {
+			op.Item[i].ProcessedSize = sizes[i]
+			op.Item[i].Finished = op.Item[i].Finished || sizes[i] == op.Item[i].Size
+			op.ProcessedSize += sizes[i]
+		}
+	})
+}
+
 func IsMounted(path string) bool {
 	mounted, _ := mountinfo.Mounted(path)
 	if mounted {

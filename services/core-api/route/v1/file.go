@@ -14,7 +14,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
@@ -353,17 +352,10 @@ func DirPath(ctx echo.Context) error {
 	}
 	// Hide the files or folders in operation
 	fileQueue := make(map[string]string)
-	if len(service.OpStrArr) > 0 {
-		for _, v := range service.OpStrArr {
-			v, ok := service.FileQueue.Load(v)
-			if !ok {
-				continue
-			}
-			vt := v.(model.FileOperate)
-			for _, i := range vt.Item {
-				lastPath := i.From[strings.LastIndex(i.From, "/")+1:]
-				fileQueue[vt.To+"/"+lastPath] = i.From
-			}
+	for _, op := range service.FileOperations() {
+		for _, i := range op.Item {
+			lastPath := i.From[strings.LastIndex(i.From, "/")+1:]
+			fileQueue[op.To+"/"+lastPath] = i.From
 		}
 	}
 
@@ -601,63 +593,6 @@ func PostFileUpload(ctx echo.Context) error {
 	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }
 
-func PostFileOctet(ctx echo.Context) error {
-	content_length := ctx.Request().ContentLength
-	if content_length <= 0 || content_length > 1024*1024*1024*2*1024 {
-		log.Printf("content_length error\n")
-		return ctx.JSON(http.StatusBadRequest, model.Result{Success: common_err.CLIENT_ERROR, Message: common_err.GetMsg(common_err.CLIENT_ERROR), Data: "content_length error"})
-	}
-	content_type_, has_key := ctx.Request().Header["Content-Type"]
-	if !has_key {
-		log.Printf("Content-Type error\n")
-		return ctx.JSON(http.StatusBadRequest, model.Result{Success: common_err.CLIENT_ERROR, Message: common_err.GetMsg(common_err.CLIENT_ERROR), Data: "Content-Type error"})
-	}
-	if len(content_type_) != 1 {
-		log.Printf("Content-Type count error\n")
-		return ctx.JSON(http.StatusBadRequest, model.Result{Success: common_err.CLIENT_ERROR, Message: common_err.GetMsg(common_err.CLIENT_ERROR), Data: "Content-Type count error"})
-	}
-	content_type := content_type_[0]
-	const BOUNDARY string = "; boundary="
-	loc := strings.Index(content_type, BOUNDARY)
-	if loc == -1 {
-		log.Printf("Content-Type error, no boundary\n")
-		return ctx.JSON(http.StatusBadRequest, model.Result{Success: common_err.CLIENT_ERROR, Message: common_err.GetMsg(common_err.CLIENT_ERROR), Data: "Content-Type error, no boundary"})
-	}
-	boundary := []byte(content_type[(loc + len(BOUNDARY)):])
-	log.Printf("[%s]\n\n", boundary)
-	read_data := make([]byte, 1024*24)
-	var read_total int = 0
-	for {
-		file_header, file_data, err := file.ParseFromHead(read_data, read_total, append(boundary, []byte("\r\n")...), ctx.Request().Body)
-		if err != nil {
-			log.Printf("%v", err)
-		}
-		log.Printf("file :%s\n", file_header)
-		//
-		//os.OpenFile(path, os.O_WRONLY|os.O_CREATE, 0o644)
-		f, err := os.OpenFile(file_header["path"]+"/"+file_header["filename"], os.O_WRONLY|os.O_CREATE, 0o644)
-		if err != nil {
-			log.Printf("create file fail:%v\n", err)
-		}
-		f.Write(file_data)
-		file_data = nil
-
-		temp_data, reach_end, err := file.ReadToBoundary(boundary, ctx.Request().Body, f)
-		f.Close()
-		if err != nil {
-			log.Printf("%v\n", err)
-		}
-		if reach_end {
-			break
-		} else {
-			copy(read_data[0:], temp_data)
-			read_total = len(temp_data)
-			continue
-		}
-	}
-	return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
-}
-
 // @Summary copy or move file
 // @Produce  application/json
 // @Accept  application/json
@@ -724,9 +659,7 @@ func PostOperateFileOrDir(ctx echo.Context) error {
 	list.ProcessedSize = 0
 
 	uid := uuid.NewString()
-	service.FileQueue.Store(uid, list)
-	service.OpStrArr = append(service.OpStrArr, uid)
-	if len(service.OpStrArr) == 1 {
+	if service.AddFileOperation(uid, list) {
 		go service.ExecOpFile()
 		go service.CheckFileStatus()
 
@@ -856,22 +789,8 @@ func GetFileImage(ctx echo.Context) error {
 }
 
 func DeleteOperateFileOrDir(ctx echo.Context) error {
-	id := ctx.Param("id")
-	if id == "0" {
-		service.FileQueue = sync.Map{}
-		service.OpStrArr = []string{}
-	} else {
-
-		service.FileQueue.Delete(id)
-		tempList := []string{}
-		for _, v := range service.OpStrArr {
-			if v != id {
-				tempList = append(tempList, v)
-			}
-		}
-		service.OpStrArr = tempList
-
-	}
+	service.CancelFileOperation(ctx.Param("id"))
+	go service.ExecOpFile() // the cancelled one may have been first in line
 
 	go service.MyService.Notify().SendFileOperateNotify(true)
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})

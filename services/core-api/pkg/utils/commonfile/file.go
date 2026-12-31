@@ -275,57 +275,6 @@ func GetNoDuplicateFileName(fullPath string) string {
 	return fullPath
 }
 
-// Dir copies a whole directory recursively
-func CopyDir(src string, dst string, style string) error {
-	var err error
-	var srcinfo os.FileInfo
-
-	if srcinfo, err = os.Stat(src); err != nil {
-		return err
-	}
-	if !srcinfo.IsDir() {
-		if err = CopyFile(src, dst, style); err != nil {
-			fmt.Println(err)
-		}
-		return nil
-	}
-	// dstPath := dst
-	lastPath := src[strings.LastIndex(src, "/")+1:]
-	dst += "/" + lastPath
-	// for i := 0; Exists(dst); i++ {
-	// 	dst = dstPath + "/" + lastPath + strconv.Itoa(i+1)
-	// }
-	if Exists(dst) {
-		if style == "skip" {
-			return nil
-		}
-		os.Remove(dst)
-	}
-	if err = os.MkdirAll(dst, srcinfo.Mode()); err != nil {
-		return err
-	}
-
-	var fds []fs.DirEntry
-	if fds, err = os.ReadDir(src); err != nil {
-		return err
-	}
-	for _, fd := range fds {
-		srcfp := filepath.Join(src, fd.Name())
-		dstfp := dst // filepath.Join(dst, fd.Name())
-
-		if fd.IsDir() {
-			if err = CopyDir(srcfp, dstfp, style); err != nil {
-				fmt.Println(err)
-			}
-		} else {
-			if err = CopyFile(srcfp, dstfp, style); err != nil {
-				fmt.Println(err)
-			}
-		}
-	}
-	return nil
-}
-
 func WriteToPath(data []byte, path, name string) error {
 	fullPath := path
 	if strings.HasSuffix(path, "/") {
@@ -354,35 +303,6 @@ func WriteToFullPath(data []byte, fullPath string, perm fs.FileMode) error {
 	return err
 }
 
-// 最终拼接
-func SpliceFiles(dir, path string, length int, startPoint int) error {
-	fullPath := path
-
-	if err := IsNotExistCreateFile(fullPath); err != nil {
-		return err
-	}
-
-	file, _ := os.OpenFile(fullPath,
-		os.O_WRONLY|os.O_TRUNC|os.O_CREATE,
-		0o666,
-	)
-	defer file.Close()
-	bufferedWriter := bufio.NewWriter(file)
-	for i := 0; i < length+startPoint; i++ {
-		data, err := os.ReadFile(dir + "/" + strconv.Itoa(i+startPoint))
-		if err != nil {
-			return err
-		}
-		_, err = bufferedWriter.Write(data)
-		if err != nil {
-			return err
-		}
-	}
-
-	bufferedWriter.Flush()
-
-	return nil
-}
 func IsBrokenSymlink(path string) (bool, error) {
 	info, err := os.Lstat(path)
 	if err != nil {
@@ -463,52 +383,6 @@ func CommonPrefix(sep byte, paths ...string) string {
 	}
 
 	return string(c)
-}
-
-func GetFileOrDirSize(path string) (int64, error) {
-	fileInfo, err := os.Stat(path)
-	if err != nil {
-		return 0, err
-	}
-	if fileInfo.IsDir() {
-		return DirSizeB(path + "/")
-	}
-	return fileInfo.Size(), nil
-}
-
-// getFileSize get file size by path(B)
-func DirSizeB(path string) (int64, error) {
-	var size int64
-	err := filepath.Walk(path, func(_ string, info os.FileInfo, err error) error {
-		if !info.IsDir() {
-			size += info.Size()
-		}
-		return err
-	})
-	return size, err
-}
-
-func MoveFile(sourcePath, destPath string) error {
-	inputFile, err := os.Open(sourcePath)
-	if err != nil {
-		return fmt.Errorf("couldn't open source file: %s", err)
-	}
-	outputFile, err := os.Create(destPath)
-	if err != nil {
-		inputFile.Close()
-		return fmt.Errorf("couldn't open dest file: %s", err)
-	}
-	defer outputFile.Close()
-	_, err = io.Copy(outputFile, inputFile)
-	inputFile.Close()
-	if err != nil {
-		return fmt.Errorf("writing to output file failed: %s", err)
-	}
-	err = os.Remove(sourcePath)
-	if err != nil {
-		return fmt.Errorf("failed removing original file: %s", err)
-	}
-	return nil
 }
 
 func FindFirstFile(root string, filename string) string {
