@@ -1,0 +1,12 @@
+# Lowest test coverage CI accepts per Go module, in percent of statements,
+# generated code not counted (#56). Checked by scripts/ci/coverage-gate.py.
+# These are floors a little below what was reached in December 2026, not goals:
+# raise one when the tests of its module grow, never lower one.
+pkg/platform 73
+apps/cli 5
+services/gateway 40
+services/message-bus 37
+services/user-service 20
+services/core-api 31
+services/storage-service 16
+services/app-management 20

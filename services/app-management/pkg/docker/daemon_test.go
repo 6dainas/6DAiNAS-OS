@@ -8,6 +8,7 @@ import (
 )
 
 func TestCurrentArchitecture(t *testing.T) {
+	requireIntegration(t) // asks the Docker daemon
 	a, err := docker.CurrentArchitecture()
 	assert.NilError(t, err)
 	assert.Assert(t, a != "")

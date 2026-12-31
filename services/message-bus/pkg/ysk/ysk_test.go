@@ -2,6 +2,7 @@ package ysk_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -47,8 +48,6 @@ func TestUpdateProgress(t *testing.T) {
 	ws = wsService
 
 	yskService.Start(false)
-	// wait for the service to start
-	time.Sleep(1 * time.Second)
 
 	err := ysk.NewYSKCard(context.Background(), utils.ApplicationInstallProgress.WithTaskContent(
 		"jellyfin logo",
@@ -63,21 +62,11 @@ func TestUpdateProgress(t *testing.T) {
 	), mockPublish)
 	assert.NilError(t, err)
 
-	time.Sleep(1 * time.Second)
+	waitForCards(t, yskService, utils.ApplicationInstallProgress.Id)
 
-	cards, err := yskService.YskCardList(context.Background())
-	assert.NilError(t, err)
-	assert.Equal(t, len(cards), 1)
-
-	assert.NilError(t, err)
 	err = ysk.DeleteCard(context.Background(), utils.ApplicationInstallProgress.Id, mockPublish)
 	assert.NilError(t, err)
-
-	time.Sleep(1 * time.Second)
-
-	cards, err = yskService.YskCardList(context.Background())
-	assert.NilError(t, err)
-	assert.Equal(t, len(cards), 0)
+	waitForCards(t, yskService)
 }
 
 func TestLongAndShortNoticeInsert(t *testing.T) {
@@ -88,17 +77,30 @@ func TestLongAndShortNoticeInsert(t *testing.T) {
 	ws = wsService
 
 	yskService.Start(false)
-	// wait for the service to start
-	time.Sleep(1 * time.Second)
 
-	err := ysk.NewYSKCard(context.Background(), utils.ZimaOSDataStationNotice, mockPublish)
+	// Short notices are not stored. Events are handled in order, so once the
+	// long notice is there the short one has been handled too.
+	err := ysk.NewYSKCard(context.Background(), utils.ApplicationUpdateNotice, mockPublish)
 	assert.NilError(t, err)
-	err = ysk.NewYSKCard(context.Background(), utils.ApplicationUpdateNotice, mockPublish)
+	err = ysk.NewYSKCard(context.Background(), utils.ZimaOSDataStationNotice, mockPublish)
 	assert.NilError(t, err)
+	waitForCards(t, yskService, utils.ZimaOSDataStationNotice.Id)
+}
 
-	time.Sleep(1 * time.Second)
-
-	cards, err := yskService.YskCardList(context.Background())
-	assert.NilError(t, err)
-	assert.Equal(t, len(cards), 1)
+// waitForCards waits until exactly the cards with these ids are stored.
+func waitForCards(t *testing.T, yskService *service.YSKService, ids ...string) {
+	t.Helper()
+	var got []string
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		cards, err := yskService.YskCardList(context.Background())
+		assert.NilError(t, err)
+		got = nil
+		for _, card := range cards {
+			got = append(got, card.Id)
+		}
+		if slices.Equal(got, ids) {
+			return
+		}
+	}
+	t.Fatalf("stored cards = %v, want %v", got, ids)
 }

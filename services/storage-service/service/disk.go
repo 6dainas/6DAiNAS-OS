@@ -540,6 +540,10 @@ func (d *diskService) GetSerialAllFromDB() ([]model2.Volume, error) {
 }
 
 func (d *diskService) GetPersistentTypeByUUID(uuid string) string {
+	if uuid == "" { // gorm would drop the empty condition and match any disk
+		return PersistentTypeNone
+	}
+
 	// check if path is in database
 	var m model2.Volume
 

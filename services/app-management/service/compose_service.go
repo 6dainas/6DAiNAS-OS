@@ -106,8 +106,10 @@ func (s *ComposeService) Install(ctx context.Context, composeApp *ComposeApp) er
 	}
 
 	installStarted = true
+	recordInstall(appName)
 	platform.Go(ctx, "install app", func(ctx context.Context) {
 		defer s.installationInProgress.Delete(appName)
+		defer forgetInstall(appName)
 
 		go PublishEventWrapper(ctx, common.EventTypeAppInstallBegin, nil)
 

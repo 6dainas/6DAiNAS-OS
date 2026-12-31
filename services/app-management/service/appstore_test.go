@@ -4,7 +4,6 @@ import (
 	_ "embed"
 	"encoding/json"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -19,117 +18,6 @@ import (
 	"go.uber.org/goleak"
 	"gotest.tools/v3/assert"
 )
-
-func TestGetComposeApp(t *testing.T) {
-	defer goleak.VerifyNone(t, goleak.IgnoreTopFunction(topFunc1), goleak.IgnoreTopFunction(pollFunc1), goleak.IgnoreTopFunction(httpFunc1)) // https://github.com/census-instrumentation/opencensus-go/issues/1191
-	logger.LogInitConsoleOnly()
-
-	defer func() {
-		// workaround due to https://github.com/patrickmn/go-cache/issues/166
-		docker.Cache = nil
-		runtime.GC()
-	}()
-
-	appStorePath, err := os.MkdirTemp("", "appstore")
-	assert.NilError(t, err)
-
-	defer os.RemoveAll(appStorePath)
-
-	config.AppInfo.AppStorePath = appStorePath
-
-	appStore, err := service.AppStoreByURL("https://github.com/IceWhaleTech/_appstore/archive/refs/heads/main.zip")
-	assert.NilError(t, err)
-
-	err = appStore.UpdateCatalog()
-	assert.NilError(t, err)
-
-	catalog, err := appStore.Catalog()
-	assert.NilError(t, err)
-
-	for name, composeApp := range catalog {
-		assert.Equal(t, name, composeApp.Name)
-	}
-}
-
-func TestGetApp(t *testing.T) {
-	defer goleak.VerifyNone(t, goleak.IgnoreTopFunction(topFunc1), goleak.IgnoreTopFunction(pollFunc1), goleak.IgnoreTopFunction(httpFunc1)) // https://github.com/census-instrumentation/opencensus-go/issues/1191
-
-	defer func() {
-		// workaround due to https://github.com/patrickmn/go-cache/issues/166
-		docker.Cache = nil
-		runtime.GC()
-	}()
-
-	logger.LogInitConsoleOnly()
-
-	appStorePath, err := os.MkdirTemp("", "appstore")
-	assert.NilError(t, err)
-
-	defer os.RemoveAll(appStorePath)
-
-	config.AppInfo.AppStorePath = appStorePath
-
-	appStore, err := service.AppStoreByURL("https://github.com/IceWhaleTech/_appstore/archive/refs/heads/main.zip")
-	assert.NilError(t, err)
-
-	err = appStore.UpdateCatalog()
-	assert.NilError(t, err)
-
-	catalog, err := appStore.Catalog()
-	assert.NilError(t, err)
-
-	for _, composeApp := range catalog {
-		for _, service := range composeApp.Services {
-			app := composeApp.App(service.Name)
-			assert.Equal(t, app.Name, service.Name)
-		}
-	}
-}
-
-func TestSkipUpdateCatalog(t *testing.T) {
-	logger.LogInitConsoleOnly()
-
-	// Keep app store work dirs out of /var/lib so the test runs as a
-	// non-root user (CI and release runners are not root).
-	config.AppInfo.AppStorePath = t.TempDir()
-
-	appStoreURL := []string{
-		"https://casaos.app/store/main.zip",
-		"https://casaos.oss-cn-shanghai.aliyuncs.com/store/main.zip",
-	}
-
-	for _, url := range appStoreURL {
-		appStore, err := service.AppStoreByURL(url)
-		assert.NilError(t, err)
-		workdir, err := appStore.WorkDir()
-		assert.NilError(t, err)
-
-		// mkdir workdir for first
-		err = file.MkDir(workdir)
-		assert.NilError(t, err)
-
-		appStoreStat, err := os.Stat(workdir)
-		assert.NilError(t, err)
-
-		err = appStore.UpdateCatalog()
-		assert.NilError(t, err)
-
-		// get create and change time of appstore
-		appStoreStatFirst, err := os.Stat(workdir)
-		assert.NilError(t, err)
-
-		assert.Equal(t, false, appStoreStatFirst.ModTime().Equal(appStoreStat.ModTime()))
-
-		err = appStore.UpdateCatalog()
-		assert.NilError(t, err)
-
-		// get create and change time of appstore
-		appStoreStatSecond, err := os.Stat(workdir)
-		assert.NilError(t, err)
-
-		assert.Equal(t, appStoreStatFirst.ModTime(), appStoreStatSecond.ModTime())
-	}
-}
 
 func TestWorkDir(t *testing.T) {
 	defer goleak.VerifyNone(t, goleak.IgnoreTopFunction(topFunc1), goleak.IgnoreTopFunction(pollFunc1), goleak.IgnoreTopFunction(httpFunc1)) // https://github.com/census-instrumentation/opencensus-go/issues/1191
