@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/IceWhaleTech/CasaOS-AppManagement/common"
@@ -72,7 +73,7 @@ func main() {
 		println("build date:", date)
 
 		config.InitSetup(*configFlag, _confSample)
-		config.InitGlobal(*configFlag)
+		config.InitGlobal()
 
 		logger.LogInitWithWriterSyncers(zapcore.AddSync(os.Stdout), zapcore.AddSync(platform.LogFile(config.AppInfo.LogPath, config.AppInfo.LogSaveName, config.AppInfo.LogFileExt)))
 
@@ -124,6 +125,8 @@ func main() {
 	// service runs and again whenever the gateway or the message bus restarts
 	// on a new address (#34).
 	platform.RegistrationLogger = logRegistration
+	interruptedInstalls := service.TakeInterruptedInstalls()
+	var reportInterrupted sync.Once
 	go platform.KeepRegistered(ctx, "message bus event types", filepath.Join(config.CommonInfo.RuntimePath, external.MessageBusAddressFilename),
 		func(ctx context.Context, _ string) error {
 			response, err := service.MyService.MessageBus().RegisterEventTypesWithResponse(ctx, common.EventTypes)
@@ -133,6 +136,8 @@ func main() {
 			if response.StatusCode() != http.StatusOK {
 				return fmt.Errorf("message bus answered %s: %s", response.Status(), response.Body)
 			}
+			// Only now does the message bus know the event this sends.
+			reportInterrupted.Do(func() { service.ReportInterruptedInstalls(ctx, interruptedInstalls) })
 			return nil
 		})
 

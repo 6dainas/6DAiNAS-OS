@@ -3,7 +3,6 @@ module github.com/IceWhaleTech/CasaOS
 go 1.26.0
 
 require (
-	golang.org/x/mod v0.43.0
 	github.com/Curtis-Milo/nat-type-identifier-go v0.0.0-20220215191915-18d42168c63d
 	github.com/IceWhaleTech/CasaOS-Common v0.4.11-alpha4
 	github.com/coreos/go-systemd v0.0.0-20191104093116-d3cd4ed1dbcf
@@ -23,7 +22,7 @@ require (
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/h2non/filetype v1.1.3
 	github.com/json-iterator/go v1.1.12
-	github.com/labstack/echo/v4 v4.16.0
+	github.com/labstack/echo/v4 v4.16.3
 	github.com/maruel/natural v1.1.0
 	github.com/mileusna/useragent v1.2.1
 	github.com/moby/sys/mount v0.3.3
@@ -40,6 +39,7 @@ require (
 	go.uber.org/goleak v1.3.0
 	go.uber.org/zap v1.27.0
 	golang.org/x/crypto v0.61.0
+	golang.org/x/mod v0.43.0
 	golang.org/x/oauth2 v0.15.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.51.0

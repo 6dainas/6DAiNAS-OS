@@ -9,7 +9,7 @@ require (
 	github.com/docker/go-connections v0.8.2 // indirect
 	github.com/getkin/kin-openapi v0.149.0
 	github.com/go-resty/resty/v2 v2.17.2
-	github.com/labstack/echo/v4 v4.16.0
+	github.com/labstack/echo/v4 v4.16.3
 	github.com/mitchellh/mapstructure v1.5.0
 	github.com/opencontainers/image-spec v1.1.1
 	github.com/robfig/cron/v3 v3.0.1

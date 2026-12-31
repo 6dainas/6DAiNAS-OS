@@ -25,6 +25,7 @@ func NewManagementRoute(management *service.Management) *ManagementRoute {
 
 func (m *ManagementRoute) GetRoute() http.Handler {
 	e := echo.New()
+	e.IPExtractor = platform.ClientIP
 
 	// No CORS middleware: browsers reach this API only through the gateway,
 	// which serves the UI from the same origin and refuses other origins (#19).

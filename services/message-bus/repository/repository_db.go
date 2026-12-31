@@ -1,10 +1,13 @@
 package repository
 
 import (
+	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"time"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-MessageBus/model"
 	"github.com/IceWhaleTech/CasaOS-MessageBus/pkg/ysk"
@@ -188,17 +191,19 @@ func NewDatabaseRepository(databaseFilePath string, persistDatabaseFilePath stri
 		}
 	}
 
+	// The runtime database starts empty at every boot, so it has no history.
 	if err := db.AutoMigrate(
 		&model.EventType{}, &model.ActionType{}, &model.PropertyType{},
 	); err != nil {
 		return nil, err
 	}
 
-	if err := persistDB.AutoMigrate(
-		&ysk.YSKCard{},
-		&model.Settings{},
-	); err != nil {
+	persistSQL, err := persistDB.DB()
+	if err != nil {
 		return nil, err
+	}
+	if err := platform.MigrateSQLite(context.Background(), persistSQL, persistDatabaseFilePath, migrations); err != nil {
+		return nil, fmt.Errorf("migrate %s: %w", persistDatabaseFilePath, err)
 	}
 
 	return &DatabaseRepository{

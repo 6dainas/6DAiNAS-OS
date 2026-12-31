@@ -20,6 +20,7 @@ import {
   startSystemUpdate,
   urlAtPort,
 } from '@/services/system-settings'
+import { forgetUpdate, rememberUpdateStarted } from '@/services/update-session'
 import type { PowerAction, SystemVersionInfo } from '@/types/system-settings'
 
 /*
@@ -98,7 +99,8 @@ async function installUpdate(): Promise<void> {
     updateError.value = message(reason, 'Unable to start the system update.')
     return
   }
-  updateStatus.value = 'Installing the update. Services restart near the end; keep this page open.'
+  rememberUpdateStarted()
+  updateStatus.value = 'Installing the update. Services restart near the end, and you may have to sign in again.'
   let polls = 0
   updateTimer = every(UPDATE_POLL_MS, async () => {
     polls += 1
@@ -120,6 +122,7 @@ async function installUpdate(): Promise<void> {
         stop(updateTimer)
         updating.value = false
         updateStatus.value = ''
+        forgetUpdate()
         updateError.value = 'The update failed. The log below shows the reason; please try again.'
       }
     } catch {

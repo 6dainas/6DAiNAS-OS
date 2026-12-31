@@ -10,12 +10,12 @@
 package sqlite
 
 import (
+	"context"
 	"fmt"
 	"time"
 
-	"github.com/IceWhaleTech/CasaOS-UserService/model"
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-UserService/pkg/utils/file"
-	model2 "github.com/IceWhaleTech/CasaOS-UserService/service/model"
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 )
@@ -38,7 +38,8 @@ func GetDb(dbPath string) (*gorm.DB, error) {
 	if err := file.MkDir(dbPath); err != nil {
 		return nil, fmt.Errorf("prepare the user database directory: %w", err)
 	}
-	db, err := gorm.Open(sqlite.Open(dbPath+"/user.db"+connectionPragmas), &gorm.Config{})
+	path := dbPath + "/user.db"
+	db, err := gorm.Open(sqlite.Open(path+connectionPragmas), &gorm.Config{})
 	if err != nil {
 		return nil, fmt.Errorf("open user database: %w", err)
 	}
@@ -51,7 +52,7 @@ func GetDb(dbPath string) (*gorm.DB, error) {
 	c.SetMaxOpenConns(1)
 	c.SetConnMaxIdleTime(time.Second * 1000)
 
-	if err := db.AutoMigrate(model2.UserDBModel{}, model.EventModel{}); err != nil {
+	if err := platform.MigrateSQLite(context.Background(), c, path, migrations); err != nil {
 		_ = c.Close()
 		return nil, fmt.Errorf("migrate user database: %w", err)
 	}

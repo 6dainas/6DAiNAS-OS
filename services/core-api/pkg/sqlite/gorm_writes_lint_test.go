@@ -18,14 +18,14 @@ var gormWrites = map[string]bool{
 	"Delete": true, "Exec": true, "FirstOrCreate": true,
 }
 
-// dbNames are the names this module gives its *gorm.DB values.
-var dbNames = map[string]bool{"db": true, "gdb": true, "tx": true}
+// dbNames are the names the services give their *gorm.DB values.
+var dbNames = map[string]bool{"db": true, "gdb": true, "tx": true, "_db": true, "_gdb": true, "persistDB": true}
 
-// TestNoIgnoredGormWrites is the lint rule for #53: a gorm write used as a
+// TestNoIgnoredGormWrites is the lint rule for #53, for every service: a gorm write used as a
 // bare statement throws its error away. Check .Error instead, or assign
 // the result to _ where ignoring it is deliberate.
 func TestNoIgnoredGormWrites(t *testing.T) {
-	root := filepath.Join("..", "..")
+	root := filepath.Join("..", "..", "..") // services/
 	fset := token.NewFileSet()
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {

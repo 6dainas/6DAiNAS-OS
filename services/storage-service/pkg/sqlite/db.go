@@ -8,8 +8,6 @@ import (
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
-
-	"github.com/IceWhaleTech/CasaOS-LocalStorage/service/model"
 )
 
 type ContextKey string
@@ -115,12 +113,15 @@ func GetDBByFile(dbFile string) *gorm.DB {
 		panic(err)
 	}
 
-	c, _ := db.DB()
+	c, err := db.DB()
+	if err != nil {
+		panic(err)
+	}
 	c.SetMaxIdleConns(10)
 	c.SetMaxOpenConns(1)
 	c.SetConnMaxIdleTime(time.Second * 1000)
 
-	if err := db.AutoMigrate(&model.Merge{}, &model.Volume{}); err != nil {
+	if err := platform.MigrateSQLite(context.Background(), c, dbFile, migrations); err != nil {
 		panic(err)
 	}
 

@@ -10,7 +10,7 @@ require (
 	github.com/deepmap/oapi-codegen v1.12.4
 	github.com/getkin/kin-openapi v0.149.0
 	github.com/glebarez/sqlite v1.8.0
-	github.com/labstack/echo/v4 v4.16.0
+	github.com/labstack/echo/v4 v4.16.3
 	github.com/satori/go.uuid v1.2.0
 	github.com/tidwall/gjson v1.17.0
 	go.uber.org/zap v1.27.0

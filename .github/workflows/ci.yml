@@ -131,19 +131,16 @@ jobs:
           bash scripts/release/build-binaries.sh v0.0.0-ci arm 7 /tmp/bin-arm-7
 
       - name: Run Go tests
-        env:
-          # Not part of the gate:
-          # - tests that download third-party app stores or call external
-          #   services (should move behind an integration flag, #56)
-          # - TestLongAndShortNoticeInsert, a YSK timing test that relies on
-          #   fixed sleeps (#30; TestUpdateProgress runs again since the
-          #   message-bus fix from #69 and passes 20/20 with -race)
-          SKIP_TESTS: '^(TestAppStoreList|TestGetApp|TestGetComposeApp|TestDownload|TestSearch|TestGetExternalIPV4|TestLongAndShortNoticeInsert)$'
+        # Tests that need Docker, a registry or the internet skip themselves
+        # unless SIXDAINAS_INTEGRATION_TESTS=1 is set (#56).
         run: |
           go work sync
+          mkdir -p /tmp/coverage
           for module in ${GO_MODULES}; do
-            (cd "$module" && go test -timeout 120s -skip "$SKIP_TESTS" ./...)
+            (cd "$module" && go test -race -timeout 300s -coverprofile="/tmp/coverage/${module//\//_}" ./...)
           done
+          python3 scripts/ci/test_coverage_gate.py
+          python3 scripts/ci/coverage-gate.py --minimums .github/coverage-minimums.txt /tmp/coverage
 
       - name: Security telemetry runtime tests
         run: |

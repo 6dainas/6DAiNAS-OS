@@ -2,7 +2,7 @@ package file
 
 import (
 	"bufio"
-	"bytes"
+	"errors"
 	"fmt"
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"io"
@@ -230,6 +230,10 @@ func CopyFile(src, dst, style string) error {
 	if _, err = io.Copy(dstfd, srcfd); err != nil {
 		return err
 	}
+	// Some file systems report a full disk only here.
+	if err = dstfd.Close(); err != nil {
+		return err
+	}
 	if srcinfo, err = os.Stat(src); err != nil {
 		return err
 	}
@@ -272,6 +276,10 @@ func CopySingleFile(src, dst, style string) error {
 	if _, err = io.Copy(dstfd, srcfd); err != nil {
 		return err
 	}
+	// Some file systems report a full disk only here.
+	if err = dstfd.Close(); err != nil {
+		return err
+	}
 	if srcinfo, err = os.Stat(src); err != nil {
 		return err
 	}
@@ -289,7 +297,9 @@ func GetNoDuplicateFileName(fullPath string) string {
 	return fullPath
 }
 
-// Dir copies a whole directory recursively
+// CopyDir copies src, a file or a whole folder, into the folder dst. A file
+// that cannot be copied does not stop the others, but is reported in the
+// error: a move must not delete a source that was not fully copied.
 func CopyDir(src string, dst string, style string) error {
 	var err error
 	var fds []os.FileInfo
@@ -299,10 +309,7 @@ func CopyDir(src string, dst string, style string) error {
 		return err
 	}
 	if !srcinfo.IsDir() {
-		if err = CopyFile(src, dst, style); err != nil {
-			fmt.Println(err)
-		}
-		return nil
+		return CopyFile(src, dst, style)
 	}
 	// dstPath := dst
 	lastPath := src[strings.LastIndex(src, "/")+1:]
@@ -323,6 +330,7 @@ func CopyDir(src string, dst string, style string) error {
 	if fds, err = ioutil.ReadDir(src); err != nil {
 		return err
 	}
+	var failed []error
 	for _, fd := range fds {
 		srcfp := path.Join(src, fd.Name())
 		dstfp := dst // path.Join(dst, fd.Name())
@@ -332,21 +340,21 @@ func CopyDir(src string, dst string, style string) error {
 		// data folders (#16).
 		if fd.Mode()&os.ModeSymlink != 0 {
 			if err = copySymlink(srcfp, path.Join(dst, fd.Name()), style); err != nil {
-				fmt.Println(err)
+				failed = append(failed, err)
 			}
 			continue
 		}
 		if fd.IsDir() {
 			if err = CopyDir(srcfp, dstfp, style); err != nil {
-				fmt.Println(err)
+				failed = append(failed, err)
 			}
 		} else {
 			if err = CopyFile(srcfp, dstfp, style); err != nil {
-				fmt.Println(err)
+				failed = append(failed, err)
 			}
 		}
 	}
-	return nil
+	return errors.Join(failed...)
 }
 
 // copySymlink recreates the symlink src at dst without following it.
@@ -402,10 +410,13 @@ func SpliceFiles(dir, path string, length int, startPoint int) error {
 		return err
 	}
 
-	file, _ := os.OpenFile(fullPath,
+	file, err := os.OpenFile(fullPath,
 		os.O_WRONLY|os.O_TRUNC|os.O_CREATE,
 		0o666,
 	)
+	if err != nil {
+		return err
+	}
 
 	defer file.Close()
 
@@ -423,9 +434,11 @@ func SpliceFiles(dir, path string, length int, startPoint int) error {
 		}
 	}
 
-	bufferedWriter.Flush()
-
-	return nil
+	// The parts are deleted after this, so a full disk must not go unnoticed.
+	if err := bufferedWriter.Flush(); err != nil {
+		return err
+	}
+	return file.Close()
 }
 
 func GetCompressionAlgorithm(t string) (string, ArchiveWriter, error) {
@@ -552,10 +565,17 @@ func GetFileOrDirSize(path string) (int64, error) {
 func DirSizeB(path string) (int64, error) {
 	var size int64
 	err := filepath.Walk(path, func(_ string, info os.FileInfo, err error) error {
+		if err != nil {
+			// Files come and go while a folder is copied; info is nil then.
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
+			return err
+		}
 		if !info.IsDir() {
 			size += info.Size()
 		}
-		return err
+		return nil
 	})
 	return size, err
 }
@@ -574,6 +594,9 @@ func MoveFile(sourcePath, destPath string) error {
 	_, err = io.Copy(outputFile, inputFile)
 	inputFile.Close()
 	if err != nil {
+		return fmt.Errorf("Writing to output file failed: %s", err)
+	}
+	if err = outputFile.Close(); err != nil {
 		return fmt.Errorf("Writing to output file failed: %s", err)
 	}
 	err = os.Remove(sourcePath)
@@ -617,147 +640,4 @@ func NameAccumulation(name string, dir string) string {
 			return fmt.Sprintf("%s_%d", base[:index], i)
 		}
 	}
-}
-
-func ParseFileHeader(h []byte, boundary []byte) (map[string]string, bool) {
-	arr := bytes.Split(h, boundary)
-	//var out_header FileHeader
-	//out_header.ContentLength = -1
-	const (
-		CONTENT_DISPOSITION = "Content-Disposition: "
-		NAME                = "name=\""
-		FILENAME            = "filename=\""
-		CONTENT_TYPE        = "Content-Type: "
-		CONTENT_LENGTH      = "Content-Length: "
-	)
-	result := make(map[string]string)
-	for _, item := range arr {
-
-		tarr := bytes.Split(item, []byte(";"))
-		if len(tarr) != 2 {
-			continue
-		}
-
-		tbyte := tarr[1]
-		fmt.Println(string(tbyte))
-		tbyte = bytes.ReplaceAll(tbyte, []byte("\r\n--"), []byte(""))
-		tbyte = bytes.ReplaceAll(tbyte, []byte("name=\""), []byte(""))
-		tempArr := bytes.Split(tbyte, []byte("\"\r\n\r\n"))
-		if len(tempArr) != 2 {
-			continue
-		}
-		bytes.HasPrefix(item, []byte("name="))
-		result[strings.TrimSpace(string(tempArr[0]))] = strings.TrimSpace(string(tempArr[1]))
-	}
-	// for _, item := range arr {
-	// 	if bytes.HasPrefix(item, []byte(CONTENT_DISPOSITION)) {
-	// 		l := len(CONTENT_DISPOSITION)
-	// 		arr1 := bytes.Split(item[l:], []byte("; "))
-	// 		out_header.ContentDisposition = string(arr1[0])
-	// 		if bytes.HasPrefix(arr1[1], []byte(NAME)) {
-	// 			out_header.Name = string(arr1[1][len(NAME) : len(arr1[1])-1])
-	// 		}
-	// 		l = len(arr1[2])
-	// 		if bytes.HasPrefix(arr1[2], []byte(FILENAME)) && arr1[2][l-1] == 0x22 {
-	// 			out_header.FileName = string(arr1[2][len(FILENAME) : l-1])
-	// 		}
-	// 	} else if bytes.HasPrefix(item, []byte(CONTENT_TYPE)) {
-	// 		l := len(CONTENT_TYPE)
-	// 		out_header.ContentType = string(item[l:])
-	// 	} else if bytes.HasPrefix(item, []byte(CONTENT_LENGTH)) {
-	// 		l := len(CONTENT_LENGTH)
-	// 		s := string(item[l:])
-	// 		content_length, err := strconv.ParseInt(s, 10, 64)
-	// 		if err != nil {
-	// 			log.Printf("content length error:%s", string(item))
-	// 			return out_header, false
-	// 		} else {
-	// 			out_header.ContentLength = content_length
-	// 		}
-	// 	} else {
-	// 		log.Printf("unknown:%s\n", string(item))
-	// 	}
-	// }
-	//fmt.Println(result)
-	// if len(out_header.FileName) == 0 {
-	// 	return out_header, false
-	// }
-	return result, true
-}
-
-func ReadToBoundary(boundary []byte, stream io.ReadCloser, target io.WriteCloser) ([]byte, bool, error) {
-	read_data := make([]byte, 1024*8)
-	read_data_len := 0
-	buf := make([]byte, 1024*4)
-	b_len := len(boundary)
-	reach_end := false
-	for !reach_end {
-		read_len, err := stream.Read(buf)
-		if err != nil {
-			if err != io.EOF && read_len <= 0 {
-				return nil, true, err
-			}
-			reach_end = true
-		}
-
-		copy(read_data[read_data_len:], buf[:read_len])
-		read_data_len += read_len
-		if read_data_len < b_len+4 {
-			continue
-		}
-		loc := bytes.Index(read_data[:read_data_len], boundary)
-		if loc >= 0 {
-
-			target.Write(read_data[:loc-4])
-			return read_data[loc:read_data_len], reach_end, nil
-		}
-		target.Write(read_data[:read_data_len-b_len-4])
-		copy(read_data[0:], read_data[read_data_len-b_len-4:])
-		read_data_len = b_len + 4
-	}
-	target.Write(read_data[:read_data_len])
-	return nil, reach_end, nil
-}
-
-func ParseFromHead(read_data []byte, read_total int, boundary []byte, stream io.ReadCloser) (map[string]string, []byte, error) {
-
-	buf := make([]byte, 1024*8)
-	found_boundary := false
-	boundary_loc := -1
-
-	for {
-		read_len, err := stream.Read(buf)
-		if err != nil {
-			if err != io.EOF {
-				return nil, nil, err
-			}
-			break
-		}
-		if read_total+read_len > cap(read_data) {
-			return nil, nil, fmt.Errorf("not found boundary")
-		}
-		copy(read_data[read_total:], buf[:read_len])
-		read_total += read_len
-		if !found_boundary {
-			boundary_loc = bytes.LastIndex(read_data[:read_total], boundary)
-			if boundary_loc == -1 {
-				continue
-			}
-			found_boundary = true
-		}
-		start_loc := boundary_loc + len(boundary)
-		fmt.Println(string(read_data))
-		file_head_loc := bytes.Index(read_data[start_loc:read_total], []byte("\r\n\r\n"))
-		if file_head_loc == -1 {
-			continue
-		}
-		file_head_loc += start_loc
-		ret := false
-		headMap, ret := ParseFileHeader(read_data, boundary)
-		if !ret {
-			return headMap, nil, fmt.Errorf("ParseFileHeader fail:%s", string(read_data[start_loc:file_head_loc]))
-		}
-		return headMap, read_data[file_head_loc+4 : read_total], nil
-	}
-	return nil, nil, fmt.Errorf("reach to sream EOF")
 }
