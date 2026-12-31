@@ -1,5 +1,27 @@
 package model
 
+import "encoding/json"
+
+// SmartStatus is smartctl's overall health verdict. Reported is false when
+// smartctl gave no verdict at all, as for virtual disks (WSL, cloud volumes)
+// that do not support SMART: such a disk is not known to be damaged.
+type SmartStatus struct {
+	Passed   bool `json:"passed"`
+	Reported bool `json:"-"`
+}
+
+func (s *SmartStatus) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		Passed *bool `json:"passed"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	s.Reported = raw.Passed != nil
+	s.Passed = raw.Passed != nil && *raw.Passed
+	return nil
+}
+
 type SmartctlA struct {
 	Smartctl struct {
 		Version      []int    `json:"version"`
@@ -26,9 +48,7 @@ type SmartctlA struct {
 		Blocks int   `json:"blocks"`
 		Bytes  int64 `json:"bytes"`
 	} `json:"user_capacity"`
-	SmartStatus struct {
-		Passed bool `json:"passed"`
-	} `json:"smart_status"`
+	SmartStatus  SmartStatus `json:"smart_status"`
 	AtaSmartData struct {
 		OfflineDataCollection struct {
 			Status struct {
