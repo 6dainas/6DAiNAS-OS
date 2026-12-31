@@ -106,6 +106,7 @@
 </template>
 
 <script>
+import { apiErrorMessage } from '@/service/errors';
 import { mixin, wallpaperType } from '@/mixins/mixin';
 import has from 'lodash/has'
 
@@ -239,7 +240,7 @@ export default {
 			} catch (error) {
 				this.isSaving = false
 				this.$buefy.toast.open({
-					message: error.response.data.message,
+					message: apiErrorMessage(error),
 					type: 'is-danger'
 				})
 			}

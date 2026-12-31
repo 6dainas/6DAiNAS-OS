@@ -54,13 +54,8 @@ export default {
 	methods: {
 		async parseFeed() {
 			try {
-				let params = await this.$api.file.getContent('/var/lib/6dainas-os/baseinfo.conf').then(res => {
-					return JSON.parse(res.data.data)
-				})
-				this.$store.commit('SET_DEVICE_ID', params.i)
-				params.l = localStorage.getItem('lang') ? localStorage.getItem('lang') : navigator.language.toLowerCase().replace("-", "_");
-				let stringify = btoa(encodeURIComponent(JSON.stringify(params)))
-				let feedUrl = 'https://os-blog.6dainas.cloud/feed/tag/dashboard/?key=' + stringify
+				// The same request from every device: nothing that identifies this one.
+				let feedUrl = 'https://os-blog.6dainas.cloud/feed/tag/dashboard/'
 
 				// Fetch RSS through CasaOS backend proxy to avoid CORS
 				let res = await this.$api.sys.getProxyRequestContent(encodeURIComponent(feedUrl))

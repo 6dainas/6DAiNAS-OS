@@ -3,6 +3,7 @@ import { nanoid } from 'nanoid'
 import SearchBar from '@/components/SearchBar.vue'
 import SideBar from '@/components/SideBar.vue'
 import TopBar from '@/components/TopBar.vue'
+import ErrorCard from '@/components/ErrorCard.vue'
 import CoreService from '@/components/CoreService.vue'
 import AppSection from '@/components/Apps/AppSection.vue'
 import FilePanel from '@/components/filebrowser/FilePanel.vue'
@@ -20,6 +21,7 @@ export default {
     AppSection,
     TopBar,
     CoreService,
+    ErrorCard,
     FilePanel,
   },
   mixins: [mixin],
@@ -31,7 +33,10 @@ export default {
   data() {
     return {
       isLoading: true,
+      loadFailed: false,
       hardwareInfoLoading: true,
+      hardwareInfoFailed: false,
+      isRetrying: false,
       user_id: localStorage.getItem('user_id') ? localStorage.getItem('user_id') : 1,
       isFileActive: false,
       barData: {},
@@ -88,34 +93,47 @@ export default {
      * @return {*}
      */
     async getConfig() {
-      let systemConfig = await this.$api.users.getCustomStorage('system')
-      if (systemConfig.data.success != 200 || systemConfig.data.data == '') {
-        const barData = {
-          lang: this.getLangFromBrowser(),
-          search_engine: 'https://duckduckgo.com/?q=',
-          search_switch: true,
-          recommend_switch: true,
-          shortcuts_switch: true,
-          widgets_switch: true,
-          existing_apps_switch: true,
-          rss_switch: this.barData.rss_switch,
+      try {
+        const res = await this.$api.users.getCustomStorage('system')
+        if (res.data.success !== 200)
+          throw new Error(res.data.message)
+        let config = res.data.data
+        // Empty until the dashboard has been opened once.
+        if (!config) {
+          config = {
+            lang: this.getLangFromBrowser(),
+            search_engine: 'https://duckduckgo.com/?q=',
+            search_switch: true,
+            recommend_switch: true,
+            shortcuts_switch: true,
+            widgets_switch: true,
+            existing_apps_switch: true,
+            rss_switch: this.barData.rss_switch,
+          }
+          await this.$api.users.setCustomStorage('system', config)
         }
-        // save
-        const saveRes = await this.$api.users.setCustomStorage('system', barData)
-        if (saveRes.data.success === 200) {
-          systemConfig = saveRes
-          this.barData = saveRes.data.data
-        }
-      }
 
-      this.$store.commit('SET_SEARCH_ENGINE_SWITCH', systemConfig.data.data.search_switch)
-      this.$store.commit('SET_RECOMMEND_SWITCH', systemConfig.data.data.recommend_switch)
-      this.$store.commit('SET_RSS_SWITCH', systemConfig.data.data.rss_switch)
-      this.$store.commit('SET_SEARCH_ENGINE', systemConfig.data.data.search_engine)
-      const lang = systemConfig.data.data.lang || ''
-      this.setLang(lang.includes('_') ? lang : 'en_us')
-      this.barData = systemConfig.data.data
-      this.isLoading = false
+        this.$store.commit('SET_SEARCH_ENGINE_SWITCH', config.search_switch)
+        this.$store.commit('SET_RECOMMEND_SWITCH', config.recommend_switch)
+        this.$store.commit('SET_RSS_SWITCH', !!config.rss_switch)
+        this.$store.commit('SET_SEARCH_ENGINE', config.search_engine)
+        const lang = config.lang || ''
+        this.setLang(lang.includes('_') ? lang : 'en_us')
+        this.barData = config
+        this.loadFailed = false
+        this.isLoading = false
+      }
+      catch (error) {
+        console.error(error)
+        this.loadFailed = true
+      }
+    },
+
+    async retry() {
+      this.isRetrying = true
+      this.getWallpaperConfig()
+      await Promise.all([this.getConfig(), this.getHardwareInfo()])
+      this.isRetrying = false
     },
 
     /**
@@ -160,13 +178,19 @@ export default {
      * @return {*} void
      */
 
-    getHardwareInfo() {
-      this.$api.sys.getUtilization().then((res) => {
-        if (res.data.success === 200) {
-          this.hardwareInfoLoading = false
-          this.$store.commit('SET_HARDWARE_INFO', res.data.data)
-        }
-      })
+    async getHardwareInfo() {
+      try {
+        const res = await this.$api.sys.getUtilization()
+        if (res.data.success !== 200)
+          throw new Error(res.data.message)
+        this.$store.commit('SET_HARDWARE_INFO', res.data.data)
+        this.hardwareInfoLoading = false
+        this.hardwareInfoFailed = false
+      }
+      catch (error) {
+        console.error(error)
+        this.hardwareInfoFailed = true
+      }
     },
 
     openHomeContaxtMenu(e) {
@@ -182,7 +206,7 @@ export default {
             from: res.data.data.from,
           })
         }
-      })
+      }).catch(error => console.error(error)) // keep the default one
     },
 
     async showUpdateCompleteModal() {
@@ -248,7 +272,14 @@ export default {
 </script>
 
 <template>
-  <div v-if="!isLoading" class="out-container">
+  <div v-if="isLoading && loadFailed" class="load-failed">
+    <ErrorCard
+      :message="$t('The dashboard could not be loaded. Your device may be starting up or not connected.')"
+      :loading="isRetrying"
+      @retry="retry"
+    />
+  </div>
+  <div v-else-if="!isLoading" class="out-container">
     <!-- NavBar Start -->
     <TopBar v-animate-css="topBarAni" @showSideBar="showSideBar" />
     <!-- NavBar End -->
@@ -265,6 +296,13 @@ export default {
           <div :class="{ open: sidebarOpen }" class="column is-three-quarters main-content">
             <!-- MainContent Start -->
             <div class=" contextmenu-canvas">
+              <ErrorCard
+                v-if="hardwareInfoFailed"
+                class="mb-4"
+                :message="$t('The system information could not be loaded. A service on your device is not responding.')"
+                :loading="isRetrying"
+                @retry="retry"
+              />
               <!-- SearchBar Start -->
               <section>
                 <transition name="fade">
@@ -314,6 +352,13 @@ export default {
 </template>
 
 <style lang="scss" scoped>
+.load-failed {
+    position: relative;
+    z-index: 10;
+    width: min(32rem, calc(100% - 2rem));
+    margin: auto;
+}
+
 .out-container {
     position: relative;
     height: 100%;

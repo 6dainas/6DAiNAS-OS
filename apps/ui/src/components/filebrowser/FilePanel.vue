@@ -224,6 +224,7 @@
 </template>
 
 <script>
+import { apiErrorMessage } from '@/service/errors';
 import orderBy from "lodash/orderBy";
 import dropRight from "lodash/dropRight";
 import isEqual from "lodash/isEqual";
@@ -593,7 +594,7 @@ export default {
 					this.isLoading = false;
 					this.isEmpty = false;
 					this.listData = [];
-					this.errorMsg = error.response.data.data;
+					this.errorMsg = apiErrorMessage(error, ['data', 'message']);
 					this.handelListChange(this.listData);
 				});
 

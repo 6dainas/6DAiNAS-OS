@@ -1,4 +1,5 @@
 <script>
+import { apiErrorMessage } from '@/service/errors'
 import AppSideBar from './AppSideBar.vue'
 import ImportPanel from '../forms/ImportPanel.vue'
 import LottieAnimation from 'lottie-web-vue'
@@ -590,7 +591,7 @@ export default {
         })
         .catch((e) => {
           this.$buefy.toast.open({
-            message: e.response.data.message,
+            message: apiErrorMessage(e),
             // message: this.$t(`There was an error loading the data, please try again!`),
             type: 'is-danger',
           })
@@ -661,7 +662,7 @@ export default {
         })
         .catch((e) => {
           this.$buefy.toast.open({
-            message: e.response.data.message,
+            message: apiErrorMessage(e),
             type: 'is-danger',
           })
         })
@@ -739,13 +740,13 @@ export default {
           }
         })
         .catch((e) => {
-          if (e.response.status === 400) {
+          if (e.response?.status === 400) {
             this.dockerComposeConfig = dockerComposeCommands
             this.currentSlide = 1
             this.errInfo = e.response.data.data
           }
           this.$buefy.toast.open({
-            message: e.response.data || e.response.status,
+            message: apiErrorMessage(e, ['data', 'message']),
             type: 'is-danger',
           })
         })
@@ -802,12 +803,12 @@ export default {
               this.$emit('close')
             })
             .catch((err) => {
-              if (err.response.status === 400) {
+              if (err.response?.status === 400) {
                 console.log('Get ERROR:', err.response.data)
                 this.errInfo = err.response.data
               }
               this.$buefy.toast.open({
-                message: err.response.data.message,
+                message: apiErrorMessage(err),
                 duration: 5000,
                 type: 'is-warning',
               })
@@ -846,7 +847,7 @@ export default {
             .catch((err) => {
               this.isLoading = false
               this.$buefy.toast.open({
-                message: err.response.data.message,
+                message: apiErrorMessage(err),
                 type: 'is-warning',
               })
             })
@@ -1026,7 +1027,7 @@ export default {
         })
       }
       catch (error) {
-        console.log(error.response.message)
+        console.log(error)
       }
     },
 
