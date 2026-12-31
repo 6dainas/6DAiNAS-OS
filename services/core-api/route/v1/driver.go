@@ -57,23 +57,31 @@ func ListDriverInfo(ctx echo.Context) error {
 
 	list := []model.Drive{}
 
-	google := google_drive.GetConfig()
-	list = append(list, model.Drive{
-		Name:    "Google Drive",
-		Icon:    google.Icon,
-		AuthUrl: authURL(google.AuthUrl, recoverGoogleDrive),
-	})
-	dp := dropbox.GetConfig()
-	list = append(list, model.Drive{
-		Name:    "Dropbox",
-		Icon:    dp.Icon,
-		AuthUrl: authURL(dp.AuthUrl, recoverDropbox),
-	})
-	od := onedrive.GetConfig()
-	list = append(list, model.Drive{
-		Name:    "OneDrive",
-		Icon:    od.Icon,
-		AuthUrl: authURL(od.AuthUrl, recoverOnedrive),
-	})
+	// Only providers this build can sign in to. Without our own app
+	// credentials and relay the link leads to a provider error page (#21).
+	if google_drive.Configured() {
+		google := google_drive.GetConfig()
+		list = append(list, model.Drive{
+			Name:    "Google Drive",
+			Icon:    google.Icon,
+			AuthUrl: authURL(google.AuthUrl, recoverGoogleDrive),
+		})
+	}
+	if dropbox.Configured() {
+		dp := dropbox.GetConfig()
+		list = append(list, model.Drive{
+			Name:    "Dropbox",
+			Icon:    dp.Icon,
+			AuthUrl: authURL(dp.AuthUrl, recoverDropbox),
+		})
+	}
+	if onedrive.Configured() {
+		od := onedrive.GetConfig()
+		list = append(list, model.Drive{
+			Name:    "OneDrive",
+			Icon:    od.Icon,
+			AuthUrl: authURL(od.AuthUrl, recoverOnedrive),
+		})
+	}
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: list})
 }

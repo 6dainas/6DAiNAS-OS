@@ -3,6 +3,7 @@ package dropbox
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS/drivers/base"
@@ -10,10 +11,14 @@ import (
 	"go.uber.org/zap"
 )
 
+// OAuth app credentials, set at build time (scripts/release/build-binaries.sh).
 var (
-	app_key    = "private build"
-	app_secret = "private build"
+	ClientID     = ""
+	ClientSecret = ""
 )
+
+// Configured reports whether this build can sign in to Dropbox.
+func Configured() bool { return base.OAuthConfigured(ClientID, ClientSecret) }
 
 func (d *Dropbox) getRefreshToken() error {
 	url := "https://api.dropbox.com/oauth2/token"
@@ -24,12 +29,13 @@ func (d *Dropbox) getRefreshToken() error {
 		SetFormData(map[string]string{
 			"code":         d.Code,
 			"grant_type":   "authorization_code",
-			"redirect_uri": "https://cloudoauth.files.casaos.app",
+			"redirect_uri": base.OAuthRelayURL,
 		}).SetBasicAuth(d.Addition.AppKey, d.Addition.AppSecret).SetHeader("Content-Type", "application/x-www-form-urlencoded").Post(url)
 	if err != nil {
 		return err
 	}
-	logger.Info("get refresh token", zap.String("res", res.String()))
+	// Never log the body: it holds the access and refresh tokens (#21).
+	logger.Info("exchanged OAuth code", zap.Int("status", res.StatusCode()))
 	if e.Error != "" {
 		return fmt.Errorf("%s", e.Error)
 	}
@@ -50,7 +56,8 @@ func (d *Dropbox) refreshToken() error {
 	if err != nil {
 		return err
 	}
-	logger.Info("get refresh token", zap.String("res", res.String()))
+	// Never log the body: it holds the access and refresh tokens (#21).
+	logger.Info("refreshed access token", zap.Int("status", res.StatusCode()))
 	if e.Error != "" {
 		return fmt.Errorf("%s", e.Error)
 	}
@@ -108,9 +115,9 @@ func (d *Dropbox) getFiles(path string) ([]File, error) {
 func GetConfig() Dropbox {
 	dp := Dropbox{}
 	dp.RootFolderID = ""
-	dp.AuthUrl = "https://www.dropbox.com/oauth2/authorize?client_id=" + app_key + "&redirect_uri=https://cloudoauth.files.casaos.app&response_type=code&token_access_type=offline&state=${HOST}%2Fv1%2Frecover%2FDropbox&&force_reapprove=true&force_reauthentication=true"
-	dp.AppKey = app_key
-	dp.AppSecret = app_secret
+	dp.AuthUrl = "https://www.dropbox.com/oauth2/authorize?client_id=" + url.QueryEscape(ClientID) + "&redirect_uri=" + url.QueryEscape(base.OAuthRelayURL) + "&response_type=code&token_access_type=offline&state=${HOST}%2Fv1%2Frecover%2FDropbox&&force_reapprove=true&force_reauthentication=true"
+	dp.AppKey = ClientID
+	dp.AppSecret = ClientSecret
 	dp.Icon = "./img/driver/Dropbox.svg"
 	return dp
 }

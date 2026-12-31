@@ -16,6 +16,22 @@ release_version="${version#v}"
 # The release signing public key (#12), built into core-api for the in-app
 # update. Empty until the project's key is configured.
 signing_key="$( (grep -v '^#' installer/release-signing.pub || true) | tr -d '[:space:]')"
+# The project's own cloud drive OAuth apps and relay (#21), from the
+# environment. A provider whose values are missing is left out of the UI.
+cloud_oauth_ldflags=""
+cloud_oauth_var() { # <Go variable> <value>
+    case "$2" in
+        *[!A-Za-z0-9._~:/@-]*) echo "error: unexpected character in the value for $1" >&2; exit 1 ;;
+    esac
+    cloud_oauth_ldflags+=" -X github.com/IceWhaleTech/CasaOS/drivers/$1=$2"
+}
+cloud_oauth_var base.OAuthRelayURL "${CLOUD_OAUTH_RELAY_URL-}"
+cloud_oauth_var google_drive.ClientID "${GOOGLE_DRIVE_CLIENT_ID-}"
+cloud_oauth_var google_drive.ClientSecret "${GOOGLE_DRIVE_CLIENT_SECRET-}"
+cloud_oauth_var dropbox.ClientID "${DROPBOX_CLIENT_ID-}"
+cloud_oauth_var dropbox.ClientSecret "${DROPBOX_CLIENT_SECRET-}"
+cloud_oauth_var onedrive.ClientID "${ONEDRIVE_CLIENT_ID-}"
+cloud_oauth_var onedrive.ClientSecret "${ONEDRIVE_CLIENT_SECRET-}"
 commit="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 ldflags="-s -w -X main.commit=${commit} -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
   -X github.com/IceWhaleTech/CasaOS-Gateway/common.Version=${release_version} \
@@ -25,7 +41,7 @@ ldflags="-s -w -X main.commit=${commit} -X main.date=$(date -u +%Y-%m-%dT%H:%M:%
   -X github.com/IceWhaleTech/CasaOS-LocalStorage/common.Version=${release_version} \
   -X github.com/IceWhaleTech/CasaOS-AppManagement/common.AppManagementVersion=${release_version} \
   -X github.com/IceWhaleTech/CasaOS/common.ReleaseSigningPublicKey=${signing_key} \
-  -X main.version=${release_version}"
+  -X main.version=${release_version}${cloud_oauth_ldflags}"
 
 export GOOS=linux GOARCH="${goarch}" GOARM="${goarm}" CGO_ENABLED=0
 mkdir -p "${outdir}"
