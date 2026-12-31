@@ -13,8 +13,8 @@
 # before it runs any ExecStartPre=, so the users must already exist.
 #
 # What it does:
-#   - creates the group 6dainas and the service's user (systemd-sysusers, or
-#     groupadd/useradd where that is missing);
+#   - creates the group 6dainas and the service's user (groupadd/useradd:
+#     systemd-sysusers refuses names that start with a digit);
 #   - /run/6dainas-os becomes root:6dainas 3775 (setgid: files inherit the
 #     group; sticky: a service can only replace its own files) and the
 #     discovery files and service token in it become group-readable;
@@ -81,10 +81,6 @@ set_group() { # <path>...
 
 ensure_accounts() {
     [[ "${NO_ACCOUNTS}" == 1 ]] && return 0
-    local conf=/usr/lib/sysusers.d/6dainas-os.conf
-    if command -v systemd-sysusers >/dev/null 2>&1 && [[ -f "${conf}" ]]; then
-        systemd-sysusers "${conf}" || log "systemd-sysusers failed; falling back to useradd"
-    fi
     if ! getent group "${GROUP}" >/dev/null; then
         groupadd --system "${GROUP}"
     fi
