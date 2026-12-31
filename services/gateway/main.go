@@ -24,6 +24,7 @@ import (
 	"github.com/IceWhaleTech/CasaOS-Gateway/service"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 )
 
 const localhost = "127.0.0.1"
@@ -72,11 +73,7 @@ func init() {
 		panic(err)
 	}
 
-	logger.LogInit(
-		config.GetString(common.ConfigKeyLogPath),
-		config.GetString(common.ConfigKeyLogSaveName),
-		config.GetString(common.ConfigKeyLogFileExt),
-	)
+	logger.LogInitWithWriterSyncers(zapcore.AddSync(os.Stdout), zapcore.AddSync(platform.LogFile(config.GetString(common.ConfigKeyLogPath), config.GetString(common.ConfigKeyLogSaveName), config.GetString(common.ConfigKeyLogFileExt))))
 
 	runtimePath := config.GetString(common.ConfigKeyRuntimePath)
 	if err := _state.SetRuntimePath(runtimePath); err != nil {

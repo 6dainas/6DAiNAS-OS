@@ -2,7 +2,7 @@ name: opodsync
 
 services:
   opodsync:
-    image: ganeshlab/opodsync:latest
+    image: ganeshlab/opodsync:latest@sha256:605c5e78bfe5392cdc4557d3d6f02d28eb709c5d5b5cf1c15d4500fc2e6f8319
     container_name: opodsync
     deploy:
       resources:

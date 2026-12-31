@@ -297,9 +297,6 @@ func (ds *dockerService) GetContainerAppList(name, image, state *string) (*[]mod
 			}
 			if m.Labels["origin"] == "system" {
 				name = strings.Split(m.Image, ":")[0]
-				if len(strings.Split(name, "/")) > 1 {
-					icon = "https://icon.casaos.io/main/all/" + strings.Split(name, "/")[1] + ".png"
-				}
 			}
 
 			casaOSApp := model.MyAppList{

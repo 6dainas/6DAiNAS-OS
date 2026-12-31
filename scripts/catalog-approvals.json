@@ -1,0 +1,251 @@
+{
+  "AnythingLLM": {
+    "access": [
+      "capability:SYS_ADMIN"
+    ],
+    "reason": "Its built-in browser (Chromium sandbox) needs SYS_ADMIN; documented by the vendor."
+  },
+  "Cloudflared": {
+    "access": [
+      "host-network"
+    ],
+    "reason": "The tunnel forwards to services that listen on the NAS itself."
+  },
+  "DuckDNS": {
+    "access": [
+      "host-network"
+    ],
+    "reason": "Reads the public address from the NAS network."
+  },
+  "ESPHome": {
+    "access": [
+      "host-network"
+    ],
+    "reason": "Finds devices on the home network (mDNS)."
+  },
+  "EmulatorJS": {
+    "access": [
+      "privileged",
+      "host-path:/ROMS/nes"
+    ],
+    "reason": "From the upstream catalog; the image mounts its ROM folders itself. /ROMS/nes is the ROM folder."
+  },
+  "FileFlows": {
+    "access": [
+      "docker-socket"
+    ],
+    "reason": "Starts its processing nodes as containers."
+  },
+  "Firefly": {
+    "access": [
+      "host-path:/lib/modules",
+      "capability:NET_ADMIN",
+      "capability:SYS_MODULE",
+      "host-network"
+    ],
+    "reason": "VPN server: manages WireGuard interfaces and routes, and loads the kernel module."
+  },
+  "Gateway-go": {
+    "access": [
+      "host-network"
+    ],
+    "reason": "Smart home gateway: finds devices on the home network."
+  },
+  "Glances": {
+    "access": [
+      "docker-socket",
+      "host-namespace:pid"
+    ],
+    "reason": "Monitoring tool: shows every process and container of the NAS."
+  },
+  "Handbrake": {
+    "access": [
+      "privileged"
+    ],
+    "reason": "From the upstream catalog, for optical drives and hardware encoding."
+  },
+  "HoloPlay": {
+    "access": [
+      "privileged"
+    ],
+    "reason": "From the upstream catalog; no known need, a candidate for removal once tested without it."
+  },
+  "HomeAssistant": {
+    "access": [
+      "privileged",
+      "host-path:/run/dbus",
+      "host-network"
+    ],
+    "reason": "Finds devices on the home network and uses Bluetooth and USB sticks; host network and D-Bus are documented by the vendor."
+  },
+  "Homebridge": {
+    "access": [
+      "host-network"
+    ],
+    "reason": "Finds devices on the home network (mDNS); documented by the vendor."
+  },
+  "Jellyfin": {
+    "access": [
+      "host-path:/opt/vc/lib"
+    ],
+    "reason": "Raspberry Pi video libraries for hardware decoding."
+  },
+  "Jellyfin_Nvidia": {
+    "access": [
+      "host-path:/opt/vc/lib"
+    ],
+    "reason": "Raspberry Pi video libraries for hardware decoding."
+  },
+  "Jenkin": {
+    "access": [
+      "host-path:/var/lib/docker/volumes/b098c98b2c5dec792246dc33375853c05958ace7c144f4aa157326a6f6c0de4c/_data"
+    ],
+    "reason": "From the upstream catalog: the Jenkins home folder is a fixed Docker volume path. Moving it needs a migration for installed apps."
+  },
+  "Logseq": {
+    "access": [
+      "privileged"
+    ],
+    "reason": "From the upstream catalog; no known need, a candidate for removal once tested without it."
+  },
+  "Lucky": {
+    "access": [
+      "host-network"
+    ],
+    "reason": "Port forwarding and dynamic DNS for services of the NAS."
+  },
+  "MineOS": {
+    "access": [
+      "host-path:/var/games/mineos/minecraft"
+    ],
+    "reason": "The folder with its Minecraft worlds."
+  },
+  "NetBird": {
+    "access": [
+      "capability:NET_ADMIN",
+      "capability:SYS_ADMIN",
+      "capability:SYS_RESOURCE",
+      "host-network"
+    ],
+    "reason": "VPN client: manages network interfaces and routes of the NAS."
+  },
+  "Netdata": {
+    "access": [
+      "host-path:/etc/passwd",
+      "host-path:/etc/group",
+      "host-path:/proc",
+      "host-path:/sys",
+      "host-path:/etc/os-release",
+      "docker-socket",
+      "capability:SYS_PTRACE",
+      "capability:SYS_ADMIN",
+      "host-namespace:pid",
+      "unconfined:apparmor:unconfined"
+    ],
+    "reason": "Monitoring tool: reads system state, processes and containers; the vendor documents these settings."
+  },
+  "Node-RED": {
+    "access": [
+      "host-network"
+    ],
+    "reason": "Finds devices on the home network."
+  },
+  "OpenClaw": {
+    "access": [
+      "privileged"
+    ],
+    "reason": "From the upstream catalog; the need is not documented, a candidate for removal once tested without it."
+  },
+  "OpenHAB": {
+    "access": [
+      "host-network"
+    ],
+    "reason": "Finds devices on the home network (UPnP, mDNS); documented by the vendor."
+  },
+  "OpenHands": {
+    "access": [
+      "docker-socket"
+    ],
+    "reason": "Starts a sandbox container for each session."
+  },
+  "OpenWebUI": {
+    "access": [
+      "host-namespace:ipc"
+    ],
+    "reason": "Shares memory with the GPU runtime."
+  },
+  "Pihole": {
+    "access": [
+      "capability:NET_ADMIN"
+    ],
+    "reason": "Its optional DHCP server needs NET_ADMIN; documented by the vendor."
+  },
+  "Plex": {
+    "access": [
+      "host-network"
+    ],
+    "reason": "Finds players on the home network (DLNA, GDM); documented by the vendor."
+  },
+  "Plex_Nvidia": {
+    "access": [
+      "host-network"
+    ],
+    "reason": "Finds players on the home network (DLNA, GDM); documented by the vendor."
+  },
+  "Portainer": {
+    "access": [
+      "docker-socket"
+    ],
+    "reason": "Its purpose is to manage the containers of the NAS."
+  },
+  "RagFlow": {
+    "access": [
+      "privileged",
+      "docker-socket"
+    ],
+    "reason": "Its code sandbox starts containers of its own."
+  },
+  "StableDiffusionWebUI": {
+    "access": [
+      "host-namespace:ipc"
+    ],
+    "reason": "Shares memory with the GPU runtime."
+  },
+  "Tailscale": {
+    "access": [
+      "capability:NET_ADMIN",
+      "host-network"
+    ],
+    "reason": "VPN client: manages network interfaces and routes of the NAS."
+  },
+  "V2rayA": {
+    "access": [
+      "privileged",
+      "host-path:/lib/modules",
+      "host-path:/etc/resolv.conf",
+      "host-network"
+    ],
+    "reason": "Transparent proxy: changes the routes, firewall and DNS of the NAS."
+  },
+  "VirtualMachineManager": {
+    "access": [
+      "host-path:/var/run/libvirt/libvirt-sock",
+      "host-path:/var/lib/libvirt",
+      "device:/dev/kvm"
+    ],
+    "reason": "Manages the virtual machines of the NAS through libvirt and KVM."
+  },
+  "WireGuardEasy": {
+    "access": [
+      "capability:NET_ADMIN",
+      "capability:SYS_MODULE"
+    ],
+    "reason": "VPN server: manages WireGuard interfaces and loads the kernel module."
+  },
+  "Ztnet": {
+    "access": [
+      "host-path:/var/lib/zerotier-one"
+    ],
+    "reason": "Shares the ZeroTier controller folder of the NAS."
+  }
+}

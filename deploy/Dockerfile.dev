@@ -29,7 +29,7 @@ COPY services/core-api/go.mod       services/core-api/go.sum*       ./services/c
 COPY services/storage-service/go.mod services/storage-service/go.sum* ./services/storage-service/
 COPY services/app-management/go.mod services/app-management/go.sum* ./services/app-management/
 COPY apps/cli/go.mod                apps/cli/go.sum*                ./apps/cli/
-COPY pkg/platform/go.mod                                             ./pkg/platform/
+COPY pkg/platform/go.mod            pkg/platform/go.sum             ./pkg/platform/
 
 # Download all workspace module dependencies
 RUN go work sync || true && \
@@ -83,7 +83,8 @@ RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 WORKDIR /src
 
 # Copy workspace-level pnpm config first for dependency caching
-COPY pnpm-workspace.yaml pnpm-lock.yaml ./
+# (the root package.json holds the overrides the lockfile was made with)
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/ui/package.json ./apps/ui/
 COPY apps/ui-v2.0/package.json apps/ui-v2.0/pnpm-lock.yaml apps/ui-v2.0/pnpm-workspace.yaml ./apps/ui-v2.0/
 
@@ -94,6 +95,7 @@ RUN cd apps/ui-v2.0 && pnpm install --frozen-lockfile
 # Copy UI source and build
 COPY apps/ui/ ./apps/ui/
 COPY apps/ui-v2.0/ ./apps/ui-v2.0/
+COPY apps/shared/ ./apps/shared/
 COPY docs/6DAINAS-Assets/Logo/ ./docs/6DAINAS-Assets/Logo/
 RUN pnpm --filter casaos-main build
 RUN cd apps/ui-v2.0 && pnpm build
@@ -149,8 +151,15 @@ COPY --from=ui-builder \
      /src/apps/ui-v2.0/dist/ \
      /var/lib/6dainas-os/www/ui-v2/
 
+# ── App catalog ───────────────────────────────────────────────────────────────
+# The default app store, where scripts/release/package.sh puts it.
+COPY data/app-store-catalog/Apps/ /var/lib/6dainas-os/appstore/default/Apps/
+COPY data/app-store-catalog/category-list.json data/app-store-catalog/recommend-list.json \
+     /var/lib/6dainas-os/appstore/default/
+
 # ── Scripts (healthcheck + entrypoint) ───────────────────────────────────────
 COPY scripts/healthcheck.sh /scripts/healthcheck.sh
+COPY scripts/lib/           /scripts/lib/
 COPY deploy/entrypoint.sh   /entrypoint.sh
 RUN chmod +x /scripts/healthcheck.sh /entrypoint.sh
 

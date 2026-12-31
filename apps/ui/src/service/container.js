@@ -30,11 +30,6 @@ const container = {
 		return api.get(`${PREFIX2}/${id}/logs`);
 	},
 
-	// get my app list
-	getMyAppList(data) {
-		return api.get(`${PREFIX}`, data);
-	},
-
 	//v2:: get my app list
 	getMyAppListV2(data) {
 		return api.get(`${PREFIX2COMPOSE}`, data);

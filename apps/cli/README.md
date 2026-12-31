@@ -7,10 +7,10 @@ A command-line tool to interact with CasaOS for testing and diagnosing purpose
 ## Usage
 
 ```text
-A command line interface for CasaOS
+A command line interface for 6DAiNAS OS
 
 Usage:
-  casaos-cli [command]
+  6dainas-cli [command]
 
 Services
   app-management All compose app management and store related commands
@@ -23,21 +23,21 @@ Additional Commands:
   version        Show version
 
 Flags:
-  -h, --help              help for casaos-cli
+  -h, --help              help for 6dainas-cli
   -u, --root-url string   root url of CasaOS API (default "localhost:80")
 
 Additional help topics:
-  casaos-cli gateway        All gateway related commands
-  casaos-cli user           All user related commands
+  6dainas-cli gateway        All gateway related commands
+  6dainas-cli user           All user related commands
 
-Use "casaos-cli [command] --help" for more information about a command.
+Use "6dainas-cli [command] --help" for more information about a command.
 ```
 
 ## Contributing
 
 Use <https://github.com/spf13/cobra-cli> to add any new command.
 
-Follow example steps below to add commands like `casaos-cli message-bus list event-types`
+Follow example steps below to add commands like `6dainas-cli message-bus list event-types`
 
 1. create command scaffold with `cobra-cli add`:
 

@@ -38,7 +38,8 @@ backups/
 apps/ui/build/
 apps/ui-v2.0/build/
 
-*/bin/6dainas*
+# Service binaries that scripts/service-manager.sh builds from source
+/services/*/bin/
 # Local browser-test status output.
 apps/ui-v2.0/test-results/
 

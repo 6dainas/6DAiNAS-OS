@@ -41,10 +41,10 @@ Note: If the compose app already has an environment variable with identical name
 	`,
 	Example: `
 # set API Key for OpenAI related apps
-$ casaos-cli app-management set global OPENAI_API_KEY sk-xxxxxxxxxx
+$ 6dainas-cli app-management set global OPENAI_API_KEY sk-xxxxxxxxxx
 
 # show all global environment variables
-$ casaos-cli app-management show global
+$ 6dainas-cli app-management show global
 Global Key       Global Value
 --------------   ------------
 OPENAI_API_KEY   sk-xxxxxxxxxx   
