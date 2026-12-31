@@ -6,7 +6,7 @@ toolchain go1.26.12
 
 require (
 	github.com/IceWhaleTech/CasaOS-Common v0.4.11-alpha4
-	github.com/labstack/echo/v4 v4.16.0
+	github.com/labstack/echo/v4 v4.16.3
 	github.com/spf13/viper v1.18.2
 	go.uber.org/fx v1.20.1
 	gotest.tools v2.2.0+incompatible

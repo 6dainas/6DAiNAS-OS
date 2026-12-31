@@ -48,6 +48,7 @@ func InitV2Router() http.Handler {
 	UserService := v2.NewUserService()
 
 	e := echo.New()
+	e.IPExtractor = platform.ClientIP
 
 	// No CORS middleware: browsers reach this API only through the gateway,
 	// which serves the UI from the same origin and refuses other origins (#19).
