@@ -45,12 +45,19 @@ export default {
 	width: 26.5rem;
 	max-width: 100%;
 
+	.modal-card-body {
+		line-height: 1.5;
+	}
+
 	ul {
 		list-style: disc;
 		padding-left: 1.25rem;
 	}
 
 	code {
+		padding: 0;
+		background: none;
+		color: inherit;
 		overflow-wrap: anywhere;
 	}
 }

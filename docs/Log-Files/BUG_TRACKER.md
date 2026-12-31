@@ -6,11 +6,7 @@
 >
 > **New crash, hang and install bugs:** network installs/updates always fail at the checksum lookup ([#9](https://github.com/6dainas/6DAiNAS-OS/issues/9)); gateway route map race crashes the gateway ([#10](https://github.com/6dainas/6DAiNAS-OS/issues/10)); message-bus `Unsubscribe` deadlock and fan-out races ([#30](https://github.com/6dainas/6DAiNAS-OS/issues/30)); storage disk-busy map race ([#31](https://github.com/6dainas/6DAiNAS-OS/issues/31)); `update.sh` deletes rclone and aborts mid-upgrade ([#26](https://github.com/6dainas/6DAiNAS-OS/issues/26)).
 >
-> **Status corrections for entries below (not yet applied to each entry):**
-> - **BUG-003** (core-api periodic crash, "KNOWN (Upstream)"): likely an in-repo cause — `services/core-api/route/periodical.go:32` casts a 96-byte gopsutil struct to a 120-byte type every 5 s. Tracked in [#11](https://github.com/6dainas/6DAiNAS-OS/issues/11).
-> - **BUG-007** (Worker filters prereleases, "OPEN"): PHASE_TRACKER 4.0.1 records the Worker fix as deployed via the Cloudflare dashboard; the entry's status is stale. Worker caching/rate limiting is [#60](https://github.com/6dainas/6DAiNAS-OS/issues/60).
-> - **BUG-008** (missing runtime dirs, "partial"): the tmpfiles.d snippet shipped in `30bcf1c`; the message-bus DB directory still isn't created before first open ([#34](https://github.com/6dainas/6DAiNAS-OS/issues/34)); unit `RuntimeDirectory=` follow-up is [#44](https://github.com/6dainas/6DAiNAS-OS/issues/44).
-> - **BUG-001, BUG-002, BUG-004** and the BUG-010 / BUG-011 follow-ups are still open in the code; tracked together in [#63](https://github.com/6dainas/6DAiNAS-OS/issues/63).
+> **Update 2026-12-31 — [#63](https://github.com/6dainas/6DAiNAS-OS/issues/63):** every entry below now shows its real status. BUG-001 to BUG-015 are all fixed.
 >
 > **Update 2026-05-18 — deferred-rename superseded by [v0.6.0-beta](https://github.com/6dainas/6DAiNAS-OS/releases/tag/v0.6.0-beta):** the on-disk paths have been renamed from `/etc/casaos`, `/var/run/casaos`, `/var/lib/casaos`, `/var/log/casaos`, `/usr/share/casaos` to `/etc/6dainas-os`, `/var/run/6dainas-os`, `/var/lib/6dainas-os`, `/var/log/6dainas-os`, `/usr/share/6dainas-os`. Fresh installs land directly on the new paths; in-place upgrades from v0.5.x auto-invoke `installer/6dainas-migrate-paths.sh` (8-stage migration with backup tarballs, atomic moves, compat symlinks, compose rewrites). Rollback via `installer/6dainas-migrate-paths-rollback.sh`. The deferred-rename rationale in [`docs/Legacy-Path-Naming.md`](../Legacy-Path-Naming.md) is now historical and no longer in force. See Phase 4.0 in [`PHASE_TRACKER.md`](PHASE_TRACKER.md) for details.
 >
@@ -90,7 +86,7 @@ The include defines all of Suricata's default address groups (15) and port group
 ---
 
 ## BUG-001: /v1/container 404 Error
-- **Status:** OPEN (Low Priority)
+- **Status:** FIXED (2026-12-31, #63). `SyncBlock.vue` reads the app grid (`/v2/app_management/web/appgrid`), like the rest of the UI; `getMyAppListV2()` would not have worked, its answer has another shape. Its Start and Install buttons used the old API and store id too, and are fixed with it.
 - **Severity:** Minor — only affects Syncthing feature
 - **Found:** v0.5.0
 - **Component:** UI → `apps/ui/src/components/syncthing/SyncBlock.vue:65`
@@ -126,7 +122,7 @@ SyncBlock.vue calls `getMyAppList()` which uses deprecated `/v1/container` endpo
 ---
 
 ## BUG-002: x-casaos Extension Not Found (Log Spam)
-- **Status:** OPEN (Cosmetic)
+- **Status:** FIXED (2026-12-31, #63). An app without `x-casaos` metadata is normal and no longer logged as an error.
 - **Severity:** Cosmetic — log spam only, no functional impact
 - **Found:** v0.4.15
 - **Component:** Backend → `services/app-management/service/app.go:18`
@@ -162,7 +158,7 @@ Repeats for every app grid refresh (~8 times per request).
 ---
 
 ## BUG-003: Core API Periodic Crash (Go Runtime GC)
-- **Status:** KNOWN (Upstream)
+- **Status:** FIXED in [#11](https://github.com/6dainas/6DAiNAS-OS/issues/11). It was an in-repo bug, not the Go runtime: `services/core-api/route/periodical.go` cast a 96-byte struct to a 120-byte type every 5 s and read past its end. The analysis below is the original, mistaken one.
 - **Severity:** Medium — requires restart, other 5 services unaffected
 - **Found:** v0.4.15
 - **Component:** Backend → `services/core-api`
@@ -288,7 +284,9 @@ Rebuilt UI bundle (hash `b807693e`). Fresh-install harness 42/42 PASS on rebuilt
 - `casaos-ui` event-name prefix (50+ uses in `events/message_bus.js`) — admin.6dainas.cloud backend keys events by this prefix to maintain device-timeline continuity
 - `casaos_lang` Vuex state field — internal contract between store and telemetry payload schema
 
-### Pre-existing related gap (NOT fixed here)
+### Pre-existing related gap (fixed since)
+**Fixed:** `installer/update.sh` now writes to `/var/log/6dainas-os/upgrade.log`, which the UI polls. As found then:
+
 `installer/update.sh:106` writes upgrade.log to `/tmp/6dainas-os-upgrade-<timestamp>.log` while core-api + UI now agree on `/var/log/6dainas-os/upgrade.log`. The UI poll won't see content from update.sh-driven upgrades. Out of scope for this UI cleanup.
 
 ### Cross-references
@@ -329,7 +327,9 @@ The other 5 services were fine because their migration scripts define
 ### Fix
 `git mv services/core-api/build/scripts/migration/service.d/casaos services/core-api/build/scripts/migration/service.d/6dainas`. Bumped `SIXDAINAS_VERSION` to v0.6.0-beta.2 in install.sh + update.sh and core-api `VERSION` to `0.6.0-beta.2`. Tagged `v0.6.0-beta.2`; CI publishes new tarballs.
 
-### Pre-existing naming inconsistency (NOT fixed; out of scope)
+### Pre-existing naming inconsistency
+**Since then** the setup scripts use `service.d/6dainas/` too. Only the cleanup script still uses `service.d/casaos/`; it works and is internal. As found then:
+
 
 | Script family | APP_NAME convention | Expected subdir |
 |---|---|---|
@@ -395,7 +395,7 @@ The "don't touch main.go" was meant to preserve `//go:embed` directives (compile
 ---
 
 ## BUG-008: Fresh v0.6.0-beta Install — Services Panic on First Start (Missing Runtime/Log Dirs)
-- **Status:** ✅ RESOLVED for first-install (installer/install.sh patched); ⚠️ partial — `/var/run/6dainas-os/` still wiped on every reboot until long-term fix ships
+- **Status:** FIXED. `installer/install.sh` creates the folders, and `usr/lib/tmpfiles.d/6dainas-os.conf` recreates them after each boot. Hardening the unit files is [#44](https://github.com/6dainas/6DAiNAS-OS/issues/44).
 - **Severity:** High — fresh install on a host with no prior CasaOS leaves all 6 services failing to start
 - **Found:** 2026-05-18 (Installer-Bug-12, fresh AWS EC2 install of v0.6.0-beta after BUG-007 fix)
 - **Component:** Build + installer — sysroot tarballs + `installer/install.sh`
@@ -453,7 +453,7 @@ Patched `installer/install.sh` to `mkdir -p /var/log/6dainas-os /var/lib/6dainas
 ---
 
 ## BUG-007: install.6dainas.cloud Worker Filters Out Prereleases
-- **Status:** OPEN (High Priority — blocks v0.6.0-beta install via the CDN)
+- **Status:** FIXED. The Worker fix was deployed through the Cloudflare dashboard (PHASE_TRACKER 4.0.1), and later betas install through it.
 - **Severity:** High — fresh `curl -fsSL https://install.6dainas.cloud/ | bash` of v0.6.0-beta aborts with `gzip: stdin: not in gzip format` at the sysroot extract step
 - **Found:** 2026-05-18 (Installer-Bug-11, fresh AWS EC2 install of v0.6.0-beta)
 - **Component:** Cloudflare Worker behind `install.6dainas.cloud` (source not in this repo)

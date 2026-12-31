@@ -60,7 +60,7 @@ declare -A IS_DEPENDENCY=(
 
 get_pid() {
   local binary="$1"
-  pgrep -f "$SERVICES_DIR/[a-z-]*/bin/$binary" 2>/dev/null | head -1 || true
+  pgrep -f "^$SERVICES_DIR/[a-z-]*/bin/$binary( |\$)" 2>/dev/null | head -1 || true
 }
 
 is_alive() {

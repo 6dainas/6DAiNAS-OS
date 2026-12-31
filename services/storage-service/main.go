@@ -33,6 +33,7 @@ import (
 	"github.com/robfig/cron/v3"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 )
 
 const localhost = "127.0.0.1"
@@ -71,7 +72,7 @@ func init() {
 
 	config.InitSetup(*configFlag, _confSample)
 
-	logger.LogInit(config.AppInfo.LogPath, config.AppInfo.LogSaveName, config.AppInfo.LogFileExt)
+	logger.LogInitWithWriterSyncers(zapcore.AddSync(os.Stdout), zapcore.AddSync(platform.LogFile(config.AppInfo.LogPath, config.AppInfo.LogSaveName, config.AppInfo.LogFileExt)))
 
 	// Service-to-service authentication (#4): load or create the per-boot
 	// service token and send it on this service's own calls to other local

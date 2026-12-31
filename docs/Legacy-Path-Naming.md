@@ -1,4 +1,6 @@
-# Legacy `casaos` Path Naming — Deferred Rename
+# Legacy `casaos` Path Naming — Deferred Rename (historical)
+
+> **Historical. Do not follow this decision.** It was reversed one day later: v0.6.0-beta (2026-05-18) renamed the paths to `/etc/6dainas-os`, `/var/lib/6dainas-os` and so on, and `installer/6dainas-migrate-paths.sh` moves older installs. See [Refactor-Planning.md](Refactor-Planning.md) and [Path-Migration.md](Path-Migration.md). The text below is kept as a record.
 
 > **Decision:** Keep `/etc/casaos/`, `/var/run/casaos/`, `/var/lib/casaos/`, `/var/log/casaos/`, `/usr/share/casaos/`, and `/tmp/casaos-installer/` as-is for the entire v0.5.x and v0.6.x series. **Revisit at v1.0 only**, and only if the conditions in [§ Conditions to Revisit](#conditions-to-revisit) are met.
 >

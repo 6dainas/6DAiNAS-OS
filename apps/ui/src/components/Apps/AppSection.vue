@@ -120,7 +120,7 @@ import { moveDropdownFocus } from '@/mixins/dropdown-focus'
 import { ice_i18n } from '@/mixins/base/common-i18n'
 import { ATTACK_MAP_APP_NAME } from '@/mixins/app/system_apps'
 
-const SYNCTHING_STORE_ID = 74
+const SYNCTHING_STORE_ID = 'syncthing'
 
 // meta_data :: build-in app
 const builtInApplications = [

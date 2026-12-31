@@ -87,7 +87,10 @@ clean_stale_urls() {
   log_info "Cleaning stale URL files..."
   local url_files=("management.url" "message-bus.url" "user-service.url" "casaos.url" "local-storage.url" "app-management.url" "static.url" "routes.json" "message-bus.db")
   for f in "${url_files[@]}"; do
-    [[ -f "$RUNDIR/$f" ]] && rm -f "$RUNDIR/$f" && log_info "Removed stale: $RUNDIR/$f"
+    if [[ -f "$RUNDIR/$f" ]]; then
+      rm -f "$RUNDIR/$f"
+      log_info "Removed stale: $RUNDIR/$f"
+    fi
   done
 }
 
@@ -110,7 +113,7 @@ wait_for_url() {
 # Return PID for a running service binary (by process name match)
 get_pid() {
   local binary="$1"
-  pgrep -f "$SERVICES_DIR/[a-z-]*/bin/$binary" 2>/dev/null | head -1 || true
+  pgrep -f "^$SERVICES_DIR/[a-z-]*/bin/$binary( |\$)" 2>/dev/null | head -1 || true
 }
 
 # Build one service from source into services/<name>/bin (not tracked in git)
