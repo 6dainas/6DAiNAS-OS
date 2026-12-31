@@ -1171,6 +1171,10 @@ DownloadAndInstallCasaOS() {
     if [ -z "${BUILD_DIR}" ]; then
         ${sudo_cmd} mkdir -p "${TMP_ROOT}" || Show 1 "Failed to create temporary directory"
         TMP_DIR=$(${sudo_cmd} mktemp -d -p ${TMP_ROOT} || Show 1 "Failed to create temporary directory")
+        # mktemp makes it readable by root only. When this script runs as a
+        # normal user with sudo, that user must be able to enter it and read
+        # the downloads; only root can still write to it.
+        ${sudo_cmd} chmod 0755 "${TMP_DIR}" || Show 1 "Failed to prepare temporary directory"
 
         pushd "${TMP_DIR}" >/dev/null
 

@@ -176,7 +176,7 @@
 </div></section>
 
 <section class="band" id="admin"><div class="wrap">
-  <div class="sec-head"><div><h2>Admin, users and invitations</h2><p>Today user-service stores one <code>role</code> string per user and only registers the owner at first run. This adds four roles, scoped invitations, sessions and an audit trail.</p></div>
+  <div class="sec-head"><div><h2>Admin, users and invitations</h2><p>Today user-service stores one <code>role</code> per user, only the first account can be created, and every service refuses accounts that are not <code>admin</code> (#17). This adds four roles, scoped invitations, sessions and an audit trail.</p></div>
   <div class="chips"><button class="chip" data-jump="users">Open Users</button><button class="chip" data-jump="invites">Open Invitations</button><button class="chip" data-jump="accept">Invitee view</button></div></div>
   <div class="grid2">
     <div><h3 style="margin-bottom:10px">Permission matrix</h3><div class="tw"><table id="permtab"></table></div>
@@ -189,6 +189,23 @@
         <li>20 invitations per admin per hour; preview endpoint is rate-limited per IP.</li>
         <li>Every create, resend, revoke and accept writes an audit event and a message-bus event.</li>
       </ul></div></div>
+  </div>
+  <h3 style="margin:26px 0 10px">Review against the code <span class="tag t-new" style="vertical-align:middle">2026-12-31</span></h3>
+  <div class="grid2" id="identity-review">
+    <div class="card"><h3>Must be in place before the first non-admin account</h3><ol class="steps">
+      <li><b>Role names.</b> The code knows <code>admin</code> and <code>user</code>. <code>platform.Authorize</code> lets only <code>admin</code> through, so an <code>owner</code> would be refused everywhere. Teach it <code>owner</code> first, then migrate the first account to owner, and move the last-admin rule to the last owner.</li>
+      <li><b>Allowed routes.</b> <code>nonAdminRoutes</code> in <code>pkg/platform/roles.go</code> is empty, so a member or guest can call nothing outside user-service. Fill it from the matrix above, one route at a time, with a test for each.</li>
+      <li><b>Folders.</b> A route list cannot say which folders a member may open. The file API needs its own check of path against <code>share_members</code>. Until it exists, members get no Files access.</li>
+      <li><b>Suspend and reset password.</b> Both must call <code>RevokeUserTokens</code>, and a suspended account must leave the role file. Otherwise it stays signed in, because its refresh token still gets new ones.</li>
+      <li><b>Public user list.</b> <code>GET /v1/users/name</code> gives every username to anyone on the network. No UI uses it. Remove it.</li>
+    </ol></div>
+    <div class="card"><h3>Corrected in this design</h3><ul>
+      <li><b>Sessions</b> use the session id that tokens already carry, and <code>RevokeSession</code>. The earlier <code>refresh_sha256</code> column would have been a second way to revoke.</li>
+      <li><b>Invitation preview</b> sends the token in a POST body, so it stays out of history and proxy logs.</li>
+      <li><b>First version:</b> four fixed roles, invitations by link or QR, users, sessions and audit log.</li>
+      <li><b>Later:</b> custom roles, two-step sign-in and storage quotas. Nothing on the server enforces a quota today, so the screen must not promise one.</li>
+      <li><b>Audit log</b> is append-only for the API; a daily job removes entries older than 365 days.</li>
+    </ul><p class="note">Build order: role names, allowed routes, folder check, sessions, users, invitations, audit log. Tracked in #122.</p></div>
   </div>
   <h3 style="margin:26px 0 10px">Identity API</h3>
   <div class="tw"><table class="stack" id="apitab"></table></div>
@@ -203,7 +220,7 @@
     <div class="card"><h3>Repository layout</h3><pre class="mono" style="margin:6px 0 0;font-size:12.5px;white-space:pre-wrap">apps/ui            V1 web, Vue 2 (bridge only)
 apps/ui-v2.0       V2 web, Vue 3 + Vite
 apps/desktop       Tauri 2 shell (new)
-apps/mobile        Capacitor 6 shell (new)
+apps/mobile        Capacitor 9 shell (new)
 apps/cli           Go CLI
 packages/client-core   http, auth, services (new)
 packages/native-bridge keystore, mDNS, push (new)
@@ -212,6 +229,7 @@ services/*         Go services</pre></div>
       <li>Both load the same Vite build of <code>apps/ui-v2.0</code>, so a screen is designed once.</li>
       <li>Tauri gives 10 MB installers, tray, updater and OS keystores on Windows and Linux.</li>
       <li>Capacitor has mature background tasks, photo library, push and biometrics for Android and iOS.</li>
+      <li>Capacitor 6 lost support in January 2026. Version 9 (November 2026) needs Android 8 and iOS 16, the same minimums as in the packaging table.</li>
       <li>Native code is limited to <code>packages/native-bridge</code>; the web build falls back gracefully.</li>
     </ul></div>
     <div class="card"><h3>Responsive rules</h3><ul>

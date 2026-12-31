@@ -7,7 +7,7 @@
 			</div>
 			<div>
 				<div class="is-flex is-align-items-center">
-					<b-icon class="close-button" icon="close-outline" pack="casa" @click.native="$emit('close');" />
+					<CloseButton @click="$emit('close')" />
 				</div>
 			</div>
 		</header>

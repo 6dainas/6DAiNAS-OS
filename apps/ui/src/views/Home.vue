@@ -111,6 +111,9 @@ export default {
       this.$store.commit('SET_SEARCH_ENGINE_SWITCH', systemConfig.data.data.search_switch)
       this.$store.commit('SET_RECOMMEND_SWITCH', systemConfig.data.data.recommend_switch)
       this.$store.commit('SET_RSS_SWITCH', systemConfig.data.data.rss_switch)
+      this.$store.commit('SET_SEARCH_ENGINE', systemConfig.data.data.search_engine)
+      const lang = systemConfig.data.data.lang || ''
+      this.setLang(lang.includes('_') ? lang : 'en_us')
       this.barData = systemConfig.data.data
       this.isLoading = false
     },
@@ -216,6 +219,7 @@ export default {
           barData.rss_switch = true
           const saveRes = await this.$api.users.setCustomStorage('system', barData)
           this.barData = saveRes.data.data
+          this.$store.commit('SET_RSS_SWITCH', this.barData.rss_switch)
         },
         onCancel: () => {
           this.barData.rss_switch = false
@@ -246,7 +250,7 @@ export default {
 <template>
   <div v-if="!isLoading" class="out-container">
     <!-- NavBar Start -->
-    <TopBar v-animate-css="topBarAni" :init-bar-data="barData" @showSideBar="showSideBar" />
+    <TopBar v-animate-css="topBarAni" @showSideBar="showSideBar" />
     <!-- NavBar End -->
 
     <!-- Content Start -->

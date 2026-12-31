@@ -10,14 +10,14 @@
 					<cToolTip v-if="currentStep === 0" modal="is-success"></cToolTip>
 				</h3>
 			</div>
-			<button class="delete" type="button" @click="cancel"/>
+			<button class="delete" type="button" :aria-label="$t('Close')" @click="cancel"/>
 		</header>
 		<!--remind-->
 
 		<section v-if="currentStep === 0"
 				 class="notification is-overlay mr-5 ml-5 mb-0 pr-0 pl-0 pt-5 pb-3 non-backgroud">
 			<div v-if="currentStep === 0" class="_is-normal _has-text-gray-600 mb-4">
-				{{ $t('All the checked Storage will be merged into CasaOS HD.') }}
+				{{ $t('All the checked Storage will be merged into 6DAiNAS HD.') }}
 			</div>
 
 			<div v-for="(item, index) in storageData" :key="item.path + index" class="is-flex mb-1 radius _height-40">
@@ -86,8 +86,7 @@
 				<b-icon custom-size="casa-19px" icon="danger" pack="casa"></b-icon>
 			</div>
 			{{
-				$t(`* This feature is now testing and verifying, enabling it may clear personal data and destroy the
-			installed APPs, so it is recommended to use it only during the startup.`)
+				$t(`* This feature is now testing and verifying, enabling it may clear personal data and destroy the installed APPs, so it is recommended to use it only during the startup.`)
 			}}
 		</div>
 

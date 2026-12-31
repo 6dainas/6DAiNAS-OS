@@ -140,7 +140,11 @@ func GetDiskList(ctx echo.Context) error {
 			avail = append(avail, disk)
 		}
 
-		disk.Health = strconv.FormatBool(temp.SmartStatus.Passed)
+		// Leave Health empty ("not reported") when smartctl gave no verdict,
+		// rather than calling a disk without SMART support damaged.
+		if temp.SmartStatus.Reported || temp.SmartStatus.Passed {
+			disk.Health = strconv.FormatBool(temp.SmartStatus.Passed)
+		}
 
 		disks = append(disks, disk)
 	}

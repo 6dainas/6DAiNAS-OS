@@ -1298,10 +1298,10 @@ export default {
             v-if="currentSlide < 2"
             class="is-flex is-align-items-center modal-close-container modal-close-container-line"
           >
-            <b-icon class="close-button" icon="close-outline" pack="casa" @click.native="$emit('close')" />
+            <CloseButton @click="$emit('close')" />
           </div>
           <div v-else-if="currentSlide === 2" class="is-flex is-align-items-center">
-            <b-icon class="close-button" icon="close-outline" pack="casa" @click.native="$emit('close')" />
+            <CloseButton @click="$emit('close')" />
           </div>
         </div>
       </header>
@@ -1591,7 +1591,7 @@ export default {
             <h3 class="subtitle is-7 has-text-grey-light">
               {{
                 $t(
-                  'From community contributors, not optimized for 6DAiNAS-OS, but provides a basic App nexperience.',
+                  'From community contributors, not optimized for 6DAiNAS-OS, but provides a basic App experience.',
                 )
               }}
             </h3>

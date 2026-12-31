@@ -9,7 +9,7 @@
 # The file names must use the DEFAULT_SIXDAINAS_VERSION in install.sh.
 #
 # 04/05/07/10/11 install or update from the extracted tree (install.sh/update.sh
-# -p); 06/08/09 go through the download path, served from <release dir> by
+# -p); 06/08/09/12 go through the download path, served from <release dir> by
 # the curl mock.
 # No --privileged: systemctl, docker and package installs are mocked.
 set -euo pipefail

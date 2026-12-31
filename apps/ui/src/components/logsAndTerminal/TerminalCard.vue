@@ -1,7 +1,8 @@
 <template>
 	<fullscreen :class="[{ 'mt-4': !fullscreen }, isVaild ? 'fdark-bg' : 'flight-bg']" :fullscreen.sync="fullscreen"
 		:page-only="true" :teleport="true" class="fullScreen  pl-2 pt-2 pb-2" @change="onWindowResize">
-		<a v-if="isVaild" class="fullscreen-button" @click="toggleFullScreen">
+		<a v-if="isVaild" :aria-label="fullscreen ? $t('Exit full screen') : $t('Full screen')" class="fullscreen-button" role="button" tabindex="0" @click="toggleFullScreen"
+			@keydown.enter.prevent="toggleFullScreen">
 			<b-icon :icon="buttonIcon"></b-icon>
 		</a>
 		<div id="terminal" class="is-flex is-align-items-center is-justify-content-center">

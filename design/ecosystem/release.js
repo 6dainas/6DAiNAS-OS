@@ -123,12 +123,12 @@ screens: [
   hs:{ desktop:[[992,280,30,30,'home','Close'],[928,582,88,32,'home','Connect']] } }
 ],
 findings: [
-  ['Two different things are both called Settings','The sliders icon (tooltip “Settings”) opens a dashboard popover; the gear opens the #/settings page. Users cannot tell which holds what.','dashsettings'],
-  ['The Settings page looks like another product','#/settings uses dark navy panels while every other screen uses white popovers on the wallpaper. Left-list titles are dark on dark and nearly unreadable on desktop, tablet and phone.','settings'],
-  ['Most of Settings is not built yet','AI setup, Email SMTP, Domain control and Cloudflare are all marked Planned; only Reset password works.','settings'],
+  ['Two different things are both called Settings','The sliders icon (tooltip “Settings”) opens a dashboard popover; the gear opens the #/settings page. Users cannot tell which holds what. Fixed after beta.7: one Settings page (#48).','dashsettings'],
+  ['The Settings page looks like another product','#/settings uses dark navy panels while every other screen uses white popovers on the wallpaper. Left-list titles are dark on dark and nearly unreadable on desktop, tablet and phone. Fixed after beta.7 (#48).','settings'],
+  ['Most of Settings is not built yet','AI setup, Email SMTP, Domain control and Cloudflare are all marked Planned; only Reset password works. Fixed after beta.7: the planned entries are gone (#48).','settings'],
   ['Single user only','The Account popover offers name, password, avatar and logout. There is no user list, role, invitation or session view anywhere.','account'],
   ['Terminal asks for a second sign-in','The terminal needs SSH username, password and port even after the user has signed in to the dashboard.','terminal'],
-  ['Phone layout is the desktop page squeezed','Widgets move behind ☰ (the drawer opened empty in our capture: confirm on a device) and app cards are about 170 px tall, two per row.','menu'],
+  ['Phone layout is the desktop page squeezed','Widgets move behind ☰ (the drawer was empty in our capture because no widgets were saved in it; it works) and app cards are about 170 px tall, two per row.','menu'],
   ['No notification centre','Events load from /v2/users/events but the top bar has no inbox; V2 adds Alerts.','home'],
   ['Weak loading states in App Store','Featured cards are grey boxes and Install buttons are pale blue on white until the catalogue arrives.','appstore']
 ],

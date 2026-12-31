@@ -5,8 +5,8 @@ platforms: [
   { id:'web', name:'Web', devices:['desktop'], shell:'Browser (V1 /, V2 /ui-v2/)' },
   { id:'windows', name:'Windows', devices:['desktop'], shell:'Tauri 2 (WebView2)' },
   { id:'linux', name:'Linux', devices:['desktop'], shell:'Tauri 2 (WebKitGTK)' },
-  { id:'android', name:'Android', devices:['phone','tablet'], shell:'Capacitor 6' },
-  { id:'ios', name:'iOS / iPadOS', devices:['phone','tablet'], shell:'Capacitor 6 (WKWebView)' }
+  { id:'android', name:'Android', devices:['phone','tablet'], shell:'Capacitor 9' },
+  { id:'ios', name:'iOS / iPadOS', devices:['phone','tablet'], shell:'Capacitor 9 (WKWebView)' }
 ],
 groups: { entry:'Entry', core:'Workspace', ai:'6D AI', system:'System', admin:'Administration', native:'Native client' },
 screens: [
@@ -24,7 +24,7 @@ screens: [
     st:['Searching (spinner, 10 s)','1+ found → list','None found → QR / manual','Fingerprint changed → hard warning'], ln:['login','accept'] },
   { id:'accept', g:'entry', t:'Accept invitation', r:'#/invite/:token', v1:'— (new)', icon:'invite',
     p:'Invitee lands from the link or QR (deep link 6dainas://invite?t=…). Shows who invited them, the role and what they get, then creates the account.',
-    api:[['GET','/v2/invitations/preview?token=','new'],['POST','/v2/invitations/accept','new']],
+    api:[['POST','/v2/invitations/preview (token in the body)','new'],['POST','/v2/invitations/accept','new']],
     st:['Valid → 3-step form','Expired → ask inviter to resend','Revoked / used → explain, link to sign in','Email already has account → sign in and attach'], ln:['login','dashboard'] },
   { id:'dashboard', g:'core', t:'Dashboard', r:'#/', v1:'views/Home.vue (widgets + app grid)', icon:'dashboard',
     p:'One summary line, four live numbers, then what needs you: unread alerts with their actions, the pool forecast, health, favourite apps and recent activity. 6D AI opens as a drawer from the header, never as a fixed column. Members see their quota, not the pool.',
@@ -79,7 +79,7 @@ screens: [
     api:[['GET','/v2/admin/summary','new'],['GET','/v2/audit?limit=8','new']], st:['Single-owner warning (add a second admin)','SMTP not configured → links only'], ln:['users','invites','roles','audit','sessions'] },
   { id:'users', g:'admin', t:'Users', r:'#/admin/users', v1:'components/account/AccountPanel.vue (extend)', icon:'users', role:'admin',
     p:'Search, filter by role or status, change role inline, suspend, reset password, set quota, open the detail drawer.',
-    api:[['GET','/v2/users?q=&role=&status=','new'],['PATCH','/v2/users/:id','new'],['POST','/v2/users/:id/reset-password','new'],['DELETE','/v1/users/:id','live']],
+    api:[['GET','/v2/users?q=&role=&status=','new'],['PATCH','/v2/users/:id','new'],['POST','/v2/users/:id/reset-password (signs out every device)','new'],['DELETE','/v1/users/:id','live']],
     st:['Only you → invite prompt','No results','Cannot demote last owner'], ln:['invites','roles','sessions','audit'] },
   { id:'invites', g:'admin', t:'Invitations', r:'#/admin/invitations', v1:'— (new)', icon:'invite', role:'admin',
     p:'Create invitations (email, role, folders, apps, quota, expiry), copy link or show QR, resend or revoke. Tabs by state.',
@@ -87,7 +87,7 @@ screens: [
     st:['None pending','Expired (auto after TTL)','Rate limit 20 / hour'], ln:['users','accept','audit'] },
   { id:'roles', g:'admin', t:'Roles & permissions', r:'#/admin/roles', v1:'— (new)', icon:'shield', role:'owner',
     p:'Permission matrix by area. Owner is locked; custom roles copy a preset.',
-    api:[['GET','/v2/roles','new'],['PUT','/v2/roles/:id','new']], st:['Unsaved changes bar','Owner row locked'], ln:['users','audit'] },
+    api:[['GET','/v2/roles','new'],['PUT','/v2/roles/:id (custom roles, later)','new']], st:['Unsaved changes bar','Owner row locked'], ln:['users','audit'] },
   { id:'audit', g:'admin', t:'Audit log', r:'#/admin/audit', v1:'— (new)', icon:'log', role:'admin',
     p:'Append-only record of sign-ins, role changes, invitations, deletes and security blocks. Filter, export CSV.',
     api:[['GET','/v2/audit?actor=&action=&from=','new'],['WS','audit.created event','new']], st:['Filtered empty','Live tail'], ln:['users','security'] },
@@ -179,8 +179,8 @@ packaging: [
   ['Web V2','apps/ui-v2.0 (Vue 3, Vite, TS)','Served at /ui-v2/','—','Evergreen browsers','tokenStore (session)','—'],
   ['Windows','apps/desktop · Tauri 2 + WebView2','MSI + NSIS .exe, x64 / arm64','winget, MS Store','Windows 10 1809+','DPAPI / Credential Manager','Toast'],
   ['Linux','apps/desktop · Tauri 2 + WebKitGTK','AppImage, .deb, .rpm, Flatpak','Flathub, apt repo','glibc 2.31+, x64 / arm64','libsecret','libnotify'],
-  ['Android phone + tablet','apps/mobile · Capacitor 6','AAB (Play), APK (sideload)','Google Play','Android 8 (API 26)+','Android Keystore','FCM'],
-  ['iPhone + iPad','apps/mobile · Capacitor 6','IPA, universal','App Store, TestFlight','iOS / iPadOS 16+','Keychain','APNs']
+  ['Android phone + tablet','apps/mobile · Capacitor 9','AAB (Play), APK (sideload)','Google Play','Android 8 (API 26)+','Android Keystore','FCM'],
+  ['iPhone + iPad','apps/mobile · Capacitor 9','IPA, universal','App Store, TestFlight','iOS / iPadOS 16+','Keychain','APNs']
 ],
 inventory: [
   ['Shell & navigation','SideBar.vue, TopBar.vue, BrandBar.vue','SideNavigation, AppHeader, SystemStatusBar','Done in V2'],
@@ -218,7 +218,7 @@ flows: {
     ['e',0,4,'d','Allowed?'],['f',0,5,'e','200 + data'],['j',1,5,'e','403: Request|access'],['g',1,2,'p','POST|users/refresh'],
     ['h',1,3,'d','Refresh ok?'],['i',2,3,'e','Sign out,|back to login'],['k',2,0,'s','Admin revokes|session'],['l',2,1,'p','Bus event|session.revoked']],
     e:[['a','b'],['b','c'],['c','d','yes'],['c','g','expired'],['g','h'],['h','b','retry'],['h','i','no'],['d','e'],['e','f','yes'],['e','j','no'],['k','l'],['l','i']],
-    s:['Every client (web, desktop, mobile) calls through the gateway with a Bearer token.','An expired access token is refreshed once, silently; a failed refresh signs the user out.','Services check the role matrix; a 403 offers Request access, which lands in the admin Alerts inbox.','Revoking a session publishes session.revoked on the message bus; that client signs out within a second.'] },
+    s:['Every client (web, desktop, mobile) calls through the gateway with a Bearer token.','An expired access token is refreshed once, silently; a failed refresh signs the user out.','Services check the role matrix (platform.Authorize); a 403 offers Request access, which lands in the admin Alerts inbox.','Revoking a session publishes session.revoked on the message bus; that client signs out within a second.'] },
   install: { t:'App install with approval', n:[
     ['a',0,0,'s','Store: Install'],['b',0,1,'d','apps.manage?'],['c',1,1,'p','Request sent|to admins'],['d',1,2,'d','Approved?'],
     ['e',2,2,'e','Denied:|notify member'],['f',0,3,'p','Dry run +|port check'],['g',0,4,'p','Edit compose|ports, volumes'],
@@ -237,7 +237,7 @@ roadmap: [
   ['Admin console (web V2)','Overview, Users, Invitations, Roles, Audit, Sessions, Accept page',3,4,'#27dd8b'],
   ['V1 bridge','Account › Users tab in apps/ui reusing /v2 endpoints',5,2,'#8fa7c3'],
   ['Desktop app','Tauri 2 shell, tray, keystore, updater; Windows + Linux builds in CI',5,4,'#a08cff'],
-  ['Mobile app','Capacitor 6, phone + tablet layouts, pairing, biometric, push relay',7,5,'#f2a52a'],
+  ['Mobile app','Capacitor 9, phone + tablet layouts, pairing, biometric, push relay',7,5,'#f2a52a'],
   ['Native features','Folder sync + drive mount (desktop), photo backup (mobile)',10,4,'#a08cff'],
   ['Store release','Signing, Play / App Store review, winget, Flathub',13,3,'#ff5d73']
 ]

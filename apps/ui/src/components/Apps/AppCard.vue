@@ -11,6 +11,7 @@ import { uiV2PathFor } from '@/mixins/app/system_apps'
 import { trustedHtml } from '@/plugins/safe-messages'
 import business_LinkApp from '@/mixins/app/Business_LinkApp'
 import tipEditorModal from '@/components/Apps/TipEditorModal.vue'
+import { moveDropdownFocus } from '@/mixins/dropdown-focus'
 import commonI18n, { ice_i18n } from '@/mixins/base/common-i18n'
 
 export default {
@@ -47,7 +48,7 @@ export default {
   computed: {
     tooltipLabel() {
       if (this.isContainerApp) {
-        return this.$t('Import to CasaOS')
+        return this.$t('Import to 6DAiNAS-OS')
       }
       else if (this.item.app_type === 'system') {
         return this.$t('Open')
@@ -65,7 +66,7 @@ export default {
         return this.$t('Restarting')
       }
       else if (this.isStarting) {
-        return this.$t('updateState')
+        return this.$t('Starting')
       }
       else if (this.isRebuilding) {
         return this.$t('Rebuilding')
@@ -135,10 +136,12 @@ export default {
 
   methods: {
     handleDorpdownPosition(event) {
+      // Not the pointer position: a key press has none.
+      const { left, top } = event.currentTarget.getBoundingClientRect()
       this.$nextTick(() => {
-        const rightOffset = window.innerWidth - event.clientX - 160
+        const rightOffset = window.innerWidth - left - 160
         const horizontalPos = rightOffset > 0 ? 'right' : 'left'
-        const bottomOffset = window.innerHeight - event.clientY - 212
+        const bottomOffset = window.innerHeight - top - 212
         const verticalPos = bottomOffset > 0 ? 'bottom' : 'top'
         this.dropdownPosition = `is-${verticalPos}-${horizontalPos}`
       })
@@ -204,6 +207,7 @@ export default {
      */
     setDropState(e) {
       this.dropState = e
+      moveDropdownFocus(this.$refs.dro, e)
     },
 
     /**
@@ -720,21 +724,21 @@ export default {
     <div v-if="item.app_type !== 'system' && !isContainerApp && !isUninstalling" class="action-btn">
       <b-dropdown
         ref="dro" :mobile-modal="false" :triggers="['contextmenu', 'click']" animation="fade1"
-        append-to-body aria-role="list" class="app-card-drop" :position="dropdownPosition"
+        append-to-body aria-role="menu" trap-focus :trigger-tabindex="-1" class="app-card-drop" :position="dropdownPosition"
         @active-change="setDropState"
       >
         <template #trigger>
-          <p role="button" @click="handleDorpdownPosition">
+          <button class="app-menu-button" type="button" :aria-label="`${i18n(item.title)}: ${$t('More')}`" @click="handleDorpdownPosition">
             <b-icon class="is-clickable" icon="dots-vertical-outline" pack="casa" />
-          </p>
+          </button>
         </template>
 
         <b-dropdown-item :focusable="false" aria-role="menu-item" custom>
-          <b-button v-if="item.status === 'running'" expanded tag="a" type="is-text" @click="openApp(item)">
+          <b-button v-if="item.status === 'running'" expanded type="is-text" @click="openApp(item)">
             {{
               $t('Open') }}
           </b-button>
-          <b-button v-else expanded tag="a" type="is-text" @click="openApp(item)">
+          <b-button v-else expanded type="is-text" @click="openApp(item)">
             {{
               $t('launch-and-open') }}
           </b-button>
@@ -788,7 +792,7 @@ export default {
             <div class="columns is-gapless _b-bor is-flex">
               <div class="column is-flex is-justify-content-center is-align-items-center">
                 <b-button
-                  :loading="isRestarting" expanded type="is-text" :disabled="item.status !== 'running'"
+                  :aria-label="$t('Restart')" :loading="isRestarting" expanded type="is-text" :disabled="item.status !== 'running'"
                   @click="restartApp"
                 >
                   <b-icon custom-size="is-size-20px" icon="restart-outline" pack="casa" />
@@ -796,6 +800,7 @@ export default {
               </div>
               <div class="column is-flex is-justify-content-center is-align-items-center">
                 <b-button
+                  :aria-label="item.status === 'running' ? $t('Shutdown') : $t('launch-and-open')"
                   :class="item.status" :loading="isStarting" class="has-text-red" expanded
                   type="is-text" @click="toggle(item)"
                 >
@@ -820,7 +825,11 @@ export default {
       >
         <div class="has-text-centered is-flex is-justify-content-center is-flex-direction-column pt-5 pb-3px img-c">
           <div class="is-flex is-justify-content-center">
-            <div class="is-relative">
+            <!-- Not a <button>: Firefox does not start a drag from one, and these are dragged to sort. -->
+            <div
+              class="is-relative app-open" role="button" tabindex="0" :aria-label="`${i18n(item.title)}: ${tooltipLabel}`"
+              @keydown.enter.prevent="openApp(item)" @keydown.space.prevent="openApp(item)"
+            >
               <b-image
                 :class="dotClass(item.status, isLoading)" :src="item.icon"
                 :src-fallback="require('@/assets/img/app/default.svg')" class="is-64x64"
@@ -854,6 +863,14 @@ export default {
 </template>
 
 <style lang="scss">
+.app-menu-button {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
 .pb-3px {
   padding-bottom: 3px;
 }
@@ -899,7 +916,6 @@ export default {
         &.is-text {
           text-decoration: none;
           justify-content: flex-start;
-          outline: none;
           transition: all 0.2s;
           border: none !important;
           height: 2rem;
@@ -925,7 +941,7 @@ export default {
           }
         }
 
-        &:focus {
+        &:focus:not(:focus-visible) {
           background: none;
           box-shadow: none;
           outline: none;
