@@ -245,6 +245,8 @@ jobs:
         run: |
           cd apps/ui-v2.0
           pnpm install --frozen-lockfile --ignore-workspace
+          # Its packages are not in the root lockfile, so the audit above misses them (#25).
+          pnpm audit --prod --audit-level high --ignore-workspace
           pnpm typecheck
           pnpm exec vitest run --maxWorkers=2
           pnpm run build:sysroot
