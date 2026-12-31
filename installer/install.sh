@@ -573,13 +573,13 @@ Check_Arch() {
     [[ "${SIXDAINAS_VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z][0-9A-Za-z.-]*)?$ ]] \
         || Show 1 "Invalid 6DAiNAS-OS release version: ${SIXDAINAS_VERSION}"
     case $UNAME_M in
-    *aarch64*)
+    aarch64 | arm64)
         TARGET_ARCH="arm64"
         ;;
-    *riscv64*)
+    riscv64)
         Show 1 "RISC-V release artifacts are not published yet."
         ;;
-    *64*)
+    x86_64 | amd64)
         TARGET_ARCH="amd64"
         ;;
     *armv7*)
