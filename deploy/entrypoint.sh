@@ -15,16 +15,16 @@ set -euo pipefail
 
 # ── Directories ───────────────────────────────────────────────────────────────
 # Sourced from shared lib so env-var overrides (SIXDAINAS_*_DIR) work in dev
-# and future deploys without changing this file. Defaults to legacy /…/casaos
+# and future deploys without changing this file. Defaults to the 6dainas-os
 # paths — see docs/Refactor-Planning.md.
 # shellcheck disable=SC1091
 if [[ -f /scripts/lib/paths.sh ]]; then
     . /scripts/lib/paths.sh
 fi
-RUNDIR="${SIXDAINAS_RUNTIME_DIR:-/var/run/casaos}"
-LOGDIR="${SIXDAINAS_LOG_DIR:-/var/log/casaos}"
-LIBDIR="${SIXDAINAS_DATA_DIR:-/var/lib/casaos}"
-CFGDIR="${SIXDAINAS_CONFIG_DIR:-/etc/casaos}"
+RUNDIR="${SIXDAINAS_RUNTIME_DIR:-/var/run/6dainas-os}"
+LOGDIR="${SIXDAINAS_LOG_DIR:-/var/log/6dainas-os}"
+LIBDIR="${SIXDAINAS_DATA_DIR:-/var/lib/6dainas-os}"
+CFGDIR="${SIXDAINAS_CONFIG_DIR:-/etc/6dainas-os}"
 
 mkdir -p \
     "${RUNDIR}" \
@@ -34,7 +34,7 @@ mkdir -p \
     "${LIBDIR}/appstore" \
     "${LIBDIR}/conf" \
     "${LIBDIR}/www" \
-    /usr/share/casaos/shell
+    /usr/share/6dainas-os/shell
 
 # ── Config bootstrap (sample → live, volume-mount safe) ──────────────────────
 # Only copies when the live file is absent; preserves user-edited configs that
@@ -76,11 +76,11 @@ shutdown() {
     while [[ ${waited} -lt 10 ]]; do
         local still_running=0
         for pid in "${SERVICE_PIDS[@]}"; do
-            kill -0 "${pid}" 2>/dev/null && (( still_running++ )) || true
+            kill -0 "${pid}" 2>/dev/null && still_running=$(( still_running + 1 )) || true
         done
         [[ ${still_running} -eq 0 ]] && break
         sleep 1
-        (( waited++ ))
+        waited=$(( waited + 1 ))
     done
     # Force-kill stragglers
     for pid in "${SERVICE_PIDS[@]}"; do
@@ -116,11 +116,11 @@ wait_urlfile() {
     while [[ ! -s "${filepath}" ]]; do
         if [[ ${elapsed} -ge ${timeout} ]]; then
             echo "[entrypoint] ERROR: ${filepath} not created within ${timeout}s" >&2
-            # Do not abort — some services may still work in degraded mode
+            # The caller goes on: some services still work in degraded mode
             return 1
         fi
         sleep 1
-        (( elapsed++ ))
+        elapsed=$(( elapsed + 1 ))
     done
     echo "[entrypoint] ${filepath} ready ($(cat "${filepath}" 2>/dev/null || echo '?'))"
 }
@@ -138,7 +138,7 @@ wait_http() {
             return 1
         fi
         sleep 1
-        (( elapsed++ ))
+        elapsed=$(( elapsed + 1 ))
     done
     echo "[entrypoint] ${url} is up"
 }
@@ -147,19 +147,19 @@ wait_http() {
 
 # 1. Gateway — binds port 80 and writes management.url to RUNDIR
 start_service "gateway" /usr/bin/6dainas-gateway
-wait_urlfile "management.url" 30
+wait_urlfile "management.url" 30 || true
 
 # 2. Message-bus — inter-service event system; all other services subscribe to it
 start_service "message-bus" /usr/bin/6dainas-message-bus -c "${CFGDIR}/message-bus.conf"
-wait_urlfile "message-bus.url" 30
+wait_urlfile "message-bus.url" 30 || true
 
 # 3. User-service — authentication; core-api depends on it for session validation
 start_service "user-service" /usr/bin/6dainas-user-service -c "${CFGDIR}/user-service.conf"
-wait_urlfile "user-service.url" 30
+wait_urlfile "user-service.url" 30 || true
 
 # 4. Core-api — main CasaOS API; depends on message-bus and user-service
 start_service "core-api" /usr/bin/6dainas -c "${CFGDIR}/casaos.conf"
-wait_urlfile "casaos.url" 30
+wait_urlfile "casaos.url" 30 || true
 
 # 5. Storage-service — disk/mount management; depends on core-api being up
 #    Run -init first (equivalent to casaos-local-storage-first.service) to
@@ -167,13 +167,13 @@ wait_urlfile "casaos.url" 30
 echo "[entrypoint] Running storage-service init migration..."
 /usr/bin/6dainas-local-storage -init >> "${LOGDIR}/storage-service-init.log" 2>&1 || true
 start_service "storage-service" /usr/bin/6dainas-local-storage -c "${CFGDIR}/local-storage.conf"
-wait_urlfile "local-storage.url" 30
+wait_urlfile "local-storage.url" 30 || true
 
 # 6. App-management — app store and container lifecycle management
 #    Requires Docker socket at /var/run/docker.sock; degrades gracefully if absent.
 if [[ -S /var/run/docker.sock ]]; then
     start_service "app-management" /usr/bin/6dainas-app-management -c "${CFGDIR}/app-management.conf"
-    wait_urlfile "app-management.url" 30
+    wait_urlfile "app-management.url" 30 || true
 else
     echo "[entrypoint] WARN: /var/run/docker.sock not found — app-management will not start"
     echo "[entrypoint] Mount the Docker socket with: -v /var/run/docker.sock:/var/run/docker.sock"

@@ -83,7 +83,8 @@ RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 WORKDIR /src
 
 # Copy workspace-level pnpm config first for dependency caching
-COPY pnpm-workspace.yaml pnpm-lock.yaml ./
+# (the root package.json holds the overrides the lockfile was made with)
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/ui/package.json ./apps/ui/
 COPY apps/ui-v2.0/package.json apps/ui-v2.0/pnpm-lock.yaml apps/ui-v2.0/pnpm-workspace.yaml ./apps/ui-v2.0/
 
@@ -94,6 +95,7 @@ RUN cd apps/ui-v2.0 && pnpm install --frozen-lockfile
 # Copy UI source and build
 COPY apps/ui/ ./apps/ui/
 COPY apps/ui-v2.0/ ./apps/ui-v2.0/
+COPY apps/shared/ ./apps/shared/
 COPY docs/6DAINAS-Assets/Logo/ ./docs/6DAINAS-Assets/Logo/
 RUN pnpm --filter casaos-main build
 RUN cd apps/ui-v2.0 && pnpm build
@@ -151,6 +153,7 @@ COPY --from=ui-builder \
 
 # ── Scripts (healthcheck + entrypoint) ───────────────────────────────────────
 COPY scripts/healthcheck.sh /scripts/healthcheck.sh
+COPY scripts/lib/           /scripts/lib/
 COPY deploy/entrypoint.sh   /entrypoint.sh
 RUN chmod +x /scripts/healthcheck.sh /entrypoint.sh
 

@@ -108,10 +108,6 @@ module.exports = {
 				.use(require("css-minimizer-webpack-plugin"), [
 					{ minimizerOptions: { preset: ["default", { discardComments: { removeAll: true } }] } },
 				]);
-		} else {
-			// Development only
-			config.plugin('webpack-bundle-analyzer')
-				.use(require('webpack-bundle-analyzer').BundleAnalyzerPlugin)
 		}
 	},
 	devServer: {

@@ -8,7 +8,6 @@ set -euo pipefail
 # shellcheck disable=SC1091
 . "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
 RUNDIR="${SIXDAINAS_RUNTIME_DIR}"
-BINBASE="/home/sixdainas/6DAiNAS-OS/services"
 
 # --- color helpers ---
 RED='\033[0;31m'

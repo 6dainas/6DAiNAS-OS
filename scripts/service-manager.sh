@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # service-manager.sh — 6DAiNAS-OS service lifecycle manager
-# Usage: service-manager.sh {start|stop|restart|status|logs [service]}
+# Usage: service-manager.sh {build|start|stop|restart|status|logs [service]}
 
 set -euo pipefail
 
 # shellcheck disable=SC1091
 . "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
 
-BASEDIR="/home/sixdainas/6DAiNAS-OS"
+BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SERVICES_DIR="$BASEDIR/services"
 RUNDIR="${SIXDAINAS_RUNTIME_DIR}"
 LOGDIR="${SIXDAINAS_LOG_DIR}"
@@ -102,7 +102,7 @@ wait_for_url() {
       return 1
     fi
     sleep 1
-    (( elapsed++ ))
+    elapsed=$(( elapsed + 1 ))
   done
   return 0
 }
@@ -111,6 +111,20 @@ wait_for_url() {
 get_pid() {
   local binary="$1"
   pgrep -f "$SERVICES_DIR/[a-z-]*/bin/$binary" 2>/dev/null | head -1 || true
+}
+
+# Build one service from source into services/<name>/bin (not tracked in git)
+build_service() {
+  local name="$1"
+  local binary="$2"
+
+  if ! command -v go >/dev/null 2>&1; then
+    log_error "Go is needed to build $name: install the version in go.work, then run '$(basename "$0") build'"
+    return 1
+  fi
+  log_info "Building $name from source..."
+  (cd "$BASEDIR" && CGO_ENABLED=0 go build -o "$SERVICES_DIR/$name/bin/$binary" "./services/$name") || return 1
+  log_ok "Built $SERVICES_DIR/$name/bin/$binary"
 }
 
 # Start a single service
@@ -124,8 +138,7 @@ start_service() {
   local bin_path="$SERVICES_DIR/$name/bin/$binary"
 
   if [[ ! -f "$bin_path" ]]; then
-    log_error "Binary not found: $bin_path — skipping $name"
-    return 1
+    build_service "$name" "$binary" || return 1
   fi
 
   local existing_pid
@@ -187,11 +200,18 @@ stop_service() {
       break
     fi
     sleep 1
-    (( elapsed++ ))
+    elapsed=$(( elapsed + 1 ))
   done
 
   rm -f "$RUNDIR/$pid_file"
   log_ok "$name stopped"
+}
+
+cmd_build() {
+  for def in "${SERVICE_DEFS[@]}"; do
+    IFS='|' read -r name binary _rest <<< "$def"
+    build_service "$name" "$binary"
+  done
 }
 
 cmd_start() {
@@ -246,9 +266,10 @@ cmd_logs() {
 }
 
 usage() {
-  printf "Usage: %s {start|stop|restart|status|logs [service]}\n" "$(basename "$0")"
+  printf "Usage: %s {build|start|stop|restart|status|logs [service]}\n" "$(basename "$0")"
   printf "\n"
-  printf "  start          Start all services in dependency order\n"
+  printf "  build          Build all service binaries from source (needs Go)\n"
+  printf "  start          Start all services in dependency order (builds missing binaries)\n"
   printf "  stop           Stop all services gracefully (reverse order)\n"
   printf "  restart        Stop then start all services\n"
   printf "  status         Show service health (runs healthcheck.sh)\n"
@@ -263,6 +284,7 @@ CMD="${1:-}"
 shift || true
 
 case "$CMD" in
+  build)   cmd_build ;;
   start)   cmd_start ;;
   stop)    cmd_stop ;;
   restart) cmd_restart ;;
