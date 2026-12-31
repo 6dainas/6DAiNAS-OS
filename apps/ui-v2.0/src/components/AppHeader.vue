@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Command, KeyRound, LogOut, Menu, Power, Search, Sparkles, UserRoundPen } from '@lucide/vue'
+import { Command, KeyRound, LogOut, Menu, Power, Search, Sparkles, UserRoundPen, X } from '@lucide/vue'
 import NotificationBell from './NotificationBell.vue'
 import type { SystemAlert } from '@/types/alerts'
 import logoUrl from '../../../../docs/6DAINAS-Assets/Logo/logo/6dainas-white.svg'
@@ -21,6 +21,11 @@ const props = defineProps<{
 
 const initial = computed(() => props.userName.trim().charAt(0).toUpperCase() || 'A')
 const searchInput = ref<HTMLInputElement | null>(null)
+
+function clearSearch() {
+  emit('update:searchQuery', '')
+  searchInput.value?.focus()
+}
 const accountMenuOpen = ref(false)
 const accountMenu = ref<HTMLElement | null>(null)
 const accountButton = ref<HTMLButtonElement | null>(null)
@@ -111,6 +116,17 @@ onBeforeUnmount(() => {
         :placeholder="searchPlaceholder"
         @input="emit('update:searchQuery', ($event.target as HTMLInputElement).value)"
       >
+      <!-- The browser's own clear button shows only while the box has focus, so a word left in it
+           (hiding every app) had no visible way out. This one stays while there is text. -->
+      <button
+        v-if="searchEnabled && searchQuery"
+        class="search-clear"
+        type="button"
+        aria-label="Clear search"
+        @click.prevent="clearSearch"
+      >
+        <X :size="15" aria-hidden="true" />
+      </button>
       <span v-if="searchEnabled" class="search-shortcut"><Command :size="12" /> K</span>
     </label>
 

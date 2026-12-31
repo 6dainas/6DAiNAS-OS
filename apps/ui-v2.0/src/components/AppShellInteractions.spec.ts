@@ -56,6 +56,19 @@ describe('application shell interactions', () => {
     header.unmount()
   })
 
+  it('keeps a clear button beside search text, even when the box is not focused', async () => {
+    const header = mount(AppHeader, {
+      props: { copilotOpen: false, searchEnabled: true, searchPlaceholder: 'Filter apps', searchQuery: '', userName: 'Admin' },
+    })
+    expect(header.find('button[aria-label="Clear search"]').exists()).toBe(false)
+    await header.setProps({ searchQuery: 'zzz' })
+    await header.get('button[aria-label="Clear search"]').trigger('click')
+    expect(header.emitted('update:searchQuery')).toEqual([['']])
+    await header.setProps({ searchEnabled: false })
+    expect(header.find('button[aria-label="Clear search"]').exists()).toBe(false)
+    header.unmount()
+  })
+
   it('closes the responsive navigation and copilot drawers', async () => {
     const navigation = mount(SideNavigation, {
       props: {
