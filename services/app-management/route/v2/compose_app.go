@@ -714,7 +714,8 @@ func composeAppsWithStoreInfo(ctx context.Context, opts composeAppsWithStoreInfo
 		// In order words, the status of the compose app is determined by the status of the first main container. Silly...
 		//
 		// TODO: This needs a re-design in future.
-		composeAppWithStoreInfo.Status = &mainContainers[0].State
+		status := string(mainContainers[0].State)
+		composeAppWithStoreInfo.Status = &status
 
 		return composeAppWithStoreInfo
 	}), nil

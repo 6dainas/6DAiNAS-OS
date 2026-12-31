@@ -3,8 +3,20 @@
 # Usage:
 #   backup.sh              Create a timestamped backup
 #   backup.sh restore <file>  Restore from a backup archive
+#
+# Run it as root. A backup is taken while the services run: databases are
+# copied with SQLite's online backup, through sqlite3 or python3, whichever
+# is installed. With neither, the services stop for the copy. A restore stops
+# the running services and starts them again (#45).
+#
+# In the archive: configs, databases, apps (their compose files), user roles
+# and files, logs. Not in it: AppData (what the apps store) and /DATA.
 
 set -euo pipefail
+
+# Archives hold password hashes and app secrets: nobody else may read them,
+# or the staging directories.
+umask 077
 
 # shellcheck disable=SC1091
 . "$(dirname "${BASH_SOURCE[0]}")/lib/paths.sh"
@@ -40,15 +52,103 @@ ok()    { printf "${GREEN}[OK]${RESET}    %s\n" "$*"; }
 warn()  { printf "${YELLOW}[WARN]${RESET}  %s\n" "$*"; }
 error() { printf "${RED}[ERROR]${RESET} %s\n" "$*" >&2; }
 
+# Dependencies first; stopped in reverse order.
+SERVICES=(6dainas-gateway 6dainas-message-bus 6dainas-user-service
+          6dainas 6dainas-local-storage 6dainas-app-management)
+STOPPED=()
+WORK_DIR=""
+
+stop_services() {
+  command -v systemctl >/dev/null 2>&1 || return 0
+  local i unit
+  for (( i = ${#SERVICES[@]} - 1; i >= 0; i-- )); do
+    unit="${SERVICES[i]}.service"
+    systemctl is-active --quiet "$unit" 2>/dev/null || continue
+    # Recorded first: a stop that fails half way is started again too.
+    STOPPED=("$unit" "${STOPPED[@]}")
+    info "Stopping $unit..."
+    systemctl stop "$unit" || { error "Could not stop $unit"; return 1; }
+  done
+}
+
+start_services() {
+  local unit failed=0
+  for unit in "${STOPPED[@]}"; do
+    info "Starting $unit..."
+    systemctl start "$unit" || { error "$unit did not start; see: journalctl -u $unit"; failed=1; }
+  done
+  STOPPED=()
+  return "$failed"
+}
+
+# On every exit, failures and Ctrl-C included.
+cleanup() {
+  local status=$?
+  trap - EXIT
+  start_services || status=1
+  [[ -z "$WORK_DIR" ]] || rm -rf -- "$WORK_DIR"
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+is_sqlite() { [[ "$(head -c 15 -- "$1" | tr -d '\0')" == "SQLite format 3" ]]; }
+
+have_online_backup() {
+  command -v sqlite3 >/dev/null 2>&1 || python3 -c 'import sqlite3' >/dev/null 2>&1
+}
+
+# copy_db <live .db> <directory>
+# A consistent copy, with every commit made so far, including the ones that
+# are still only in the -wal file (databases run in WAL mode, #53).
+copy_db() {
+  local src="$1" dest; dest="$2/$(basename "$1")"
+  rm -f -- "$dest" "$dest-wal"
+  if ! is_sqlite "$src"; then
+    cp -a -- "$src" "$dest"
+    return
+  fi
+  if command -v sqlite3 >/dev/null 2>&1; then
+    sqlite3 -bail "$src" '.timeout 30000' ".backup '${dest//\'/\'\'}'" || return 1
+    [[ "$(sqlite3 "$dest" 'PRAGMA quick_check;')" == ok ]] || { error "The copy of $src is damaged"; return 1; }
+  elif have_online_backup; then
+    python3 - "$src" "$dest" <<'PY' || return 1
+import sqlite3, sys
+src = sqlite3.connect(sys.argv[1], timeout=30)
+dest = sqlite3.connect(sys.argv[2])
+src.backup(dest)
+result = dest.execute("PRAGMA quick_check").fetchone()[0]
+dest.close()
+src.close()
+if result != "ok":
+    sys.exit(f"The copy of {sys.argv[1]} is damaged: {result}")
+PY
+  else
+    # The services are stopped (see cmd_backup), so the two files match.
+    cp -a -- "$src" "$dest"
+    if [[ -s "$src-wal" ]]; then cp -a -- "$src-wal" "$dest-wal"; fi
+  fi
+  # Keep the service's owner and mode, for the restore.
+  chmod --reference="$src" -- "$dest"
+  if [[ "$(id -u)" == 0 ]]; then chown --reference="$src" -- "$dest"; fi
+}
+
 cmd_backup() {
   mkdir -p "$BACKUP_DIR"
+  # Archives of earlier versions were readable by every local user.
+  chmod 0700 "$BACKUP_DIR"
+  find "$BACKUP_DIR" -maxdepth 1 -type f -name '6dainas-os-backup-*.tar.gz' -exec chmod 0600 {} +
 
   local ts; ts=$(date '+%Y%m%d_%H%M%S')
   local staging; staging=$(mktemp -d /tmp/6dainas-os-backup-XXXXXX)
+  WORK_DIR="$staging"
   local archive="$BACKUP_DIR/6dainas-os-backup-${ts}.tar.gz"
 
-  # shellcheck disable=SC2064
-  trap "rm -rf '${staging}'" RETURN
+  if ! have_online_backup; then
+    warn "Neither sqlite3 nor python3 is installed: stopping the services while the databases are copied"
+    stop_services
+  fi
 
   info "Staging backup to $staging..."
 
@@ -70,23 +170,39 @@ cmd_backup() {
       # and machine-local HMAC identity. Never extend that lifetime through a
       # general system backup or restore it without its corresponding key.
       [[ "$(basename "$db")" == "security.db" ]] && continue
-      # Databases run in WAL mode (#53). Only the .db file is copied: copying
-      # its -wal separately is not atomic and can pair the .db with frames
-      # from a later WAL generation, which corrupts the restored database.
-      # Commits not yet checkpointed into the .db are not in this backup.
-      cp -a "$db" "$staging/var/lib/6dainas-os/db/"
+      copy_db "$db" "$staging/var/lib/6dainas-os/db"
     done
     local name
     for name in user.db message-bus.db; do
       # Where both exist, the service's own directory is the live one.
       if [[ -f "$(db_home "$name")/$name" ]]; then
-        cp -a "$(db_home "$name")/$name" "$staging/var/lib/6dainas-os/db/"
+        copy_db "$(db_home "$name")/$name" "$staging/var/lib/6dainas-os/db"
       fi
     done
     local db_count; db_count=$(find "$staging/var/lib/6dainas-os/db" -name '*.db' 2>/dev/null | wc -l)
     info "Databases: $db_count durable .db files (ephemeral security.db excluded)"
   else
     warn "DB dir $DBDIR not found — skipping"
+  fi
+
+  start_services
+
+  # --- apps, and the user state that belongs with user.db ---
+  # token-revocations.json is left out: restoring an old one would make
+  # signed-out sessions valid again.
+  local state="$staging/var/lib/6dainas-os"
+  if [[ -d "$SIXDAINAS_APPS_DIR" ]]; then
+    mkdir -p "$state/apps"
+    cp -a "$SIXDAINAS_APPS_DIR"/. "$state/apps/"
+    info "Apps: $(find "$state/apps" -mindepth 1 -maxdepth 1 -type d | wc -l) (their data in AppData is not included)"
+  fi
+  if [[ -f "$SIXDAINAS_DATA_DIR/auth/user-roles.json" ]]; then
+    mkdir -p "$state/auth"
+    cp -a "$SIXDAINAS_DATA_DIR/auth/user-roles.json" "$state/auth/"
+  fi
+  if [[ -d "$SIXDAINAS_DATA_DIR/user-service/files" ]]; then
+    mkdir -p "$state/user-service/files"
+    cp -a "$SIXDAINAS_DATA_DIR/user-service/files"/. "$state/user-service/files/"
   fi
 
   # --- gateway routes (runtime reference) ---
@@ -113,7 +229,13 @@ cmd_backup() {
 
   # --- create archive ---
   info "Compressing archive..."
-  tar -czf "$archive" -C "$staging" .
+  # Renamed into place, so a full disk never leaves half an archive.
+  if ! tar -czf "$archive.partial" -C "$staging" .; then
+    rm -f -- "$archive.partial"
+    error "Could not write $archive"
+    return 1
+  fi
+  mv -- "$archive.partial" "$archive"
   local size; size=$(du -sh "$archive" | cut -f1)
   ok "Backup created: $archive ($size)"
 
@@ -156,11 +278,13 @@ cmd_restore() {
   fi
 
   local staging; staging=$(mktemp -d /tmp/6dainas-os-restore-XXXXXX)
-  # shellcheck disable=SC2064
-  trap "rm -rf '${staging}'" RETURN
+  WORK_DIR="$staging"
 
+  # Everything that can be wrong with the archive shows before anything stops.
   info "Extracting $archive..."
-  tar -xzf "$archive" -C "$staging"
+  tar -xpzf "$archive" -C "$staging"
+
+  stop_services
 
   # Restore configs
   local config_backup="$staging/etc/6dainas-os"
@@ -187,9 +311,21 @@ cmd_restore() {
 	  mkdir -p "$home"
 	  rm -f -- "$home/$(basename "$db")-wal" "$home/$(basename "$db")-shm"
 	  cp -a "$db" "$home/"
+	  # Only archives made without sqlite3 and python3 hold a -wal, taken
+	  # while the services were stopped.
+	  if [[ -f "$db-wal" ]]; then cp -a "$db-wal" "$home/"; fi
 	done
     ok "Databases restored to $DBDIR"
   fi
+
+  # Restore apps, user roles and user files. Apps added since the backup stay.
+  local state="$staging/var/lib/6dainas-os" part
+  for part in apps auth user-service/files; do
+    [[ -d "$state/$part" ]] || continue
+    mkdir -p "$SIXDAINAS_DATA_DIR/$part"
+    cp -a "$state/$part"/. "$SIXDAINAS_DATA_DIR/$part/"
+    ok "Restored $SIXDAINAS_DATA_DIR/$part"
+  done
 
   # Restore logs (non-destructive append — skip if target exists to avoid overwrite)
   local log_backup="$staging/var/log/6dainas-os"
@@ -197,14 +333,19 @@ cmd_restore() {
   if [[ -d "$log_backup" ]]; then
     mkdir -p "$LOGDIR"
     for f in "$log_backup"/*; do
+      [[ -e "$f" ]] || continue
       local dest="$LOGDIR/$(basename "$f").restored"
       cp -a "$f" "$dest"
     done
     ok "Logs restored to $LOGDIR (with .restored suffix to avoid overwrite)"
   fi
 
+  if (( ${#STOPPED[@]} )); then
+    start_services
+  else
+    warn "No running services were found; start or restart them to use the restored state"
+  fi
   ok "Restore complete from: $archive"
-  warn "Restart services for changes to take effect: ./scripts/service-manager.sh restart"
 }
 
 case "${1:-backup}" in

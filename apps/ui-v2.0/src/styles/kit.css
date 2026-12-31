@@ -108,7 +108,7 @@ html[data-glow-pattern='top'] .ui-card::before { background: linear-gradient(180
 .ui-state p { margin: 0; max-width: 46ch; }
 
 /* ---------- more controls ---------- */
-.ui-button.danger.solid { border-color: var(--bad); background: var(--bad); color: #fff; font-weight: 650; }
+.ui-button.danger.solid { border-color: var(--bad); background: var(--bad); color: var(--bad-ink); font-weight: 650; }
 .ui-button[aria-pressed='true'] { border-color: var(--line-strong); background: rgba(var(--glass-rgb), 0.22); }
 .ui-icon-button {
   flex: none;

@@ -15,7 +15,7 @@ import (
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	file "github.com/IceWhaleTech/CasaOS/pkg/utils/commonfile"
 	"github.com/bluele/gcache"
-	"github.com/docker/docker/client"
+	"github.com/moby/moby/client"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 )
@@ -618,7 +618,7 @@ func (a *AppStoreManagement) IsUpdateAvailableWith(composeApp *ComposeApp, store
 
 		image, _ := docker.ExtractImageAndTag(mainService.Image)
 
-		imageInfo, _, clientErr := cli.ImageInspectWithRaw(ctx, image)
+		imageInfo, clientErr := cli.ImageInspect(ctx, image)
 		if clientErr != nil {
 			logger.Error("failed to inspect image", zap.Error(clientErr))
 			return false, clientErr

@@ -1,6 +1,10 @@
 [Unit]
 After=6dainas-gateway.service
 Description=6DAiNAS Message Bus Service
+Wants=6dainas-gateway.service
+# Keep trying (#44): at boot a dependency may need a while, and the default
+# start limit would leave the service failed until someone steps in.
+StartLimitIntervalSec=0
 
 [Service]
 # Runs as root ("+"): accounts, shared-directory modes and moving this
@@ -12,6 +16,7 @@ Group=6dainas
 ExecStart=/usr/bin/6dainas-message-bus -c /etc/6dainas-os/message-bus.conf
 PIDFile=/var/run/6dainas-os/message-bus.pid
 Restart=always
+RestartSec=5s
 Type=notify
 
 # Sandboxing (#24). This service doesn't mount anything, manage Samba or use

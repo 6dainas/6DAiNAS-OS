@@ -1,6 +1,10 @@
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
+import pkg from './package.json' with { type: 'json' }
+
+// The browser policy lives in package.json; the build is compiled for exactly those versions.
+const buildTarget = pkg.browserslist.map((entry) => entry.replace('ios_saf', 'ios').replace(' >= ', ''))
 
 export default defineConfig({
   base: '/ui-v2/',
@@ -11,6 +15,7 @@ export default defineConfig({
     },
   },
   build: {
+    target: buildTarget,
     outDir: 'dist',
     emptyOutDir: true,
   },

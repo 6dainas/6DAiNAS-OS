@@ -17,7 +17,7 @@ import (
 
 	types "github.com/compose-spec/compose-go/v2/types"
 	"github.com/deepmap/oapi-codegen/pkg/runtime"
-	api "github.com/docker/compose/v2/pkg/api"
+	api "github.com/docker/compose/v5/pkg/api"
 )
 
 const (
@@ -190,7 +190,7 @@ type ComposeAppWithStoreInfo struct {
 	UpdateAvailable *bool                `json:"update_available,omitempty" yaml:",omitempty"`
 }
 
-// ContainerSummary See [Go Doc](https://pkg.go.dev/github.com/docker/compose/v2@v2.14.2/pkg/api#ContainerSummary) for the schema structure of `ContainerSummary`.
+// ContainerSummary See [Go Doc](https://pkg.go.dev/github.com/docker/compose/v5@v5.8.1/pkg/api#ContainerSummary) for the schema structure of `ContainerSummary`.
 type ContainerSummary = api.ContainerSummary
 
 // DeviceStoreInfo defines model for DeviceStoreInfo.

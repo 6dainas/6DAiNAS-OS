@@ -8,16 +8,15 @@ import (
 
 	"github.com/IceWhaleTech/CasaOS-AppManagement/pkg/docker"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/random"
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/api/types/image"
-	"github.com/docker/docker/api/types/network"
-	"github.com/docker/docker/client"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/network"
+	"github.com/moby/moby/client"
 	"github.com/samber/lo"
 	"go.uber.org/goleak"
 	"gotest.tools/v3/assert"
 )
 
-func setupTestContainer(ctx context.Context, t *testing.T) *container.CreateResponse {
+func setupTestContainer(ctx context.Context, t *testing.T) *client.ContainerCreateResult {
 	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
 	assert.NilError(t, err)
 	defer cli.Close()
@@ -33,13 +32,18 @@ func setupTestContainer(ctx context.Context, t *testing.T) *container.CreateResp
 	hostConfig := &container.HostConfig{}
 	networkingConfig := &network.NetworkingConfig{}
 
-	out, err := cli.ImagePull(ctx, imageName, image.PullOptions{})
+	out, err := cli.ImagePull(ctx, imageName, client.ImagePullOptions{})
 	assert.NilError(t, err)
 
 	_, err = io.ReadAll(out)
 	assert.NilError(t, err)
 
-	response, err := cli.ContainerCreate(ctx, config, hostConfig, networkingConfig, nil, "test-"+random.RandomString(4, false))
+	response, err := cli.ContainerCreate(ctx, client.ContainerCreateOptions{
+		Config:           config,
+		HostConfig:       hostConfig,
+		NetworkingConfig: networkingConfig,
+		Name:             "test-" + random.String(4, false),
+	})
 	assert.NilError(t, err)
 
 	return &response
@@ -69,7 +73,7 @@ func TestCloneContainer(t *testing.T) {
 	response := setupTestContainer(ctx, t)
 
 	defer func() {
-		err = cli.ContainerRemove(ctx, response.ID, container.RemoveOptions{})
+		_, err = cli.ContainerRemove(ctx, response.ID, client.ContainerRemoveOptions{})
 		assert.NilError(t, err)
 	}()
 
@@ -81,7 +85,7 @@ func TestCloneContainer(t *testing.T) {
 		assert.NilError(t, err)
 	}()
 
-	newID, err := docker.CloneContainer(ctx, response.ID, "test-"+random.RandomString(4, false))
+	newID, err := docker.CloneContainer(ctx, response.ID, "test-"+random.String(4, false))
 	assert.NilError(t, err)
 
 	defer func() {

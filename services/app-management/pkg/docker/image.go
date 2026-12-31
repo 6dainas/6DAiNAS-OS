@@ -7,8 +7,8 @@ import (
 	"context"
 	"io"
 
-	"github.com/docker/docker/api/types/image"
-	"github.com/docker/docker/client"
+	"github.com/moby/moby/api/types/image"
+	"github.com/moby/moby/client"
 )
 
 func Image(ctx context.Context, imageName string) (*image.InspectResponse, error) {
@@ -18,12 +18,12 @@ func Image(ctx context.Context, imageName string) (*image.InspectResponse, error
 	}
 	defer cli.Close()
 
-	imageInfo, _, err := cli.ImageInspectWithRaw(ctx, imageName)
+	result, err := cli.ImageInspect(ctx, imageName)
 	if err != nil {
 		return nil, err
 	}
 
-	return &imageInfo, nil
+	return &result.InspectResponse, nil
 }
 
 func PullImage(ctx context.Context, imageName string, handleOut func(io.ReadCloser)) error {
@@ -62,7 +62,7 @@ func HasNewImage(ctx context.Context, imageName string, currentImageID string) (
 	}
 	defer cli.Close()
 
-	newImageInfo, _, err := cli.ImageInspectWithRaw(ctx, imageName)
+	newImageInfo, err := cli.ImageInspect(ctx, imageName)
 	if err != nil {
 		return false, currentImageID, err
 	}

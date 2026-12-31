@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { ChevronDown, ChevronRight, LogOut, PanelLeftClose, PanelLeftOpen, Settings, X } from '@lucide/vue'
 import AppIcon from './AppIcon.vue'
+import { useModalFocus } from '@/composables/use-modal-focus'
 import { useHomePreferences } from '@/composables/use-home-preferences'
 import { navigationPath, navigationTab, visibleNavigationGroups, type NavigationChild, type NavigationEntry } from '@/data/navigation'
 import logoUrl from '../../../../docs/6DAINAS-Assets/Logo/logo/6dainas-white.svg'
@@ -16,6 +17,8 @@ import logoUrl from '../../../../docs/6DAINAS-Assets/Logo/logo/6dainas-white.svg
 
 const props = defineProps<{
   open: boolean
+  /** Phone width: the panel slides in over the page, and is off-screen while closed. */
+  drawer?: boolean
   currentPath: string
   /** The page's ?tab=, for sub-items that open one tab of a page. */
   currentTab?: string
@@ -33,6 +36,11 @@ const emit = defineEmits<{
   editProfile: []
   logout: []
 }>()
+
+// As a drawer it takes the keyboard while open (Esc closes it, focus goes back to the opener)
+// and is inert while closed, because it is only moved off-screen.
+const panel = ref<HTMLElement | null>(null)
+useModalFocus(computed(() => props.open && props.drawer === true), panel, () => emit('close'), { initialFocus: '.nav-close' })
 
 // Outlines in objectBoundingBox units, so they stretch with the panel.
 const CURVE = 'M .07 .012 L .9 0 Q .995 0 .985 .035 C .91 .29 .88 .58 .985 .965 Q .995 1 .9 1 L .07 .988 Q 0 .988 0 .962 V .038 Q 0 .012 .07 .012 Z'
@@ -81,7 +89,7 @@ function toggleEntry(entry: NavigationEntry): void {
 <template>
   <div class="navigation-roots">
     <button v-if="open" class="navigation-backdrop" type="button" aria-label="Close navigation" @click="emit('close')" />
-    <aside class="side-navigation curved-nav" :class="{ open, collapsed }" aria-label="Main navigation">
+    <aside ref="panel" class="side-navigation curved-nav" :class="{ open, collapsed }" aria-label="Main navigation" :inert="drawer && !open ? true : undefined">
       <svg class="curved-nav-defs" width="0" height="0" aria-hidden="true">
         <defs>
           <clipPath id="nav-curve" clipPathUnits="objectBoundingBox"><path :d="CURVE" /></clipPath>
@@ -127,11 +135,11 @@ function toggleEntry(entry: NavigationEntry): void {
         <button
           class="nav-profile"
           type="button"
-          :aria-label="`${userName}. Edit profile`"
+          :aria-label="collapsed ? `${userName}. Edit profile` : undefined"
           :data-tip="collapsed ? userName : undefined"
           @click="emit('editProfile')"
         >
-          <span class="nav-avatar">
+          <span class="nav-avatar" aria-hidden="true">
             <img v-if="avatarUrl" :src="avatarUrl" alt="">
             <template v-else>{{ initial }}</template>
           </span>
@@ -139,6 +147,7 @@ function toggleEntry(entry: NavigationEntry): void {
             <span class="nav-name"><span class="nav-name-text">{{ userName }}</span><i v-if="userRole" class="nav-badge">{{ userRole }}</i></span>
             <small v-if="lanAddress">{{ lanAddress }}</small>
           </span>
+          <span v-if="!collapsed" class="sr-only">Edit profile</span>
         </button>
 
         <nav class="curved-nav-list">
@@ -188,7 +197,7 @@ function toggleEntry(entry: NavigationEntry): void {
             v-if="homePreferences.sidebarNotice"
             class="nav-notice"
             href="/ui-v2/#/settings?tab=system"
-            :aria-label="`Notice: UI 2.0 is in preview${version ? `, version ${version}` : ''}. Open settings`"
+            :aria-label="collapsed ? 'UI 2.0 is in preview. Open settings' : undefined"
             :data-tip="collapsed ? 'UI 2.0 is in preview' : undefined"
           >
             <span class="nav-notice-text nav-label">

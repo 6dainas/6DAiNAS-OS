@@ -74,11 +74,9 @@ package_services() {
         fi
         if [[ -d "${dir}/build/scripts" ]]; then
             cp -r "${dir}/build/scripts" "${stage}/build/"
-        else
-            # Empty script dirs so the installer doesn't fail
-            mkdir -p "${stage}/build/scripts/migration/script.d" \
-                     "${stage}/build/scripts/setup/script.d"
         fi
+        # The installer stops when this directory is missing.
+        mkdir -p "${stage}/build/scripts/setup/script.d"
         add_migration_scripts "${stage}"
         if [[ "${svc}" == app-management ]]; then
             add_default_appstore "${stage}"
@@ -104,7 +102,6 @@ package_ui() {
     local version="$1" outdir="$2" stage
     stage="$(mktemp -d)"
     mkdir -p "${outdir}" "${stage}/build/sysroot" \
-             "${stage}/build/scripts/migration/script.d" \
              "${stage}/build/scripts/setup/script.d"
     cp -r apps/ui/build/sysroot/* "${stage}/build/sysroot/"
     # UI 2.0 (pnpm run build:sysroot in apps/ui-v2.0), served at /ui-v2/.

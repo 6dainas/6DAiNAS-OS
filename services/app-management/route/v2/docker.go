@@ -11,7 +11,7 @@ import (
 	v1 "github.com/IceWhaleTech/CasaOS-AppManagement/service/v1"
 	"github.com/IceWhaleTech/CasaOS-Common/utils"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
-	"github.com/docker/docker/errdefs"
+	"github.com/containerd/errdefs"
 	"github.com/labstack/echo/v4"
 	"go.uber.org/zap"
 )
@@ -38,7 +38,7 @@ func (a *AppManagement) RecreateContainerByID(ctx echo.Context, id codegen.Conta
 	if err != nil {
 
 		message := err.Error()
-		if _, ok := err.(errdefs.ErrNotFound); ok {
+		if errdefs.IsNotFound(err) {
 			return ctx.JSON(http.StatusNotFound, codegen.ResponseNotFound{Message: &message})
 		}
 

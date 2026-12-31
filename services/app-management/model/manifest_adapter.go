@@ -149,18 +149,22 @@ func (c *CustomizationPostData) Services() types.Services {
 	name := strings.ToLower(c.ContainerName)
 	return types.Services{
 		name: {
-			CapAdd:      c.CapAdd,
-			Command:     emtpySliceThenNil(c.Cmd),
-			CPUShares:   c.CPUShares,
-			Devices:     emtpySliceThenNil(c.Devices.DeviceMappings()),
-			Environment: c.Envs.ToMappingWithEquals(),
-			Image:       c.Image,
-			Name:        name,
-			NetworkMode: c.NetworkModel,
-			Ports:       c.Ports.ServicePortConfigList(),
-			Privileged:  c.Privileged,
-			Restart:     c.Restart,
-			Volumes:     c.Volumes.ServiceVolumeConfigList(),
+			Name:    name,
+			Restart: c.Restart,
+			ContainerSpec: types.ContainerSpec{
+				CapAdd:      c.CapAdd,
+				Command:     emtpySliceThenNil(c.Cmd),
+				CPUShares:   c.CPUShares,
+				Devices:     emtpySliceThenNil(c.Devices.DeviceMappings()),
+				Environment: c.Envs.ToMappingWithEquals(),
+				Image:       c.Image,
+				NetworkMode: c.NetworkModel,
+				Privileged:  c.Privileged,
+				Volumes:     c.Volumes.ServiceVolumeConfigList(),
+			},
+			WorkloadSpec: types.WorkloadSpec{
+				Ports: c.Ports.ServicePortConfigList(),
+			},
 
 			Extensions: map[string]interface{}{
 				common.ComposeExtensionNameXCasaOS: c.AppStoreInfo(),

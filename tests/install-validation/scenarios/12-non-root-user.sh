@@ -49,7 +49,7 @@ EC=$?
 assert_exit_code "${EC}" 0 "install.sh exit 0 as ${TEST_USER}"
 [[ ${EC} -eq 0 ]] || tail -20 /tmp/install.log >&2
 assert_eq "$(grep -c "Permission denied" /tmp/install.log)" "0" "install.sh has no permission errors"
-assert_eq "$(find /tmp/6dainas-installer -mindepth 1 | wc -l)" "0" "download directory removed"
+assert_eq "$(find /var/cache/6dainas-installer -mindepth 1 | wc -l)" "0" "download directory removed"
 for bin in 6dainas-gateway 6dainas-message-bus 6dainas-user-service \
            6dainas 6dainas-local-storage 6dainas-app-management; do
     assert_file_exists "/usr/bin/${bin}" "binary ${bin} installed"
