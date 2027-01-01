@@ -5,6 +5,7 @@ import (
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/IceWhaleTech/CasaOS-AppManagement/common"
@@ -18,6 +19,7 @@ import (
 	"github.com/docker/cli/cli/flags"
 	"github.com/docker/compose/v5/pkg/api"
 	"github.com/docker/compose/v5/pkg/compose"
+	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
 
 	"go.uber.org/zap"
@@ -25,6 +27,7 @@ import (
 
 type ComposeService struct {
 	installationInProgress sync.Map
+	parsed                 composeAppCache
 }
 
 func (s *ComposeService) PrepareWorkingDirectory(name string) (string, error) {
@@ -178,6 +181,21 @@ func (s *ComposeService) Status(ctx context.Context, appID string) (string, erro
 }
 
 func (s *ComposeService) List(ctx context.Context) (map[string]*ComposeApp, error) {
+	return s.list(ctx, LoadComposeAppFromConfigFile)
+}
+
+// ListReadOnly is List for callers that poll: an app whose files did not change
+// is not parsed again. The apps are shared between callers, so they must not
+// be modified; use List for that.
+func (s *ComposeService) ListReadOnly(ctx context.Context) (map[string]*ComposeApp, error) {
+	apps, err := s.list(ctx, s.parsed.load)
+	if err == nil {
+		s.parsed.keepOnly(apps)
+	}
+	return apps, err
+}
+
+func (s *ComposeService) list(ctx context.Context, load func(appID, configFile string) (*ComposeApp, error)) (map[string]*ComposeApp, error) {
 	service, dockerClient, err := apiService()
 	if err != nil {
 		return nil, err
@@ -195,7 +213,7 @@ func (s *ComposeService) List(ctx context.Context) (map[string]*ComposeApp, erro
 
 	for _, stack := range stackList {
 
-		composeApp, err := LoadComposeAppFromConfigFile(stack.ID, stack.ConfigFiles)
+		composeApp, err := load(stack.ID, stack.ConfigFiles)
 		// load project
 		if err != nil {
 			logger.Error("failed to load compose file", zap.Error(err), zap.String("path", stack.ConfigFiles))
@@ -206,6 +224,46 @@ func (s *ComposeService) List(ctx context.Context) (map[string]*ComposeApp, erro
 	}
 
 	return result, nil
+}
+
+// ContainersByApp returns the containers of every compose app, by app and then
+// by service, with one request to Docker. ComposeApp.Containers asks Docker
+// for one app and inspects each container; only ID, Name, Project, Service and
+// State are filled in here.
+func (s *ComposeService) ContainersByApp(ctx context.Context) (map[string]map[string][]api.ContainerSummary, error) {
+	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
+	if err != nil {
+		return nil, err
+	}
+	defer cli.Close()
+
+	// The same containers that `docker compose ps --all` lists.
+	containers, err := cli.ContainerList(ctx, client.ContainerListOptions{
+		All:     true,
+		Filters: make(client.Filters).Add("label", api.ProjectLabel, api.ConfigHashLabel),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return groupContainersByApp(containers.Items), nil
+}
+
+func groupContainersByApp(containers []container.Summary) map[string]map[string][]api.ContainerSummary {
+	result := map[string]map[string][]api.ContainerSummary{}
+	for _, c := range containers {
+		project, service := c.Labels[api.ProjectLabel], c.Labels[api.ServiceLabel]
+		if result[project] == nil {
+			result[project] = map[string][]api.ContainerSummary{}
+		}
+		name := ""
+		if len(c.Names) > 0 {
+			name = strings.TrimPrefix(c.Names[0], "/")
+		}
+		result[project][service] = append(result[project][service], api.ContainerSummary{
+			ID: c.ID, Name: name, Project: project, Service: service, State: c.State,
+		})
+	}
+	return result
 }
 
 func NewComposeService() *ComposeService {

@@ -648,6 +648,11 @@ func YAMLfromRequest(ctx echo.Context) ([]byte, error) {
 }
 
 type composeAppsWithStoreInfoOpts struct {
+	// containers, when set, are the containers of every app, by app and service.
+	// The caller only reads the result: then unchanged apps are not parsed again
+	// and Docker is not asked about each app.
+	containers map[string]map[string][]codegen.ContainerSummary
+
 	checkIsUpdateAvailable bool
 	// The /web/appgrid endpoint does not require information about whether the application can be updated, so we added an option.
 	// This endpoint is called as soon as CasaOS is opened, and we don't have time to cache it in advance.
@@ -655,7 +660,11 @@ type composeAppsWithStoreInfoOpts struct {
 }
 
 func composeAppsWithStoreInfo(ctx context.Context, opts composeAppsWithStoreInfoOpts) (map[string]codegen.ComposeAppWithStoreInfo, error) {
-	composeApps, err := service.MyService.Compose().List(ctx)
+	list := service.MyService.Compose().List
+	if opts.containers != nil {
+		list = service.MyService.Compose().ListReadOnly
+	}
+	composeApps, err := list(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -693,10 +702,13 @@ func composeAppsWithStoreInfo(ctx context.Context, opts composeAppsWithStoreInfo
 			return composeAppWithStoreInfo
 		}
 
-		containerLists, err := composeApp.Containers(ctx)
-		if err != nil {
-			logger.Error("failed to get containers", zap.Error(err), zap.String("composeAppID", id))
-			return composeAppWithStoreInfo
+		containerLists := opts.containers[id]
+		if opts.containers == nil {
+			containerLists, err = composeApp.Containers(ctx)
+			if err != nil {
+				logger.Error("failed to get containers", zap.Error(err), zap.String("composeAppID", id))
+				return composeAppWithStoreInfo
+			}
 		}
 
 		mainContainers, ok := containerLists[*storeInfo.Main]

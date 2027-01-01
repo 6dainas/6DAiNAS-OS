@@ -41,7 +41,7 @@ describe('LiveDashboardService', () => {
             port: '8096', scheme: 'http', icon: 'https://example.test/media.png',
           }],
         },
-        '/v1/sys/version': { success: 200, data: { current_version: '0.6.0' } },
+        '/v1/sys/version/current': '0.6.0',
         '/v2/users/events': [{ event_uuid: 'one' }],
       }
       return Promise.resolve(responses[path])
@@ -54,6 +54,8 @@ describe('LiveDashboardService', () => {
     expect(snapshot.source).toBe('live')
     expect(snapshot.userName).toBe('live-admin')
     expect(snapshot.version).toBe('0.6.0')
+    // That one asks GitHub, and the dashboard would wait for it (15 s without internet).
+    expect(apiRequestMock).not.toHaveBeenCalledWith('/v1/sys/version')
     expect(snapshot.notificationCount).toBe(1)
     expect(snapshot.metrics.find((metric) => metric.id === 'cpu')?.value).toBe('25%')
     expect(snapshot.metrics.every((metric) => metric.available)).toBe(true)

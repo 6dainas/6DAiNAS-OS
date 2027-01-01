@@ -4,7 +4,13 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
+
+	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
+	"github.com/patrickmn/go-cache"
 )
 
 const releasesJSON = `[
@@ -60,5 +66,40 @@ func TestFetchLatestReleaseHTTPError(t *testing.T) {
 func TestIncludePrereleases(t *testing.T) {
 	if !includePrereleases("0.6.0-beta.3") || includePrereleases("0.6.0") {
 		t.Fatal("prereleases only for a NAS already on a prerelease")
+	}
+}
+
+// Without internet, pages must not each wait for their own failing request.
+func TestGetCasaosVersionRemembersFailure(t *testing.T) {
+	logger.LogInitConsoleOnly()
+	var requests atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests.Add(1)
+		time.Sleep(50 * time.Millisecond)
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	defer srv.Close()
+
+	oldURL, oldCache := ReleasesAPIURL, Cache
+	ReleasesAPIURL, Cache = srv.URL, cache.New(time.Minute, time.Minute)
+	defer func() { ReleasesAPIURL, Cache = oldURL, oldCache }()
+
+	var wg sync.WaitGroup
+	for i := 0; i < 5; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			(&casaService{}).GetCasaosVersion()
+		}()
+	}
+	wg.Wait()
+	if v := (&casaService{}).GetCasaosVersion(); v.Version != "" {
+		t.Fatalf("got %+v, want an empty version", v)
+	}
+	if n := requests.Load(); n != 1 {
+		t.Fatalf("made %d requests, want 1", n)
+	}
+	if _, expires, ok := Cache.GetWithExpiration(casaVersionCacheKey); !ok || time.Until(expires) > versionFailedTTL {
+		t.Fatalf("a failure must be forgotten within %v, expires %v", versionFailedTTL, expires)
 	}
 }

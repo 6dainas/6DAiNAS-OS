@@ -49,6 +49,7 @@ func TestWhatEachRoleMayCall(t *testing.T) {
 	open := [][2]string{
 		{"GET", "/v1/sys/utilization"},
 		{"GET", "/v1/sys/version"},
+		{"GET", "/v1/sys/version/current"},
 		{"GET", "/v1/storage"},
 		{"GET", "/v2/app_management/web/appgrid"},
 	}
