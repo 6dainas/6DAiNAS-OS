@@ -3,6 +3,7 @@ module github.com/IceWhaleTech/CasaOS
 go 1.26.0
 
 require (
+	golang.org/x/mod v0.43.0
 	github.com/Curtis-Milo/nat-type-identifier-go v0.0.0-20220215191915-18d42168c63d
 	github.com/IceWhaleTech/CasaOS-Common v0.0.0-00010101000000-000000000000
 	github.com/coreos/go-systemd v0.0.0-20191104093116-d3cd4ed1dbcf
