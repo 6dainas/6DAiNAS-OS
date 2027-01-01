@@ -91,6 +91,10 @@ func init() {
 	service.Cache = cache.Init()
 	if initFlag != nil && *initFlag {
 		service.MyService.Disk().CheckSerialDiskMount()
+		// The pool must be there before Docker starts the apps that use it.
+		if strings.ToLower(config.ServerInfo.EnableMergerFS) == "true" && merge.IsMergerFSInstalled() {
+			service.MyService.LocalStorage().CheckMergeMount()
+		}
 		os.Exit(0)
 		return
 	}
@@ -109,11 +113,16 @@ func init() {
 	}
 
 	if strings.ToLower(config.ServerInfo.EnableMergerFS) == "true" {
-		go service.MyService.LocalStorage().CheckMergeMount()
+		// Before ensureDefaultDirectories, which would fill an unmounted /DATA.
+		service.MyService.LocalStorage().CheckMergeMount()
 	}
 
 	checkToken2_11()
-	go ensureDefaultDirectories()
+	if service.MyService.LocalStorage().PoolsMounted() {
+		go ensureDefaultDirectories()
+	} else {
+		logger.Error("a storage pool is not mounted, so the default directories are not created")
+	}
 	//service.MyService.Disk().EnsureDefaultMergePoint()
 
 }
@@ -161,6 +170,8 @@ func main() {
 	go monitorUEvent(ctx)
 
 	go sendStorageStats()
+	go service.DiskHealth.Run(ctx)
+	go service.PoolHealth.Run(ctx)
 
 	crontab := cron.New(cron.WithSeconds())
 	if _, err := crontab.AddFunc("@every 5s", sendStorageStats); err != nil {
@@ -241,6 +252,8 @@ func RegMsg(ctx context.Context, _ string) error {
 	var events []message_bus.EventType
 	events = append(events, message_bus.EventType{Name: common.ServiceName + ":merge_status", SourceID: common.ServiceName, PropertyTypeList: []message_bus.PropertyType{}})
 	events = append(events, message_bus.EventType{Name: common.ServiceName + ":storage_status", SourceID: common.ServiceName, PropertyTypeList: []message_bus.PropertyType{}})
+	events = append(events, message_bus.EventType{Name: service.DiskHealthEvent, SourceID: common.ServiceName, PropertyTypeList: []message_bus.PropertyType{}})
+	events = append(events, message_bus.EventType{Name: service.PoolHealthEvent, SourceID: common.ServiceName, PropertyTypeList: []message_bus.PropertyType{}})
 	for _, eventTypesByAction := range common.EventTypes {
 		events = append(events, lo.Values(eventTypesByAction)...)
 	}

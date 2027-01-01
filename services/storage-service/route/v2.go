@@ -94,7 +94,8 @@ func InitV2Router() http.Handler {
 
 	codegen.RegisterHandlersWithBaseURL(e, localStorage, V2APIPath)
 
-	return e
+	// Who changed what goes into the audit log (#200).
+	return platform.AuditHandler(e)
 }
 
 func InitV2DocRouter(docHTML string, docYAML string) http.Handler {

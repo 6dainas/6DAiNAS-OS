@@ -27,6 +27,17 @@ type StorageMessage struct {
 	Size   uint64 `json:"size"`
 }
 
+// GetStoragePools lists the mdadm, btrfs and ZFS pools and their state (#202).
+func GetStoragePools(ctx echo.Context) error {
+	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: service.PoolHealth.Pools()})
+}
+
+// GetDiskHealth lists the problems of disks, found by the scheduled health
+// check, and of pools. It never touches a disk.
+func GetDiskHealth(ctx echo.Context) error {
+	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: append(service.DiskHealth.Problems(), service.PoolHealth.Problems()...)})
+}
+
 // @Summary disk list
 // @Produce  application/json
 // @Accept application/json
@@ -97,6 +108,7 @@ func GetDiskList(ctx echo.Context) error {
 
 		temp := service.MyService.Disk().SmartCTL(currentDisk.Path)
 		disk.Temperature = temp.Temperature.Current
+		disk.HealthProblem, disk.HealthCheckedAt = service.DiskHealth.Status(currentDisk.Serial, currentDisk.Path)
 
 		if systemDisk == nil {
 			// go 5 level deep to look for system block device by mount point being "/"

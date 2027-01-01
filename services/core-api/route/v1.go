@@ -119,6 +119,10 @@ func InitV1Router() http.Handler {
 			v1SysGroup.GET("/proxy", v1.GetSystemProxy)
 			v1SysGroup.PUT("/state/:state", v1.PutSystemState)
 			v1SysGroup.GET("/entry", v1.GetSystemEntry)
+			// Settings of /metrics, which has its own token (#198).
+			v1SysGroup.GET("/metrics", v1.GetMetricsSettings)
+			v1SysGroup.PUT("/metrics", v1.PutMetricsSettings)
+			v1SysGroup.POST("/metrics/token", v1.PostMetricsToken)
 		}
 		v1PortGroup := v1Group.Group("/port")
 		v1PortGroup.Use()
@@ -202,6 +206,10 @@ func InitV1Router() http.Handler {
 			}
 			v1SambaGroup.GET("/credentials", v1.GetSambaCredentials)
 			v1SambaGroup.PUT("/credentials", v1.PutSambaCredentials)
+			v1SambaGroup.GET("/recycle-bin", v1.GetRecycleBin)
+			v1SambaGroup.PUT("/recycle-bin", v1.PutRecycleBinSettings)
+			v1SambaGroup.POST("/recycle-bin/restore", v1.PostRecycleBinRestore)
+			v1SambaGroup.POST("/recycle-bin/delete", v1.PostRecycleBinDelete)
 			v1SharesGroup := v1SambaGroup.Group("/shares")
 			v1SharesGroup.Use()
 			{
@@ -242,7 +250,8 @@ func InitV1Router() http.Handler {
 		v1CopilotGroup.POST("/chat", v1.PostCopilotChat)
 	}
 
-	return e
+	// Who changed what goes into the audit log (#200).
+	return platform.AuditHandler(e)
 }
 
 func copilotJWTMiddleware() echo.MiddlewareFunc {

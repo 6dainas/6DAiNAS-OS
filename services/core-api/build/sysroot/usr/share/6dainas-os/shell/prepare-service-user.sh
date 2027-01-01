@@ -20,6 +20,7 @@
 #     discovery files and service token in it become group-readable;
 #   - /var/log/6dainas-os becomes root:6dainas 1775 and the service's own
 #     log files are given to it;
+#   - /var/lib/6dainas-os/audit gets a folder per audit log writer;
 #   - the service's state moves out of directories only root may write:
 #       gateway       /etc/6dainas-os/gateway.ini → gateway.d/gateway.ini
 #                     (the old path stays as a symlink)
@@ -98,6 +99,13 @@ ensure_accounts() {
     done
 }
 
+# The folder this service writes its audit log entries to.
+audit_dir() {
+    mkdir -p "${DATA}/audit/${USER_NAME}"
+    set_owner "${USER_NAME}:${GROUP}" "${DATA}/audit/${USER_NAME}"
+    chmod 2750 "${DATA}/audit/${USER_NAME}"
+}
+
 # Move <from> to <to> unless <to> already exists. When both exist the new
 # location wins and the old file is kept aside, never deleted.
 move_once() { # <from> <to>
@@ -147,6 +155,15 @@ prepare_shared_dirs() {
     set_owner "root:${GROUP}" "${RUNTIME}" "${LOGS}"
     chmod 3775 "${RUNTIME}"
     chmod 1775 "${LOGS}"
+
+    # The audit log (#200): each writer has a folder only it may change (see
+    # audit_dir), and the group may read, because the user service shows the
+    # whole log. The setgid bit gives new files the group.
+    mkdir -p "${DATA}/audit/root"
+    set_owner "root:${GROUP}" "${DATA}/audit" "${DATA}/audit/root"
+    chmod 2750 "${DATA}/audit" "${DATA}/audit/root"
+    # Files from before the folder had the group.
+    set_owner_tree "root:${GROUP}" "${DATA}/audit/root"
 
     # Every service reads the other services' addresses (*.url, routes.json)
     # to decide where the service token may be sent, and all of them need
@@ -225,6 +242,7 @@ prepare_gateway() {
 
     give_runtime_files gateway.pid management.url static.url routes.json
     give_logs gateway
+    audit_dir
 }
 
 prepare_message_bus() {
@@ -282,6 +300,7 @@ prepare_user_service() {
 
     give_runtime_files user-service.url user-service.pid
     give_logs user-service
+    audit_dir
     give_logs user
 }
 

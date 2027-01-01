@@ -39,9 +39,10 @@ function snapshot(overrides: Partial<StorageSnapshot> = {}): StorageSnapshot {
     drives: [
       { id: '/dev/nvme0n1', name: 'nvme0n1', path: '/dev/nvme0n1', model: 'System', serial: '', size: 512e9, diskType: 'SSD', interface: 'NVME', healthy: true, temperatureC: 40, partitions: 2, isSystem: true, unused: false, needsFormat: false, supported: true },
       { id: '/dev/sdb', name: 'sdb', path: '/dev/sdb', model: 'WDC WD40EFRX', serial: '', size: 4e12, diskType: 'HDD', interface: 'SATA', healthy: false, temperatureC: undefined, partitions: 1, isSystem: false, unused: false, needsFormat: false, supported: true },
-      { id: '/dev/sdc', name: 'sdc', path: '/dev/sdc', model: 'Samsung T7', serial: '', size: 1e12, diskType: 'USB', interface: 'USB', healthy: true, temperatureC: 35, partitions: 0, isSystem: false, unused: true, needsFormat: false, supported: true },
+      { id: '/dev/sdc', name: 'sdc', path: '/dev/sdc', model: 'Samsung T7', serial: '', size: 1e12, diskType: 'USB', interface: 'USB', healthy: true, healthProblem: { severity: 'warning', message: 'Sectors waiting to be replaced: 8.' }, healthCheckedAt: '2027-01-01T04:00:00Z', temperatureC: 35, partitions: 0, isSystem: false, unused: true, needsFormat: false, supported: true },
     ],
     unusedDrives: [],
+    raidPools: [],
     merge: { enabled: false, unavailableReason: 'MergerFS is not enabled on this system, so storages cannot be merged.', mountPoint: '/DATA', sourceUuids: [], missingUuids: [] },
     storageAvailable: true,
     drivesAvailable: true,
@@ -69,6 +70,15 @@ describe('StoragePage', () => {
     state.error = null
   })
 
+  it('shows RAID arrays only when there are some', () => {
+    expect(mountPage().find('[data-raid]').exists()).toBe(false)
+
+    state.snapshot = snapshot({ raidPools: [{ id: 'pool-health:mdadm:md0', name: 'md0', kind: 'mdadm · raid5', state: 'rebuilding', progress: 25, disksTotal: 3, disksWorking: 2, message: 'Keep the NAS on.' }] })
+    const wrapper = mountPage()
+    expect(wrapper.get('[data-raid="md0"]').text()).toMatch(/2 of 3.*Rebuilding.*Rebuild: 25\.0% done.*Keep the NAS on\./)
+    expect(wrapper.get('.ui-title p').text()).toContain('1 RAID pool needs attention')
+  })
+
   it('renders storages with usage, the OS tag and protected system actions', () => {
     const wrapper = mountPage()
 
@@ -90,11 +100,23 @@ describe('StoragePage', () => {
     expect(wrapper.get(`#${hintId}`).text()).toBe('The OS storage cannot be formatted or removed.')
     expect(button(wrapper, 'Remove System')?.attributes('aria-describedby')).toBe(hintId)
     expect(button(wrapper, 'Format Storage1')?.attributes('aria-describedby')).toBeUndefined()
-    expect(wrapper.get('.ui-title p').text()).toBe('3.4 TB used of 4.1 TB · 3 drives · 1 unused · 1 damaged')
+    expect(wrapper.get('.ui-title p').text()).toBe('3.4 TB used of 4.1 TB · 3 drives · 1 unused · 1 damaged · 1 needs attention')
     expect(wrapper.find('.app-summary-grid').exists()).toBe(false)
     const merge = wrapper.findAll('.ui-title-actions button').find((item) => item.text().includes('Merge'))
     expect(merge?.attributes('disabled')).toBeDefined()
     expect(merge?.attributes('title')).toContain('MergerFS is not enabled')
+    wrapper.unmount()
+  })
+
+  it('says in the merge dialog that a pool is not a backup', async () => {
+    const base = snapshot()
+    state.snapshot = { ...base, merge: { ...base.merge, enabled: true, unavailableReason: undefined } }
+    const wrapper = mountPage()
+    await flushPromises()
+    await wrapper.findAll('.ui-title-actions button').find((item) => item.text().includes('Merge'))?.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[role="dialog"]').text()).toContain('A pool is not a backup')
     wrapper.unmount()
   })
 
@@ -109,6 +131,9 @@ describe('StoragePage', () => {
     expect(rows[0].text()).toContain('System')
     expect(rows[1].text()).toContain('SATA · HDD')
     expect(rows[1].text()).toContain('Damaged')
+    expect(rows[2].text()).toContain('Needs attention')
+    expect(rows[2].text()).toContain('Sectors waiting to be replaced: 8.')
+    expect(rows[2].text()).toContain('Checked ')
     expect(rows[1].text()).toContain('N/A')
     expect(rows[2].text()).toContain('Unused')
     expect(wrapper.find('.storage-unused').text()).toContain('1 unused drive')

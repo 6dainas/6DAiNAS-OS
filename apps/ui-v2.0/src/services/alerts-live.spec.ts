@@ -24,6 +24,7 @@ describe('LiveAlertsService', () => {
           data: { cpu: { temperature: 82 }, mem: { usedPercent: 72 }, sys_disk: { health: true } },
         },
         '/v1/storage?system=show': { data: [{ children: [{ size: '1000', used: '850' }] }] },
+        '/v1/disks/health': { data: [{ id: 'disk-health:WD1', severity: 'critical', title: 'Disk is failing: WDC (/dev/sdb)', message: 'Replace it.', since: '2027-01-01T04:00:00Z' }] },
         '/v2/app_management/web/appgrid': {
           data: [{ name: 'worker', title: { en_us: 'Worker' }, status: 'restarting' }],
         },
@@ -44,9 +45,18 @@ describe('LiveAlertsService', () => {
       expect.objectContaining({ id: 'stored-one', severity: 'critical', source: 'stored-event', dismissible: true }),
       expect.objectContaining({ id: 'current-cpu-temperature', severity: 'warning', source: 'derived-current', dismissible: false }),
       expect.objectContaining({ id: 'current-storage-capacity', category: 'storage' }),
+      expect.objectContaining({ id: 'disk-health:WD1', severity: 'critical', category: 'storage', message: 'Replace it.', timestamp: '2027-01-01T04:00:00.000Z', dismissible: false }),
       expect.objectContaining({ id: 'current-app-worker', category: 'applications' }),
       expect.objectContaining({ id: 'current-update-media', severity: 'info' }),
     ]))
+  })
+
+  it('uses the severity and title a service states in the shared alert format', async () => {
+    apiRequestMock.mockImplementation((path: string) => Promise.resolve(path === '/v2/users/events'
+      ? [{ uuid: 'backup', source_id: 'casaos', name: 'casaos:config_backup', properties: '{"severity":"critical","title":"Backup failed","message":"Disk full"}' }]
+      : { data: [] }))
+    const snapshot = await new LiveAlertsService().getSnapshot()
+    expect(snapshot.alerts).toEqual([expect.objectContaining({ severity: 'critical', title: 'Backup failed', message: 'Disk full' })])
   })
 
   it('marks alert counts incomplete when any source fails instead of claiming the system is clear', async () => {
@@ -57,7 +67,7 @@ describe('LiveAlertsService', () => {
     expect(snapshot.countsComplete).toBe(false)
     expect(Object.values(snapshot.availability).every((available) => !available)).toBe(true)
     expect(snapshot.alerts).toEqual([])
-    expect(snapshot.warnings).toHaveLength(5)
+    expect(snapshot.warnings).toHaveLength(6)
   })
 
   it('deletes only stored events using the encoded event endpoint', async () => {

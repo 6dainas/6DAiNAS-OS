@@ -99,8 +99,16 @@ func InitRouter() http.Handler {
 		// anyone on the network, is gone; nothing used it.
 		v1UsersGroup.GET("/name", v1.GetUserAllUsername, v1.RequireAdmin) // all/name
 		v1UsersGroup.DELETE("/:id", v1.DeleteUser, v1.RequireAdmin)
+
+		// Alerts by webhook and email (#197).
+		alertsGroup := v1UsersGroup.Group("/alerts", v1.RequireAdmin, echo_middleware.BodyLimit("64K"))
+		alertsGroup.GET("/settings", v1.GetAlertSettings)
+		alertsGroup.PUT("/settings", v1.PutAlertSettings)
+		alertsGroup.POST("/test/:channel", v1.PostAlertTest)
+
 		v1UsersGroup.GET("/:username", v1.GetUserInfoByUsername)
 	}
 
-	return e
+	// Who changed what goes into the audit log (#200).
+	return platform.AuditHandler(e)
 }

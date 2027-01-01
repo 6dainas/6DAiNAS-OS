@@ -7,9 +7,11 @@ import (
 )
 
 const (
-	MergerFS               = "mergerfs"
-	MergerFSFullName       = "fuse.mergerfs"
-	MergerFSDefaultOptions = "category.create=mfs,moveonenospc=true,minfreespace=1M"
+	MergerFS         = "mergerfs"
+	MergerFSFullName = "fuse.mergerfs"
+	// allow_other: without it only root could use the pool, and apps that run as
+	// another user could not. mergerfs 2.33 in Debian 12 and Ubuntu needs it said.
+	MergerFSDefaultOptions = "allow_other,category.create=mfs,moveonenospc=true,minfreespace=1M"
 
 	MergerFSExtendedKeySource = "mergerfs.src" // corresponding value could be for example: /var/lib/casaos/files
 

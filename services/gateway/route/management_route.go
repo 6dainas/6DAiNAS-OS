@@ -40,7 +40,8 @@ func (m *ManagementRoute) GetRoute() http.Handler {
 
 	m.buildV1Group(e)
 
-	return e
+	// Who changed what goes into the audit log (#200).
+	return platform.AuditHandler(e)
 }
 
 func (m *ManagementRoute) buildV1Group(e *echo.Echo) {

@@ -46,7 +46,7 @@ const diskList = {
     disks: [
       { name: 'nvme0n1', path: '/dev/nvme0n1', model: 'System', size: 512_000_000_000, disk_type: 'SSD', health: 'true', temperature: 41, children_number: 2 },
       { name: 'sdb', path: '/dev/sdb', model: 'WDC WD40EFRX', size: 4_000_000_000_000, disk_type: 'HDD', health: 'false', temperature: 0, children_number: 1 },
-      { name: 'sdc', path: '/dev/sdc', model: 'Samsung T7', size: 1_000_000_000_000, disk_type: 'USB', health: 'true', temperature: 35, serial: 'S1' },
+      { name: 'sdc', path: '/dev/sdc', model: 'Samsung T7', size: 1_000_000_000_000, disk_type: 'USB', health: 'true', temperature: 35, serial: 'S1', health_checked_at: '2027-01-01T04:00:00Z', health_problem: { severity: 'warning', message: 'Sectors waiting to be replaced: 8.' } },
       { model: 'no path' },
     ],
     avail: [{ name: 'sdc', path: '/dev/sdc', model: 'Samsung T7', size: 1_000_000_000_000, disk_type: 'USB', health: 'true', temperature: 35, serial: 'S1' }],
@@ -58,6 +58,7 @@ function respond(overrides: Record<string, unknown> = {}) {
     const responses: Record<string, unknown> = {
       '/v1/storage?system=show': storageList,
       '/v1/disks': diskList,
+      '/v1/disks/pools': { success: 200, data: [{ id: 'pool-health:mdadm:md0', name: 'md0', kind: 'mdadm', level: 'raid5', state: 'rebuilding', progress: 25, disks_total: 3, disks_working: 2, message: 'Copying.' }, { id: 'x', state: 'new-state' }] },
       '/v2/local_storage/merge?mount_point=%2FDATA': { message: 'ok', data: [{ mount_point: '/DATA', fstype: 'fuse.mergerfs', source_volume_uuids: ['gone-uuid'] }] },
       ...overrides,
     }
@@ -83,6 +84,7 @@ describe('LiveStorageService', () => {
 
     expect(snapshot.storageAvailable).toBe(true)
     expect(snapshot.drivesAvailable).toBe(true)
+    expect(snapshot.raidPools).toEqual([{ id: 'pool-health:mdadm:md0', name: 'md0', kind: 'mdadm · raid5', state: 'rebuilding', progress: 25, disksTotal: 3, disksWorking: 2, message: 'Copying.' }])
     expect(snapshot.volumes.map((item) => item.name)).toEqual(['System', 'Storage1'])
     expect(snapshot.volumes[0]).toMatchObject({ isSystem: true, fsType: 'ext4', mountPoint: '/' })
     expect(snapshot.volumes[1]).toMatchObject({
@@ -90,6 +92,7 @@ describe('LiveStorageService', () => {
     })
     expect(snapshot.drives.map((drive) => drive.name)).toEqual(['nvme0n1', 'sdb', 'sdc'])
     expect(snapshot.drives[0]).toMatchObject({ isSystem: true, interface: 'NVME', healthy: true, temperatureC: 41 })
+    expect(snapshot.drives.find((drive) => drive.serial === 'S1')).toMatchObject({ healthy: true, healthCheckedAt: '2027-01-01T04:00:00Z', healthProblem: { severity: 'warning', message: 'Sectors waiting to be replaced: 8.' } })
     expect(snapshot.drives[1]).toMatchObject({ interface: 'SATA', diskType: 'HDD', healthy: false, temperatureC: undefined, unused: false })
     expect(snapshot.unusedDrives).toHaveLength(1)
     expect(snapshot.unusedDrives[0]).toMatchObject({ name: 'sdc', unused: true, interface: 'USB' })
@@ -124,12 +127,25 @@ describe('LiveStorageService', () => {
     await expect(new LiveStorageService().getSnapshot()).rejects.toMatchObject({ status: 401 })
   })
 
-  it('disables merging when mergerfs is not enabled', async () => {
-    respond({ '/v2/local_storage/merge?mount_point=%2FDATA': new ApiError('mergerfs is not enabled', 503) })
+  it('disables merging when mergerfs is not installed', async () => {
+    respond({
+      '/v2/local_storage/merge?mount_point=%2FDATA': new ApiError('mergerfs is not enabled', 503),
+      '/v2/local_storage/merge/init': new ApiError('mergerfs is not installed', 503),
+    })
     const snapshot = await new LiveStorageService().getSnapshot()
 
     expect(snapshot.merge.enabled).toBe(false)
-    expect(snapshot.merge.unavailableReason).toContain('MergerFS is not enabled')
+    expect(snapshot.merge.unavailableReason).toContain('mergerfs is not installed')
+  })
+
+  it('offers merging when mergerfs is installed and there is no pool yet', async () => {
+    respond({
+      '/v2/local_storage/merge?mount_point=%2FDATA': new ApiError('mergerfs is not enabled', 503),
+      '/v2/local_storage/merge/init': { data: 'uninitialized' },
+    })
+    const snapshot = await new LiveStorageService().getSnapshot()
+
+    expect(snapshot.merge).toMatchObject({ enabled: true, sourceUuids: [], missingUuids: [] })
   })
 
   it('sends the release request bodies for create, format and remove', async () => {

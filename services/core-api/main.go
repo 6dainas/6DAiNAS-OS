@@ -23,6 +23,7 @@ import (
 
 	"github.com/IceWhaleTech/CasaOS/common"
 	"github.com/IceWhaleTech/CasaOS/copilot"
+	"github.com/IceWhaleTech/CasaOS/metrics"
 	"github.com/IceWhaleTech/CasaOS/pkg/cache"
 	"github.com/IceWhaleTech/CasaOS/pkg/config"
 	"github.com/IceWhaleTech/CasaOS/pkg/sqlite"
@@ -168,11 +169,16 @@ func main() {
 			"v2":  v2Router,
 			"v3":  v3File,
 			"doc": v2DocRouter,
+
+			"metrics": routev1.MetricsHandler(),
 		},
 	}
 
 	crontab := cron.New(cron.WithSeconds())
 	if _, err := crontab.AddFunc("@every 5s", route.SendAllHardwareStatusBySocket); err != nil {
+		logger.Error("add crontab error", zap.Error(err))
+	}
+	if _, err := crontab.AddFunc("@every 1h", service.PurgeRecycleBin); err != nil {
 		logger.Error("add crontab error", zap.Error(err))
 	}
 
@@ -204,6 +210,7 @@ func main() {
 		route.V2APIPath,
 		route.V2DocPath,
 		route.V3FilePath,
+		metrics.Path,
 	}
 	// Registered in the background, retrying with backoff for as long as the
 	// service runs and again whenever the gateway or the message bus restarts

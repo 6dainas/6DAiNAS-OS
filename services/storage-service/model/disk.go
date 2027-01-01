@@ -10,6 +10,7 @@
 package model
 
 import "encoding/json"
+import "time"
 
 type LSBLKModel struct {
 	Name        string       `json:"name"`
@@ -63,6 +64,9 @@ type Drive struct {
 	ChildrenNumber int            `json:"children_number"`
 	Children       []DiskChildren `json:"children"`
 	Supported      bool           `json:"supported"`
+	// From the scheduled health check; absent until the disk was checked.
+	HealthProblem   *DiskProblem `json:"health_problem,omitempty"`
+	HealthCheckedAt *time.Time   `json:"health_checked_at,omitempty"`
 }
 type DiskChildren struct {
 	Name      string `json:"name"`
@@ -110,4 +114,34 @@ type DiskStatus struct {
 	Avail  uint64 `json:"avail"` // 可用空间
 	Health bool   `json:"health"`
 	Used   uint64 `json:"used"`
+}
+
+// DiskProblem is what the scheduled health check found wrong with a disk.
+type DiskProblem struct {
+	// ID stays the same for as long as the disk is the same one.
+	ID       string    `json:"id"`
+	Device   string    `json:"device"`
+	Model    string    `json:"model"`
+	Serial   string    `json:"serial"`
+	Severity string    `json:"severity"` // critical or warning
+	Title    string    `json:"title"`
+	Message  string    `json:"message"`
+	Since    time.Time `json:"since"`
+}
+
+// StoragePool is an existing mdadm array, btrfs file system on several disks
+// or ZFS pool.
+type StoragePool struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Kind  string `json:"kind"` // mdadm, btrfs or zfs
+	Level string `json:"level"`
+	State string `json:"state"` // healthy, degraded, rebuilding, errors or failed
+	// Progress of a rebuild in percent, when the kernel reports it.
+	Progress     *float64 `json:"progress,omitempty"`
+	DisksTotal   int      `json:"disks_total"`
+	DisksWorking int      `json:"disks_working"`
+	Errors       int      `json:"errors"`
+	Severity     string   `json:"severity"` // critical, warning or empty
+	Message      string   `json:"message"`
 }

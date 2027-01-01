@@ -35,12 +35,30 @@ export interface StorageDrive {
   /** Bus reported by lsblk (sata, nvme, usb…), when a mounted volume exposes it. */
   interface: string
   healthy?: boolean
+  /** What the scheduled health check found, if anything. */
+  healthProblem?: { severity: 'critical' | 'warning'; message: string }
+  /** ISO time of the last scheduled health check. */
+  healthCheckedAt?: string
   temperatureC?: number
   partitions: number
   isSystem: boolean
   unused: boolean
   needsFormat: boolean
   supported: boolean
+}
+
+/** An existing mdadm array, btrfs file system on several disks or ZFS pool. */
+export interface RaidPool {
+  id: string
+  name: string
+  /** For example "mdadm · raid5". */
+  kind: string
+  state: 'healthy' | 'degraded' | 'rebuilding' | 'errors' | 'failed'
+  /** Percent of a rebuild or check, when the kernel reports it. */
+  progress?: number
+  disksTotal: number
+  disksWorking: number
+  message: string
 }
 
 export interface StorageMergeState {
@@ -59,6 +77,7 @@ export interface StorageSnapshot {
   volumes: StorageVolume[]
   drives: StorageDrive[]
   unusedDrives: StorageDrive[]
+  raidPools: RaidPool[]
   merge: StorageMergeState
   storageAvailable: boolean
   drivesAvailable: boolean

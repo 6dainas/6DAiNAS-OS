@@ -27,7 +27,9 @@ import (
 	"github.com/IceWhaleTech/CasaOS-UserService/pkg/utils/encryption"
 	"github.com/IceWhaleTech/CasaOS-UserService/pkg/utils/random"
 	"github.com/IceWhaleTech/CasaOS-UserService/route"
+	v1 "github.com/IceWhaleTech/CasaOS-UserService/route/v1"
 	"github.com/IceWhaleTech/CasaOS-UserService/service"
+	"github.com/IceWhaleTech/CasaOS-UserService/service/alerts"
 	"github.com/coreos/go-systemd/daemon"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
@@ -132,6 +134,7 @@ func init() {
 			fmt.Println("User reset failed:", err)
 			os.Exit(1)
 		}
+		platform.RecordAudit(platform.AuditEntry{User: platform.AuditSystemUser, Action: "user.password", Target: userData.Username, Result: platform.AuditOK})
 		fmt.Println("User reset successful")
 		fmt.Println("UserName:" + userData.Username)
 		fmt.Println("Password:" + password)
@@ -143,6 +146,14 @@ func main() {
 	// Cancelled on SIGTERM/SIGINT (#33).
 	ctx, stop := platform.SignalContext()
 	defer stop()
+
+	// Alerts by webhook and email (#197).
+	notifier, err := alerts.New(config.AppInfo.DBPath)
+	if err != nil {
+		logger.Error("failed to load the alert settings", zap.Error(err))
+	}
+	v1.Alerts = notifier
+	go notifier.Run(ctx)
 
 	v1Router := route.InitRouter()
 	v2Router := route.InitV2Router()
@@ -158,7 +169,7 @@ func main() {
 	mux := &util_http.HandlerMultiplexer{
 		HandlerMap: map[string]http.Handler{
 			"v1":                                    v1Router,
-			"v2":                                    v2Router,
+			"v2":                                    route.WithAdminAPI(v2Router),
 			"doc":                                   v2DocRouter,
 			strings.SplitN(jwt.JWKSPath, "/", 2)[0]: jwt.JWKSHandler(jswkJSON),
 		},
@@ -172,6 +183,7 @@ func main() {
 	apiPaths := []string{
 		"/v1/users",
 		route.V2APIPath,
+		route.AuditAPIPath,
 		route.V2DocPath,
 		"/" + jwt.JWKSPath,
 	}
@@ -197,7 +209,8 @@ func main() {
 	} else {
 		logger.Info("This process is not running as a systemd service.")
 	}
-	go route.EventListen(ctx)
+	go route.EventListen(ctx, notifier)
+	go route.AlertListen(ctx, notifier)
 	logger.Info("User service is listening...", zap.Any("address", listener.Addr().String()), zap.String("filepath", addressFilePath))
 
 	var events []message_bus.EventType

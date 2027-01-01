@@ -106,8 +106,9 @@ func isSystemPath(p string) bool {
 
 // RenderConfig returns the contents of smb.casa.conf for the given shares.
 // Shares whose path no longer passes validation are skipped and returned so
-// the caller can log them.
-func RenderConfig(shares []Share) (string, []Share) {
+// the caller can log them. With recycle, deleted files go to RecycleDir; pass
+// it only if RecycleAvailable.
+func RenderConfig(shares []Share, recycle bool) (string, []Share) {
 	var b strings.Builder
 	var skipped []Share
 
@@ -132,6 +133,10 @@ func RenderConfig(shares []Share) (string, []Share) {
 		// manager, which also runs as root. Only the authenticated share
 		// account can reach this, and system paths are refused above.
 		b.WriteString("force user = root\n")
+		b.WriteString(hideRecycleDir())
+		if recycle {
+			b.WriteString(recycleConfig())
+		}
 	}
 
 	return b.String(), skipped

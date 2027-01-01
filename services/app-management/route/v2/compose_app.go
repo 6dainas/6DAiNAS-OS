@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/codegen"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/common"
 	"github.com/IceWhaleTech/CasaOS-AppManagement/service"
@@ -297,6 +298,8 @@ func (a *AppManagement) InstallComposeApp(ctx echo.Context, params codegen.Insta
 			Message: &message,
 		})
 	}
+
+	platform.SetAuditTarget(ctx.Request(), composeApp.Name)
 
 	uncontrolled, err := a.IsNewComposeUncontrolled(composeApp)
 	if err != nil {

@@ -98,7 +98,7 @@ func TestEventListenReceivesLargeEventsAndDoesNotLeakConnections(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		EventListen(ctx)
+		EventListen(ctx, nil)
 	}()
 
 	const reconnects = 30

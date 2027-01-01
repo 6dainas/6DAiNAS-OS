@@ -538,11 +538,21 @@ suricata-update \
     --no-reload --no-test --fail
 [[ -s "$(rooted "$RULE_OUTPUT/suricata.rules")" ]] || die "ET Open rules were not installed."
 
-dbip_month=$(date -u +%Y-%m)
-dbip_url="https://download.db-ip.com/free/dbip-city-lite-${dbip_month}.mmdb.gz"
+# DB-IP publishes each month's City Lite file some time after the month
+# starts, so on the 1st the current month's URL can still 404. The official
+# download page lists the file it currently serves, with its SHA1: take the
+# current UTC month if the page lists it, else the previous month, and only
+# ever download a file whose digest the page publishes.
+utc_today=$(date -u +%Y-%m-%d)
+if [[ "$TESTING" == 1 && -n "${SIXDAINAS_SECURITY_TEST_UTC_DATE:-}" ]]; then
+    utc_today=$SIXDAINAS_SECURITY_TEST_UTC_DATE
+fi
+dbip_current_month=$(date -u -d "$utc_today" +%Y-%m)
+dbip_previous_month=$(date -u -d "${dbip_current_month}-01 -1 day" +%Y-%m)
+dbip_url_prefix="https://download.db-ip.com/free/dbip-city-lite-"
 dbip_metadata_url="https://db-ip.com/db/download/ip-to-city-lite"
-if [[ "$TESTING" == 1 && -n "${SIXDAINAS_SECURITY_TEST_DBIP_URL:-}" ]]; then
-    dbip_url=$SIXDAINAS_SECURITY_TEST_DBIP_URL
+if [[ "$TESTING" == 1 && -n "${SIXDAINAS_SECURITY_TEST_DBIP_URL_PREFIX:-}" ]]; then
+    dbip_url_prefix=$SIXDAINAS_SECURITY_TEST_DBIP_URL_PREFIX
 fi
 if [[ "$TESTING" == 1 && -n "${SIXDAINAS_SECURITY_TEST_DBIP_METADATA_URL:-}" ]]; then
     dbip_metadata_url=$SIXDAINAS_SECURITY_TEST_DBIP_METADATA_URL
@@ -555,6 +565,43 @@ curl --fail --silent --show-error --location \
     --retry 3 --retry-all-errors --connect-timeout 15 --max-time 60 \
     --max-filesize 2097152 \
     --output "$dbip_metadata" "$dbip_metadata_url"
+
+# Prints the SHA1 the download page publishes for exactly this file URL.
+dbip_published_digest() {
+    awk -v url="$1" '
+        /SHA1SUM/ { want_digest=1; next }
+        want_digest && match($0, /[0-9a-fA-F]{40}/) {
+            last_digest=tolower(substr($0, RSTART, RLENGTH))
+            want_digest=0
+        }
+        index($0, url) && last_digest != "" { print last_digest; exit }
+    ' "$dbip_metadata"
+}
+
+dbip_month=
+dbip_url=
+expected_dbip_sha1=
+if [[ "$TESTING" == 1 && -n "${SIXDAINAS_SECURITY_TEST_DBIP_URL:-}" ]]; then
+    dbip_month=$dbip_current_month
+    dbip_url=$SIXDAINAS_SECURITY_TEST_DBIP_URL
+    expected_dbip_sha1=$(dbip_published_digest "$dbip_url")
+else
+    for candidate_month in "$dbip_current_month" "$dbip_previous_month"; do
+        candidate_url="${dbip_url_prefix}${candidate_month}.mmdb.gz"
+        candidate_sha1=$(dbip_published_digest "$candidate_url")
+        if [[ "$candidate_sha1" =~ ^[0-9a-f]{40}$ ]]; then
+            dbip_month=$candidate_month
+            dbip_url=$candidate_url
+            expected_dbip_sha1=$candidate_sha1
+            break
+        fi
+    done
+fi
+[[ "$expected_dbip_sha1" =~ ^[0-9a-f]{40}$ ]] \
+    || die "The official DB-IP page publishes no City Lite file for $dbip_current_month or $dbip_previous_month."
+if [[ "$dbip_month" != "$dbip_current_month" ]]; then
+    log "DB-IP has not published $dbip_current_month yet; using $dbip_month."
+fi
 curl --fail --silent --show-error --location \
     --proto '=https' --proto-redir '=https' --tlsv1.2 \
     --retry 3 --retry-all-errors --connect-timeout 15 --max-time 180 \
@@ -568,16 +615,6 @@ gzip -t -- "$dbip_gzip"
 dbip_size=$(stat -c %s "$dbip_expanded")
 (( dbip_size >= MIN_DBIP_BYTES )) || die "DB-IP database is unexpectedly small."
 (( dbip_size <= MAX_DBIP_EXPANDED_KIB * 1024 )) || die "DB-IP database exceeds the safety limit."
-expected_dbip_sha1=$(awk -v url="$dbip_url" '
-    /SHA1SUM/ { want_digest=1; next }
-    want_digest && match($0, /[0-9a-fA-F]{40}/) {
-        last_digest=tolower(substr($0, RSTART, RLENGTH))
-        want_digest=0
-    }
-    index($0, url) && last_digest != "" { print last_digest; exit }
-' "$dbip_metadata")
-[[ "$expected_dbip_sha1" =~ ^[0-9a-f]{40}$ ]] \
-    || die "The official DB-IP page did not publish a digest for $dbip_month."
 actual_dbip_sha1=$(sha1sum "$dbip_expanded" | awk '{print $1}')
 [[ "$actual_dbip_sha1" == "$expected_dbip_sha1" ]] \
     || die "DB-IP database digest does not match the official download page."

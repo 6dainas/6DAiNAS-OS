@@ -14,6 +14,7 @@ import (
 	"github.com/IceWhaleTech/CasaOS-UserService/model"
 	"github.com/IceWhaleTech/CasaOS-UserService/pkg/config"
 	"github.com/IceWhaleTech/CasaOS-UserService/service"
+	"github.com/IceWhaleTech/CasaOS-UserService/service/alerts"
 	"go.uber.org/zap"
 	"golang.org/x/net/websocket"
 )
@@ -27,18 +28,29 @@ var eventListenBackoff = platform.Backoff{Initial: time.Second, Max: 30 * time.S
 // runs (#34): it used to give up after 1000 attempts, keep every failed
 // connection open (a defer inside the loop), and read 1 KB at a time, so
 // larger events were cut and dropped.
-func EventListen(ctx context.Context) {
+func EventListen(ctx context.Context, notifier *alerts.Notifier) {
+	listen(ctx, "local-storage", func(msg []byte) { storeEvent(msg, notifier) })
+}
+
+// listen keeps a subscription to events open until ctx ends. events is the
+// source, with an optional names query.
+func listen(ctx context.Context, events string, handle func(msg []byte)) {
 	wait := eventListenBackoff.Initial
+	lastErr := ""
 	for ctx.Err() == nil {
 		started := time.Now()
-		err := listenOnce(ctx, storeEvent)
+		err := listenOnce(ctx, events, handle)
 		if ctx.Err() != nil {
 			return
 		}
 		if time.Since(started) > eventListenBackoff.Max {
-			wait = eventListenBackoff.Initial
+			wait, lastErr = eventListenBackoff.Initial, ""
 		}
-		logger.Error("message bus event subscription ended, reconnecting", zap.Error(err), zap.Duration("retry_in", wait))
+		// Once per cause: the event type may not be registered for a while.
+		if err != nil && err.Error() != lastErr {
+			lastErr = err.Error()
+			logger.Error("message bus event subscription ended, reconnecting", zap.String("events", events), zap.Error(err), zap.Duration("retry_in", wait))
+		}
 
 		t := time.NewTimer(wait)
 		select {
@@ -56,13 +68,13 @@ func EventListen(ctx context.Context) {
 // listenOnce makes one websocket connection to the message bus and passes
 // every complete message to handle until the connection fails or ctx ends.
 // The connection is always closed before it returns.
-func listenOnce(ctx context.Context, handle func(msg []byte)) error {
+func listenOnce(ctx context.Context, events string, handle func(msg []byte)) error {
 	messageBusURL, err := external.GetMessageBusAddress(config.CommonInfo.RuntimePath)
 	if err != nil {
 		return fmt.Errorf("get message bus address: %w", err)
 	}
 
-	wsURL := fmt.Sprintf("ws://%s/event/%s", strings.ReplaceAll(messageBusURL, "http://", ""), "local-storage")
+	wsURL := fmt.Sprintf("ws://%s/event/%s", strings.ReplaceAll(messageBusURL, "http://", ""), events)
 	wsConfig, err := websocket.NewConfig(wsURL, "http://localhost")
 	if err != nil {
 		return fmt.Errorf("invalid message bus websocket url: %w", err)
@@ -95,7 +107,7 @@ func listenOnce(ctx context.Context, handle func(msg []byte)) error {
 }
 
 // storeEvent saves one message-bus event, as the old loop body did.
-func storeEvent(msg []byte) {
+func storeEvent(msg []byte, notifier *alerts.Notifier) {
 	var event message_bus.Event
 	if err := json.Unmarshal(msg, &event); err != nil {
 		logger.Error("invalid event from message bus", zap.Error(err))
@@ -110,8 +122,11 @@ func storeEvent(msg []byte) {
 		logger.Error("marshal error", zap.Any("err", err.Error()), zap.Any("event", event))
 		return
 	}
-	if event.Name == "local-storage:raid_status" {
+	if event.Name == "local-storage:raid_status" || isAlertEvent(event.Name) {
 		return
+	}
+	if alert, ok := alerts.FromDiskEvent(event.Name, event.Properties); ok && notifier != nil {
+		notifier.Handle(alert)
 	}
 	if _, err := service.MyService.Event().CreateEvemt(model.EventModel{
 		SourceID:   event.SourceID,

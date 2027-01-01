@@ -20,6 +20,7 @@ export interface AlertsSnapshot {
     storedEvents: boolean
     systemMetrics: boolean
     storageMetrics: boolean
+    diskHealth: boolean
     applicationStates: boolean
     applicationUpdates: boolean
   }
