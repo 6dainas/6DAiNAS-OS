@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { t } from '@/i18n'
 
 /*
  * Which dashboard cards the owner wants to see. A choice about this screen,
@@ -6,11 +7,11 @@ import { computed, ref } from 'vue'
  */
 
 export const DASHBOARD_CARDS = [
-  { id: 'attention', label: 'Needs attention' },
-  { id: 'storage', label: 'Storage' },
-  { id: 'health', label: 'System health' },
-  { id: 'apps', label: 'Favourite apps' },
-  { id: 'activity', label: 'Recent activity' },
+  { id: 'attention', label: t('Needs attention') },
+  { id: 'storage', label: t('Storage') },
+  { id: 'health', label: t('System health') },
+  { id: 'apps', label: t('Favourite apps') },
+  { id: 'activity', label: t('Recent activity') },
 ] as const
 
 export type DashboardCardId = (typeof DASHBOARD_CARDS)[number]['id']

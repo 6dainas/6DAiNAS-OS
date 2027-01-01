@@ -1,6 +1,7 @@
 import { computed, readonly, ref } from 'vue'
 import { appsService } from '@/services/apps'
 import type { AppsSnapshot } from '@/types/apps'
+import { t } from '@/i18n'
 
 const snapshot = ref<AppsSnapshot | null>(null)
 const loading = ref(false)
@@ -18,7 +19,7 @@ async function refreshApps(silent = false): Promise<void> {
   requestInFlight = appsService.getSnapshot()
     .then((nextSnapshot) => { snapshot.value = nextSnapshot })
     .catch((reason: unknown) => {
-      error.value = reason instanceof Error ? reason.message : 'Unable to load installed applications.'
+      error.value = reason instanceof Error ? reason.message : t('Unable to load installed applications.')
     })
     .finally(() => {
       loading.value = false

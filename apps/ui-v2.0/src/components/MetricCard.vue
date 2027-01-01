@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { t } from '@/i18n'
 import AppIcon from './AppIcon.vue'
 import type { Metric } from '@/types/dashboard'
 
@@ -17,7 +18,7 @@ const chartPoints = computed(() => {
 </script>
 
 <template>
-  <article class="ui-card kpi" :class="[`tone-${metric.tone}`, { unavailable: !metric.available }]" :aria-label="`${metric.label}: ${metric.available ? metric.value : 'unavailable'}`">
+  <article class="ui-card kpi" :class="[`tone-${metric.tone}`, { unavailable: !metric.available }]" :aria-label="`${metric.label}: ${metric.available ? metric.value : t('unavailable')}`">
     <div class="kpi-label"><AppIcon :name="metric.icon" :size="16" /><span>{{ metric.label }}</span></div>
     <strong class="kpi-value">{{ metric.value }}</strong>
     <p class="kpi-detail">{{ metric.detail }}</p>

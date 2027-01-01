@@ -1,5 +1,6 @@
 import { ApiError, apiRequest } from './http'
 import { tokenStore } from './token-store'
+import { t } from '@/i18n'
 
 /**
  * System terminal and log endpoints exposed by core-api:
@@ -61,7 +62,7 @@ export class LiveSystemService implements SystemService {
     const line = Math.max(1, Math.min(Math.trunc(lines) || 100, MAX_LOG_LINES))
     const response = await apiRequest<ApiEnvelope<unknown>>(`/v1/sys/logs?line=${line}`)
     if (!response || typeof response !== 'object' || typeof response.data !== 'string') {
-      throw new ApiError('The system log response was not in the expected format.', 502, response)
+      throw new ApiError(t('The system log response was not in the expected format.'), 502, response)
     }
     return response.data
   }
@@ -69,7 +70,7 @@ export class LiveSystemService implements SystemService {
   async downloadLogArchive(): Promise<LogArchive> {
     const blob = await apiRequest<Blob>('/v2/casaos/health/logs', { responseType: 'blob', timeoutMs: 120_000 })
     if (!(blob instanceof Blob)) {
-      throw new ApiError('The log archive response was not a file.', 502)
+      throw new ApiError(t('The log archive response was not a file.'), 502)
     }
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
     return { blob, fileName: `6dainas-logs-${stamp}.zip` }

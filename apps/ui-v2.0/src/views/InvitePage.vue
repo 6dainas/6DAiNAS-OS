@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { LoaderCircle, LockKeyhole, UserRound } from '@lucide/vue'
@@ -30,7 +31,7 @@ async function check(): Promise<void> {
   try {
     invitation.value = await adminService.previewInvitation(token)
   } catch (reason) {
-    invalid.value = messageOf(reason, 'The NAS did not answer.')
+    invalid.value = messageOf(reason, t('The NAS did not answer.'))
   } finally {
     checking.value = false
   }
@@ -50,7 +51,7 @@ async function submit(): Promise<void> {
     await authService.login(username, form.password)
     await router.replace({ name: 'dashboard' })
   } catch (reason) {
-    formError.value = messageOf(reason, 'The account could not be made.')
+    formError.value = messageOf(reason, t('The account could not be made.'))
   } finally {
     submitting.value = false
   }
@@ -62,46 +63,46 @@ onMounted(check)
 <template>
   <main class="login-page welcome-page">
     <section class="login-card glass-panel welcome-card" aria-labelledby="invite-title" :aria-busy="checking || submitting">
-      <div class="login-brand"><img :src="logoUrl" alt=""><div><strong>6DAiNAS-OS</strong><span>INVITATION</span></div></div>
+      <div class="login-brand"><img :src="logoUrl" alt=""><div><strong>6DAiNAS-OS</strong><span>{{ t('INVITATION') }}</span></div></div>
 
       <div v-if="checking" class="welcome-status" role="status">
         <LoaderCircle :size="18" class="spinning" aria-hidden="true" />
-        <h1 id="invite-title">Checking your invitation…</h1>
+        <h1 id="invite-title">{{ t('Checking your invitation…') }}</h1>
       </div>
       <div v-else-if="!invitation" class="welcome-status">
-        <h1 id="invite-title">This invitation can’t be used</h1>
+        <h1 id="invite-title">{{ t('This invitation can’t be used') }}</h1>
         <p class="login-error" role="alert">{{ invalid }}</p>
-        <button class="login-submit" type="button" @click="check">Try again</button>
+        <button class="login-submit" type="button" @click="check">{{ t('Try again') }}</button>
       </div>
       <div v-else-if="created && formError" class="welcome-status">
-        <h1 id="invite-title">Your account is ready</h1>
-        <p class="login-error" role="alert">Signing in did not work: {{ formError }}</p>
-        <a class="login-submit" href="/ui-v2/#/login">Go to sign-in</a>
+        <h1 id="invite-title">{{ t('Your account is ready') }}</h1>
+        <p class="login-error" role="alert">{{ t('Signing in did not work: {formError}', { formError }) }}</p>
+        <a class="login-submit" href="/ui-v2/#/login">{{ t('Go to sign-in') }}</a>
       </div>
       <template v-else>
         <header>
-          <p>INVITATION</p>
-          <h1 id="invite-title">Create your account</h1>
-          <span>{{ invitation.invited_by }} invited you to this NAS as {{ roleName(invitation.role) }}. The invitation works until {{ shortTime(invitation.expires_at) }}.</span>
+          <p>{{ t('INVITATION') }}</p>
+          <h1 id="invite-title">{{ t('Create your account') }}</h1>
+          <span>{{ t('{invited_by} invited you to this NAS as {role}. The invitation works until {expires_at}.', { invited_by: invitation.invited_by, role: roleName(invitation.role), expires_at: shortTime(invitation.expires_at) }) }}</span>
         </header>
         <form class="welcome-form" novalidate @submit.prevent="submit">
           <label>
-            <span>Username</span>
+            <span>{{ t('Username') }}</span>
             <span class="login-input"><UserRound :size="17" aria-hidden="true" /><input v-model="form.username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required :aria-invalid="Boolean(errors.username)" aria-describedby="invite-username-error"></span>
           </label>
           <p v-if="errors.username" id="invite-username-error" class="login-error" role="alert">{{ errors.username }}</p>
           <label>
-            <span>Password, at least {{ PASSWORD_MIN_LENGTH }} characters</span>
+            <span>{{ t('Password, at least {PASSWORD_MIN_LENGTH} characters', { PASSWORD_MIN_LENGTH }) }}</span>
             <span class="login-input"><LockKeyhole :size="17" aria-hidden="true" /><input v-model="form.password" name="new-password" type="password" autocomplete="new-password" required :aria-invalid="Boolean(errors.password)" aria-describedby="invite-password-error"></span>
           </label>
           <p v-if="errors.password" id="invite-password-error" class="login-error" role="alert">{{ errors.password }}</p>
           <label>
-            <span>Confirm password</span>
+            <span>{{ t('Confirm password') }}</span>
             <span class="login-input"><LockKeyhole :size="17" aria-hidden="true" /><input v-model="form.confirmation" name="confirm-password" type="password" autocomplete="new-password" required :aria-invalid="Boolean(errors.confirmation)" aria-describedby="invite-confirmation-error"></span>
           </label>
           <p v-if="errors.confirmation" id="invite-confirmation-error" class="login-error" role="alert">{{ errors.confirmation }}</p>
           <p v-if="formError" class="login-error" role="alert">{{ formError }}</p>
-          <button class="login-submit" type="submit" :disabled="submitting">{{ submitting ? 'Creating your account…' : 'Create account' }}</button>
+          <button class="login-submit" type="submit" :disabled="submitting">{{ submitting ? t('Creating your account…') : t('Create account') }}</button>
         </form>
       </template>
     </section>

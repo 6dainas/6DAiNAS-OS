@@ -1,6 +1,7 @@
 import { ApiError, apiRequest, apiUrl } from './http'
 import type { FileEntry, FileKind, FileSnapshot, FileStorage, ShareAccount, TextFile } from '@/types/files'
 import { isRemotePath } from '@/utils/remote-path'
+import { t } from '@/i18n'
 
 interface ApiEnvelope<T> { success?: number; message?: string; data: T }
 interface DirectoryPayload { content?: DirectoryEntryPayload[]; total?: number }
@@ -33,13 +34,13 @@ function numeric(value: unknown): number {
 }
 
 export function assertDataPath(value: string): string {
-  if (typeof value !== 'string' || value.includes('\0') || value.includes('\\')) throw new Error('Invalid file path.')
+  if (typeof value !== 'string' || value.includes('\0') || value.includes('\\')) throw new Error(t('Invalid file path.'))
   const normalized = value.replace(/\/{2,}/g, '/').replace(/\/$/, '') || '/'
   const segments = normalized.split('/')
   if (segments.some((segment, index) => index > 0 && (segment === '.' || segment === '..' || segment.startsWith('.')))) {
-    throw new Error('Hidden and traversal paths are not allowed.')
+    throw new Error(t('Hidden and traversal paths are not allowed.'))
   }
-  if (normalized !== DATA_ROOT && !normalized.startsWith(`${DATA_ROOT}/`) && !isRemotePath(normalized)) throw new Error('File Manager is restricted to /DATA.')
+  if (normalized !== DATA_ROOT && !normalized.startsWith(`${DATA_ROOT}/`) && !isRemotePath(normalized)) throw new Error(t('File Manager is restricted to /DATA.'))
   return normalized
 }
 
@@ -47,7 +48,7 @@ export function validEntryName(value: string): string {
   const name = value.trim()
   if (!name || name === '.' || name === '..' || name.startsWith('.') || name.length > 255
     || /[\\/\0]/.test(name) || /[\u0000-\u001f\u007f]/.test(name)) {
-    throw new Error('Use a visible name up to 255 characters without slashes or control characters.')
+    throw new Error(t('Use a visible name up to 255 characters without slashes or control characters.'))
   }
   return name
 }
@@ -87,7 +88,7 @@ function normalizeEntry(entry: DirectoryEntryPayload): FileEntry | undefined {
 }
 
 function assertSuccess(response: { success?: number; message?: string }): void {
-  if (response.success !== undefined && response.success !== 200) throw new Error(response.message || 'The file operation failed.')
+  if (response.success !== undefined && response.success !== 200) throw new Error(response.message || t('The file operation failed.'))
 }
 
 interface DirectoryResult { entries: FileEntry[]; hardened: boolean; available: boolean }
@@ -123,12 +124,12 @@ function storageFrom(groups: StorageGroupPayload[]): FileStorage | undefined {
 function shareError(error: unknown, name: string): Error {
   const message = error instanceof Error ? error.message : ''
   if (/share name already exists/i.test(message)) {
-    return new Error(`Another shared folder is already called “${name}”. Rename this folder, or stop sharing the other one first.`)
+    return new Error(t('Another shared folder is already called “{name}”. Rename this folder, or stop sharing the other one first.', { name }))
   }
-  if (/share already exists/i.test(message)) return new Error(`“${name}” is already shared.`)
-  if (/directory does not exist/i.test(message)) return new Error(`“${name}” is no longer on this NAS. Refresh and try again.`)
-  if (/not allowed/i.test(message)) return new Error(`“${name}” cannot be shared: its name or location is not allowed.`)
-  return error instanceof Error ? error : new Error('The folder could not be shared.')
+  if (/share already exists/i.test(message)) return new Error(t('“{name}” is already shared.', { name }))
+  if (/directory does not exist/i.test(message)) return new Error(t('“{name}” is no longer on this NAS. Refresh and try again.', { name }))
+  if (/not allowed/i.test(message)) return new Error(t('“{name}” cannot be shared: its name or location is not allowed.', { name }))
+  return error instanceof Error ? error : new Error(t('The folder could not be shared.'))
 }
 
 /** Big files get more time: two minutes, plus one second for every megabyte. */
@@ -155,7 +156,7 @@ export class LiveFilesService {
     const directoryResult: DirectoryResult = entriesResult.status === 'fulfilled'
       ? entriesResult.value
       : { entries: [], hardened: false, available: false }
-    if (entriesResult.status === 'rejected') warnings.push('Directory data is temporarily unavailable. No empty-folder claim is being made.')
+    if (entriesResult.status === 'rejected') warnings.push(t('Directory data is temporarily unavailable. No empty-folder claim is being made.'))
     let rootEntries = directoryResult.entries
     let hardenedOperationsAvailable = directoryResult.hardened
     if (rootResult.status === 'fulfilled' && rootResult.value) {
@@ -164,16 +165,16 @@ export class LiveFilesService {
     }
     else if (rootResult.status === 'rejected') {
       if (rootResult.reason instanceof ApiError && rootResult.reason.status === 401) throw rootResult.reason
-      warnings.push('Root shortcuts are temporarily unavailable.')
+      warnings.push(t('Root shortcuts are temporarily unavailable.'))
     }
     let storage: FileStorage | undefined
     if (storageResult.status === 'fulfilled') storage = storageFrom(storageResult.value.data ?? [])
     else {
       if (storageResult.reason instanceof ApiError && storageResult.reason.status === 401) throw storageResult.reason
-      warnings.push('Storage capacity is temporarily unavailable.')
+      warnings.push(t('Storage capacity is temporarily unavailable.'))
     }
     if (!hardenedOperationsAvailable) {
-      warnings.unshift('The hardened File Manager service is not installed on this machine. Files remain hidden and all operations are disabled until the core service is upgraded.')
+      warnings.unshift(t('The hardened File Manager service is not installed on this machine. Files remain hidden and all operations are disabled until the core service is upgraded.'))
     }
     return {
       source: 'live-local-files', currentPath, entries: directoryResult.entries,
@@ -191,7 +192,7 @@ export class LiveFilesService {
   }
 
   async rename(entry: FileEntry, name: string): Promise<void> {
-    if (entry.shared) throw new Error('Remove the SMB share before renaming this item.')
+    if (entry.shared) throw new Error(t('Remove the SMB share before renaming this item.'))
     const response = await apiRequest<ApiEnvelope<unknown>>('/v1/file-manager/name', {
       method: 'PUT', body: JSON.stringify({ path: assertDataPath(entry.path), name: validEntryName(name) }),
     })
@@ -199,11 +200,11 @@ export class LiveFilesService {
   }
 
   async operate(type: 'copy' | 'move', entries: FileEntry[], destination: string): Promise<void> {
-    if (!entries.length) throw new Error('Select at least one item.')
-    if (type === 'move' && entries.some((entry) => entry.shared)) throw new Error('Remove SMB shares before moving shared items.')
+    if (!entries.length) throw new Error(t('Select at least one item.'))
+    if (type === 'move' && entries.some((entry) => entry.shared)) throw new Error(t('Remove SMB shares before moving shared items.'))
     const safeDestination = assertDataPath(destination)
     if (entries.some((entry) => safeDestination === entry.path || safeDestination.startsWith(`${entry.path}/`))) {
-      throw new Error('A folder cannot be copied or moved inside itself.')
+      throw new Error(t('A folder cannot be copied or moved inside itself.'))
     }
     const response = await apiRequest<ApiEnvelope<unknown>>('/v1/file-manager/operate', {
       method: 'POST',
@@ -213,8 +214,8 @@ export class LiveFilesService {
   }
 
   async deletePermanently(entries: FileEntry[]): Promise<void> {
-    if (!entries.length) throw new Error('Select at least one item.')
-    if (entries.some((entry) => entry.shared)) throw new Error('Remove SMB shares before deleting shared items.')
+    if (!entries.length) throw new Error(t('Select at least one item.'))
+    if (entries.some((entry) => entry.shared)) throw new Error(t('Remove SMB shares before deleting shared items.'))
     const response = await apiRequest<ApiEnvelope<unknown>>('/v1/file-manager/permanent-delete', {
       method: 'POST', body: JSON.stringify({ paths: entries.map((entry) => assertDataPath(entry.path)), confirmation: 'DELETE PERMANENTLY' }),
     })
@@ -247,9 +248,9 @@ export class LiveFilesService {
    * account from getShareAccount().
    */
   async shareFolder(entry: FileEntry): Promise<void> {
-    if (!entry.isDirectory) throw new Error('Only folders can be shared on the network.')
-    if (isRemotePath(entry.path)) throw new Error('This folder is on another computer. Share it from there.')
-    if (entry.shared) throw new Error(`“${entry.name}” is already shared.`)
+    if (!entry.isDirectory) throw new Error(t('Only folders can be shared on the network.'))
+    if (isRemotePath(entry.path)) throw new Error(t('This folder is on another computer. Share it from there.'))
+    if (entry.shared) throw new Error(t('“{name}” is already shared.', { name: entry.name }))
     let response: ApiEnvelope<unknown>
     try {
       response = await apiRequest<ApiEnvelope<unknown>>('/v1/samba/shares', {
@@ -263,7 +264,7 @@ export class LiveFilesService {
 
   /** Stops sharing a folder. The folder and its files stay where they are. */
   async stopSharing(entry: FileEntry): Promise<void> {
-    if (!entry.shared || !entry.shareId) throw new Error(`“${entry.name}” is not shared.`)
+    if (!entry.shared || !entry.shareId) throw new Error(t('“{name}” is not shared.', { name: entry.name }))
     const response = await apiRequest<ApiEnvelope<unknown>>(`/v1/samba/shares/${encodeURIComponent(String(entry.shareId))}`, { method: 'DELETE' })
     assertSuccess(response)
   }
@@ -273,21 +274,21 @@ export class LiveFilesService {
     const response = await apiRequest<ApiEnvelope<Partial<ShareAccount>>>('/v1/samba/credentials')
     assertSuccess(response)
     const { username, password } = response.data ?? {}
-    if (typeof username !== 'string' || !username || typeof password !== 'string') throw new Error('The share account was not reported.')
+    if (typeof username !== 'string' || !username || typeof password !== 'string') throw new Error(t('The share account was not reported.'))
     return { username, password }
   }
 
   /** Sets the share account password. An empty password makes the NAS pick a new random one. */
   async setSharePassword(password: string): Promise<ShareAccount> {
     if (password && (password.length < 8 || password.length > 64 || /[\u0000-\u001f\u007f]/.test(password))) {
-      throw new Error('Use 8 to 64 characters, or leave it empty to get a new random password.')
+      throw new Error(t('Use 8 to 64 characters, or leave it empty to get a new random password.'))
     }
     const response = await apiRequest<ApiEnvelope<Partial<ShareAccount>>>('/v1/samba/credentials', {
       method: 'PUT', body: JSON.stringify({ password }),
     })
     assertSuccess(response)
     const { username, password: saved } = response.data ?? {}
-    if (typeof username !== 'string' || typeof saved !== 'string') throw new Error('The new password was not confirmed. Try again.')
+    if (typeof username !== 'string' || typeof saved !== 'string') throw new Error(t('The new password was not confirmed. Try again.'))
     return { username, password: saved }
   }
 
@@ -302,7 +303,7 @@ export class LiveFilesService {
     const response = await apiRequest<ApiEnvelope<Partial<TextFile>>>(`/v1/file-manager/content?path=${encodeURIComponent(assertDataPath(entry.path))}`)
     assertSuccess(response)
     const { content, version } = response.data ?? {}
-    if (typeof content !== 'string' || typeof version !== 'string') throw new Error('The text of this file was not reported.')
+    if (typeof content !== 'string' || typeof version !== 'string') throw new Error(t('The text of this file was not reported.'))
     return { content, version }
   }
 
@@ -312,12 +313,12 @@ export class LiveFilesService {
       method: 'PUT', body: JSON.stringify({ path: assertDataPath(entry.path), content, version }), timeoutMs: 60_000,
     })
     assertSuccess(response)
-    if (!response.data?.version) throw new Error('The save was not confirmed. Close the file and open it again to check it.')
+    if (!response.data?.version) throw new Error(t('The save was not confirmed. Close the file and open it again to check it.'))
     return response.data.version
   }
 
   async download(entries: FileEntry[]): Promise<{ blob: Blob; filename: string }> {
-    if (entries.length !== 1 || entries[0].isDirectory) throw new Error('Safe download currently supports one file at a time.')
+    if (entries.length !== 1 || entries[0].isDirectory) throw new Error(t('Safe download currently supports one file at a time.'))
     const path = `/v1/file-manager/download?path=${encodeURIComponent(assertDataPath(entries[0].path))}`
     const blob = await apiRequest<Blob>(path, { responseType: 'blob', timeoutMs: 120_000 })
     return { blob, filename: safeDownloadName(entries) }

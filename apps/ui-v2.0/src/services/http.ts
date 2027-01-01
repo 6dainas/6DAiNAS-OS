@@ -1,4 +1,5 @@
 import { tokenStore, type TokenBundle } from './token-store'
+import { t } from '@/i18n'
 
 interface ApiEnvelope<T> {
   success?: number
@@ -128,7 +129,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     if (!response.ok) {
       const message = typeof payload === 'object' && payload && 'message' in payload
         ? String(payload.message)
-        : `Request failed with status ${response.status}`
+        : t('Request failed with status {status}', { status: response.status })
       if (response.status === 401) {
         tokenStore.clear()
         window.dispatchEvent(new CustomEvent('6dainas:session-expired'))
@@ -139,8 +140,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     return payload as T
   } catch (error) {
     if (controller.signal.aborted) {
-      if (callerSignal?.aborted && !timedOut) throw new ApiError('The request was cancelled.', 499)
-      throw new ApiError('The server did not respond in time.', 408)
+      if (callerSignal?.aborted && !timedOut) throw new ApiError(t('The request was cancelled.'), 499)
+      throw new ApiError(t('The server did not respond in time.'), 408)
     }
     throw error
   } finally {

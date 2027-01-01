@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, reactive, ref } from 'vue'
 import { UserPlus } from '@lucide/vue'
 import AdminDialog from '@/components/AdminDialog.vue'
@@ -14,13 +15,13 @@ const page = useAdminPage(async () => {
   invitations.value = await adminService.invitations()
 })
 
-const TIMES = [{ hours: 24, name: '24 hours' }, { hours: 168, name: '7 days' }, { hours: 720, name: '30 days' }]
+const TIMES = [{ hours: 24, name: t('24 hours') }, { hours: 168, name: t('7 days') }, { hours: 720, name: t('30 days') }]
 const form = reactive({ note: '', role: 'member', hours: 168 })
 const step = ref<'new' | 'link' | null>(null)
 const link = ref('')
 const copied = ref(false)
 const dialogError = ref('')
-const dialogTitle = computed(() => (step.value === 'link' ? 'Invitation link' : 'Invite someone'))
+const dialogTitle = computed(() => (step.value === 'link' ? t('Invitation link') : t('Invite someone')))
 
 function start(): void {
   Object.assign(form, { note: '', role: 'member', hours: 168 })
@@ -53,23 +54,23 @@ async function copyLink(): Promise<void> {
 </script>
 
 <template>
-  <AdminPage title="Invitations" about="A link lets someone make their own account, once." path="/admin/invitations" :loaded="page.loaded.value" :loading="page.loading.value" :error="step === 'new' ? '' : page.error.value" :notice="page.notice.value" @refresh="page.load()">
-    <template #actions><button class="ui-button primary" type="button" @click="start"><UserPlus :size="14" aria-hidden="true" /> Invite someone</button></template>
+  <AdminPage :title="t('Invitations')" :about="t('A link lets someone make their own account, once.')" path="/admin/invitations" :loaded="page.loaded.value" :loading="page.loading.value" :error="step === 'new' ? '' : page.error.value" :notice="page.notice.value" @refresh="page.load()">
+    <template #actions><button class="ui-button primary" type="button" @click="start"><UserPlus :size="14" aria-hidden="true" /> {{ t('Invite someone') }}</button></template>
     <div v-if="invitations.length" class="ui-card admin-table-card">
       <table class="ui-table">
-        <caption class="sr-only">Invitations, newest first</caption>
-        <thead><tr><th scope="col">For</th><th scope="col">Role</th><th scope="col">State</th><th scope="col">Made</th><th scope="col">Runs out</th><th scope="col">Actions</th></tr></thead>
+        <caption class="sr-only">{{ t('Invitations, newest first') }}</caption>
+        <thead><tr><th scope="col">{{ t('For') }}</th><th scope="col">{{ t('Role') }}</th><th scope="col">{{ t('State') }}</th><th scope="col">{{ t('Made') }}</th><th scope="col">{{ t('Runs out') }}</th><th scope="col">{{ t('Actions') }}</th></tr></thead>
         <tbody>
           <tr v-for="invitation in invitations" :key="invitation.id">
-            <td data-label="For">{{ invitation.note || 'Not named' }}</td>
-            <td data-label="Role">{{ roleName(invitation.role) }}</td>
-            <td data-label="State"><span class="ui-pill" :class="INVITATION_STATES[invitation.status]?.tone">{{ INVITATION_STATES[invitation.status]?.name ?? invitation.status }}</span></td>
-            <td data-label="Made">{{ shortTime(invitation.created_at) }}</td>
-            <td data-label="Runs out">{{ shortTime(invitation.expires_at) }}</td>
-            <td data-label="Actions">
+            <td :data-label="t('For')">{{ invitation.note || t('Not named') }}</td>
+            <td :data-label="t('Role')">{{ roleName(invitation.role) }}</td>
+            <td :data-label="t('State')"><span class="ui-pill" :class="INVITATION_STATES[invitation.status]?.tone">{{ INVITATION_STATES[invitation.status]?.name ?? invitation.status }}</span></td>
+            <td :data-label="t('Made')">{{ shortTime(invitation.created_at) }}</td>
+            <td :data-label="t('Runs out')">{{ shortTime(invitation.expires_at) }}</td>
+            <td :data-label="t('Actions')">
               <span v-if="invitation.status === 'pending' || invitation.status === 'expired'" class="admin-actions">
-                <button class="ui-button" type="button" :disabled="page.working.value" @click="renew(invitation)">New link</button>
-                <button class="ui-button danger" type="button" :disabled="page.working.value" @click="page.change(() => adminService.revokeInvitation(invitation.id), 'The invitation is revoked. Its link no longer works.')">Revoke</button>
+                <button class="ui-button" type="button" :disabled="page.working.value" @click="renew(invitation)">{{ t('New link') }}</button>
+                <button class="ui-button danger" type="button" :disabled="page.working.value" @click="page.change(() => adminService.revokeInvitation(invitation.id), t('The invitation is revoked. Its link no longer works.'))">{{ t('Revoke') }}</button>
               </span>
               <template v-else>–</template>
             </td>
@@ -77,38 +78,38 @@ async function copyLink(): Promise<void> {
         </tbody>
       </table>
     </div>
-    <div v-else class="ui-card ui-empty"><strong>No invitations yet</strong><span>Invite someone to give them their own account.</span></div>
+    <div v-else class="ui-card ui-empty"><strong>{{ t('No invitations yet') }}</strong><span>{{ t('Invite someone to give them their own account.') }}</span></div>
 
     <AdminDialog :open="step !== null" :title="dialogTitle" :working="page.working.value" @close="close">
       <form v-if="step === 'new'" id="invite-form" class="admin-form" @submit.prevent="create">
-        <label for="invite-note">Who is it for? (optional)</label>
+        <label for="invite-note">{{ t('Who is it for? (optional)') }}</label>
         <input id="invite-note" v-model="form.note" class="admin-input" maxlength="80" autocomplete="off">
-        <label for="invite-role">Role</label>
+        <label for="invite-role">{{ t('Role') }}</label>
         <select id="invite-role" v-model="form.role" class="admin-input">
-          <option value="member">Member: sees the dashboard and opens apps</option>
-          <option value="guest">Guest: today the same as a member</option>
-          <option value="admin">Admin: manages everything except owners</option>
+          <option value="member">{{ t('Member: sees the dashboard and opens apps') }}</option>
+          <option value="guest">{{ t('Guest: today the same as a member') }}</option>
+          <option value="admin">{{ t('Admin: manages everything except owners') }}</option>
         </select>
-        <label for="invite-hours">The link works for</label>
+        <label for="invite-hours">{{ t('The link works for') }}</label>
         <select id="invite-hours" v-model.number="form.hours" class="admin-input">
           <option v-for="time in TIMES" :key="time.hours" :value="time.hours">{{ time.name }}</option>
         </select>
         <p v-if="dialogError" class="ui-banner bad" role="alert">{{ dialogError }}</p>
       </form>
       <template v-else>
-        <p>Send this link to the person, or let them scan the code. It works once and is shown only now. Anyone who has it can use it.</p>
+        <p>{{ t('Send this link to the person, or let them scan the code. It works once and is shown only now. Anyone who has it can use it.') }}</p>
         <output class="admin-secret">{{ link }}</output>
-        <QrCode :text="link" label="QR code of the invitation link" />
-        <p class="ui-hint">They must be able to reach this NAS at the address in the link.</p>
+        <QrCode :text="link" :label="t('QR code of the invitation link')" />
+        <p class="ui-hint">{{ t('They must be able to reach this NAS at the address in the link.') }}</p>
       </template>
       <template #actions>
         <template v-if="step === 'new'">
-          <button class="ui-button" type="button" :disabled="page.working.value" @click="close">Cancel</button>
-          <button class="ui-button primary" type="submit" form="invite-form" :disabled="page.working.value">{{ page.working.value ? 'Working…' : 'Make the link' }}</button>
+          <button class="ui-button" type="button" :disabled="page.working.value" @click="close">{{ t('Cancel') }}</button>
+          <button class="ui-button primary" type="submit" form="invite-form" :disabled="page.working.value">{{ page.working.value ? t('Working…') : t('Make the link') }}</button>
         </template>
         <template v-else>
-          <button class="ui-button" type="button" @click="copyLink">{{ copied ? 'Copied' : 'Copy link' }}</button>
-          <button class="ui-button primary" type="button" @click="close">Done</button>
+          <button class="ui-button" type="button" @click="copyLink">{{ copied ? t('Copied') : t('Copy link') }}</button>
+          <button class="ui-button primary" type="button" @click="close">{{ t('Done') }}</button>
         </template>
       </template>
     </AdminDialog>

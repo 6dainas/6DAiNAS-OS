@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { onMounted, reactive, ref, watch } from 'vue'
 import AdminPage from '@/components/AdminPage.vue'
 import { ApiError } from '@/services/http'
@@ -34,8 +35,8 @@ async function load(older = false): Promise<void> {
   } catch (reason) {
     if (request !== latest) return
     error.value = reason instanceof ApiError && reason.status === 403
-      ? 'Only an administrator can read the audit log.'
-      : reason instanceof Error ? reason.message : 'The audit log could not be loaded.'
+      ? t('Only an administrator can read the audit log.')
+      : reason instanceof Error ? reason.message : t('The audit log could not be loaded.')
   } finally {
     if (request === latest) loading.value = false
   }
@@ -47,8 +48,8 @@ onMounted(() => load())
 
 <template>
   <AdminPage
-    title="Audit log"
-    :about="`Sign-ins and changes, newest first. Kept for ${retentionDays} days.`"
+    :title="t('Audit log')"
+    :about="t('Sign-ins and changes, newest first. Kept for {retentionDays} days.', { retentionDays })"
     path="/admin/audit"
     :loaded="loaded"
     :loading="loading"
@@ -57,15 +58,15 @@ onMounted(() => load())
   >
     <div class="log-toolbar">
       <label class="log-lines">
-        Show
+        {{ t('Show') }}
         <select v-model="filter.action">
           <option v-for="group in AUDIT_GROUPS" :key="group.id" :value="group.id">{{ group.name }}</option>
         </select>
       </label>
       <label class="log-lines">
-        Result
+        {{ t('Result') }}
         <select v-model="filter.result">
-          <option value="">Any</option>
+          <option value="">{{ t('Any') }}</option>
           <option v-for="(result, id) in AUDIT_RESULTS" :key="id" :value="id">{{ result.name }}</option>
         </select>
       </label>
@@ -73,28 +74,28 @@ onMounted(() => load())
 
     <div v-if="entries.length" class="ui-card audit-card">
       <table class="ui-table audit-table">
-        <caption class="sr-only">Audit log entries, newest first</caption>
+        <caption class="sr-only">{{ t('Audit log entries, newest first') }}</caption>
         <thead>
-          <tr><th scope="col">Time</th><th scope="col">User</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Address</th><th scope="col">Result</th></tr>
+          <tr><th scope="col">{{ t('Time') }}</th><th scope="col">{{ t('User') }}</th><th scope="col">{{ t('Action') }}</th><th scope="col">{{ t('Target') }}</th><th scope="col">{{ t('Address') }}</th><th scope="col">{{ t('Result') }}</th></tr>
         </thead>
         <tbody>
           <tr v-for="entry in entries" :key="entry.id">
-            <td data-label="Time"><time :datetime="entry.time">{{ auditTime(entry) }}</time></td>
-            <td data-label="User">{{ auditUser(entry) }}</td>
-            <td data-label="Action">{{ auditAction(entry) }}</td>
-            <td data-label="Target" class="audit-target">{{ entry.target || '–' }}</td>
-            <td data-label="Address">{{ entry.address || '–' }}</td>
-            <td data-label="Result"><span class="ui-pill" :class="AUDIT_RESULTS[entry.result]?.tone">{{ AUDIT_RESULTS[entry.result]?.name ?? entry.result }}</span></td>
+            <td :data-label="t('Time')"><time :datetime="entry.time">{{ auditTime(entry) }}</time></td>
+            <td :data-label="t('User')">{{ auditUser(entry) }}</td>
+            <td :data-label="t('Action')">{{ auditAction(entry) }}</td>
+            <td :data-label="t('Target')" class="audit-target">{{ entry.target || '–' }}</td>
+            <td :data-label="t('Address')">{{ entry.address || '–' }}</td>
+            <td :data-label="t('Result')"><span class="ui-pill" :class="AUDIT_RESULTS[entry.result]?.tone">{{ AUDIT_RESULTS[entry.result]?.name ?? entry.result }}</span></td>
           </tr>
         </tbody>
       </table>
     </div>
     <div v-else class="ui-card ui-empty">
-      <strong>{{ filter.action || filter.result ? 'No entries match these filters' : 'Nothing recorded yet' }}</strong>
-      <span>{{ filter.action || filter.result ? 'Choose other actions or another result.' : 'Sign-ins and changes show up here from now on.' }}</span>
+      <strong>{{ filter.action || filter.result ? t('No entries match these filters') : t('Nothing recorded yet') }}</strong>
+      <span>{{ filter.action || filter.result ? t('Choose other actions or another result.') : t('Sign-ins and changes show up here from now on.') }}</span>
     </div>
     <div v-if="more" class="audit-more">
-      <button class="ui-button" type="button" :disabled="loading" @click="load(true)">{{ loading ? 'Loading…' : 'Show older entries' }}</button>
+      <button class="ui-button" type="button" :disabled="loading" @click="load(true)">{{ loading ? t('Loading…') : t('Show older entries') }}</button>
     </div>
   </AdminPage>
 </template>

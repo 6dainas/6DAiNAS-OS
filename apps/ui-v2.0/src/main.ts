@@ -1,7 +1,5 @@
 import { createApp } from 'vue'
-import App from './App.vue'
-import router from './router'
-import { initAppearance } from './composables/use-appearance'
+import { loadLanguage } from './i18n'
 import './styles/main.css'
 import './styles/shell.css'
 import './styles/kit.css'
@@ -20,6 +18,14 @@ import './styles/security.css'
 import './styles/connect.css'
 import './styles/settings.css'
 import './styles/marketplace.css'
+
+// The language comes first, because the modules below already use it for their texts.
+await loadLanguage()
+const [{ default: App }, { default: router }, { initAppearance }] = await Promise.all([
+  import('./App.vue'),
+  import('./router'),
+  import('./composables/use-appearance'),
+])
 
 // Theme, background and glass are applied before the app mounts, so the first paint is already right.
 initAppearance()

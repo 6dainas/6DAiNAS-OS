@@ -9,6 +9,7 @@ import type {
   ConnectSnapshot,
   NewRemoteConnection,
 } from '@/types/connect'
+import { t } from '@/i18n'
 
 interface ApiEnvelope<T> { data: T }
 interface UserPayload { username?: string; nickname?: string }
@@ -61,16 +62,16 @@ function isoTimestamp(value: unknown): string | undefined {
 }
 
 function safeShareName(path: unknown, id: number): string {
-  if (typeof path !== 'string') return `Share ${id}`
+  if (typeof path !== 'string') return t('Share {id}', { id })
   const normalized = path.replace(/\\/g, '/').replace(/\/+$/, '')
   const name = normalized.split('/').pop()?.trim()
-  return name || `Share ${id}`
+  return name || t('Share {id}', { id })
 }
 
 function unwrap<T>(result: PromiseSettledResult<T>, label: string, warnings: string[], fallback: T): T {
   if (result.status === 'fulfilled') return result.value
   if (result.reason instanceof ApiError && result.reason.status === 401) throw result.reason
-  warnings.push(`${label} is temporarily unavailable.`)
+  warnings.push(t('{label} is temporarily unavailable.', { label }))
   return fallback
 }
 
@@ -81,16 +82,16 @@ function sambaState(result: PromiseSettledResult<unknown>, warnings: string[]): 
     && result.reason.payload && typeof result.reason.payload === 'object' && 'message' in result.reason.payload
     ? String(result.reason.payload.message) : result.reason instanceof Error ? result.reason.message : ''
   if (/not running/i.test(message)) return false
-  warnings.push('SMB runtime status is temporarily unavailable.')
+  warnings.push(t('SMB runtime status is temporarily unavailable.'))
   return undefined
 }
 
 function parseConnection(connection: RemoteConnectionPayload, index: number): ConnectRemoteConnection {
   return {
     id: Math.round(numeric(connection.id)) || index + 1,
-    host: connection.host?.trim() || 'Host not reported',
+    host: connection.host?.trim() || t('Host not reported'),
     port: optionalPort(connection.port),
-    username: connection.username?.trim() || 'Not reported',
+    username: connection.username?.trim() || t('Not reported'),
     shares: Array.isArray(connection.shares) ? connection.shares.filter((share) => typeof share === 'string' && share) : [],
   }
 }
@@ -113,8 +114,8 @@ export class LiveConnectService {
   async addRemoteConnection(request: NewRemoteConnection): Promise<ConnectRemoteConnection> {
     const host = connectionHost(request.host)
     const username = request.username.trim()
-    if (!host) throw new Error('Enter the name or address of the other computer.')
-    if (!username) throw new Error('Enter a user name of the other computer.')
+    if (!host) throw new Error(t('Enter the name or address of the other computer.'))
+    if (!username) throw new Error(t('Enter a user name of the other computer.'))
     try {
       const response = await apiRequest<ApiEnvelope<RemoteConnectionPayload>>('/v1/samba/connections', {
         method: 'POST',
@@ -124,7 +125,7 @@ export class LiveConnectService {
       return parseConnection(response.data ?? {}, 0)
     } catch (reason) {
       if (reason instanceof Error && /already exist/i.test(reason.message)) {
-        throw new Error(`This NAS already has a connection to ${host}. Remove that one first to use another account.`)
+        throw new Error(t('This NAS already has a connection to {host}. Remove that one first to use another account.', { host }))
       }
       throw asSentence(reason)
     }
@@ -163,17 +164,17 @@ export class LiveConnectService {
       events: false,
     }
     const warnings: string[] = []
-    const user = unwrap(results[0], 'User identity', warnings, { data: {} }).data
-    const peerPayload = unwrap(results[1], 'Known file peers', warnings, { data: [] }).data ?? []
-    const connectionPayload = unwrap(results[2], 'Remote SMB connections', warnings, { data: [] }).data ?? []
-    const sharePayload = unwrap(results[3], 'Local SMB shares', warnings, { data: [] }).data ?? []
+    const user = unwrap(results[0], t('User identity'), warnings, { data: {} }).data
+    const peerPayload = unwrap(results[1], t('Known file peers'), warnings, { data: [] }).data ?? []
+    const connectionPayload = unwrap(results[2], t('Remote SMB connections'), warnings, { data: [] }).data ?? []
+    const sharePayload = unwrap(results[3], t('Local SMB shares'), warnings, { data: [] }).data ?? []
     const sambaRunning = sambaState(results[4], warnings)
-    unwrap(results[5], 'Stored local-storage events', warnings, [])
-    const utilization = unwrap(results[6], 'Network interfaces', warnings, { data: {} }).data
+    unwrap(results[5], t('Stored local-storage events'), warnings, [])
+    const utilization = unwrap(results[6], t('Network interfaces'), warnings, { data: {} }).data
 
     const interfaces: ConnectInterface[] = (utilization.net ?? []).map((networkInterface, index) => ({
       id: networkInterface.name?.trim() || `interface-${index}`,
-      name: networkInterface.name?.trim() || `Interface ${index + 1}`,
+      name: networkInterface.name?.trim() || t('Interface {index}', { index: index + 1 }),
       state: networkInterface.state?.trim().toLocaleLowerCase() || 'unknown',
       bytesSent: Math.max(0, numeric(networkInterface.bytesSent)),
       bytesReceived: Math.max(0, numeric(networkInterface.bytesRecv)),
@@ -181,12 +182,12 @@ export class LiveConnectService {
 
     const peers: ConnectPeer[] = peerPayload.map((peer, index) => ({
       id: peer.id || `peer-${index}`,
-      displayName: peer.display_name || peer.device_name || peer.model || `Known peer ${index + 1}`,
-      deviceName: peer.device_name || 'Not reported',
-      model: peer.model || 'Not reported',
-      address: peer.ip || 'Not reported',
-      operatingSystem: peer.os || 'Not reported',
-      client: peer.browser || 'Not reported',
+      displayName: peer.display_name || peer.device_name || peer.model || t('Known peer {index}', { index: index + 1 }),
+      deviceName: peer.device_name || t('Not reported'),
+      model: peer.model || t('Not reported'),
+      address: peer.ip || t('Not reported'),
+      operatingSystem: peer.os || t('Not reported'),
+      client: peer.browser || t('Not reported'),
       online: typeof peer.online === 'boolean' ? peer.online : undefined,
       updatedAt: isoTimestamp(peer.Updated ?? peer.updated),
     })).sort((left, right) => Number(right.online === true) - Number(left.online === true) || left.displayName.localeCompare(right.displayName))
@@ -205,19 +206,19 @@ export class LiveConnectService {
     const events: ConnectSnapshot['events'] = []
 
     const capabilities: ConnectCapability[] = [
-      { id: 'network-interfaces', label: 'Local network interfaces', description: availability.interfaces ? 'Interface presence and link state reported by system utilization.' : 'Network-interface observations could not be loaded.', state: availability.interfaces ? 'observed' : 'unavailable' },
-      { id: 'file-peers', label: 'Known file peers', description: availability.peers ? 'Live online state from the authenticated file-peer service.' : 'File-peer observations could not be loaded.', state: availability.peers ? 'observed' : 'unavailable' },
-      { id: 'smb-connections', label: 'Remote SMB configurations', description: availability.remoteConnections ? 'Saved connections and the folders mounted now. Passwords are never sent here.' : 'Remote SMB configuration could not be loaded.', state: availability.remoteConnections ? 'observed' : 'unavailable' },
-      { id: 'local-shares', label: 'Local SMB shares', description: availability.localShares ? 'Share names and access mode without absolute filesystem paths.' : 'Local SMB share configuration could not be loaded.', state: availability.localShares ? 'observed' : 'unavailable' },
-      { id: 'invitations', label: 'User invitations', description: 'No supported invitation, acceptance or membership contract exists.', state: 'unavailable' },
-      { id: 'secure-links', label: 'Secure share links', description: 'No expiring-link or scoped-token service exists.', state: 'unavailable' },
-      { id: 'remote-tunnels', label: 'Managed remote tunnels', description: 'The legacy ZeroTier proxy is not a stable UI contract and is not queried here.', state: 'unavailable' },
-      { id: 'sessions', label: 'Remote session controls', description: 'No auditable session listing or revocation contract exists.', state: 'unavailable' },
+      { id: 'network-interfaces', label: t('Local network interfaces'), description: availability.interfaces ? t('Interface presence and link state reported by system utilization.') : t('Network-interface observations could not be loaded.'), state: availability.interfaces ? 'observed' : 'unavailable' },
+      { id: 'file-peers', label: t('Known file peers'), description: availability.peers ? t('Live online state from the authenticated file-peer service.') : t('File-peer observations could not be loaded.'), state: availability.peers ? 'observed' : 'unavailable' },
+      { id: 'smb-connections', label: t('Remote SMB configurations'), description: availability.remoteConnections ? t('Saved connections and the folders mounted now. Passwords are never sent here.') : t('Remote SMB configuration could not be loaded.'), state: availability.remoteConnections ? 'observed' : 'unavailable' },
+      { id: 'local-shares', label: t('Local SMB shares'), description: availability.localShares ? t('Share names and access mode without absolute filesystem paths.') : t('Local SMB share configuration could not be loaded.'), state: availability.localShares ? 'observed' : 'unavailable' },
+      { id: 'invitations', label: t('User invitations'), description: t('No supported invitation, acceptance or membership contract exists.'), state: 'unavailable' },
+      { id: 'secure-links', label: t('Secure share links'), description: t('No expiring-link or scoped-token service exists.'), state: 'unavailable' },
+      { id: 'remote-tunnels', label: t('Managed remote tunnels'), description: t('The legacy ZeroTier proxy is not a stable UI contract and is not queried here.'), state: 'unavailable' },
+      { id: 'sessions', label: t('Remote session controls'), description: t('No auditable session listing or revocation contract exists.'), state: 'unavailable' },
     ]
 
     return {
       source: 'live-observation', refreshedAt: new Date().toISOString(), warnings,
-      userName: user.nickname || user.username || 'Administrator', interfaces, peers, remoteConnections,
+      userName: user.nickname || user.username || t('Administrator'), interfaces, peers, remoteConnections,
       localShares, events, capabilities, sambaRunning,
       onlinePeerCount: peers.filter((peer) => peer.online).length,
       anonymousShareCount: localShares.filter((share) => share.anonymous).length, availability,

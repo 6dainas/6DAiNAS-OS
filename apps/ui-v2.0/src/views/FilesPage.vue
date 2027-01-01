@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dateLocale, t } from '@/i18n'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AlertTriangle, Archive, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ClipboardPaste, Code2, Copy,
@@ -44,9 +45,9 @@ type SortMode = 'name-asc' | 'name-desc' | 'modified-desc' | 'size-desc'
 type NewKind = 'folder' | 'txt' | 'md'
 
 const DELETE_PHRASE = 'DELETE PERMANENTLY'
-const NEW_NAMES: Record<NewKind, string> = { folder: 'New folder', txt: 'New text file.txt', md: 'New file.md' }
+const NEW_NAMES: Record<NewKind, string> = { folder: t('New folder'), txt: 'New text file.txt', md: 'New file.md' }
 const KIND_LABELS: Record<FileKind, string> = {
-  folder: 'Folder', image: 'Image', video: 'Video', audio: 'Audio', document: 'Document', archive: 'Archive', code: 'Code', file: 'File',
+  folder: t('Folder'), image: t('Image'), video: t('Video'), audio: t('Audio'), document: t('Document'), archive: t('Archive'), code: t('Code'), file: t('File'),
 }
 const fileIcons: Record<FileKind, Component> = {
   folder: Folder, image: FileImage, video: FileVideo, audio: FileAudio, document: FileText, archive: Archive, code: Code2, file: File,
@@ -120,9 +121,9 @@ const breadcrumb = computed(() => {
   if (isRemotePath(currentPath.value)) {
     return parts.slice(1).map((name, index) => ({ name, path: `/${parts.slice(0, index + 2).join('/')}` }))
   }
-  return parts.map((name, index) => ({ name: index === 0 ? 'Home' : name, path: `/${parts.slice(0, index + 1).join('/')}` }))
+  return parts.map((name, index) => ({ name: index === 0 ? t('Home') : name, path: `/${parts.slice(0, index + 1).join('/')}` }))
 })
-const currentFolderName = computed(() => breadcrumb.value[breadcrumb.value.length - 1]?.name || 'Home')
+const currentFolderName = computed(() => breadcrumb.value[breadcrumb.value.length - 1]?.name || t('Home'))
 const canGoBack = computed(() => historyIndex.value > 0)
 const canGoForward = computed(() => historyIndex.value < history.value.length - 1)
 const canGoUp = computed(() => breadcrumb.value.length > 1)
@@ -151,11 +152,12 @@ function formatBytes(bytes: number): string {
 
 function formatDate(value: string): string {
   if (!value || !Number.isFinite(Date.parse(value))) return '—'
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(Date.parse(value))
+  return new Intl.DateTimeFormat(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(Date.parse(value))
 }
 
-function plural(count: number, word = 'item'): string {
-  return `${count} ${word}${count === 1 ? '' : 's'}`
+function plural(count: number, word: 'item' | 'file' = 'item'): string {
+  if (word === 'file') return count === 1 ? t('1 file') : t('{count} files', { count })
+  return count === 1 ? t('1 item') : t('{count} items', { count })
 }
 
 function closeMenus(): void {
@@ -273,13 +275,13 @@ async function createNew(kind: NewKind): Promise<void> {
     if (kind === 'folder') await filesService.createFolder(parent, name)
     else await filesService.createFile(parent, name)
     await refreshFiles(parent, true)
-  }, 'The item could not be created.')
+  }, t('The item could not be created.'))
   if (!created) return
   const entry = entries.value.find((item) => item.name === name)
   if (entry) {
     selectOnly(entry)
     startRename(entry)
-  } else notice.value = { tone: 'ok', message: `“${name}” created.` }
+  } else notice.value = { tone: 'ok', message: t('“{name}” created.', { name }) }
 }
 
 function startRename(entry: FileEntry | null = singleSelection.value): void {
@@ -309,7 +311,7 @@ async function commitRename(): Promise<void> {
   const name = renameValue.value.trim()
   if (!name || name === entry.name) return cancelRename()
   if (entries.value.some((item) => item.path !== entry.path && item.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
-    renameError.value = `“${name}” is already in this folder. Type another name.`
+    renameError.value = t('“{name}” is already in this folder. Type another name.', { name })
     return
   }
   committingRename = true
@@ -317,7 +319,7 @@ async function commitRename(): Promise<void> {
   const renamed = await runOperation(async () => {
     await filesService.rename(entry, name)
     await refreshFiles(parent, true)
-  }, 'The item could not be renamed.')
+  }, t('The item could not be renamed.'))
   committingRename = false
   if (!renamed) {
     renameError.value = failure.value
@@ -345,9 +347,9 @@ async function paste(): Promise<void> {
   const done = await runOperation(async () => {
     await filesService.operate(held.type, held.entries, destination)
     await refreshFiles(destination, true)
-  }, 'The items could not be pasted.')
+  }, t('The items could not be pasted.'))
   if (!done) return
-  notice.value = { tone: 'ok', message: `${plural(held.entries.length)} ${held.type === 'move' ? 'moved' : 'copied'} to ${currentFolderName.value}.` }
+  notice.value = { tone: 'ok', message: held.type === 'move' ? t('{entries} moved to {folder}.', { entries: plural(held.entries.length), folder: currentFolderName.value }) : t('{entries} copied to {folder}.', { entries: plural(held.entries.length), folder: currentFolderName.value }) }
   if (held.type === 'move') clipboard.value = null
   clearSelection()
 }
@@ -373,7 +375,7 @@ async function confirmDelete(): Promise<void> {
   const done = await runOperation(async () => {
     await filesService.deletePermanently(doomed)
     await refreshFiles(parent, true)
-  }, 'The items could not be deleted.')
+  }, t('The items could not be deleted.'))
   if (!done) return
   deleteOpen.value = false
   deletePhrase.value = ''
@@ -383,7 +385,7 @@ async function confirmDelete(): Promise<void> {
     clipboard.value = left.length ? { type: clipboard.value.type, entries: left } : null
   }
   clearSelection()
-  notice.value = { tone: 'warn', message: `${plural(doomed.length)} deleted for good.` }
+  notice.value = { tone: 'warn', message: t('{doomed} deleted for good.', { doomed: plural(doomed.length) }) }
 }
 
 function openUpload(): void {
@@ -410,7 +412,7 @@ async function uploadList(chosen: File[]): Promise<void> {
       try {
         await filesService.upload(parent, file)
       } catch (reason) {
-        skipped.push(`${file.name}: ${reason instanceof Error ? reason.message : 'the upload failed'}`)
+        skipped.push(`${file.name}: ${reason instanceof Error ? reason.message : t('the upload failed')}`)
       }
     }
     await refreshFiles(parent, true).catch(() => undefined)
@@ -419,8 +421,8 @@ async function uploadList(chosen: File[]): Promise<void> {
     operating.value = false
   }
   const sent = chosen.length - skipped.length
-  if (sent) notice.value = { tone: 'ok', message: `${plural(sent, 'file')} uploaded to ${folderName}. Nothing was overwritten.` }
-  if (skipped.length) failure.value = `${plural(skipped.length, 'file')} not uploaded. ${skipped.join(' · ')}`
+  if (sent) notice.value = { tone: 'ok', message: t('{sent} uploaded to {folderName}. Nothing was overwritten.', { sent: plural(sent, 'file'), folderName }) }
+  if (skipped.length) failure.value = `${t('{files} not uploaded.', { files: plural(skipped.length, 'file') })} ${skipped.join(' · ')}`
 }
 
 async function uploadFiles(event: Event): Promise<void> {
@@ -457,7 +459,7 @@ async function onDrop(event: DragEvent): Promise<void> {
     .filter((file): file is File => Boolean(file))
   const dropped = files.length ? files : [...(event.dataTransfer?.files ?? [])]
   if (!dropped.length) {
-    failure.value = 'Only files can be dropped here. To add a folder, make it with New, then drop its files into it.'
+    failure.value = t('Only files can be dropped here. To add a folder, make it with New, then drop its files into it.')
     return
   }
   await uploadList(dropped)
@@ -469,7 +471,7 @@ async function loadShareAccount(): Promise<void> {
     shareAccount.value = await filesService.getShareAccount()
   } catch {
     shareAccount.value = null
-    shareAccountError.value = 'The share account did not load. Close this and open it again in a moment.'
+    shareAccountError.value = t('The share account did not load. Close this and open it again in a moment.')
   }
 }
 
@@ -490,11 +492,11 @@ async function shareSelected(entry: FileEntry | null = shareTarget.value): Promi
   const done = await runOperation(async () => {
     await filesService.shareFolder(entry)
     await refreshFiles(parent, true)
-  }, 'The folder could not be shared.')
+  }, t('The folder could not be shared.'))
   if (!done) return
   const shared = entries.value.find((item) => item.path === entry.path) || { ...entry, shared: true }
   selectOnly(shared)
-  notice.value = { tone: 'ok', message: `“${entry.name}” is now shared on the network.` }
+  notice.value = { tone: 'ok', message: t('“{name}” is now shared on the network.', { name: entry.name }) }
   openShareConnect(shared)
 }
 
@@ -512,14 +514,14 @@ async function confirmStopSharing(): Promise<void> {
   const done = await runOperation(async () => {
     await filesService.stopSharing(entry)
     await refreshFiles(parent, true)
-  }, 'Sharing could not be stopped.')
+  }, t('Sharing could not be stopped.'))
   if (!done) {
     shareFailure.value = failure.value
     failure.value = ''
     return
   }
   shareDialog.value = null
-  notice.value = { tone: 'ok', message: `“${entry.name}” is no longer shared. The folder and its files are still here.` }
+  notice.value = { tone: 'ok', message: t('“{name}” is no longer shared. The folder and its files are still here.', { name: entry.name }) }
 }
 
 function closeShareDialog(): void {
@@ -537,9 +539,9 @@ async function changeSharePassword(random: boolean): Promise<void> {
     shareAccount.value = await filesService.setSharePassword(random ? '' : newPassword.value)
     newPassword.value = ''
     showPassword.value = true
-    notice.value = { tone: 'ok', message: 'The share password was changed. Computers that saved the old one will ask again.' }
+    notice.value = { tone: 'ok', message: t('The share password was changed. Computers that saved the old one will ask again.') }
   } catch (reason) {
-    shareFailure.value = reason instanceof Error ? reason.message : 'The password was not changed.'
+    shareFailure.value = reason instanceof Error ? reason.message : t('The password was not changed.')
   } finally {
     changingPassword.value = false
   }
@@ -548,9 +550,9 @@ async function changeSharePassword(random: boolean): Promise<void> {
 async function copyText(value: string, label: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(value)
-    notice.value = { tone: 'ok', message: `${label} copied.` }
+    notice.value = { tone: 'ok', message: t('{label} copied.', { label }) }
   } catch {
-    shareFailure.value = 'This browser did not allow copying. Select the text and copy it yourself.'
+    shareFailure.value = t('This browser did not allow copying. Select the text and copy it yourself.')
   }
 }
 
@@ -565,7 +567,7 @@ async function downloadSelected(): Promise<void> {
     link.download = result.filename
     link.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
-  }, 'The download failed.')
+  }, t('The download failed.'))
 }
 
 async function copyPath(): Promise<void> {
@@ -573,9 +575,9 @@ async function copyPath(): Promise<void> {
   if (!singleSelection.value) return
   try {
     await navigator.clipboard.writeText(singleSelection.value.path)
-    notice.value = { tone: 'ok', message: 'Path copied.' }
+    notice.value = { tone: 'ok', message: t('Path copied.') }
   } catch {
-    failure.value = 'This browser did not allow copying to the clipboard.'
+    failure.value = t('This browser did not allow copying to the clipboard.')
   }
 }
 
@@ -670,85 +672,85 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
   <main class="dashboard-page" @click="closeMenus">
     <div v-if="snapshot" class="fm">
       <!-- The design opens on the command bar; the heading stays for screen readers. -->
-      <h1 class="sr-only">Files · {{ currentFolderName }}</h1>
+      <h1 class="sr-only">{{ t('Files · {currentFolderName}', { currentFolderName }) }}</h1>
 
       <p v-for="warning in snapshot.warnings" :key="warning" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> {{ warning }}</p>
-      <p v-if="!canOperate && !atComputer" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> This NAS does not offer the protected file API, so files can be browsed but not changed here.</p>
+      <p v-if="!canOperate && !atComputer" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> {{ t('This NAS does not offer the protected file API, so files can be browsed but not changed here.') }}</p>
       <p v-if="failure && !deleteOpen" class="ui-banner bad" role="alert">
         <AlertTriangle :size="15" aria-hidden="true" /> <span>{{ failure }}</span>
-        <button class="ui-icon-button" type="button" aria-label="Dismiss" @click="failure = ''"><X :size="14" aria-hidden="true" /></button>
+        <button class="ui-icon-button" type="button" :aria-label="t('Dismiss')" @click="failure = ''"><X :size="14" aria-hidden="true" /></button>
       </p>
       <p v-if="uploadProgress" class="ui-banner info fm-upload-progress" role="status">
         <Upload :size="15" aria-hidden="true" />
-        <span>Uploading {{ uploadProgress.done + 1 }} of {{ uploadProgress.total }}: {{ uploadProgress.name }}</span>
-        <progress :value="uploadProgress.done" :max="uploadProgress.total" aria-label="Upload progress" />
+        <span>{{ t('Uploading {done} of {total}: {name}', { done: uploadProgress.done + 1, total: uploadProgress.total, name: uploadProgress.name }) }}</span>
+        <progress :value="uploadProgress.done" :max="uploadProgress.total" :aria-label="t('Upload progress')" />
       </p>
       <p v-if="notice" class="ui-banner" :class="notice.tone" role="status">
         <span>{{ notice.message }}</span>
-        <button class="ui-icon-button" type="button" aria-label="Dismiss" @click="notice = null"><X :size="14" aria-hidden="true" /></button>
+        <button class="ui-icon-button" type="button" :aria-label="t('Dismiss')" @click="notice = null"><X :size="14" aria-hidden="true" /></button>
       </p>
 
-      <div class="ui-card fm-commands" role="toolbar" aria-label="File commands">
+      <div class="ui-card fm-commands" role="toolbar" :aria-label="t('File commands')">
         <div class="ui-menu-anchor">
           <button class="ui-button primary" type="button" aria-haspopup="menu" :aria-expanded="newMenuOpen" :disabled="!canOperate || operating" @click.stop="newMenuOpen = !newMenuOpen; contextMenu = null">
-            <Plus :size="15" aria-hidden="true" /> New <ChevronDown :size="14" aria-hidden="true" />
+            <Plus :size="15" aria-hidden="true" /> {{ t('New') }} <ChevronDown :size="14" aria-hidden="true" />
           </button>
-          <div v-if="newMenuOpen" class="ui-menu" role="menu" aria-label="New">
-            <button type="button" role="menuitem" @click="createNew('folder')"><FolderPlus :size="15" aria-hidden="true" /> Folder</button>
-            <button type="button" role="menuitem" @click="createNew('txt')"><FileText :size="15" aria-hidden="true" /> Text file <span>.txt</span></button>
-            <button type="button" role="menuitem" @click="createNew('md')"><FileText :size="15" aria-hidden="true" /> Markdown file <span>.md</span></button>
+          <div v-if="newMenuOpen" class="ui-menu" role="menu" :aria-label="t('New')">
+            <button type="button" role="menuitem" @click="createNew('folder')"><FolderPlus :size="15" aria-hidden="true" /> {{ t('Folder') }}</button>
+            <button type="button" role="menuitem" @click="createNew('txt')"><FileText :size="15" aria-hidden="true" /> {{ t('Text file') }} <span>{{ t('.txt') }}</span></button>
+            <button type="button" role="menuitem" @click="createNew('md')"><FileText :size="15" aria-hidden="true" /> {{ t('Markdown file') }} <span>{{ t('.md') }}</span></button>
             <hr>
-            <button type="button" role="menuitem" @click="openUpload"><Upload :size="15" aria-hidden="true" /> Upload files</button>
+            <button type="button" role="menuitem" @click="openUpload"><Upload :size="15" aria-hidden="true" /> {{ t('Upload files') }}</button>
           </div>
         </div>
-        <button class="ui-button" type="button" title="Upload files from this computer into this folder" :disabled="!canOperate || operating" @click="openUpload"><Upload :size="14" aria-hidden="true" /> Upload</button>
+        <button class="ui-button" type="button" :title="t('Upload files from this computer into this folder')" :disabled="!canOperate || operating" @click="openUpload"><Upload :size="14" aria-hidden="true" /> {{ t('Upload') }}</button>
         <input ref="uploadInput" class="sr-only" type="file" multiple tabindex="-1" aria-hidden="true" @change="uploadFiles">
         <span class="fm-separator" aria-hidden="true" />
-        <button class="ui-button" type="button" title="Cut (Ctrl+X)" :disabled="!canOperate || !hasSelection || operating" @click="setClipboard('move')"><Scissors :size="14" aria-hidden="true" /> Cut</button>
-        <button class="ui-button" type="button" title="Copy (Ctrl+C)" :disabled="!canOperate || !hasSelection || operating" @click="setClipboard('copy')"><Copy :size="14" aria-hidden="true" /> Copy</button>
-        <button class="ui-button" type="button" title="Paste (Ctrl+V)" :disabled="!canOperate || !clipboard || operating" @click="paste"><ClipboardPaste :size="14" aria-hidden="true" /> Paste</button>
+        <button class="ui-button" type="button" :title="t('Cut (Ctrl+X)')" :disabled="!canOperate || !hasSelection || operating" @click="setClipboard('move')"><Scissors :size="14" aria-hidden="true" /> {{ t('Cut') }}</button>
+        <button class="ui-button" type="button" :title="t('Copy (Ctrl+C)')" :disabled="!canOperate || !hasSelection || operating" @click="setClipboard('copy')"><Copy :size="14" aria-hidden="true" /> {{ t('Copy') }}</button>
+        <button class="ui-button" type="button" :title="t('Paste (Ctrl+V)')" :disabled="!canOperate || !clipboard || operating" @click="paste"><ClipboardPaste :size="14" aria-hidden="true" /> {{ t('Paste') }}</button>
         <span class="fm-separator" aria-hidden="true" />
-        <button class="ui-button" type="button" title="Rename (F2)" :disabled="!canOperate || !singleSelection || operating" @click="startRename()"><Pencil :size="14" aria-hidden="true" /> Rename</button>
-        <button class="ui-button" type="button" title="Download the selected file" :disabled="!canOperate || !canDownload || operating" @click="downloadSelected"><ArrowDownToLine :size="14" aria-hidden="true" /> Download</button>
-        <button class="ui-button danger" type="button" title="Delete (Del)" :disabled="!canOperate || !hasSelection || operating" @click="openDelete"><Trash2 :size="14" aria-hidden="true" /> Delete</button>
+        <button class="ui-button" type="button" :title="t('Rename (F2)')" :disabled="!canOperate || !singleSelection || operating" @click="startRename()"><Pencil :size="14" aria-hidden="true" /> {{ t('Rename') }}</button>
+        <button class="ui-button" type="button" :title="t('Download the selected file')" :disabled="!canOperate || !canDownload || operating" @click="downloadSelected"><ArrowDownToLine :size="14" aria-hidden="true" /> {{ t('Download') }}</button>
+        <button class="ui-button danger" type="button" :title="t('Delete (Del)')" :disabled="!canOperate || !hasSelection || operating" @click="openDelete"><Trash2 :size="14" aria-hidden="true" /> {{ t('Delete') }}</button>
         <span class="fm-separator" aria-hidden="true" />
-        <button v-if="shareTarget?.shared" class="ui-button" type="button" title="Stop sharing this folder on the network" :disabled="!canOperate || operating" @click="askStopSharing()"><Unlink :size="14" aria-hidden="true" /> Stop sharing</button>
-        <button v-else class="ui-button" type="button" title="Select one folder to share it on the network (SMB)" :disabled="!canOperate || !shareTarget || operating" @click="shareSelected()"><Share2 :size="14" aria-hidden="true" /> Share</button>
+        <button v-if="shareTarget?.shared" class="ui-button" type="button" :title="t('Stop sharing this folder on the network')" :disabled="!canOperate || operating" @click="askStopSharing()"><Unlink :size="14" aria-hidden="true" /> {{ t('Stop sharing') }}</button>
+        <button v-else class="ui-button" type="button" :title="t('Select one folder to share it on the network (SMB)')" :disabled="!canOperate || !shareTarget || operating" @click="shareSelected()"><Share2 :size="14" aria-hidden="true" /> {{ t('Share') }}</button>
         <span class="fm-spacer" />
-        <div class="ui-segment" role="group" aria-label="View">
-          <button type="button" :aria-pressed="viewMode === 'list'" @click="viewMode = 'list'">List</button>
-          <button type="button" :aria-pressed="viewMode === 'grid'" @click="viewMode = 'grid'">Tiles</button>
+        <div class="ui-segment" role="group" :aria-label="t('View')">
+          <button type="button" :aria-pressed="viewMode === 'list'" @click="viewMode = 'list'">{{ t('List') }}</button>
+          <button type="button" :aria-pressed="viewMode === 'grid'" @click="viewMode = 'grid'">{{ t('Tiles') }}</button>
         </div>
-        <button class="ui-button" type="button" :aria-pressed="detailsOpen" @click="detailsOpen = !detailsOpen">{{ detailsOpen ? 'Hide details' : 'Details' }}</button>
+        <button class="ui-button" type="button" :aria-pressed="detailsOpen" @click="detailsOpen = !detailsOpen">{{ detailsOpen ? t('Hide details') : t('Details') }}</button>
       </div>
 
       <div class="fm-address">
-        <button class="ui-icon-button" type="button" aria-label="Back" title="Back" :disabled="!canGoBack" @click="goHistory(-1)"><ArrowLeft :size="16" aria-hidden="true" /></button>
-        <button class="ui-icon-button" type="button" aria-label="Forward" title="Forward" :disabled="!canGoForward" @click="goHistory(1)"><ArrowRight :size="16" aria-hidden="true" /></button>
-        <button class="ui-icon-button" type="button" aria-label="Up one level" title="Up one level" :disabled="!canGoUp" @click="goUp"><ArrowUp :size="16" aria-hidden="true" /></button>
-        <button class="ui-icon-button" type="button" aria-label="Refresh" title="Refresh" :disabled="refreshing || loading" @click="refreshFiles(currentPath, true)"><RefreshCw :size="16" :class="{ spinning: refreshing }" aria-hidden="true" /></button>
-        <button class="ui-icon-button fm-bin-open" type="button" aria-label="Recycle bin" title="Recycle bin" aria-haspopup="dialog" @click="binOpen = true"><Trash2 :size="16" aria-hidden="true" /></button>
-        <nav class="fm-crumbs" aria-label="Folder path">
+        <button class="ui-icon-button" type="button" :aria-label="t('Back')" :title="t('Back')" :disabled="!canGoBack" @click="goHistory(-1)"><ArrowLeft :size="16" aria-hidden="true" /></button>
+        <button class="ui-icon-button" type="button" :aria-label="t('Forward')" :title="t('Forward')" :disabled="!canGoForward" @click="goHistory(1)"><ArrowRight :size="16" aria-hidden="true" /></button>
+        <button class="ui-icon-button" type="button" :aria-label="t('Up one level')" :title="t('Up one level')" :disabled="!canGoUp" @click="goUp"><ArrowUp :size="16" aria-hidden="true" /></button>
+        <button class="ui-icon-button" type="button" :aria-label="t('Refresh')" :title="t('Refresh')" :disabled="refreshing || loading" @click="refreshFiles(currentPath, true)"><RefreshCw :size="16" :class="{ spinning: refreshing }" aria-hidden="true" /></button>
+        <button class="ui-icon-button fm-bin-open" type="button" :aria-label="t('Recycle bin')" :title="t('Recycle bin')" aria-haspopup="dialog" @click="binOpen = true"><Trash2 :size="16" aria-hidden="true" /></button>
+        <nav class="fm-crumbs" :aria-label="t('Folder path')">
           <template v-for="(crumb, index) in breadcrumb" :key="crumb.path">
             <span v-if="index" aria-hidden="true">›</span>
             <button type="button" :aria-current="index === breadcrumb.length - 1 ? 'location' : undefined" @click="navigate(crumb.path)">{{ crumb.name }}</button>
           </template>
         </nav>
         <label class="fm-sort">
-          <span class="sr-only">Sort</span>
+          <span class="sr-only">{{ t('Sort') }}</span>
           <select v-model="sortMode">
-            <option value="name-asc">Name A–Z</option>
-            <option value="name-desc">Name Z–A</option>
-            <option value="modified-desc">Newest first</option>
-            <option value="size-desc">Largest first</option>
+            <option value="name-asc">{{ t('Name A–Z') }}</option>
+            <option value="name-desc">{{ t('Name Z–A') }}</option>
+            <option value="modified-desc">{{ t('Newest first') }}</option>
+            <option value="size-desc">{{ t('Largest first') }}</option>
           </select>
         </label>
       </div>
 
       <div class="fm-body" :class="{ 'with-details': detailsOpen }">
-        <nav class="ui-card fm-tree" aria-label="Folders">
-          <h2>This NAS</h2>
-          <button type="button" :class="{ active: currentPath === '/DATA' }" :aria-current="currentPath === '/DATA' ? 'location' : undefined" @click="navigate('/DATA')"><HardDrive :size="15" aria-hidden="true" /> Home</button>
+        <nav class="ui-card fm-tree" :aria-label="t('Folders')">
+          <h2>{{ t('This NAS') }}</h2>
+          <button type="button" :class="{ active: currentPath === '/DATA' }" :aria-current="currentPath === '/DATA' ? 'location' : undefined" @click="navigate('/DATA')"><HardDrive :size="15" aria-hidden="true" /> {{ t('Home') }}</button>
           <button
             v-for="folder in snapshot.rootFolders"
             :key="folder.path"
@@ -759,9 +761,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
             @click="navigate(folder.path)"
           ><Folder :size="15" aria-hidden="true" /> <span>{{ folder.name }}</span></button>
 
-          <h2>Locations</h2>
-          <a href="/ui-v2/#/storage"><Server :size="15" aria-hidden="true" /> <span>Drives and pools</span></a>
-          <h2>Other computers</h2>
+          <h2>{{ t('Locations') }}</h2>
+          <a href="/ui-v2/#/storage"><Server :size="15" aria-hidden="true" /> <span>{{ t('Drives and pools') }}</span></a>
+          <h2>{{ t('Other computers') }}</h2>
           <button
             v-for="computer in computers"
             :key="computer.id"
@@ -770,13 +772,13 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
             :aria-current="currentPath === `/mnt/${computer.host}` ? 'location' : undefined"
             @click="navigate(`/mnt/${computer.host}`)"
           ><Network :size="15" aria-hidden="true" /> <span>{{ computer.host }}</span></button>
-          <button type="button" @click="connectOpen = true"><Plus :size="15" aria-hidden="true" /> <span>Connect</span></button>
-          <h2>Shared</h2>
-          <a href="/ui-v2/#/connect"><Network :size="15" aria-hidden="true" /> <span>Network shares</span></a>
+          <button type="button" @click="connectOpen = true"><Plus :size="15" aria-hidden="true" /> <span>{{ t('Connect') }}</span></button>
+          <h2>{{ t('Shared') }}</h2>
+          <a href="/ui-v2/#/connect"><Network :size="15" aria-hidden="true" /> <span>{{ t('Network shares') }}</span></a>
           <!-- Shown as in the design, but not built yet: a row, not a button. -->
-          <p class="fm-tree-planned"><Users :size="15" aria-hidden="true" /> <span>Shared with me</span> <small class="ui-pill muted">Planned</small></p>
-          <h2>Deleted</h2>
-          <button type="button" aria-haspopup="dialog" @click="binOpen = true"><Trash2 :size="15" aria-hidden="true" /> <span>Recycle bin</span></button>
+          <p class="fm-tree-planned"><Users :size="15" aria-hidden="true" /> <span>{{ t('Shared with me') }}</span> <small class="ui-pill muted">{{ t('Planned') }}</small></p>
+          <h2>{{ t('Deleted') }}</h2>
+          <button type="button" aria-haspopup="dialog" @click="binOpen = true"><Trash2 :size="15" aria-hidden="true" /> <span>{{ t('Recycle bin') }}</span></button>
         </nav>
 
         <section
@@ -784,27 +786,27 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
           class="ui-card fm-list"
           :class="{ 'drop-active': dropActive }"
           :tabindex="visibleEntries.length ? -1 : 0"
-          aria-label="Files in this folder"
+          :aria-label="t('Files in this folder')"
           @keydown="onListKeydown"
           @contextmenu="openContextMenu($event, null)"
           @dragover="onDragOver"
           @dragleave="onDragLeave"
           @drop="onDrop"
         >
-          <div v-if="dropActive" class="fm-drop-hint" aria-hidden="true"><Upload :size="22" /> Drop files to upload them to {{ currentFolderName }}</div>
+          <div v-if="dropActive" class="fm-drop-hint" aria-hidden="true"><Upload :size="22" /> {{ t('Drop files to upload them to {currentFolderName}', { currentFolderName }) }}</div>
           <div v-if="!directoryAvailable" class="ui-empty" role="status">
-            <strong>This folder did not load</strong>
-            <span>Try Refresh. If it keeps failing, check that the drive is still mounted.</span>
+            <strong>{{ t('This folder did not load') }}</strong>
+            <span>{{ t('Try Refresh. If it keeps failing, check that the drive is still mounted.') }}</span>
           </div>
           <div v-else-if="!visibleEntries.length" class="ui-empty">
-            <strong>{{ combinedQuery ? 'Nothing here matches the search' : 'This folder is empty' }}</strong>
-            <span>{{ combinedQuery ? 'Clear the search to see everything in this folder.' : atComputer ? 'No shared folder of this computer is connected.' : 'Use New to add a folder or a file, press Upload, or drop files here.' }}</span>
+            <strong>{{ combinedQuery ? t('Nothing here matches the search') : t('This folder is empty') }}</strong>
+            <span>{{ combinedQuery ? t('Clear the search to see everything in this folder.') : atComputer ? t('No shared folder of this computer is connected.') : t('Use New to add a folder or a file, press Upload, or drop files here.') }}</span>
           </div>
           <table v-else-if="viewMode === 'list'" class="fm-table">
             <thead>
               <tr>
-                <th class="fm-check"><input type="checkbox" aria-label="Select all" :checked="allVisibleSelected" @change="selectAll(($event.target as HTMLInputElement).checked)"></th>
-                <th>Name</th><th>Modified</th><th>Type</th><th class="fm-number">Size</th><th>Sharing</th>
+                <th class="fm-check"><input type="checkbox" :aria-label="t('Select all')" :checked="allVisibleSelected" @change="selectAll(($event.target as HTMLInputElement).checked)"></th>
+                <th>{{ t('Name') }}</th><th>{{ t('Modified') }}</th><th>{{ t('Type') }}</th><th class="fm-number">{{ t('Size') }}</th><th>{{ t('Sharing') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -819,7 +821,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
                 @dblclick="openEntry(entry)"
                 @contextmenu.stop="openContextMenu($event, entry)"
               >
-                <td class="fm-check"><input type="checkbox" :aria-label="`Select ${entry.name}`" :checked="selectedPaths.has(entry.path)" @click.stop @change="toggleSelection(entry)"></td>
+                <td class="fm-check"><input type="checkbox" :aria-label="t('Select {name}', { name: entry.name })" :checked="selectedPaths.has(entry.path)" @click.stop @change="toggleSelection(entry)"></td>
                 <td>
                   <div class="fm-name">
                     <span class="fm-icon" :class="{ folder: entry.isDirectory }"><component :is="fileIcons[entry.kind]" :size="15" aria-hidden="true" /></span>
@@ -828,7 +830,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
                         v-model="renameValue"
                         class="fm-rename"
                         type="text"
-                        aria-label="New name"
+                        :aria-label="t('New name')"
                         :aria-invalid="Boolean(renameError)"
                         @click.stop
                         @dblclick.stop
@@ -845,7 +847,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
                 <td>{{ formatDate(entry.modifiedAt) }}</td>
                 <td>{{ KIND_LABELS[entry.kind] }}</td>
                 <td class="fm-number">{{ entry.isDirectory ? '—' : formatBytes(entry.size) }}</td>
-                <td><span v-if="entry.shared" class="ui-pill info"><Link2 :size="12" aria-hidden="true" /> SMB share</span><span v-else class="ui-pill muted">{{ isRemotePath(entry.path) ? 'Other computer' : 'Only this NAS' }}</span></td>
+                <td><span v-if="entry.shared" class="ui-pill info"><Link2 :size="12" aria-hidden="true" /> {{ t('SMB share') }}</span><span v-else class="ui-pill muted">{{ isRemotePath(entry.path) ? t('Other computer') : t('Only this NAS') }}</span></td>
               </tr>
             </tbody>
           </table>
@@ -866,7 +868,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
             >
               <span class="fm-icon large" :class="{ folder: entry.isDirectory }"><component :is="fileIcons[entry.kind]" :size="22" aria-hidden="true" /></span>
               <span v-if="renamingPath === entry.path" class="fm-rename-box">
-                <input v-model="renameValue" class="fm-rename" type="text" aria-label="New name" @click.stop @dblclick.stop @keydown.enter.prevent.stop="commitRename" @keydown.esc.prevent.stop="cancelRename(); focusList()" @keydown.stop @blur="commitRename">
+                <input v-model="renameValue" class="fm-rename" type="text" :aria-label="t('New name')" @click.stop @dblclick.stop @keydown.enter.prevent.stop="commitRename" @keydown.esc.prevent.stop="cancelRename(); focusList()" @keydown.stop @blur="commitRename">
                 <small v-if="renameError" role="alert">{{ renameError }}</small>
               </span>
               <span v-else class="fm-name-text">{{ entry.name }}</span>
@@ -874,100 +876,100 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
           </div>
         </section>
 
-        <aside v-if="detailsOpen" class="ui-card fm-details" aria-label="Details">
+        <aside v-if="detailsOpen" class="ui-card fm-details" :aria-label="t('Details')">
           <template v-if="focusedEntry">
             <div class="fm-details-head">
               <span class="fm-icon large" :class="{ folder: focusedEntry.isDirectory }"><component :is="fileIcons[focusedEntry.kind]" :size="22" aria-hidden="true" /></span>
               <strong>{{ focusedEntry.name }}</strong>
             </div>
             <dl>
-              <div><dt>Type</dt><dd>{{ KIND_LABELS[focusedEntry.kind] }}</dd></div>
-              <div v-if="!focusedEntry.isDirectory"><dt>Size</dt><dd>{{ formatBytes(focusedEntry.size) }}</dd></div>
-              <div><dt>Modified</dt><dd>{{ formatDate(focusedEntry.modifiedAt) }}</dd></div>
-              <div><dt>Sharing</dt><dd>{{ focusedEntry.shared ? 'Shared on the network over SMB' : 'Only on this NAS' }}</dd></div>
-              <div><dt>Path</dt><dd class="fm-path">{{ focusedEntry.path }}</dd></div>
+              <div><dt>{{ t('Type') }}</dt><dd>{{ KIND_LABELS[focusedEntry.kind] }}</dd></div>
+              <div v-if="!focusedEntry.isDirectory"><dt>{{ t('Size') }}</dt><dd>{{ formatBytes(focusedEntry.size) }}</dd></div>
+              <div><dt>{{ t('Modified') }}</dt><dd>{{ formatDate(focusedEntry.modifiedAt) }}</dd></div>
+              <div><dt>{{ t('Sharing') }}</dt><dd>{{ focusedEntry.shared ? t('Shared on the network over SMB') : t('Only on this NAS') }}</dd></div>
+              <div><dt>{{ t('Path') }}</dt><dd class="fm-path">{{ focusedEntry.path }}</dd></div>
             </dl>
             <div class="fm-details-actions">
-              <button class="ui-button primary" type="button" @click="openEntry(focusedEntry)">Open</button>
-              <button v-if="!focusedEntry.isDirectory" class="ui-button" type="button" :disabled="!canOperate || !canDownload || operating" @click="downloadSelected">Download</button>
-              <button class="ui-button" type="button" :disabled="!singleSelection" @click="copyPath">Copy path</button>
+              <button class="ui-button primary" type="button" @click="openEntry(focusedEntry)">{{ t('Open') }}</button>
+              <button v-if="!focusedEntry.isDirectory" class="ui-button" type="button" :disabled="!canOperate || !canDownload || operating" @click="downloadSelected">{{ t('Download') }}</button>
+              <button class="ui-button" type="button" :disabled="!singleSelection" @click="copyPath">{{ t('Copy path') }}</button>
             </div>
             <div v-if="focusedEntry.isDirectory" class="fm-details-actions">
               <template v-if="focusedEntry.shared">
-                <button class="ui-button" type="button" @click="openShareConnect(focusedEntry)"><Network :size="14" aria-hidden="true" /> How to connect</button>
-                <button class="ui-button" type="button" :disabled="!canOperate || operating" @click="askStopSharing(focusedEntry)"><Unlink :size="14" aria-hidden="true" /> Stop sharing</button>
+                <button class="ui-button" type="button" @click="openShareConnect(focusedEntry)"><Network :size="14" aria-hidden="true" /> {{ t('How to connect') }}</button>
+                <button class="ui-button" type="button" :disabled="!canOperate || operating" @click="askStopSharing(focusedEntry)"><Unlink :size="14" aria-hidden="true" /> {{ t('Stop sharing') }}</button>
               </template>
-              <button v-else class="ui-button" type="button" :disabled="!canOperate || operating" @click="shareSelected(focusedEntry)"><Share2 :size="14" aria-hidden="true" /> Share on network</button>
+              <button v-else class="ui-button" type="button" :disabled="!canOperate || operating" @click="shareSelected(focusedEntry)"><Share2 :size="14" aria-hidden="true" /> {{ t('Share on network') }}</button>
             </div>
           </template>
           <template v-else>
             <div class="fm-details-head"><span class="fm-icon large folder"><Folder :size="22" aria-hidden="true" /></span><strong>{{ currentFolderName }}</strong></div>
             <dl>
-              <div><dt>Contains</dt><dd>{{ plural(entries.length) }}</dd></div>
-              <div><dt>Path</dt><dd class="fm-path">{{ currentPath }}</dd></div>
-              <div><dt>Keys</dt><dd>Ctrl+X cut · Ctrl+C copy · Ctrl+V paste · F2 rename · Del delete · Enter open · Backspace up</dd></div>
+              <div><dt>{{ t('Contains') }}</dt><dd>{{ plural(entries.length) }}</dd></div>
+              <div><dt>{{ t('Path') }}</dt><dd class="fm-path">{{ currentPath }}</dd></div>
+              <div><dt>{{ t('Keys') }}</dt><dd>{{ t('Ctrl+X cut · Ctrl+C copy · Ctrl+V paste · F2 rename · Del delete · Enter open · Backspace up') }}</dd></div>
             </dl>
           </template>
         </aside>
       </div>
 
       <footer class="fm-status">
-        <span>{{ plural(visibleEntries.length) }}<template v-if="hasSelection"> · {{ selectedEntries.length }} selected<template v-if="selectedSize"> ({{ formatBytes(selectedSize) }})</template></template></span>
+        <span>{{ plural(visibleEntries.length) }}<template v-if="hasSelection"> {{ t('· {count} selected', { count: selectedEntries.length }) }}<template v-if="selectedSize"> ({{ formatBytes(selectedSize) }})</template></template></span>
         <span v-if="clipboard" class="fm-clipboard">
-          {{ plural(clipboard.entries.length) }} {{ clipboard.type === 'move' ? 'cut' : 'copied' }}
-          <button class="ui-button primary" type="button" :disabled="!canOperate || operating" @click="paste">Paste here</button>
-          <button class="ui-icon-button" type="button" aria-label="Clear the clipboard" @click="clipboard = null"><X :size="14" aria-hidden="true" /></button>
+          {{ plural(clipboard.entries.length) }} {{ clipboard.type === 'move' ? t('cut') : t('copied') }}
+          <button class="ui-button primary" type="button" :disabled="!canOperate || operating" @click="paste">{{ t('Paste here') }}</button>
+          <button class="ui-icon-button" type="button" :aria-label="t('Clear the clipboard')" @click="clipboard = null"><X :size="14" aria-hidden="true" /></button>
         </span>
         <span class="fm-spacer" />
-        <span v-if="!hasSelection && !clipboard" class="fm-hint">Double-click to open. Right-click for the menu.</span>
-        <span v-if="snapshot.storage" class="ui-pill muted">{{ formatBytes(snapshot.storage.available) }} free of {{ formatBytes(snapshot.storage.total) }}</span>
+        <span v-if="!hasSelection && !clipboard" class="fm-hint">{{ t('Double-click to open. Right-click for the menu.') }}</span>
+        <span v-if="snapshot.storage" class="ui-pill muted">{{ t('{available} free of {total}', { available: formatBytes(snapshot.storage.available), total: formatBytes(snapshot.storage.total) }) }}</span>
       </footer>
     </div>
     <div v-else-if="error" class="ui-state" role="alert">
       <AlertTriangle :size="30" aria-hidden="true" />
-      <h1>Files did not load</h1>
+      <h1>{{ t('Files did not load') }}</h1>
       <p>{{ error }}</p>
-      <button class="ui-button primary" type="button" @click="refreshFiles('/DATA')">Try again</button>
+      <button class="ui-button primary" type="button" @click="refreshFiles('/DATA')">{{ t('Try again') }}</button>
     </div>
-    <div v-else class="ui-state" role="status">Loading files…</div>
+    <div v-else class="ui-state" role="status">{{ t('Loading files…') }}</div>
 
-    <div v-if="contextMenu" class="ui-menu fm-context" role="menu" aria-label="File commands" :style="{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }" @click.stop>
-      <button v-if="singleSelection" type="button" role="menuitem" @click="openEntry(singleSelection)"><component :is="fileIcons[singleSelection.kind]" :size="15" aria-hidden="true" /> Open <span>Enter</span></button>
-      <button type="button" role="menuitem" :disabled="!canOperate || !hasSelection" @click="setClipboard('move')"><Scissors :size="15" aria-hidden="true" /> Cut <span>Ctrl+X</span></button>
-      <button type="button" role="menuitem" :disabled="!canOperate || !hasSelection" @click="setClipboard('copy')"><Copy :size="15" aria-hidden="true" /> Copy <span>Ctrl+C</span></button>
-      <button type="button" role="menuitem" :disabled="!canOperate || !clipboard" @click="paste"><ClipboardPaste :size="15" aria-hidden="true" /> Paste <span>Ctrl+V</span></button>
+    <div v-if="contextMenu" class="ui-menu fm-context" role="menu" :aria-label="t('File commands')" :style="{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }" @click.stop>
+      <button v-if="singleSelection" type="button" role="menuitem" @click="openEntry(singleSelection)"><component :is="fileIcons[singleSelection.kind]" :size="15" aria-hidden="true" /> {{ t('Open') }} <span>{{ t('Enter') }}</span></button>
+      <button type="button" role="menuitem" :disabled="!canOperate || !hasSelection" @click="setClipboard('move')"><Scissors :size="15" aria-hidden="true" /> {{ t('Cut') }} <span>{{ t('Ctrl+X') }}</span></button>
+      <button type="button" role="menuitem" :disabled="!canOperate || !hasSelection" @click="setClipboard('copy')"><Copy :size="15" aria-hidden="true" /> {{ t('Copy') }} <span>{{ t('Ctrl+C') }}</span></button>
+      <button type="button" role="menuitem" :disabled="!canOperate || !clipboard" @click="paste"><ClipboardPaste :size="15" aria-hidden="true" /> {{ t('Paste') }} <span>{{ t('Ctrl+V') }}</span></button>
       <hr>
-      <button type="button" role="menuitem" :disabled="!canOperate || !singleSelection" @click="startRename()"><Pencil :size="15" aria-hidden="true" /> Rename <span>F2</span></button>
-      <button type="button" role="menuitem" :disabled="!canOperate || !canDownload" @click="downloadSelected"><ArrowDownToLine :size="15" aria-hidden="true" /> Download</button>
-      <button type="button" role="menuitem" :disabled="!singleSelection" @click="copyPath"><Link2 :size="15" aria-hidden="true" /> Copy path</button>
+      <button type="button" role="menuitem" :disabled="!canOperate || !singleSelection" @click="startRename()"><Pencil :size="15" aria-hidden="true" /> {{ t('Rename') }} <span>F2</span></button>
+      <button type="button" role="menuitem" :disabled="!canOperate || !canDownload" @click="downloadSelected"><ArrowDownToLine :size="15" aria-hidden="true" /> {{ t('Download') }}</button>
+      <button type="button" role="menuitem" :disabled="!singleSelection" @click="copyPath"><Link2 :size="15" aria-hidden="true" /> {{ t('Copy path') }}</button>
       <template v-if="shareTarget">
         <hr>
         <template v-if="shareTarget.shared">
-          <button type="button" role="menuitem" @click="openShareConnect(shareTarget)"><Network :size="15" aria-hidden="true" /> How to connect</button>
-          <button type="button" role="menuitem" :disabled="!canOperate" @click="askStopSharing()"><Unlink :size="15" aria-hidden="true" /> Stop sharing</button>
+          <button type="button" role="menuitem" @click="openShareConnect(shareTarget)"><Network :size="15" aria-hidden="true" /> {{ t('How to connect') }}</button>
+          <button type="button" role="menuitem" :disabled="!canOperate" @click="askStopSharing()"><Unlink :size="15" aria-hidden="true" /> {{ t('Stop sharing') }}</button>
         </template>
-        <button v-else type="button" role="menuitem" :disabled="!canOperate" @click="shareSelected()"><Share2 :size="15" aria-hidden="true" /> Share on network</button>
+        <button v-else type="button" role="menuitem" :disabled="!canOperate" @click="shareSelected()"><Share2 :size="15" aria-hidden="true" /> {{ t('Share on network') }}</button>
       </template>
       <hr>
-      <button type="button" role="menuitem" :disabled="!canOperate" @click="openUpload"><Upload :size="15" aria-hidden="true" /> Upload files</button>
-      <button type="button" role="menuitem" :disabled="!canOperate" @click="createNew('folder')"><FolderPlus :size="15" aria-hidden="true" /> New folder</button>
-      <button type="button" role="menuitem" class="danger" :disabled="!canOperate || !hasSelection" @click="openDelete"><Trash2 :size="15" aria-hidden="true" /> Delete <span>Del</span></button>
+      <button type="button" role="menuitem" :disabled="!canOperate" @click="openUpload"><Upload :size="15" aria-hidden="true" /> {{ t('Upload files') }}</button>
+      <button type="button" role="menuitem" :disabled="!canOperate" @click="createNew('folder')"><FolderPlus :size="15" aria-hidden="true" /> {{ t('New folder') }}</button>
+      <button type="button" role="menuitem" class="danger" :disabled="!canOperate || !hasSelection" @click="openDelete"><Trash2 :size="15" aria-hidden="true" /> {{ t('Delete') }} <span>{{ t('Del') }}</span></button>
     </div>
 
     <div v-if="deleteOpen" class="ui-dialog-backdrop" role="presentation" @click.self="closeDelete">
       <section ref="deleteDialog" class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="fm-delete-title">
-        <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" :disabled="operating" @click="closeDelete"><X :size="16" aria-hidden="true" /></button>
-        <h2 id="fm-delete-title">Delete {{ singleSelection ? `“${singleSelection.name}”` : plural(selectedEntries.length) }} for good?</h2>
-        <p>Files deleted here do not go to the recycle bin, so this cannot be undone.{{ selectedEntries.some((entry) => entry.isDirectory) ? ' Everything inside the folder goes with it.' : '' }}</p>
-        <ul v-if="!singleSelection" class="fm-delete-list"><li v-for="entry in selectedEntries.slice(0, 6)" :key="entry.path">{{ entry.name }}</li><li v-if="selectedEntries.length > 6">and {{ selectedEntries.length - 6 }} more</li></ul>
+        <button class="ui-icon-button ui-dialog-close" type="button" :aria-label="t('Close')" :disabled="operating" @click="closeDelete"><X :size="16" aria-hidden="true" /></button>
+        <h2 id="fm-delete-title">{{ t('Delete {selectedEntries} for good?', { selectedEntries: singleSelection ? `“${singleSelection.name}”` : plural(selectedEntries.length) }) }}</h2>
+        <p>{{ t('Files deleted here do not go to the recycle bin, so this cannot be undone.') }}{{ selectedEntries.some((entry) => entry.isDirectory) ? ` ${t('Everything inside the folder goes with it.')}` : '' }}</p>
+        <ul v-if="!singleSelection" class="fm-delete-list"><li v-for="entry in selectedEntries.slice(0, 6)" :key="entry.path">{{ entry.name }}</li><li v-if="selectedEntries.length > 6">{{ t('and {selectedEntries} more', { selectedEntries: selectedEntries.length - 6 }) }}</li></ul>
         <label v-if="deleteNeedsPhrase" class="fm-delete-phrase">
-          <span>Type <b>{{ DELETE_PHRASE }}</b> to confirm</span>
+          <span>{{ t('Type') }} <b>{{ DELETE_PHRASE }}</b> {{ t('to confirm') }}</span>
           <input v-model="deletePhrase" type="text" autocomplete="off" spellcheck="false" data-modal-initial-focus @keydown.enter.prevent="confirmDelete">
         </label>
         <p v-if="failure" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> {{ failure }}</p>
         <div class="ui-dialog-actions">
-          <button class="ui-button" type="button" :disabled="operating" :data-modal-initial-focus="deleteNeedsPhrase ? undefined : ''" @click="closeDelete">Cancel</button>
-          <button class="ui-button danger solid" type="button" :disabled="!deleteAllowed || operating" @click="confirmDelete">{{ operating ? 'Deleting…' : 'Delete for good' }}</button>
+          <button class="ui-button" type="button" :disabled="operating" :data-modal-initial-focus="deleteNeedsPhrase ? undefined : ''" @click="closeDelete">{{ t('Cancel') }}</button>
+          <button class="ui-button danger solid" type="button" :disabled="!deleteAllowed || operating" @click="confirmDelete">{{ operating ? t('Deleting…') : t('Delete for good') }}</button>
         </div>
       </section>
     </div>
@@ -978,62 +980,62 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
 
     <div v-if="shareDialog" class="ui-dialog-backdrop" role="presentation" @click.self="closeShareDialog">
       <section ref="shareDialogElement" class="ui-dialog fm-share-dialog" role="dialog" aria-modal="true" aria-labelledby="fm-share-title">
-        <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" :disabled="operating || changingPassword" @click="closeShareDialog"><X :size="16" aria-hidden="true" /></button>
+        <button class="ui-icon-button ui-dialog-close" type="button" :aria-label="t('Close')" :disabled="operating || changingPassword" @click="closeShareDialog"><X :size="16" aria-hidden="true" /></button>
         <template v-if="shareDialog.mode === 'stop'">
-          <h2 id="fm-share-title">Stop sharing “{{ shareDialog.entry.name }}”?</h2>
-          <p>Computers on the network will no longer see this folder. The folder and its files stay on this NAS.</p>
+          <h2 id="fm-share-title">{{ t('Stop sharing “{name}”?', { name: shareDialog.entry.name }) }}</h2>
+          <p>{{ t('Computers on the network will no longer see this folder. The folder and its files stay on this NAS.') }}</p>
           <p v-if="shareFailure" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> {{ shareFailure }}</p>
           <div class="ui-dialog-actions">
-            <button class="ui-button" type="button" :disabled="operating" data-modal-initial-focus @click="closeShareDialog">Cancel</button>
-            <button class="ui-button danger solid" type="button" :disabled="operating" @click="confirmStopSharing">{{ operating ? 'Stopping…' : 'Stop sharing' }}</button>
+            <button class="ui-button" type="button" :disabled="operating" data-modal-initial-focus @click="closeShareDialog">{{ t('Cancel') }}</button>
+            <button class="ui-button danger solid" type="button" :disabled="operating" @click="confirmStopSharing">{{ operating ? t('Stopping…') : t('Stop sharing') }}</button>
           </div>
         </template>
         <template v-else>
-          <h2 id="fm-share-title">“{{ shareDialog.entry.name }}” is shared on the network</h2>
-          <p>Open one of these addresses on a computer on the same network.</p>
+          <h2 id="fm-share-title">{{ t('“{name}” is shared on the network', { name: shareDialog.entry.name }) }}</h2>
+          <p>{{ t('Open one of these addresses on a computer on the same network.') }}</p>
           <dl class="fm-share-fields">
             <div>
-              <dt>Windows (File Explorer)</dt>
-              <dd><code>{{ shareWindowsPath }}</code><button class="ui-button" type="button" data-modal-initial-focus @click="copyText(shareWindowsPath, 'Windows address')"><Copy :size="13" aria-hidden="true" /> Copy</button></dd>
+              <dt>{{ t('Windows (File Explorer)') }}</dt>
+              <dd><code>{{ shareWindowsPath }}</code><button class="ui-button" type="button" data-modal-initial-focus @click="copyText(shareWindowsPath, t('Windows address'))"><Copy :size="13" aria-hidden="true" /> {{ t('Copy') }}</button></dd>
             </div>
             <div>
-              <dt>Mac (Finder › Go › Connect to Server)</dt>
-              <dd><code>{{ shareMacPath }}</code><button class="ui-button" type="button" @click="copyText(shareMacPath, 'Mac address')"><Copy :size="13" aria-hidden="true" /> Copy</button></dd>
+              <dt>{{ t('Mac (Finder › Go › Connect to Server)') }}</dt>
+              <dd><code>{{ shareMacPath }}</code><button class="ui-button" type="button" @click="copyText(shareMacPath, t('Mac address'))"><Copy :size="13" aria-hidden="true" /> {{ t('Copy') }}</button></dd>
             </div>
           </dl>
-          <p>When the computer asks, sign in with this account.</p>
+          <p>{{ t('When the computer asks, sign in with this account.') }}</p>
           <p v-if="shareAccountError" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> {{ shareAccountError }}</p>
-          <p v-else-if="!shareAccount" class="ui-hint" role="status">Loading the share account…</p>
+          <p v-else-if="!shareAccount" class="ui-hint" role="status">{{ t('Loading the share account…') }}</p>
           <dl v-else class="fm-share-fields">
             <div>
-              <dt>Username</dt>
-              <dd><code>{{ shareAccount.username }}</code><button class="ui-button" type="button" @click="copyText(shareAccount.username, 'Username')"><Copy :size="13" aria-hidden="true" /> Copy</button></dd>
+              <dt>{{ t('Username') }}</dt>
+              <dd><code>{{ shareAccount.username }}</code><button class="ui-button" type="button" @click="copyText(shareAccount.username, t('Username'))"><Copy :size="13" aria-hidden="true" /> {{ t('Copy') }}</button></dd>
             </div>
             <div>
-              <dt>Password</dt>
+              <dt>{{ t('Password') }}</dt>
               <dd>
                 <code class="fm-share-password">{{ showPassword ? shareAccount.password : '••••••••••••' }}</code>
-                <button class="ui-button" type="button" :aria-pressed="showPassword" @click="showPassword = !showPassword">{{ showPassword ? 'Hide' : 'Show' }}</button>
-                <button class="ui-button" type="button" @click="copyText(shareAccount.password, 'Password')"><Copy :size="13" aria-hidden="true" /> Copy</button>
+                <button class="ui-button" type="button" :aria-pressed="showPassword" @click="showPassword = !showPassword">{{ showPassword ? t('Hide') : t('Show') }}</button>
+                <button class="ui-button" type="button" @click="copyText(shareAccount.password, t('Password'))"><Copy :size="13" aria-hidden="true" /> {{ t('Copy') }}</button>
               </dd>
             </div>
           </dl>
           <details v-if="shareAccount" class="fm-share-change">
-            <summary>Change the share password</summary>
-            <p class="ui-hint">One account opens every shared folder. Changing it signs out computers that saved the old password.</p>
+            <summary>{{ t('Change the share password') }}</summary>
+            <p class="ui-hint">{{ t('One account opens every shared folder. Changing it signs out computers that saved the old password.') }}</p>
             <label class="fm-delete-phrase">
-              <span>New password (8 to 64 characters)</span>
+              <span>{{ t('New password (8 to 64 characters)') }}</span>
               <input v-model="newPassword" type="password" autocomplete="new-password" spellcheck="false" @keydown.enter.prevent="newPassword && changeSharePassword(false)">
             </label>
             <div class="ui-dialog-actions">
-              <button class="ui-button" type="button" :disabled="changingPassword" @click="changeSharePassword(true)">Make a random one</button>
-              <button class="ui-button primary" type="button" :disabled="changingPassword || !newPassword" @click="changeSharePassword(false)">{{ changingPassword ? 'Saving…' : 'Save password' }}</button>
+              <button class="ui-button" type="button" :disabled="changingPassword" @click="changeSharePassword(true)">{{ t('Make a random one') }}</button>
+              <button class="ui-button primary" type="button" :disabled="changingPassword || !newPassword" @click="changeSharePassword(false)">{{ changingPassword ? t('Saving…') : t('Save password') }}</button>
             </div>
           </details>
           <p v-if="shareFailure" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> {{ shareFailure }}</p>
-          <p class="ui-hint">Only computers that can reach this NAS on the network (port 445) can open the share.</p>
+          <p class="ui-hint">{{ t('Only computers that can reach this NAS on the network (port 445) can open the share.') }}</p>
           <div class="ui-dialog-actions">
-            <button class="ui-button primary" type="button" :disabled="changingPassword" @click="closeShareDialog">Done</button>
+            <button class="ui-button primary" type="button" :disabled="changingPassword" @click="closeShareDialog">{{ t('Done') }}</button>
           </div>
         </template>
       </section>

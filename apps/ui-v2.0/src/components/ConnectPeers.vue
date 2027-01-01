@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed } from 'vue'
 import type { ConnectPeer } from '@/types/connect'
 
@@ -22,7 +23,7 @@ const matching = computed(() => props.peers
 const onlineCount = computed(() => props.peers.filter((peer) => peer.online === true).length)
 
 function shortName(peer: ConnectPeer): string {
-  const name = peer.displayName || peer.deviceName || 'Device'
+  const name = peer.displayName || peer.deviceName || t('Device')
   return name.length > 18 ? `${name.slice(0, 17)}…` : name
 }
 
@@ -38,7 +39,7 @@ const nodes = computed(() => {
       y: CENTER.y + RADIUS.y * Math.sin(angle),
       online: peer.online === true,
       label: shortName(peer),
-      detail: [peer.displayName, peer.model, peer.operatingSystem, peer.online === true ? 'online' : peer.online === false ? 'offline' : 'state not reported'].filter(Boolean).join(' · '),
+      detail: [peer.displayName, peer.model, peer.operatingSystem, peer.online === true ? t('online') : peer.online === false ? t('offline') : t('state not reported')].filter(Boolean).join(' · '),
     }
   })
 })
@@ -48,15 +49,15 @@ const notDrawn = computed(() => Math.max(0, matching.value.length - MAX_DRAWN))
 <template>
   <section class="ui-card peers-card" aria-labelledby="connect-peers-title">
     <div class="ui-card-head">
-      <h2 id="connect-peers-title">Peers</h2>
-      <span v-if="available" class="ui-pill" :class="onlineCount ? 'ok' : 'muted'">{{ onlineCount }} online</span>
+      <h2 id="connect-peers-title">{{ t('Peers') }}</h2>
+      <span v-if="available" class="ui-pill" :class="onlineCount ? 'ok' : 'muted'">{{ t('{onlineCount} online', { onlineCount }) }}</span>
     </div>
 
-    <p v-if="!available" class="ui-empty">Devices were not reported.</p>
-    <p v-else-if="!peers.length" class="ui-empty"><strong>No device has registered yet</strong><span>A device appears here once it has used this NAS's file service.</span></p>
-    <p v-else-if="!matching.length" class="ui-empty">No device matches the search.</p>
+    <p v-if="!available" class="ui-empty">{{ t('Devices were not reported.') }}</p>
+    <p v-else-if="!peers.length" class="ui-empty"><strong>{{ t('No device has registered yet') }}</strong><span>{{ t('A device appears here once it has used this NAS\'s file service.') }}</span></p>
+    <p v-else-if="!matching.length" class="ui-empty">{{ t('No device matches the search.') }}</p>
     <template v-else>
-      <svg class="peers-map" viewBox="0 0 400 192" role="img" :aria-label="`${matching.length} ${matching.length === 1 ? 'device' : 'devices'} registered with this NAS, ${onlineCount} online`">
+      <svg class="peers-map" viewBox="0 0 400 192" role="img" :aria-label="matching.length === 1 ? t('1 device registered with this NAS, {onlineCount} online', { onlineCount }) : t('{count} devices registered with this NAS, {onlineCount} online', { count: matching.length, onlineCount })">
         <line v-for="node in nodes" :key="`line-${node.peer.id}`" :x1="CENTER.x" :y1="CENTER.y" :x2="node.x" :y2="node.y" :class="node.online ? 'online' : 'offline'" />
         <circle class="peers-nas" :cx="CENTER.x" :cy="CENTER.y" r="26" />
         <text class="peers-nas-label" :x="CENTER.x" :y="CENTER.y + 4" text-anchor="middle">NAS</text>
@@ -67,9 +68,9 @@ const notDrawn = computed(() => Math.max(0, matching.value.length - MAX_DRAWN))
         </g>
       </svg>
       <ul class="sr-only">
-        <li v-for="peer in matching" :key="peer.id">{{ peer.displayName }}: {{ peer.online === true ? 'online' : peer.online === false ? 'offline' : 'state not reported' }}</li>
+        <li v-for="peer in matching" :key="peer.id">{{ peer.displayName }}: {{ peer.online === true ? t('online') : peer.online === false ? t('offline') : t('state not reported') }}</li>
       </ul>
-      <p class="peers-legend"><span class="online">Online</span><span class="offline">Not online</span><span v-if="notDrawn">and {{ notDrawn }} more in Devices and shares</span></p>
+      <p class="peers-legend"><span class="online">{{ t('Online') }}</span><span class="offline">{{ t('Not online') }}</span><span v-if="notDrawn">{{ t('and {notDrawn} more in Devices and shares', { notDrawn }) }}</span></p>
     </template>
   </section>
 </template>

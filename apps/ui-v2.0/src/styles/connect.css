@@ -8,7 +8,7 @@
 .connect-kv div:first-child { border-top: 0; }
 .connect-kv dt { color: var(--text); font-size: var(--font-size-body); }
 .connect-kv dd { margin: 0; }
-.connect-card .ui-hint .ui-button { display: inline-flex; margin-left: 4px; padding: 3px 10px; min-height: 0; vertical-align: baseline; }
+.connect-card .ui-hint .ui-button { display: inline-flex; margin-inline-start: 4px; padding: 3px 10px; min-height: 0; vertical-align: baseline; }
 .connect-head-note { color: var(--text-muted); font-size: var(--font-size-body-small); }
 .connect-card .ui-table { margin: 0 -4px; width: calc(100% + 8px); }
 .connect-two { display: inline-grid; gap: 1px; }

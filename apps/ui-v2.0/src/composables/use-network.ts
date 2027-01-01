@@ -1,6 +1,7 @@
 import { computed, readonly, ref } from 'vue'
 import { networkService } from '@/services/network'
 import type { NetworkPoint, NetworkSnapshot } from '@/types/network'
+import { t } from '@/i18n'
 
 const snapshot = ref<NetworkSnapshot | null>(null)
 const history = ref<NetworkPoint[]>([])
@@ -24,7 +25,7 @@ async function refreshNetwork(silent = false): Promise<void> {
         receivedPerSecond: next.totalReceivedPerSecond,
       }].slice(-120)
     })
-    .catch((reason: unknown) => { error.value = reason instanceof Error ? reason.message : 'Unable to load network status.' })
+    .catch((reason: unknown) => { error.value = reason instanceof Error ? reason.message : t('Unable to load network status.') })
     .finally(() => { loading.value = false; refreshing.value = false; inFlight = null })
   return inFlight
 }

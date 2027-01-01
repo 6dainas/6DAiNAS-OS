@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed } from 'vue'
 import { Menu } from '@lucide/vue'
 import AppIcon from './AppIcon.vue'
@@ -17,10 +18,10 @@ const emit = defineEmits<{
 }>()
 
 const allTabs: { label: string, icon: IconName, path: string }[] = [
-  { label: 'Home', icon: 'dashboard', path: '/' },
-  { label: 'Files', icon: 'files', path: '/files' },
-  { label: 'Apps', icon: 'apps', path: '/apps' },
-  { label: 'Alerts', icon: 'alert', path: '/alerts' },
+  { label: t('Home'), icon: 'dashboard', path: '/' },
+  { label: t('Files'), icon: 'files', path: '/files' },
+  { label: t('Apps'), icon: 'apps', path: '/apps' },
+  { label: t('Alerts'), icon: 'alert', path: '/alerts' },
 ]
 
 const tabs = computed(() => (props.restricted ? allTabs.slice(0, 1) : allTabs))
@@ -34,7 +35,7 @@ const onTab = computed(() => tabs.value.some((tab) => isOn(tab.path)))
 </script>
 
 <template>
-  <nav class="mobile-tab-bar" aria-label="Primary">
+  <nav class="mobile-tab-bar" :aria-label="t('Primary')">
     <a
       v-for="tab in tabs"
       :key="tab.path"
@@ -48,18 +49,18 @@ const onTab = computed(() => tabs.value.some((tab) => isOn(tab.path)))
         <b v-if="tab.path === '/alerts' && alertCount > 0" class="mobile-tab-badge" aria-hidden="true">{{ alertCount > 9 ? '9+' : alertCount }}</b>
       </span>
       <span>{{ tab.label }}</span>
-      <span v-if="tab.path === '/alerts' && alertCount > 0" class="sr-only">, {{ alertCount }} new</span>
+      <span v-if="tab.path === '/alerts' && alertCount > 0" class="sr-only">{{ t(', {alertCount} new', { alertCount }) }}</span>
     </a>
     <button
       class="mobile-tab"
       :class="{ active: !onTab || moreOpen }"
       type="button"
       :aria-expanded="moreOpen"
-      aria-label="More pages"
+      :aria-label="t('More pages')"
       @click="emit('more')"
     >
       <span class="mobile-tab-icon"><Menu :size="20" /></span>
-      <span aria-hidden="true">More</span>
+      <span aria-hidden="true">{{ t('More') }}</span>
     </button>
   </nav>
 </template>

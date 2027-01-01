@@ -1,6 +1,7 @@
 import { computed, readonly, ref } from 'vue'
 import { storageService } from '@/services/storage'
 import type { StorageSnapshot } from '@/types/storage'
+import { t } from '@/i18n'
 
 const snapshot = ref<StorageSnapshot | null>(null)
 const loading = ref(false)
@@ -17,7 +18,7 @@ async function refreshStorage(silent = false): Promise<void> {
     const next = await storageService.getSnapshot()
     if (sequence === requestSequence) snapshot.value = next
   } catch (reason) {
-    if (sequence === requestSequence) error.value = reason instanceof Error ? reason.message : 'Unable to load storage information.'
+    if (sequence === requestSequence) error.value = reason instanceof Error ? reason.message : t('Unable to load storage information.')
   } finally {
     if (sequence === requestSequence) { loading.value = false; refreshing.value = false }
   }

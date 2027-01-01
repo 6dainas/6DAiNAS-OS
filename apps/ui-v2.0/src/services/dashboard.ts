@@ -1,6 +1,7 @@
 import { apiRequest, ApiError } from './http'
 import { volumeUsedBytes } from './volume-usage'
 import type { DashboardSnapshot, FavoriteApp, HealthCheck, Insight, Metric, StorageDisk } from '@/types/dashboard'
+import { t } from '@/i18n'
 
 interface ApiEnvelope<T> {
   success?: number
@@ -115,7 +116,7 @@ function formatBytes(value: number, decimals = 1): string {
 
 function localizedTitle(app: AppGridPayload): string {
   const title = app.title ?? {}
-  return title.en_us || title.en_US || Object.values(title).find(Boolean) || app.name || 'Application'
+  return title.en_us || title.en_US || Object.values(title).find(Boolean) || app.name || t('Application')
 }
 
 function safeIconUrl(icon?: string): string | undefined {
@@ -139,7 +140,7 @@ function unwrap<T>(result: PromiseSettledResult<T>, label: string, warnings: str
   if (result.status === 'fulfilled') return result.value
   if (result.reason instanceof ApiError && result.reason.status === 401) throw result.reason
   // Members and guests may not read everything; that is no fault to report.
-  if (!(result.reason instanceof ApiError && result.reason.status === 403)) warnings.push(`${label} is temporarily unavailable.`)
+  if (!(result.reason instanceof ApiError && result.reason.status === 403)) warnings.push(t('{label} is temporarily unavailable.', { label }))
   return fallback
 }
 
@@ -192,12 +193,12 @@ export class LiveDashboardService implements DashboardService {
       version: requests[4].status === 'fulfilled',
       notifications: requests[5].status === 'fulfilled',
     }
-    const user = unwrap(requests[0], 'User profile', warnings, { data: {} }).data
-    const utilization = unwrap(requests[1], 'System metrics', warnings, { data: {} }).data
-    const storageGroups = unwrap(requests[2], 'Storage', warnings, { data: [] }).data ?? []
-    const applications = unwrap(requests[3], 'Applications', warnings, { data: [] }).data ?? []
-    const version = unwrap(requests[4], 'Version status', warnings, { data: {} }).data
-    const eventResponse = unwrap(requests[5], 'Notifications', warnings, [])
+    const user = unwrap(requests[0], t('User profile'), warnings, { data: {} }).data
+    const utilization = unwrap(requests[1], t('System metrics'), warnings, { data: {} }).data
+    const storageGroups = unwrap(requests[2], t('Storage'), warnings, { data: [] }).data ?? []
+    const applications = unwrap(requests[3], t('Applications'), warnings, { data: [] }).data ?? []
+    const version = unwrap(requests[4], t('Version status'), warnings, { data: {} }).data
+    const eventResponse = unwrap(requests[5], t('Notifications'), warnings, [])
 
     const cpuValue = Array.isArray(utilization.cpu?.percent)
       ? numeric(utilization.cpu?.percent[0])
@@ -216,29 +217,29 @@ export class LiveDashboardService implements DashboardService {
     const unhealthyApps = applications.filter((app) => app.status && !['running', 'exited'].includes(app.status))
     // 0 means the board has no sensor the service can read, not a cold CPU.
     const cpuTemperature = numeric(utilization.cpu?.temperature)
-    const cpuCores = `${numeric(utilization.cpu?.num)} cores`
+    const cpuCores = t('{num} cores', { num: numeric(utilization.cpu?.num) })
     const metrics: Metric[] = [
       {
         id: 'cpu', label: 'CPU', value: availability.system ? `${percent(cpuValue)}%` : '—',
-        detail: availability.system ? (cpuTemperature > 0 ? `${cpuTemperature.toFixed(0)}°C · ${cpuCores}` : cpuCores) : 'Telemetry unavailable',
+        detail: availability.system ? (cpuTemperature > 0 ? `${cpuTemperature.toFixed(0)}°C · ${cpuCores}` : cpuCores) : t('Telemetry unavailable'),
         available: availability.system, icon: 'cpu', tone: 'blue',
         chart: availability.system ? this.history('cpu', cpuValue) : undefined,
       },
       {
-        id: 'ram', label: 'Memory', value: availability.system ? `${percent(memoryPercent)}%` : '—',
-        detail: availability.system ? `${formatBytes(numeric(utilization.mem?.used))} of ${formatBytes(numeric(utilization.mem?.total))}` : 'Telemetry unavailable',
+        id: 'ram', label: t('Memory'), value: availability.system ? `${percent(memoryPercent)}%` : '—',
+        detail: availability.system ? t('{used} of {total}', { used: formatBytes(numeric(utilization.mem?.used)), total: formatBytes(numeric(utilization.mem?.total)) }) : t('Telemetry unavailable'),
         available: availability.system, icon: 'memory', tone: 'green',
         chart: availability.system ? this.history('ram', memoryPercent) : undefined,
       },
       {
-        id: 'storage', label: 'Storage', value: availability.storage ? `${storagePercent}%` : '—',
-        detail: availability.storage ? `${formatBytes(storageUsed)} of ${formatBytes(storageTotal)}` : 'Capacity unavailable',
+        id: 'storage', label: t('Storage'), value: availability.storage ? `${storagePercent}%` : '—',
+        detail: availability.storage ? t('{storageUsed} of {storageTotal}', { storageUsed: formatBytes(storageUsed), storageTotal: formatBytes(storageTotal) }) : t('Capacity unavailable'),
         available: availability.storage, icon: 'storage', tone: storagePercent >= USAGE_WARNING_PERCENT ? 'amber' : 'blue',
         chart: availability.storage ? this.history('storage', storagePercent) : undefined,
       },
       {
-        id: 'network', label: 'Network', value: availability.system ? `↑ ${formatBytes(networkRates.sent)}/s` : '—',
-        detail: availability.system ? `↓ ${formatBytes(networkRates.received)}/s` : 'Counters unavailable',
+        id: 'network', label: t('Network'), value: availability.system ? `↑ ${formatBytes(networkRates.sent)}/s` : '—',
+        detail: availability.system ? `↓ ${formatBytes(networkRates.received)}/s` : t('Counters unavailable'),
         available: availability.system, icon: 'network', tone: 'violet',
         chart: availability.system ? this.history('network', networkRates.sent + networkRates.received) : undefined,
       },
@@ -250,7 +251,7 @@ export class LiveDashboardService implements DashboardService {
       const used = groupVolumes.reduce((sum, volume) => sum + volumeUsedBytes(volume), 0)
       return {
         id: group.path || `disk-${index}`,
-        name: group.disk_name || group.path || `Disk ${index + 1}`,
+        name: group.disk_name || group.path || t('Disk {index}', { index: index + 1 }),
         type: `${(group.type || 'disk').toUpperCase()} · ${formatBytes(total)}`,
         capacity: `${formatBytes(used)} / ${formatBytes(total)}`,
         used: `${total > 0 ? percent((used / total) * 100) : 0}%`,
@@ -276,55 +277,55 @@ export class LiveDashboardService implements DashboardService {
     const insights: Insight[] = [
       !availability.storage
         ? {
-            id: 'capacity', title: 'Storage insight unavailable',
-            description: 'Storage data could not be loaded. Retry before making a capacity decision.',
-            action: 'Data unavailable', tone: 'violet', icon: 'storage',
+            id: 'capacity', title: t('Storage insight unavailable'),
+            description: t('Storage data could not be loaded. Retry before making a capacity decision.'),
+            action: t('Data unavailable'), tone: 'violet', icon: 'storage',
           }
         : storagePercent >= USAGE_WARNING_PERCENT
         ? {
-            id: 'capacity', title: 'Storage capacity warning',
-            description: `Storage is ${storagePercent}% used. Review large files before capacity becomes critical.`,
-            action: 'Review Storage', tone: 'violet', icon: 'storage',
+            id: 'capacity', title: t('Storage capacity warning'),
+            description: t('Storage is {storagePercent}% used. Review large files before capacity becomes critical.', { storagePercent }),
+            action: t('Review Storage'), needsReview: true, tone: 'violet', icon: 'storage',
           }
         : {
-            id: 'capacity', title: 'Storage capacity is stable',
-            description: `${formatBytes(storageTotal - storageUsed)} remains available across mounted storage.`,
-            action: 'View Storage', tone: 'blue', icon: 'storage',
+            id: 'capacity', title: t('Storage capacity is stable'),
+            description: t('{storageUsed} remains available across mounted storage.', { storageUsed: formatBytes(storageTotal - storageUsed) }),
+            action: t('View Storage'), tone: 'blue', icon: 'storage',
           },
       !availability.applications
         ? {
-            id: 'apps', title: 'Application insight unavailable',
-            description: 'Application inventory could not be loaded. No health claim can be made.',
-            action: 'Data unavailable', tone: 'violet', icon: 'apps',
+            id: 'apps', title: t('Application insight unavailable'),
+            description: t('Application inventory could not be loaded. No health claim can be made.'),
+            action: t('Data unavailable'), tone: 'violet', icon: 'apps',
           }
         : unhealthyApps.length
         ? {
-            id: 'apps', title: `${unhealthyApps.length} app state${unhealthyApps.length === 1 ? '' : 's'} need attention`,
-            description: 'One or more containers are created, restarting, or reporting an unknown state.',
-            action: 'Review Apps', tone: 'violet', icon: 'apps',
+            id: 'apps', title: unhealthyApps.length === 1 ? t('1 app needs attention') : t('{count} apps need attention', { count: unhealthyApps.length }),
+            description: t('One or more containers are created, restarting, or reporting an unknown state.'),
+            action: t('Review Apps'), needsReview: true, tone: 'violet', icon: 'apps',
           }
         : {
-            id: 'apps', title: 'Applications look stable',
-            description: `${runningApps.length} containers are currently running. This insight is derived locally.`,
-            action: 'View Apps', tone: 'blue', icon: 'apps',
+            id: 'apps', title: t('Applications look stable'),
+            description: t('{count} containers are currently running. This insight is derived locally.', { count: runningApps.length }),
+            action: t('View Apps'), tone: 'blue', icon: 'apps',
           },
     ]
 
     const checks: HealthCheck[] = [
       availability.applications
         ? unhealthyApps.length
-          ? { label: `${unhealthyApps.length} application states need review`, name: 'Apps', value: `${unhealthyApps.length} need a look`, healthy: false, available: true }
-          : { label: 'Application states are stable', name: 'Apps', value: applications.length ? `${runningApps.length} of ${applications.length} running` : 'None installed', healthy: true, available: true }
-        : { label: 'Application states unavailable', name: 'Apps', value: 'Did not load', healthy: false, available: false },
+          ? { topic: 'apps', label: unhealthyApps.length === 1 ? t('1 application state needs review') : t('{count} application states need review', { count: unhealthyApps.length }), name: t('Apps'), value: unhealthyApps.length === 1 ? t('1 needs a look') : t('{count} need a look', { count: unhealthyApps.length }), healthy: false, available: true }
+          : { topic: 'apps', label: t('Application states are stable'), name: t('Apps'), value: applications.length ? t('{running} of {total} running', { running: runningApps.length, total: applications.length }) : t('None installed'), healthy: true, available: true }
+        : { topic: 'apps', label: t('Application states unavailable'), name: t('Apps'), value: t('Did not load'), healthy: false, available: false },
       availability.system && cpuTemperature > 0
-        ? { label: `CPU temperature ${cpuTemperature.toFixed(0)}°C`, name: 'CPU temperature', value: `${cpuTemperature.toFixed(0)} °C`, healthy: cpuTemperature < 85, available: true }
-        : { label: 'CPU temperature unavailable', name: 'CPU temperature', value: availability.system ? 'No sensor' : 'Did not load', healthy: false, available: false },
+        ? { topic: 'temperature', label: t('CPU temperature {cpuTemperature}°C', { cpuTemperature: cpuTemperature.toFixed(0) }), name: t('CPU temperature'), value: `${cpuTemperature.toFixed(0)} °C`, healthy: cpuTemperature < 85, available: true }
+        : { topic: 'temperature', label: t('CPU temperature unavailable'), name: t('CPU temperature'), value: availability.system ? t('No sensor') : t('Did not load'), healthy: false, available: false },
       availability.system
-        ? { label: `Memory usage ${percent(memoryPercent)}%`, name: 'Memory', value: `${percent(memoryPercent)}% used`, healthy: memoryPercent < USAGE_WARNING_PERCENT, available: true }
-        : { label: 'Memory usage unavailable', name: 'Memory', value: 'Did not load', healthy: false, available: false },
+        ? { topic: 'memory', label: t('Memory usage {memoryPercent}%', { memoryPercent: percent(memoryPercent) }), name: t('Memory'), value: t('{memoryPercent}% used', { memoryPercent: percent(memoryPercent) }), healthy: memoryPercent < USAGE_WARNING_PERCENT, available: true }
+        : { topic: 'memory', label: t('Memory usage unavailable'), name: t('Memory'), value: t('Did not load'), healthy: false, available: false },
       availability.storage
-        ? { label: `Storage usage ${storagePercent}%`, name: 'Storage', value: `${storagePercent}% used`, healthy: storagePercent < USAGE_WARNING_PERCENT, available: true }
-        : { label: 'Storage usage unavailable', name: 'Storage', value: 'Did not load', healthy: false, available: false },
+        ? { topic: 'storage', label: t('Storage usage {storagePercent}%', { storagePercent }), name: t('Storage'), value: t('{storagePercent}% used', { storagePercent }), healthy: storagePercent < USAGE_WARNING_PERCENT, available: true }
+        : { topic: 'storage', label: t('Storage usage unavailable'), name: t('Storage'), value: t('Did not load'), healthy: false, available: false },
     ]
     const healthComplete = availability.system && availability.storage && availability.applications
     const healthScore = healthComplete
@@ -341,12 +342,12 @@ export class LiveDashboardService implements DashboardService {
       source: 'live',
       refreshedAt: new Date().toISOString(),
       warnings,
-      userName: user.nickname || user.username || 'Administrator',
+      userName: user.nickname || user.username || t('Administrator'),
       notificationCount: rawEvents.length,
-      version: availability.version ? version.current_version || 'Not reported' : 'Unavailable',
+      version: version.current_version || '',
       metrics,
       health: {
-        status: healthScore === null ? 'Unavailable' : healthScore >= 90 ? 'Good' : healthScore >= 70 ? 'Attention' : 'Critical',
+        status: healthScore === null ? t('Unavailable') : healthScore >= 90 ? t('Good') : healthScore >= 70 ? t('Attention') : t('Critical'),
         score: healthScore,
         complete: healthComplete,
         checks,
@@ -354,25 +355,25 @@ export class LiveDashboardService implements DashboardService {
       storage: {
         available: availability.storage,
         used: formatBytes(storageUsed), total: formatBytes(storageTotal), percent: storagePercent,
-        poolName: storageGroups.length > 1 ? `${storageGroups.length} storage devices` : storageGroups[0]?.disk_name || 'Storage',
+        poolName: storageGroups.length > 1 ? t('{count} storage devices', { count: storageGroups.length }) : storageGroups[0]?.disk_name || t('Storage'),
         disks,
       },
       favoriteAppsAvailable: availability.applications,
       favoriteApps,
       insights,
       quickActions: [
-        { label: 'Show storage usage', icon: 'storage' },
-        { label: 'Check system health', icon: 'security' },
-        { label: 'Find large files', icon: 'files' },
-        { label: 'Recommend apps', icon: 'apps' },
+        { label: t('Show storage usage'), icon: 'storage' },
+        { label: t('Check system health'), icon: 'security' },
+        { label: t('Find large files'), icon: 'files' },
+        { label: t('Recommend apps'), icon: 'apps' },
       ],
       systemInsights: [
         availability.system
-          ? { title: 'Live system metrics', description: `CPU ${percent(cpuValue)}% · Memory ${percent(memoryPercent)}%`, icon: 'time', tone: 'amber' }
-          : { title: 'System metrics unavailable', description: 'The latest CPU and memory request failed. Retry to restore live telemetry.', icon: 'alert', tone: 'amber' },
-        { title: 'Authenticated session', description: 'Dashboard requests use the signed-in local gateway session.', icon: 'security', tone: 'green' },
+          ? { title: t('Live system metrics'), description: t('CPU {cpuValue}% · Memory {memoryPercent}%', { cpuValue: percent(cpuValue), memoryPercent: percent(memoryPercent) }), icon: 'time', tone: 'amber' }
+          : { title: t('System metrics unavailable'), description: t('The latest CPU and memory request failed. Retry to restore live telemetry.'), icon: 'alert', tone: 'amber' },
+        { title: t('Authenticated session'), description: t('Dashboard requests use the signed-in local gateway session.'), icon: 'security', tone: 'green' },
       ],
-      uptime: 'Not reported',
+      uptime: '',
       lanAddress: window.location.hostname,
     }
   }

@@ -1,6 +1,7 @@
 import { computed, readonly, ref } from 'vue'
 import { dashboardService } from '@/services/dashboard'
 import type { DashboardSnapshot } from '@/types/dashboard'
+import { t } from '@/i18n'
 
 const snapshot = ref<DashboardSnapshot | null>(null)
 const loading = ref(false)
@@ -21,7 +22,7 @@ async function refreshDashboard(silent = false): Promise<void> {
       snapshot.value = nextSnapshot
     })
     .catch((reason: unknown) => {
-      error.value = reason instanceof Error ? reason.message : 'Unable to load the dashboard.'
+      error.value = reason instanceof Error ? reason.message : t('Unable to load the dashboard.')
     })
     .finally(() => {
       loading.value = false

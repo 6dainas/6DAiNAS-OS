@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, defineAsyncComponent, inject, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { routerKey } from 'vue-router'
 import { AlertTriangle, ArrowDownToLine, ChevronLeft, ChevronRight, X } from '@lucide/vue'
@@ -74,7 +75,7 @@ async function load(entry: FileEntry, as: ViewerKind = viewerFor(entry.name)): P
   afterDiscard = null
   loading.value = false
   if (as === 'none') {
-    problem.value = 'This type of file can’t be shown in the browser.'
+    problem.value = t('This type of file can’t be shown in the browser.')
     return
   }
   if (as === 'image' || as === 'video' || as === 'audio') {
@@ -82,7 +83,7 @@ async function load(entry: FileEntry, as: ViewerKind = viewerFor(entry.name)): P
     return
   }
   if (entry.size > (sizeLimits[as] ?? Infinity)) {
-    problem.value = 'This file is too large to open in the browser.'
+    problem.value = t('This file is too large to open in the browser.')
     return
   }
   loading.value = true
@@ -110,7 +111,7 @@ async function load(entry: FileEntry, as: ViewerKind = viewerFor(entry.name)): P
       }
     }
   } catch (reason) {
-    if (current === request) problem.value = reason instanceof Error ? reason.message : 'The file did not open.'
+    if (current === request) problem.value = reason instanceof Error ? reason.message : t('The file did not open.')
   }
   if (current === request) loading.value = false
 }
@@ -136,7 +137,7 @@ async function save(overwrite = false): Promise<boolean> {
   } catch (reason) {
     if (current !== request) return false
     if (reason instanceof ApiError && reason.status === 409) conflict.value = true
-    else failure.value = `Not saved. ${reason instanceof Error ? reason.message : 'Try again.'}`
+    else failure.value = t('Not saved. {message}', { message: reason instanceof Error ? reason.message : t('Try again.') })
     confirming.value = false
     return false
   } finally {
@@ -184,7 +185,7 @@ async function download(): Promise<void> {
     link.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
   } catch (reason) {
-    failure.value = reason instanceof Error ? reason.message : 'The download failed.'
+    failure.value = reason instanceof Error ? reason.message : t('The download failed.')
   } finally {
     downloading.value = false
   }
@@ -238,48 +239,48 @@ onBeforeUnmount(() => {
   <div v-if="entry" class="ui-dialog-backdrop" role="presentation" @click.self="close" @click.stop @keydown="onKeydown">
     <section ref="dialog" class="ui-dialog fv" role="dialog" aria-modal="true" aria-labelledby="fv-title" tabindex="-1">
       <header class="fv-head">
-        <h2 id="fv-title">{{ entry.name }}<span v-if="dirty" class="ui-pill warn">Not saved</span></h2>
-        <div v-if="kind === 'markdown' && isText" class="ui-segment" role="group" aria-label="View">
-          <button type="button" :aria-pressed="!preview" @click="preview && togglePreview()">Edit</button>
-          <button type="button" :aria-pressed="preview" @click="preview || togglePreview()">Preview</button>
+        <h2 id="fv-title">{{ entry.name }}<span v-if="dirty" class="ui-pill warn">{{ t('Not saved') }}</span></h2>
+        <div v-if="kind === 'markdown' && isText" class="ui-segment" role="group" :aria-label="t('View')">
+          <button type="button" :aria-pressed="!preview" @click="preview && togglePreview()">{{ t('Edit') }}</button>
+          <button type="button" :aria-pressed="preview" @click="preview || togglePreview()">{{ t('Preview') }}</button>
         </div>
-        <button v-if="isText" class="ui-button primary" type="button" title="Save (Ctrl+S)" :disabled="!dirty || saving || lineEnding === 'mixed'" @click="save()">{{ saving ? 'Saving…' : 'Save' }}</button>
-        <button class="ui-button" type="button" :disabled="downloading" @click="download"><ArrowDownToLine :size="14" aria-hidden="true" /> {{ downloading ? 'Downloading…' : 'Download' }}</button>
-        <button class="ui-icon-button" type="button" aria-label="Close" data-modal-initial-focus :disabled="saving" @click="close"><X :size="16" aria-hidden="true" /></button>
+        <button v-if="isText" class="ui-button primary" type="button" :title="t('Save (Ctrl+S)')" :disabled="!dirty || saving || lineEnding === 'mixed'" @click="save()">{{ saving ? t('Saving…') : t('Save') }}</button>
+        <button class="ui-button" type="button" :disabled="downloading" @click="download"><ArrowDownToLine :size="14" aria-hidden="true" /> {{ downloading ? t('Downloading…') : t('Download') }}</button>
+        <button class="ui-icon-button" type="button" :aria-label="t('Close')" data-modal-initial-focus :disabled="saving" @click="close"><X :size="16" aria-hidden="true" /></button>
       </header>
 
       <p v-if="failure" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> <span>{{ failure }}</span></p>
-      <p v-if="savedNotice && !dirty" class="ui-banner ok" role="status">Saved.</p>
+      <p v-if="savedNotice && !dirty" class="ui-banner ok" role="status">{{ t('Saved.') }}</p>
       <div v-if="conflict" class="ui-banner warn fv-ask" role="alert">
         <AlertTriangle :size="15" aria-hidden="true" />
-        <span>This file was changed somewhere else after you opened it, so your text was not saved.</span>
-        <button class="ui-button" type="button" :disabled="saving" @click="load(entry, kind)">Open the other version</button>
-        <button class="ui-button danger" type="button" :disabled="saving" @click="save(true)">Replace it with mine</button>
+        <span>{{ t('This file was changed somewhere else after you opened it, so your text was not saved.') }}</span>
+        <button class="ui-button" type="button" :disabled="saving" @click="load(entry, kind)">{{ t('Open the other version') }}</button>
+        <button class="ui-button danger" type="button" :disabled="saving" @click="save(true)">{{ t('Replace it with mine') }}</button>
       </div>
       <div v-if="confirming" class="ui-banner warn fv-ask" role="alert">
         <AlertTriangle :size="15" aria-hidden="true" />
-        <span>Your changes are not saved.</span>
-        <button class="ui-button" type="button" @click="confirming = false; afterDiscard = null">Keep editing</button>
-        <button class="ui-button danger" type="button" @click="discard">Discard</button>
-        <button class="ui-button primary" type="button" :disabled="saving" @click="saveAndClose">Save and close</button>
+        <span>{{ t('Your changes are not saved.') }}</span>
+        <button class="ui-button" type="button" @click="confirming = false; afterDiscard = null">{{ t('Keep editing') }}</button>
+        <button class="ui-button danger" type="button" @click="discard">{{ t('Discard') }}</button>
+        <button class="ui-button primary" type="button" :disabled="saving" @click="saveAndClose">{{ t('Save and close') }}</button>
       </div>
 
       <div class="fv-body">
         <div v-if="problem" class="ui-empty" role="alert">
           <strong>{{ problem }}</strong>
-          <span>You can download it and open it on your computer.</span>
-          <button v-if="kind === 'none'" class="ui-button" type="button" @click="load(entry, 'text')">Open as text</button>
+          <span>{{ t('You can download it and open it on your computer.') }}</span>
+          <button v-if="kind === 'none'" class="ui-button" type="button" @click="load(entry, 'text')">{{ t('Open as text') }}</button>
         </div>
         <template v-else>
-          <p v-if="loading" class="fv-loading" role="status">Opening…</p>
+          <p v-if="loading" class="fv-loading" role="status">{{ t('Opening…') }}</p>
 
           <template v-if="kind === 'image'">
-            <img class="fv-image" :src="source" :alt="entry.name" @error="problem = 'This picture could not be shown.'">
-            <button v-if="pictureIndex > 0" class="ui-icon-button fv-previous" type="button" aria-label="Previous picture" @click="step(-1)"><ChevronLeft :size="20" aria-hidden="true" /></button>
-            <button v-if="pictureIndex < pictures.length - 1" class="ui-icon-button fv-next" type="button" aria-label="Next picture" @click="step(1)"><ChevronRight :size="20" aria-hidden="true" /></button>
+            <img class="fv-image" :src="source" :alt="entry.name" @error="problem = t('This picture could not be shown.')">
+            <button v-if="pictureIndex > 0" class="ui-icon-button fv-previous" type="button" :aria-label="t('Previous picture')" @click="step(-1)"><ChevronLeft :size="20" aria-hidden="true" /></button>
+            <button v-if="pictureIndex < pictures.length - 1" class="ui-icon-button fv-next" type="button" :aria-label="t('Next picture')" @click="step(1)"><ChevronRight :size="20" aria-hidden="true" /></button>
           </template>
-          <video v-else-if="kind === 'video'" :key="source" class="fv-video" :src="source" controls playsinline preload="metadata" @error="problem = 'This browser can’t play this video.'" />
-          <audio v-else-if="kind === 'audio'" :key="source" class="fv-audio" :src="source" controls preload="metadata" @error="problem = 'This browser can’t play this file.'" />
+          <video v-else-if="kind === 'video'" :key="source" class="fv-video" :src="source" controls playsinline preload="metadata" @error="problem = t('This browser can’t play this video.')" />
+          <audio v-else-if="kind === 'audio'" :key="source" class="fv-audio" :src="source" controls preload="metadata" @error="problem = t('This browser can’t play this file.')" />
           <PdfPages v-else-if="pdf" :key="entry.path" :data="pdf" @ready="loading = false" @failed="problem = $event; loading = false" />
 
           <template v-else-if="sheet">
@@ -290,22 +291,22 @@ onBeforeUnmount(() => {
                   <tr v-for="row in sheet.rows" :key="row.number"><th scope="row">{{ row.number }}</th><td v-for="(cell, index) in row.cells" :key="index">{{ cell }}</td></tr>
                 </tbody>
               </table>
-              <p v-else class="fv-loading">This sheet is empty.</p>
+              <p v-else class="fv-loading">{{ t('This sheet is empty.') }}</p>
             </div>
             <div class="fv-tabs">
               <button v-for="(item, index) in sheets" :key="index" class="ui-button" type="button" :aria-pressed="index === sheetIndex" @click="sheetIndex = index">{{ item.name }}</button>
-              <span class="ui-hint">{{ sheet.cut ? 'Only the first 2,000 rows and 100 columns are shown. ' : '' }}Values only, without colours and charts.</span>
+              <span class="ui-hint">{{ sheet.cut ? `${t('Only the first 2,000 rows and 100 columns are shown.')} ` : '' }}{{ t('Values only, without colours and charts.') }}</span>
             </div>
           </template>
 
           <template v-else-if="isText && !preview">
-            <p v-if="lineEnding === 'mixed'" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> <span>This file mixes two kinds of line endings. Saving it here would change lines you didn’t edit, so it can only be read.</span></p>
-            <textarea v-model="text" class="fv-text" :aria-label="`Text of ${entry.name}`" :readonly="lineEnding === 'mixed' || saving" spellcheck="false" autocapitalize="off" autocomplete="off" />
+            <p v-if="lineEnding === 'mixed'" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> <span>{{ t('This file mixes two kinds of line endings. Saving it here would change lines you didn’t edit, so it can only be read.') }}</span></p>
+            <textarea v-model="text" class="fv-text" :aria-label="t('Text of {name}', { name: entry.name })" :readonly="lineEnding === 'mixed' || saving" spellcheck="false" autocapitalize="off" autocomplete="off" />
           </template>
 
           <!-- No scripts and no access to this page: see utils/isolated-page.ts. -->
           <iframe v-else-if="page" class="fv-page" :sandbox="ISOLATED_SANDBOX" :srcdoc="page" referrerpolicy="no-referrer" tabindex="0" :title="entry.name" />
-          <p v-if="kind === 'slides' && page" class="ui-hint">A simple view: text, tables and pictures, without the design, charts and animations.</p>
+          <p v-if="kind === 'slides' && page" class="ui-hint">{{ t('A simple view: text, tables and pictures, without the design, charts and animations.') }}</p>
         </template>
       </div>
     </section>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attentionItems, attentionTopic, dashboardSummary, greetingFor } from './attention'
+import { attentionItems, dashboardSummary, greetingFor } from './attention'
 import { dashboardFixture } from '@/data/dashboard.fixture'
 import type { DashboardSnapshot } from '@/types/dashboard'
 
@@ -20,8 +20,8 @@ describe('dashboard attention list', () => {
   it('turns a review insight into an item that opens its page', () => {
     const items = attentionItems(snapshot({
       insights: [
-        { id: 'storage', title: 'Storage capacity warning', description: 'Storage is 89% used.', action: 'Review Storage', tone: 'violet', icon: 'storage' },
-        { id: 'apps', title: '2 app states need attention', description: 'Two containers are restarting.', action: 'Review Apps', tone: 'violet', icon: 'apps' },
+        { id: 'storage', title: 'Storage capacity warning', description: 'Storage is 89% used.', action: 'Review Storage', needsReview: true, tone: 'violet', icon: 'storage' },
+        { id: 'apps', title: '2 app states need attention', description: 'Two containers are restarting.', action: 'Review Apps', needsReview: true, tone: 'violet', icon: 'apps' },
       ],
     }))
     expect(items.map((item) => [item.title, item.action.href])).toEqual([
@@ -32,11 +32,11 @@ describe('dashboard attention list', () => {
 
   it('does not repeat a failed check that an insight already covers', () => {
     const items = attentionItems(snapshot({
-      insights: [{ id: 'storage', title: 'Storage capacity warning', description: 'Storage is 93% used.', action: 'Review Storage', tone: 'violet', icon: 'storage' }],
+      insights: [{ id: 'storage', title: 'Storage capacity warning', description: 'Storage is 93% used.', action: 'Review Storage', needsReview: true, tone: 'violet', icon: 'storage' }],
       health: health([
-        { label: 'Storage usage 93%', healthy: false, available: true },
-        { label: 'Memory usage 94%', healthy: false, available: true },
-        { label: 'CPU temperature 91°C', healthy: false, available: true },
+        { topic: 'storage', label: 'Storage usage 93%', healthy: false, available: true },
+        { topic: 'memory', label: 'Memory usage 94%', healthy: false, available: true },
+        { topic: 'temperature', label: 'CPU temperature 91°C', healthy: false, available: true },
       ]),
     }))
     expect(items.map((item) => item.title)).toEqual(['Storage capacity warning', 'Memory usage 94%', 'CPU temperature 91°C'])
@@ -45,14 +45,8 @@ describe('dashboard attention list', () => {
   })
 
   it('leaves out a check that could not load', () => {
-    const items = attentionItems(snapshot({ health: health([{ label: 'Memory usage unavailable', healthy: false, available: false }]) }))
+    const items = attentionItems(snapshot({ health: health([{ topic: 'memory', label: 'Memory usage unavailable', healthy: false, available: false }]) }))
     expect(items).toEqual([])
-  })
-
-  it('sorts a label into its topic', () => {
-    expect(attentionTopic('Storage usage 89%')).toBe('storage')
-    expect(attentionTopic('2 application states need review')).toBe('apps')
-    expect(attentionTopic('CPU temperature 79°C')).toBe('metrics')
   })
 })
 

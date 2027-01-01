@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import { AlertTriangle, CheckCircle2, LoaderCircle, PackagePlus, ShieldCheck, Upload, X } from '@lucide/vue'
 import AppRiskWarning from '@/components/AppRiskWarning.vue'
@@ -43,8 +44,8 @@ const isValidated = computed(() => validatedYaml.value !== null && validatedYaml
 const busy = computed(() => phase.value === 'validating' || phase.value === 'installing')
 const localProblem = computed(() => {
   if (!yaml.value.trim()) return ''
-  if (tooLarge.value) return `The compose file is ${(byteSize.value / 1024).toFixed(0)} KiB; the limit is ${MAX_COMPOSE_BYTES / 1024} KiB.`
-  if (!hasServicesSection(yaml.value)) return 'The file has no top-level `services:` section.'
+  if (tooLarge.value) return t('The compose file is {size} KiB; the limit is {limit} KiB.', { size: (byteSize.value / 1024).toFixed(0), limit: MAX_COMPOSE_BYTES / 1024 })
+  if (!hasServicesSection(yaml.value)) return t('The file has no top-level `services:` section.')
   return ''
 })
 const canValidate = computed(() => Boolean(yaml.value.trim()) && !localProblem.value && !busy.value && phase.value === 'edit')
@@ -96,7 +97,7 @@ async function readCommand(): Promise<void> {
     notes.value = result.notes
     source.value = 'compose'
   } catch (reason) {
-    error.value = reason instanceof Error ? reason.message : 'The command could not be read.'
+    error.value = reason instanceof Error ? reason.message : t('The command could not be read.')
   } finally {
     reading.value = false
   }
@@ -109,14 +110,14 @@ async function onFile(event: Event): Promise<void> {
   if (!file) return
   error.value = ''
   if (file.size > MAX_COMPOSE_BYTES) {
-    error.value = `${file.name} is larger than ${MAX_COMPOSE_BYTES / 1024} KiB.`
+    error.value = t('{name} is larger than {MAX_COMPOSE_BYTES} KiB.', { name: file.name, MAX_COMPOSE_BYTES: MAX_COMPOSE_BYTES / 1024 })
     return
   }
   try {
     yaml.value = await file.text()
     notes.value = []
   } catch {
-    error.value = `Unable to read ${file.name}.`
+    error.value = t('Unable to read {name}.', { name: file.name })
   }
 }
 
@@ -137,7 +138,7 @@ async function validate(): Promise<void> {
     risks.value = await composeRisks(content)
     validatedYaml.value = content
   } catch (reason) {
-    describeError(reason, 'The compose file did not pass validation.')
+    describeError(reason, t('The compose file did not pass validation.'))
   } finally {
     phase.value = 'edit'
   }
@@ -162,7 +163,7 @@ async function install(): Promise<void> {
   try {
     await appsService.installCompose(content)
   } catch (reason) {
-    describeError(reason, 'The installation could not be started.')
+    describeError(reason, t('The installation could not be started.'))
     validatedYaml.value = null
     phase.value = 'edit'
     return
@@ -215,51 +216,51 @@ onBeforeUnmount(stopPolling)
       aria-describedby="custom-install-description"
       tabindex="-1"
     >
-      <button class="app-modal-close" type="button" :disabled="busy" aria-label="Close custom app installation" @click="close"><X :size="18" /></button>
+      <button class="app-modal-close" type="button" :disabled="busy" :aria-label="t('Close custom app installation')" @click="close"><X :size="18" /></button>
       <PackagePlus :size="27" class="custom-install-icon" />
-      <h2 id="custom-install-title">Install a custom app</h2>
-      <p id="custom-install-description">Paste or upload a Docker Compose file, or paste a docker run command. It is validated on the NAS (including a port-conflict check) before it can be installed. Only install images you trust: containers can be given access to your files and network.</p>
+      <h2 id="custom-install-title">{{ t('Install a custom app') }}</h2>
+      <p id="custom-install-description">{{ t('Paste or upload a Docker Compose file, or paste a docker run command. It is validated on the NAS (including a port-conflict check) before it can be installed. Only install images you trust: containers can be given access to your files and network.') }}</p>
 
       <template v-if="phase === 'tracking' || phase === 'done' || phase === 'background'">
         <div class="custom-install-progress" role="status" aria-live="polite">
           <template v-if="phase === 'tracking'">
             <LoaderCircle class="spinning" :size="20" />
-            <div><strong>Installing {{ trackedName }}…</strong><span>Images are being pulled and containers created. This can take several minutes.</span></div>
+            <div><strong>{{ t('Installing {trackedName}…', { trackedName }) }}</strong><span>{{ t('Images are being pulled and containers created. This can take several minutes.') }}</span></div>
           </template>
           <template v-else-if="phase === 'done'">
             <CheckCircle2 :size="20" />
-            <div><strong>{{ trackedApp?.name || trackedName }} is installed</strong><span>Status: {{ trackedApp?.status || 'unknown' }}</span></div>
+            <div><strong>{{ t('{trackedName} is installed', { trackedName: trackedApp?.name || trackedName }) }}</strong><span>{{ t('Status: {status}', { status: trackedApp?.status || 'unknown' }) }}</span></div>
           </template>
           <template v-else>
             <CheckCircle2 :size="20" />
-            <div><strong>Installation started</strong><span>It continues in the background and the app appears in the list once its containers are created.</span></div>
+            <div><strong>{{ t('Installation started') }}</strong><span>{{ t('It continues in the background and the app appears in the list once its containers are created.') }}</span></div>
           </template>
         </div>
         <div class="app-modal-actions">
-          <button type="button" data-modal-initial-focus @click="close">{{ phase === 'tracking' ? 'Continue in background' : 'Done' }}</button>
+          <button type="button" data-modal-initial-focus @click="close">{{ phase === 'tracking' ? t('Continue in background') : t('Done') }}</button>
         </div>
       </template>
 
       <template v-else>
-        <div class="ui-chips custom-install-source" role="group" aria-label="Install from">
-          <button type="button" :aria-pressed="source === 'compose'" :disabled="busy" @click="choose('compose')">Compose file</button>
-          <button type="button" :aria-pressed="source === 'command'" :disabled="busy" @click="choose('command')">docker run command</button>
+        <div class="ui-chips custom-install-source" role="group" :aria-label="t('Install from')">
+          <button type="button" :aria-pressed="source === 'compose'" :disabled="busy" @click="choose('compose')">{{ t('Compose file') }}</button>
+          <button type="button" :aria-pressed="source === 'command'" :disabled="busy" @click="choose('command')">{{ t('docker run command') }}</button>
         </div>
         <div v-if="source === 'command'" class="custom-install-editor">
-          <div class="custom-install-editor-heading"><label for="custom-install-command">docker run command</label></div>
+          <div class="custom-install-editor-heading"><label for="custom-install-command">{{ t('docker run command') }}</label></div>
           <textarea
             id="custom-install-command"
             v-model="command"
             spellcheck="false"
             autocapitalize="off"
-            placeholder="docker run -d --name my-app -p 8080:80 -v /DATA/AppData/my-app:/data nginx:stable"
+            :placeholder="t('docker run -d --name my-app -p 8080:80 -v /DATA/AppData/my-app:/data nginx:stable')"
           />
-          <small>It becomes a Compose file that you can check and change before it is installed.</small>
+          <small>{{ t('It becomes a Compose file that you can check and change before it is installed.') }}</small>
         </div>
         <div v-else class="custom-install-editor">
           <div class="custom-install-editor-heading">
-            <label for="custom-install-yaml">Docker Compose YAML</label>
-            <button type="button" :disabled="busy" @click="fileInput?.click()"><Upload :size="14" /> Upload file</button>
+            <label for="custom-install-yaml">{{ t('Docker Compose YAML') }}</label>
+            <button type="button" :disabled="busy" @click="fileInput?.click()"><Upload :size="14" /> {{ t('Upload file') }}</button>
             <input ref="fileInput" class="sr-only" type="file" accept=".yml,.yaml,application/yaml,text/yaml,text/plain" tabindex="-1" aria-hidden="true" @change="onFile">
           </div>
           <textarea
@@ -273,7 +274,7 @@ onBeforeUnmount(stopPolling)
             aria-describedby="custom-install-size"
             placeholder="name: my-app&#10;services:&#10;  web:&#10;    image: nginx:stable&#10;    ports:&#10;      - &quot;8080:80&quot;"
           />
-          <small id="custom-install-size" :class="{ over: tooLarge }">{{ (byteSize / 1024).toFixed(1) }} / {{ MAX_COMPOSE_BYTES / 1024 }} KiB<template v-if="appName"> · app <code>{{ appName }}</code></template><template v-if="ports.length"> · ports {{ ports.join(', ') }}</template></small>
+          <small id="custom-install-size" :class="{ over: tooLarge }">{{ t('{byteSize} / {MAX_COMPOSE_BYTES} KiB', { byteSize: (byteSize / 1024).toFixed(1), MAX_COMPOSE_BYTES: MAX_COMPOSE_BYTES / 1024 }) }}<template v-if="appName"> {{ t('· app') }} <code>{{ appName }}</code></template><template v-if="ports.length"> {{ t('· ports {ports}', { ports: ports.join(', ') }) }}</template></small>
         </div>
 
         <div v-if="source === 'compose' && notes.length" class="apps-notice warning" role="status">
@@ -286,35 +287,35 @@ onBeforeUnmount(stopPolling)
           <div>
             <strong>{{ error }}</strong>
             <ul v-if="hasIssues && issues">
-              <li v-if="issues.portsInUse.tcp.length">TCP ports already in use: {{ issues.portsInUse.tcp.join(', ') }}</li>
-              <li v-if="issues.portsInUse.udp.length">UDP ports already in use: {{ issues.portsInUse.udp.join(', ') }}</li>
-              <li v-if="issues.portsOutOfRange.length">Ports out of range: {{ issues.portsOutOfRange.join(', ') }}</li>
+              <li v-if="issues.portsInUse.tcp.length">{{ t('TCP ports already in use: {tcp}', { tcp: issues.portsInUse.tcp.join(', ') }) }}</li>
+              <li v-if="issues.portsInUse.udp.length">{{ t('UDP ports already in use: {udp}', { udp: issues.portsInUse.udp.join(', ') }) }}</li>
+              <li v-if="issues.portsOutOfRange.length">{{ t('Ports out of range: {portsOutOfRange}', { portsOutOfRange: issues.portsOutOfRange.join(', ') }) }}</li>
             </ul>
           </div>
         </div>
         <p v-if="source === 'compose' && isValidated && !error" class="apps-notice success" role="status">
-          <ShieldCheck :size="15" /> Validation passed<template v-if="ports.length">; host ports {{ ports.join(', ') }} are free</template>.
+          <ShieldCheck :size="15" /> {{ t('Validation passed') }}<template v-if="ports.length">{{ t('; host ports {ports} are free', { ports: ports.join(', ') }) }}</template>.
         </p>
 
-        <AppRiskWarning v-if="source === 'compose' && isValidated && !error && risks.length" :name="appName || 'This app'" :risks="risks" />
+        <AppRiskWarning v-if="source === 'compose' && isValidated && !error && risks.length" :name="appName || t('This app')" :risks="risks" />
 
         <div class="app-modal-actions">
-          <button type="button" :disabled="busy" @click="close">Cancel</button>
+          <button type="button" :disabled="busy" @click="close">{{ t('Cancel') }}</button>
           <button v-if="source === 'command'" type="button" class="custom-install-submit" :disabled="!command.trim() || reading" @click="readCommand">
-            <LoaderCircle v-if="reading" class="spinning" :size="14" /> Make a Compose file
+            <LoaderCircle v-if="reading" class="spinning" :size="14" /> {{ t('Make a Compose file') }}
           </button>
           <template v-else>
           <button type="button" class="custom-install-validate" :disabled="!canValidate" @click="validate">
-            <LoaderCircle v-if="phase === 'validating'" class="spinning" :size="14" /><ShieldCheck v-else :size="14" /> Validate
+            <LoaderCircle v-if="phase === 'validating'" class="spinning" :size="14" /><ShieldCheck v-else :size="14" /> {{ t('Validate') }}
           </button>
           <button
             type="button"
             class="custom-install-submit"
             :disabled="!isValidated || busy"
-            :title="isValidated ? undefined : 'Validate the current file before installing'"
+            :title="isValidated ? undefined : t('Validate the current file before installing')"
             @click="install"
           >
-            <LoaderCircle v-if="phase === 'installing'" class="spinning" :size="14" /><PackagePlus v-else :size="14" /> {{ isValidated && risks.length ? 'Install anyway' : 'Install' }}
+            <LoaderCircle v-if="phase === 'installing'" class="spinning" :size="14" /><PackagePlus v-else :size="14" /> {{ isValidated && risks.length ? t('Install anyway') : t('Install') }}
           </button>
           </template>
         </div>

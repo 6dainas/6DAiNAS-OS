@@ -70,11 +70,11 @@ describe('DashboardPage', () => {
 
   it('counts what needs a look and links each item to its page', async () => {
     const wrapper = await render(snapshot({
-      insights: [{ id: 'storage', title: 'Storage capacity warning', description: 'Storage is 89% used.', action: 'Review Storage', tone: 'violet', icon: 'storage' }],
+      insights: [{ id: 'storage', title: 'Storage capacity warning', description: 'Storage is 89% used.', action: 'Review Storage', needsReview: true, tone: 'violet', icon: 'storage' }],
       health: { status: 'Attention', score: 80, complete: true, checks: [
-        { label: 'Memory usage 94%', name: 'Memory', value: '94% used', healthy: false, available: true },
-        { label: 'CPU temperature unavailable', name: 'CPU temperature', value: 'No sensor', healthy: false, available: false },
-        { label: 'Storage usage 40%', name: 'Storage', value: '40% used', healthy: true, available: true },
+        { topic: 'memory', label: 'Memory usage 94%', name: 'Memory', value: '94% used', healthy: false, available: true },
+        { topic: 'temperature', label: 'CPU temperature unavailable', name: 'CPU temperature', value: 'No sensor', healthy: false, available: false },
+        { topic: 'storage', label: 'Storage usage 40%', name: 'Storage', value: '40% used', healthy: true, available: true },
       ] },
     }))
 

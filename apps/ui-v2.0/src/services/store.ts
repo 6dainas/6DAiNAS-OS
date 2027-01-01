@@ -1,6 +1,7 @@
 import { ApiError, apiRequest } from './http'
 import { ComposeValidationError, composeIssues } from './apps'
 import type { InstallValidation, StoreApplication, StoreCategory, StoreSnapshot, StoreSource } from '@/types/store'
+import { t } from '@/i18n'
 
 interface ApiEnvelope<T> { data: T; message?: string }
 interface CategoryPayload { id?: number; name?: string; description?: string; count?: number }
@@ -56,7 +57,7 @@ function asComposeError(error: unknown): unknown {
 function unwrap<T>(result: PromiseSettledResult<T>, label: string, warnings: string[], fallback: T): T {
   if (result.status === 'fulfilled') return result.value
   if (result.reason instanceof ApiError && result.reason.status === 401) throw result.reason
-  warnings.push(`${label} is temporarily unavailable.`)
+  warnings.push(t('{label} is temporarily unavailable.', { label }))
   return fallback
 }
 
@@ -79,10 +80,10 @@ export class LiveStoreService {
       hardware: results[3].status === 'fulfilled',
     }
     const warnings: string[] = []
-    const categoriesPayload = unwrap(results[0], 'Catalog categories', warnings, { data: [] }).data ?? []
-    const catalog = unwrap(results[1], 'The app catalog', warnings, { data: {} }).data ?? {}
-    const stores = unwrap(results[2], 'The list of app sources', warnings, { data: [] }).data ?? []
-    const hardware = unwrap(results[3], 'Host architecture', warnings, { data: {} }).data ?? {}
+    const categoriesPayload = unwrap(results[0], t('Catalog categories'), warnings, { data: [] }).data ?? []
+    const catalog = unwrap(results[1], t('The app catalog'), warnings, { data: {} }).data ?? {}
+    const stores = unwrap(results[2], t('The list of app sources'), warnings, { data: [] }).data ?? []
+    const hardware = unwrap(results[3], t('Host architecture'), warnings, { data: {} }).data ?? {}
     const installed = new Set(catalog.installed ?? [])
     // Recommendations are a nicety: without them the page just has no Recommended row.
     if (results[4].status === 'rejected' && results[4].reason instanceof ApiError && results[4].reason.status === 401) throw results[4].reason
@@ -94,15 +95,15 @@ export class LiveStoreService {
     const apps: StoreApplication[] = Object.entries(catalog.list ?? {}).map(([id, app]) => ({
       id: app.store_app_id || id,
       title: localized(app.title) || id,
-      tagline: localized(app.tagline) || 'No catalog tagline was provided.',
-      description: localized(app.description) || 'No catalog description was provided.',
+      tagline: localized(app.tagline) || t('No catalog tagline was provided.'),
+      description: localized(app.description) || t('No catalog description was provided.'),
       iconUrl: safeAssetUrl(app.icon), thumbnailUrl: safeAssetUrl(app.thumbnail),
-      developer: app.developer || 'Not reported', author: app.author || 'Not reported',
+      developer: app.developer || t('Not reported'), author: app.author || t('Not reported'),
       category: app.category || 'AI', architectures: app.architectures ?? [], installed: installed.has(id),
     })).sort((left, right) => Number(right.installed) - Number(left.installed) || left.title.localeCompare(right.title))
 
     const categories: StoreCategory[] = categoriesPayload.map((category, index) => ({
-      id: category.id ?? index, name: category.name || `Category ${index + 1}`,
+      id: category.id ?? index, name: category.name || t('Category {index}', { index: index + 1 }),
       description: category.description || '', count: category.count ?? 0,
     }))
 
@@ -110,7 +111,7 @@ export class LiveStoreService {
       source: 'registered-catalogs', refreshedAt: new Date().toISOString(), warnings, apps, categories, sources,
       recommendedIds: Object.entries(recommended).map(([id, app]) => app.store_app_id || id),
       registeredStoreCount: stores.length, installedCount: apps.filter((app) => app.installed).length,
-      hostArchitecture: hardware.arch || 'Unknown', availability,
+      hostArchitecture: hardware.arch || t('Unknown'), availability,
     }
   }
 
@@ -118,13 +119,13 @@ export class LiveStoreService {
     const yaml = await apiRequest<string>(`/v2/app_management/apps/${encodeURIComponent(appId)}/compose`, {
       headers: { Accept: 'application/yaml' },
     })
-    if (typeof yaml !== 'string' || !yaml.trim()) throw new Error('The registered catalog did not return Compose YAML.')
+    if (typeof yaml !== 'string' || !yaml.trim()) throw new Error(t('The registered catalog did not return Compose YAML.'))
     try {
       const response = await apiRequest<{ message?: string }>(
         '/v2/app_management/compose?dry_run=true&check_port_conflict=true',
         { method: 'POST', headers: { 'Content-Type': 'application/yaml' }, body: yaml, timeoutMs: 30_000 },
       )
-      return { appId, yaml, message: response.message || 'Compose validation succeeded.' }
+      return { appId, yaml, message: response.message || t('Compose validation succeeded.') }
     } catch (error) {
       throw asComposeError(error)
     }
@@ -136,7 +137,7 @@ export class LiveStoreService {
         '/v2/app_management/compose?check_port_conflict=true',
         { method: 'POST', headers: { 'Content-Type': 'application/yaml' }, body: validation.yaml, timeoutMs: 30_000 },
       )
-      return response.message || 'Application installation started.'
+      return response.message || t('Application installation started.')
     } catch (error) {
       throw asComposeError(error)
     }
@@ -151,9 +152,9 @@ export class LiveStoreService {
     try {
       url = new URL(address.trim())
     } catch {
-      throw new ApiError('Enter the full address of the app source, starting with https://.', 400)
+      throw new ApiError(t('Enter the full address of the app source, starting with https://.'), 400)
     }
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new ApiError('The address must start with https:// or http://.', 400)
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new ApiError(t('The address must start with https:// or http://.'), 400)
     await apiRequest(`/v2/app_management/appstore?url=${encodeURIComponent(url.href)}`, { method: 'POST', timeoutMs: 30_000 })
   }
 

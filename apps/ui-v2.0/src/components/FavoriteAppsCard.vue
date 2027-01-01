@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import AppLogo from './AppLogo.vue'
 import type { FavoriteApp } from '@/types/dashboard'
 
@@ -14,8 +15,8 @@ defineProps<{
 <template>
   <article class="ui-card apps-card" aria-labelledby="apps-title">
     <div class="ui-card-head">
-      <h2 id="apps-title">{{ restricted ? 'Apps' : 'Favourite apps' }}</h2>
-      <a v-if="!restricted" class="ui-button" href="/ui-v2/#/apps">All apps</a>
+      <h2 id="apps-title">{{ restricted ? t('Apps') : t('Favourite apps') }}</h2>
+      <a v-if="!restricted" class="ui-button" href="/ui-v2/#/apps">{{ t('All apps') }}</a>
     </div>
     <div v-if="available && apps.length" class="app-tiles">
       <a
@@ -28,7 +29,7 @@ defineProps<{
         :tabindex="app.url ? 0 : -1"
         target="_blank"
         rel="noopener noreferrer"
-        :title="app.url ? `Open ${app.name}` : `${app.name} has no address to open`"
+        :title="app.url ? t('Open {name}', { name: app.name }) : t('{name} has no address to open', { name: app.name })"
         @click="!app.url && $event.preventDefault()"
       >
         <span class="app-tile-icon" :style="{ '--app-color': app.color }">
@@ -37,10 +38,10 @@ defineProps<{
         <span class="app-tile-name">{{ app.name }}</span>
       </a>
     </div>
-    <p v-else-if="available" class="ui-empty">{{ filterActive ? 'No running app matches this filter.' : restricted ? 'No app is running yet.' : 'No app is running yet. Install one from the App Store.' }}</p>
+    <p v-else-if="available" class="ui-empty">{{ filterActive ? t('No running app matches this filter.') : restricted ? t('No app is running yet.') : t('No app is running yet. Install one from the App Store.') }}</p>
     <div v-else class="ui-empty" role="status">
-      <strong>The app list did not load</strong>
-      <span>Favourite apps appear here once it does.</span>
+      <strong>{{ t('The app list did not load') }}</strong>
+      <span>{{ t('Favourite apps appear here once it does.') }}</span>
     </div>
   </article>
 </template>

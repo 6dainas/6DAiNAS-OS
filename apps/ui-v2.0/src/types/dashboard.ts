@@ -40,6 +40,8 @@ export interface Metric {
 }
 
 export interface HealthCheck {
+  /** What is measured. The texts are translated, so the code never reads it from them. */
+  topic: 'apps' | 'temperature' | 'memory' | 'storage'
   /** The whole finding in one line, as "Needs attention" lists it. */
   label: string
   /** What is checked and its reading, for the health card's two columns. */
@@ -73,6 +75,8 @@ export interface Insight {
   title: string
   description: string
   action: string
+  /** It asks for something to be done, so it is listed under Needs attention. */
+  needsReview?: boolean
   tone: 'violet' | 'blue'
   icon: IconName
 }
@@ -95,6 +99,7 @@ export interface DashboardSnapshot {
   warnings: string[]
   userName: string
   notificationCount: number
+  /** Empty when the NAS does not report it. */
   version: string
   metrics: Metric[]
   health: {
@@ -116,6 +121,7 @@ export interface DashboardSnapshot {
   insights: Insight[]
   quickActions: QuickAction[]
   systemInsights: SystemInsight[]
+  /** Empty when the NAS does not report it. */
   uptime: string
   lanAddress: string
 }

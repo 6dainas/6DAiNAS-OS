@@ -1,4 +1,5 @@
 import { ApiError, apiRequest } from './http'
+import { t } from '@/i18n'
 
 /**
  * Links to other web pages, kept per account (#225). The classic home screen
@@ -58,7 +59,7 @@ async function readStored(): Promise<StoredLink[]> {
   }
   if (data === undefined || data === null || data === '') return []
   // Writing over a list that can't be read would lose it.
-  if (!Array.isArray(data)) throw new ApiError('The saved links can’t be read.', 502)
+  if (!Array.isArray(data)) throw new ApiError(t('The saved links can’t be read.'), 502)
   return data.filter((item): item is StoredLink => Boolean(item) && typeof item === 'object').map(currentShape)
 }
 
@@ -86,14 +87,14 @@ class LiveLinksService implements LinksService {
   async save(link: { name: string; address: string; icon: string }, previousName?: string): Promise<AppLink[]> {
     const name = link.name.trim()
     const icon = link.icon.trim()
-    if (!name) throw new ApiError('Give the link a name.', 400)
+    if (!name) throw new ApiError(t('Give the link a name.'), 400)
     const url = webAddress(link.address)
-    if (!url) throw new ApiError('Enter a complete address that starts with http:// or https://.', 400)
-    if (icon && !webAddress(icon)) throw new ApiError('The icon address must start with http:// or https://.', 400)
+    if (!url) throw new ApiError(t('Enter a complete address that starts with http:// or https://.'), 400)
+    if (icon && !webAddress(icon)) throw new ApiError(t('The icon address must start with http:// or https://.'), 400)
 
     const stored = await readStored()
     // The classic UI tells links apart by name alone.
-    if (name !== previousName && stored.some((item) => item.name === name)) throw new ApiError(`There is already a link called ${name}.`, 409)
+    if (name !== previousName && stored.some((item) => item.name === name)) throw new ApiError(t('There is already a link called {name}.', { name }), 409)
     const next: StoredLink = { name, hostname: link.address.trim(), icon, app_type: 'LinkApp', status: 'running' }
     const index = previousName === undefined ? -1 : stored.findIndex((item) => item.name === previousName)
     if (index < 0) return writeStored([...stored, next])

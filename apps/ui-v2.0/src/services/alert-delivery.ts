@@ -1,4 +1,5 @@
 import { ApiError, apiRequest } from './http'
+import { t } from '@/i18n'
 
 /**
  * Alerts by webhook and email (services/user-service, route/v1/alerts.go), for admins:
@@ -48,7 +49,7 @@ type DeliveryResponse = {
 function parse(response: DeliveryResponse): AlertDelivery {
   const data = response?.data
   if (!data?.webhook || !data.email || !data.status?.webhook || !data.status.email) {
-    throw new ApiError('The alert settings response was not recognised.', 502, response)
+    throw new ApiError(t('The alert settings response was not recognised.'), 502, response)
   }
   return {
     settings: {

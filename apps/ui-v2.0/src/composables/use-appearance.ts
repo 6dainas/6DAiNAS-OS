@@ -1,4 +1,5 @@
 import { reactive, readonly, ref } from 'vue'
+import { t } from '@/i18n'
 
 /**
  * Appearance settings for UI 2.0: theme, background, glass, edge glow, corners,
@@ -8,39 +9,39 @@ import { reactive, readonly, ref } from 'vue'
  */
 
 export const THEMES = [
-  { id: 'silver', name: 'Silver Glass', note: 'Neutral frosted glass. The default.', available: true },
-  { id: 'arctic', name: 'Arctic Glass', note: 'Slate with a cyan accent.', available: true },
-  { id: 'violet', name: 'Violet Nebula', note: 'Deep indigo, violet accent.', available: true },
-  { id: 'emerald', name: 'Emerald Circuit', note: 'Dark teal, green accent.', available: true },
+  { id: 'silver', name: t('Silver Glass'), note: t('Neutral frosted glass. The default.'), available: true },
+  { id: 'arctic', name: t('Arctic Glass'), note: t('Slate with a cyan accent.'), available: true },
+  { id: 'violet', name: t('Violet Nebula'), note: t('Deep indigo, violet accent.'), available: true },
+  { id: 'emerald', name: t('Emerald Circuit'), note: t('Dark teal, green accent.'), available: true },
   // The pages still carry dark-only colours. Daylight opens once they are rebuilt.
-  { id: 'day', name: 'Daylight', note: 'Light frosted glass. Opens when the pages are rebuilt.', available: false },
+  { id: 'day', name: t('Daylight'), note: t('Light frosted glass. Opens when the pages are rebuilt.'), available: false },
 ] as const
 
 export const WALLPAPERS = [
-  { id: 'black', name: 'Plain black', kind: 'Default' },
-  { id: 'gray', name: 'Plain gray', kind: 'Plain' },
-  { id: 'ribbons', name: 'Ribbons', kind: 'Wallpaper' },
-  { id: 'aurora', name: 'Aurora', kind: 'Wallpaper' },
-  { id: 'dunes', name: 'Dunes', kind: 'Wallpaper' },
-  { id: 'grid', name: 'Grid', kind: 'Wallpaper' },
-  { id: 'night', name: 'Night sky', kind: 'Wallpaper' },
+  { id: 'black', name: t('Plain black'), kind: t('Default') },
+  { id: 'gray', name: t('Plain gray'), kind: t('Plain') },
+  { id: 'ribbons', name: t('Ribbons'), kind: t('Wallpaper') },
+  { id: 'aurora', name: t('Aurora'), kind: t('Wallpaper') },
+  { id: 'dunes', name: t('Dunes'), kind: t('Wallpaper') },
+  { id: 'grid', name: t('Grid'), kind: t('Wallpaper') },
+  { id: 'night', name: t('Night sky'), kind: t('Wallpaper') },
 ] as const
 
 export const GLOW_PATTERNS = [
-  { id: 'corners', name: 'Corners' },
-  { id: 'rim', name: 'Full rim' },
-  { id: 'top', name: 'Top light' },
-  { id: 'pulse', name: 'Pulse' },
+  { id: 'corners', name: t('Corners') },
+  { id: 'rim', name: t('Full rim') },
+  { id: 'top', name: t('Top light') },
+  { id: 'pulse', name: t('Pulse') },
 ] as const
 
 export const GLOW_COLORS = [
-  { value: 'theme', name: 'Theme colour' },
-  { value: '#ffffff', name: 'White' },
-  { value: '#ff9ecb', name: 'Pink' },
-  { value: '#6fe6fa', name: 'Cyan' },
-  { value: '#b6a5ff', name: 'Violet' },
-  { value: '#5ff0b5', name: 'Green' },
-  { value: '#ffc56b', name: 'Amber' },
+  { value: 'theme', name: t('Theme colour') },
+  { value: '#ffffff', name: t('White') },
+  { value: '#ff9ecb', name: t('Pink') },
+  { value: '#6fe6fa', name: t('Cyan') },
+  { value: '#b6a5ff', name: t('Violet') },
+  { value: '#5ff0b5', name: t('Green') },
+  { value: '#ffc56b', name: t('Amber') },
 ] as const
 
 export type ThemeId = typeof THEMES[number]['id']
@@ -152,9 +153,9 @@ export function appearanceProperties(appearance: Appearance): Record<string, str
   const solid = appearance.glass === 'solid'
   const custom = appearance.glowColor !== 'theme'
   return {
-    '--glass-blur': `${solid ? 0 : appearance.blur}px`,
+    '--glass-blur': t('{blur}px', { blur: solid ? 0 : appearance.blur }),
     '--glass-alpha': solid ? null : String(effectiveOpacity(appearance) / 100),
-    '--radius-base': `${appearance.radius}px`,
+    '--radius-base': t('{radius}px', { radius: appearance.radius }),
     '--glow-strength': String(appearance.glow ? appearance.glowStrength / 100 : 0),
     '--rim-2': custom ? appearance.glowColor : null,
     '--glow': custom ? `color-mix(in srgb, ${appearance.glowColor} 46%, transparent)` : null,

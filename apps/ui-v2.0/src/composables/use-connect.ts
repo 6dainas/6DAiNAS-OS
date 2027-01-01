@@ -1,6 +1,7 @@
 import { computed, readonly, ref } from 'vue'
 import { connectService } from '@/services/connect'
 import type { ConnectSnapshot } from '@/types/connect'
+import { t } from '@/i18n'
 
 const snapshot = ref<ConnectSnapshot | null>(null)
 const loading = ref(false)
@@ -16,7 +17,7 @@ async function refreshConnect(silent = false): Promise<void> {
   error.value = null
   inFlight = connectService.getSnapshot()
     .then((next) => { snapshot.value = next })
-    .catch((reason: unknown) => { error.value = reason instanceof Error ? reason.message : 'Unable to load connection observations.' })
+    .catch((reason: unknown) => { error.value = reason instanceof Error ? reason.message : t('Unable to load connection observations.') })
     .finally(() => { loading.value = false; refreshing.value = false; inFlight = null })
   return inFlight
 }

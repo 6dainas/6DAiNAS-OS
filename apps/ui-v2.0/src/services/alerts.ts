@@ -1,5 +1,6 @@
 import { ApiError, apiRequest } from './http'
 import type { AlertCategory, AlertsSnapshot, AlertSeverity, SystemAlert } from '@/types/alerts'
+import { t } from '@/i18n'
 
 interface ApiEnvelope<T> {
   data: T
@@ -116,34 +117,34 @@ function eventTitle(event: StoredEvent, propertyMap: Record<string, string>): st
   if (title?.startsWith('{')) {
     try {
       const parsed = JSON.parse(title) as Record<string, string>
-      return parsed.en_us || parsed.en_US || Object.values(parsed).find(Boolean) || humanize(event.name || 'Event')
+      return parsed.en_us || parsed.en_US || Object.values(parsed).find(Boolean) || humanize(event.name || t('Event'))
     } catch { /* fall through */ }
   }
-  return title || propertyMap.title || propertyMap['app:name'] || propertyMap['docker:container:name'] || humanize(event.name || 'System event')
+  return title || propertyMap.title || propertyMap['app:name'] || propertyMap['docker:container:name'] || humanize(event.name || t('System event'))
 }
 
 function eventMessage(event: StoredEvent, propertyMap: Record<string, string>): string {
   return propertyMap['casaos-ui:message-1']
     || propertyMap.message
-    || `${event.source_id || event.sourceID || 'Local service'} reported ${humanize(event.name || 'an event').toLocaleLowerCase()}.`
+    || t('{source} reported {event}.', { source: event.source_id || event.sourceID || t('Local service'), event: humanize(event.name || t('an event')).toLocaleLowerCase() })
 }
 
 function appTitle(app: AppGridItem): string {
-  return app.title?.en_us || app.title?.en_US || Object.values(app.title ?? {}).find(Boolean) || app.name || 'Application'
+  return app.title?.en_us || app.title?.en_US || Object.values(app.title ?? {}).find(Boolean) || app.name || t('Application')
 }
 
 function updateTitle(update: UpgradableApp): string {
-  if (!update.title) return update.store_app_id || 'Application'
+  if (!update.title) return update.store_app_id || t('Application')
   try {
     const parsed = JSON.parse(update.title) as Record<string, string>
-    return parsed.en_us || parsed.en_US || Object.values(parsed).find(Boolean) || update.store_app_id || 'Application'
+    return parsed.en_us || parsed.en_US || Object.values(parsed).find(Boolean) || update.store_app_id || t('Application')
   } catch { return update.title }
 }
 
 function unwrap<T>(result: PromiseSettledResult<T>, label: string, warnings: string[], fallback: T): T {
   if (result.status === 'fulfilled') return result.value
   if (result.reason instanceof ApiError && result.reason.status === 401) throw result.reason
-  warnings.push(`${label} is temporarily unavailable.`)
+  warnings.push(t('{label} is temporarily unavailable.', { label }))
   return fallback
 }
 
@@ -167,13 +168,13 @@ export class LiveAlertsService implements AlertsService {
       applicationStates: results[3].status === 'fulfilled',
       applicationUpdates: results[4].status === 'fulfilled',
     }
-    const events = unwrap(results[0], 'Stored events', warnings, [])
-    const utilization = unwrap(results[1], 'System metrics', warnings, { data: {} }).data
-    const storageGroups = unwrap(results[2], 'Storage metrics', warnings, { data: [] }).data ?? []
-    const apps = unwrap(results[3], 'Application states', warnings, { data: [] }).data ?? []
-    const updates = unwrap(results[4], 'Application updates', warnings, { data: [] }).data ?? []
+    const events = unwrap(results[0], t('Stored events'), warnings, [])
+    const utilization = unwrap(results[1], t('System metrics'), warnings, { data: {} }).data
+    const storageGroups = unwrap(results[2], t('Storage metrics'), warnings, { data: [] }).data ?? []
+    const apps = unwrap(results[3], t('Application states'), warnings, { data: [] }).data ?? []
+    const updates = unwrap(results[4], t('Application updates'), warnings, { data: [] }).data ?? []
 
-    const diskProblems = unwrap(results[5], 'Disk health', warnings, { data: [] }).data ?? []
+    const diskProblems = unwrap(results[5], t('Disk health'), warnings, { data: [] }).data ?? []
 
     const storedAlerts: SystemAlert[] = events.map((event, index) => {
       const propertyMap = properties(event.properties)
@@ -204,41 +205,41 @@ export class LiveAlertsService implements AlertsService {
     const storagePercent = storageTotal > 0 ? Math.round(storageUsed / storageTotal * 100) : 0
 
     if (availability.systemMetrics && temperature >= 75) derived.push({
-      id: 'current-cpu-temperature', title: 'High CPU temperature',
-      message: `Current CPU temperature is ${temperature.toFixed(0)}°C. The warning threshold is 75°C.`,
+      id: 'current-cpu-temperature', title: t('High CPU temperature'),
+      message: t('Current CPU temperature is {temperature}°C. The warning threshold is 75°C.', { temperature: temperature.toFixed(0) }),
       severity: temperature >= 85 ? 'critical' : 'warning', category: 'system', timestamp,
       source: 'derived-current', dismissible: false,
     })
     if (availability.systemMetrics && memoryPercent >= 80) derived.push({
-      id: 'current-memory-usage', title: 'High memory usage',
-      message: `Memory usage is currently ${memoryPercent.toFixed(0)}%.`,
+      id: 'current-memory-usage', title: t('High memory usage'),
+      message: t('Memory usage is currently {percent}%.', { percent: memoryPercent.toFixed(0) }),
       severity: memoryPercent >= 90 ? 'critical' : 'warning', category: 'system', timestamp,
       source: 'derived-current', dismissible: false,
     })
     if (availability.storageMetrics && storagePercent >= 80) derived.push({
-      id: 'current-storage-capacity', title: 'Storage capacity warning',
-      message: `Mounted storage is currently ${storagePercent}% used.`,
+      id: 'current-storage-capacity', title: t('Storage capacity warning'),
+      message: t('Mounted storage is currently {percent}% used.', { percent: storagePercent }),
       severity: storagePercent >= 90 ? 'critical' : 'warning', category: 'storage', timestamp,
       source: 'derived-current', dismissible: false,
     })
     for (const problem of diskProblems) derived.push({
-      id: problem.id || 'disk-health', title: problem.title || 'Disk needs attention',
-      message: problem.message || 'The scheduled health check found a problem with a disk.',
+      id: problem.id || 'disk-health', title: problem.title || t('Disk needs attention'),
+      message: problem.message || t('The scheduled health check found a problem with a disk.'),
       severity: problem.severity === 'critical' ? 'critical' : 'warning', category: 'storage',
       timestamp: eventTimestamp(problem.since), source: 'derived-current', dismissible: false,
     })
     // The same failure without details: only when the check has not named the disk.
     if (availability.systemMetrics && utilization.sys_disk?.health === false && !diskProblems.length) derived.push({
-      id: 'current-system-disk-health', title: 'Disk health warning',
-      message: 'A disk reports that it is failing. See Storage, Drives and health.',
+      id: 'current-system-disk-health', title: t('Disk health warning'),
+      message: t('A disk reports that it is failing. See Storage, Drives and health.'),
       severity: 'critical', category: 'storage', timestamp, source: 'derived-current', dismissible: false,
     })
 
     for (const app of (availability.applicationStates ? apps : []).filter((item) => ['restarting', 'dead', 'unknown'].includes(item.status || ''))) {
       derived.push({
         id: `current-app-${app.name || appTitle(app)}`,
-        title: `${appTitle(app)} needs attention`,
-        message: `The application is currently reporting the ${app.status || 'unknown'} state.`,
+        title: t('{app} needs attention', { app: appTitle(app) }),
+        message: t('The application is currently reporting the {status} state.', { status: app.status || 'unknown' }),
         severity: app.status === 'dead' ? 'critical' : 'warning', category: 'applications', timestamp,
         source: 'derived-current', dismissible: false,
       })
@@ -246,8 +247,8 @@ export class LiveAlertsService implements AlertsService {
     for (const update of availability.applicationUpdates ? updates : []) {
       derived.push({
         id: `current-update-${update.store_app_id || updateTitle(update)}`,
-        title: `${updateTitle(update)} update available`,
-        message: update.version ? `Version ${update.version} is available from a registered app store.` : 'An update is available from a registered app store.',
+        title: t('{update} update available', { update: updateTitle(update) }),
+        message: update.version ? t('Version {version} is available from a registered app store.', { version: update.version }) : t('An update is available from a registered app store.'),
         severity: 'info', category: 'applications', timestamp, source: 'derived-current', dismissible: false,
       })
     }

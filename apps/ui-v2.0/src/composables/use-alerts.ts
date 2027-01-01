@@ -1,6 +1,7 @@
 import { computed, readonly, ref } from 'vue'
 import { alertsService } from '@/services/alerts'
 import type { AlertsSnapshot } from '@/types/alerts'
+import { t } from '@/i18n'
 
 const snapshot = ref<AlertsSnapshot | null>(null)
 const loading = ref(false)
@@ -16,7 +17,7 @@ async function refreshAlerts(silent = false): Promise<void> {
   error.value = null
   requestInFlight = alertsService.getSnapshot()
     .then((next) => { snapshot.value = next })
-    .catch((reason: unknown) => { error.value = reason instanceof Error ? reason.message : 'Unable to load alerts.' })
+    .catch((reason: unknown) => { error.value = reason instanceof Error ? reason.message : t('Unable to load alerts.') })
     .finally(() => { loading.value = false; refreshing.value = false; requestInFlight = null })
   return requestInFlight
 }

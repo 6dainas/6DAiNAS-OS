@@ -1,6 +1,7 @@
 import { computed, readonly, ref } from 'vue'
 import { analyticsService } from '@/services/analytics'
 import type { AnalyticsPoint, AnalyticsSample } from '@/types/analytics'
+import { t } from '@/i18n'
 
 const sample = ref<AnalyticsSample | null>(null)
 const history = ref<AnalyticsPoint[]>([])
@@ -20,7 +21,7 @@ async function refreshAnalytics(silent = false): Promise<void> {
       sample.value = next
       history.value = [...history.value, next.point].slice(-120)
     })
-    .catch((reason: unknown) => { error.value = reason instanceof Error ? reason.message : 'Unable to load analytics.' })
+    .catch((reason: unknown) => { error.value = reason instanceof Error ? reason.message : t('Unable to load analytics.') })
     .finally(() => { loading.value = false; refreshing.value = false; inFlight = null })
   return inFlight
 }

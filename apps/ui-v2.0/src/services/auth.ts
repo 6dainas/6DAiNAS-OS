@@ -1,6 +1,7 @@
 import { computed, readonly, ref } from 'vue'
 import { apiRequest, ApiError, saveTokens } from './http'
 import { tokenStore } from './token-store'
+import { t } from '@/i18n'
 
 interface ApiEnvelope<T> {
   success: number
@@ -37,7 +38,7 @@ async function login(username: string, password: string): Promise<AuthUser> {
   })
 
   if (response.success !== 200 || !response.data?.token?.access_token) {
-    throw new ApiError(response.message || 'Unable to sign in.', 400, response)
+    throw new ApiError(response.message || t('Unable to sign in.'), 400, response)
   }
 
   saveTokens({

@@ -1,5 +1,6 @@
 import { ApiError, apiRequest } from './http'
 import type { NetworkAdapter, NetworkSnapshot, PublishedService } from '@/types/network'
+import { t } from '@/i18n'
 
 interface ApiEnvelope<T> { data: T }
 interface AdapterPayload {
@@ -34,7 +35,7 @@ function numeric(value: unknown): number {
 
 function localizedTitle(item: AppGridItem): string {
   const title = item.title ?? {}
-  return title.en_us || title.en_US || Object.values(title).find(Boolean) || item.name || 'Application'
+  return title.en_us || title.en_US || Object.values(title).find(Boolean) || item.name || t('Application')
 }
 
 function validPort(value: unknown): number | undefined {
@@ -52,7 +53,7 @@ function launchUrl(item: AppGridItem, port: number): string {
 function unwrap<T>(result: PromiseSettledResult<T>, label: string, warnings: string[], fallback: T): T {
   if (result.status === 'fulfilled') return result.value
   if (result.reason instanceof ApiError && result.reason.status === 401) throw result.reason
-  warnings.push(`${label} is temporarily unavailable.`)
+  warnings.push(t('{label} is temporarily unavailable.', { label }))
   return fallback
 }
 
@@ -71,9 +72,9 @@ export class LiveNetworkService {
       applications: results[2].status === 'fulfilled',
     }
     const warnings: string[] = []
-    const utilization = unwrap(results[0], 'Network counters', warnings, { data: {} }).data
-    const gatewayPort = validPort(unwrap(results[1], 'Gateway port', warnings, { data: 0 }).data) ?? 0
-    const apps = unwrap(results[2], 'Published application services', warnings, { data: [] }).data ?? []
+    const utilization = unwrap(results[0], t('Network counters'), warnings, { data: {} }).data
+    const gatewayPort = validPort(unwrap(results[1], t('Gateway port'), warnings, { data: 0 }).data) ?? 0
+    const apps = unwrap(results[2], t('Published application services'), warnings, { data: [] }).data ?? []
 
     const adapters: NetworkAdapter[] = (utilization.net ?? []).map((adapter, index) => {
       const id = adapter.name || `adapter-${index}`
@@ -86,7 +87,7 @@ export class LiveNetworkService {
       const receivedPerSecond = seconds ? Math.max(0, (bytesReceived - previous!.received) / seconds) : 0
       this.counters.set(id, { timestamp, sent: bytesSent, received: bytesReceived })
       return {
-        id, name: adapter.name || `Adapter ${index + 1}`, state: adapter.state || 'unknown',
+        id, name: adapter.name || t('Adapter {index}', { index: index + 1 }), state: adapter.state || 'unknown',
         bytesSent, bytesReceived, packetsSent: numeric(adapter.packetsSent),
         packetsReceived: numeric(adapter.packetsRecv), sentPerSecond, receivedPerSecond,
         errors: numeric(adapter.errin) + numeric(adapter.errout),
@@ -96,7 +97,7 @@ export class LiveNetworkService {
 
     const publishedServices: PublishedService[] = []
     if (gatewayPort) publishedServices.push({
-      id: '6dainas-gateway', name: '6DAiNAS-OS Gateway', port: gatewayPort,
+      id: '6dainas-gateway', name: t('6DAiNAS-OS Gateway'), port: gatewayPort,
       protocol: 'HTTP', source: 'gateway', state: 'running',
       launchUrl: `${window.location.protocol}//${window.location.hostname}:${gatewayPort}/`,
     })

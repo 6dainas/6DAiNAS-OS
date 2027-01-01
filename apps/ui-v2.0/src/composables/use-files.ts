@@ -1,6 +1,7 @@
 import { computed, readonly, ref } from 'vue'
 import { filesService } from '@/services/files'
 import type { FileSnapshot } from '@/types/files'
+import { t } from '@/i18n'
 
 const snapshot = ref<FileSnapshot | null>(null)
 const loading = ref(false)
@@ -17,7 +18,7 @@ async function refreshFiles(path = snapshot.value?.currentPath || '/DATA', silen
     const next = await filesService.getSnapshot(path)
     if (sequence === requestSequence) snapshot.value = next
   } catch (reason) {
-    if (sequence === requestSequence) error.value = reason instanceof Error ? reason.message : 'Unable to load local files.'
+    if (sequence === requestSequence) error.value = reason instanceof Error ? reason.message : t('Unable to load local files.')
   } finally {
     if (sequence === requestSequence) { loading.value = false; refreshing.value = false }
   }

@@ -1,4 +1,5 @@
 import { ApiError, apiRequest } from './http'
+import { t } from '@/i18n'
 
 /**
  * The signed-in user's own profile (services/user-service, route/v1.go):
@@ -37,7 +38,7 @@ function text(value: unknown): string {
 
 export function parseProfile(value: unknown): AccountProfile {
   if (!isRecord(value) || typeof value.id !== 'number' || typeof value.username !== 'string' || !value.username) {
-    throw new ApiError('The account response was not recognised.', 502, value)
+    throw new ApiError(t('The account response was not recognised.'), 502, value)
   }
   return {
     id: value.id,
@@ -50,18 +51,18 @@ export function parseProfile(value: unknown): AccountProfile {
 }
 
 function unwrapEnvelope(payload: unknown): unknown {
-  if (!isRecord(payload)) throw new ApiError('The account response was not recognised.', 502, payload)
+  if (!isRecord(payload)) throw new ApiError(t('The account response was not recognised.'), 502, payload)
   if (payload.success !== 200) {
-    throw new ApiError(text(payload.message) || 'The account service rejected the request.', 400, payload)
+    throw new ApiError(text(payload.message) || t('The account service rejected the request.'), 400, payload)
   }
   return payload.data
 }
 
 function friendlyUpdateError(error: unknown): Error {
-  if (!(error instanceof ApiError)) return error instanceof Error ? error : new Error('Unable to save the profile.')
+  if (!(error instanceof ApiError)) return error instanceof Error ? error : new Error(t('Unable to save the profile.'))
   const message = isRecord(error.payload) ? text(error.payload.message) : ''
-  if (/exist/i.test(message)) return new ApiError('That username is already taken.', error.status, error.payload)
-  if (/param/i.test(message)) return new ApiError('The username is too long.', error.status, error.payload)
+  if (/exist/i.test(message)) return new ApiError(t('That username is already taken.'), error.status, error.payload)
+  if (/param/i.test(message)) return new ApiError(t('The username is too long.'), error.status, error.payload)
   return error
 }
 
@@ -88,7 +89,7 @@ const PNG_DATA_URL = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/
  * on bytes it cannot decode, so only a canvas-encoded PNG is ever sent.
  */
 export async function uploadAvatar(pngDataUrl: string): Promise<AccountProfile> {
-  if (!PNG_DATA_URL.test(pngDataUrl)) throw new Error('The avatar must be encoded as a PNG image.')
+  if (!PNG_DATA_URL.test(pngDataUrl)) throw new Error(t('The avatar must be encoded as a PNG image.'))
   const payload = await apiRequest<unknown>('/v1/users/avatar', { method: 'PUT', body: JSON.stringify({ file: pngDataUrl }) })
   return parseProfile(unwrapEnvelope(payload))
 }
@@ -96,31 +97,31 @@ export async function uploadAvatar(pngDataUrl: string): Promise<AccountProfile> 
 export async function fetchAvatar(): Promise<Blob> {
   const blob = await apiRequest<unknown>('/v1/users/avatar', { responseType: 'blob' })
   if (!(blob instanceof Blob) || (blob.type && !blob.type.startsWith('image/'))) {
-    throw new ApiError('The avatar response was not an image.', 502)
+    throw new ApiError(t('The avatar response was not an image.'), 502)
   }
   return blob
 }
 
 /** Reads a chosen file and re-encodes it as a centred square PNG. */
 export async function imageFileToAvatarPng(file: File): Promise<string> {
-  if (!file.type.startsWith('image/')) throw new Error('Choose an image file (PNG, JPEG, GIF or WebP).')
-  if (file.size > AVATAR_MAX_UPLOAD_BYTES) throw new Error('Choose an image smaller than 5 MB.')
+  if (!file.type.startsWith('image/')) throw new Error(t('Choose an image file (PNG, JPEG, GIF or WebP).'))
+  if (file.size > AVATAR_MAX_UPLOAD_BYTES) throw new Error(t('Choose an image smaller than 5 MB.'))
 
   const sourceUrl = URL.createObjectURL(file)
   try {
     const image = await new Promise<HTMLImageElement>((resolve, reject) => {
       const element = new Image()
       element.onload = () => resolve(element)
-      element.onerror = () => reject(new Error('That image could not be read.'))
+      element.onerror = () => reject(new Error(t('That image could not be read.')))
       element.src = sourceUrl
     })
     const side = Math.min(image.naturalWidth, image.naturalHeight)
-    if (!side) throw new Error('That image could not be read.')
+    if (!side) throw new Error(t('That image could not be read.'))
     const canvas = document.createElement('canvas')
     canvas.width = AVATAR_OUTPUT_SIZE
     canvas.height = AVATAR_OUTPUT_SIZE
     const context = canvas.getContext('2d')
-    if (!context) throw new Error('This browser cannot prepare the image.')
+    if (!context) throw new Error(t('This browser cannot prepare the image.'))
     context.drawImage(
       image,
       (image.naturalWidth - side) / 2,

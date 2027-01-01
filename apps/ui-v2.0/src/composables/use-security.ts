@@ -1,6 +1,7 @@
 import { computed, readonly, ref } from 'vue'
 import { DEFAULT_SECURITY_ATTACK_FILTERS, securityService } from '@/services/security'
 import type { SecurityAttackFilters, SecuritySnapshot } from '@/types/security'
+import { t } from '@/i18n'
 
 const snapshot = ref<SecuritySnapshot | null>(null)
 const loading = ref(false)
@@ -18,7 +19,7 @@ async function refreshSecurity(silent = false): Promise<void> {
   error.value = null
   inFlight = securityService.getSnapshot(attackFilters.value)
     .then((next) => { snapshot.value = next })
-    .catch((reason: unknown) => { error.value = reason instanceof Error ? reason.message : 'Unable to load security posture.' })
+    .catch((reason: unknown) => { error.value = reason instanceof Error ? reason.message : t('Unable to load security posture.') })
     .finally(() => {
       loading.value = false
       refreshing.value = false

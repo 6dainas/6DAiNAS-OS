@@ -28,7 +28,7 @@
 .storage-unused strong { color: var(--text); }
 .storage-drives { padding: 4px; overflow-x: auto; }
 .storage-drive-name { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
-.storage-drive-name > span { display: grid; gap: 1px; min-width: 0; text-align: left; }
+.storage-drive-name > span { display: grid; gap: 1px; min-width: 0; text-align: var(--start); }
 .storage-drive-name strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 .storage-drive-name code { color: var(--text-muted); font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; }
 .storage-health { min-width: 0; }

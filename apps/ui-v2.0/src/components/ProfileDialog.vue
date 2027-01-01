@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import { ImageUp, LoaderCircle, UserRoundPen, X } from '@lucide/vue'
 import { useModalFocus } from '@/composables/use-modal-focus'
@@ -63,7 +64,7 @@ async function chooseFile(event: Event): Promise<void> {
   try {
     pendingAvatar.value = await imageFileToAvatarPng(file)
   } catch (reason) {
-    imageError.value = reason instanceof Error ? reason.message : 'That image could not be used.'
+    imageError.value = reason instanceof Error ? reason.message : t('That image could not be used.')
   } finally {
     preparingImage.value = false
   }
@@ -73,11 +74,11 @@ async function save(): Promise<void> {
   error.value = ''
   if (!props.profile) return
   if (usernameError.value) {
-    error.value = `Username: ${usernameError.value}`
+    error.value = t('Username: {usernameError}', { usernameError: usernameError.value })
     return
   }
   if (nicknameCleared.value) {
-    error.value = 'The display name can be changed but not removed.'
+    error.value = t('The display name can be changed but not removed.')
     return
   }
 
@@ -97,7 +98,7 @@ async function save(): Promise<void> {
     saving.value = false
     emit('close')
   } catch (reason) {
-    error.value = reason instanceof Error ? reason.message : 'Unable to save the profile.'
+    error.value = reason instanceof Error ? reason.message : t('Unable to save the profile.')
     if (latest !== props.profile) {
       // The avatar was saved before the profile request failed.
       pendingAvatar.value = null
@@ -121,13 +122,13 @@ onBeforeUnmount(() => { pendingAvatar.value = null })
       aria-labelledby="profile-dialog-title"
       tabindex="-1"
     >
-      <button class="app-modal-close" type="button" aria-label="Close dialog" :disabled="saving" @click="close"><X :size="17" /></button>
+      <button class="app-modal-close" type="button" :aria-label="t('Close dialog')" :disabled="saving" @click="close"><X :size="17" /></button>
       <header class="profile-dialog-heading">
         <UserRoundPen :size="22" aria-hidden="true" />
-        <div><p>YOUR ACCOUNT</p><h2 id="profile-dialog-title">Edit profile</h2></div>
+        <div><p>{{ t('YOUR ACCOUNT') }}</p><h2 id="profile-dialog-title">{{ t('Edit profile') }}</h2></div>
       </header>
 
-      <p v-if="!profile" class="profile-hint" role="status">Loading your account details… If this doesn't finish, close the dialog and try again.</p>
+      <p v-if="!profile" class="profile-hint" role="status">{{ t('Loading your account details… If this doesn\'t finish, close the dialog and try again.') }}</p>
       <form v-else class="profile-dialog-form" novalidate @submit.prevent="save">
         <div class="profile-avatar-row">
           <span class="profile-avatar-preview" aria-hidden="true">
@@ -140,25 +141,25 @@ onBeforeUnmount(() => { pendingAvatar.value = null })
               class="sr-only"
               type="file"
               accept="image/png,image/jpeg,image/gif,image/webp"
-              aria-label="Avatar image file"
+              :aria-label="t('Avatar image file')"
               tabindex="-1"
               @change="chooseFile"
             >
             <button class="profile-upload-button" type="button" :disabled="saving || preparingImage" @click="fileInput?.click()">
               <LoaderCircle v-if="preparingImage" :size="15" class="spinning" aria-hidden="true" /><ImageUp v-else :size="15" aria-hidden="true" />
-              {{ pendingAvatar ? 'Choose another image' : 'Upload avatar' }}
+              {{ pendingAvatar ? t('Choose another image') : t('Upload avatar') }}
             </button>
-            <p class="profile-hint">{{ pendingAvatar ? 'Preview: saved when you select Save.' : 'PNG, JPEG, GIF or WebP up to 5 MB. Cropped to a square.' }}</p>
+            <p class="profile-hint">{{ pendingAvatar ? t('Preview: saved when you select Save.') : t('PNG, JPEG, GIF or WebP up to 5 MB. Cropped to a square.') }}</p>
             <p v-if="imageError" class="profile-error" role="alert">{{ imageError }}</p>
           </div>
         </div>
 
         <label>
-          <span>Display name</span>
+          <span>{{ t('Display name') }}</span>
           <input v-model="nickname" data-modal-initial-focus type="text" maxlength="64" autocomplete="nickname" :disabled="saving">
         </label>
         <label>
-          <span>Username</span>
+          <span>{{ t('Username') }}</span>
           <input
             v-model="username"
             type="text"
@@ -170,15 +171,15 @@ onBeforeUnmount(() => { pendingAvatar.value = null })
             :aria-invalid="Boolean(usernameError)"
             aria-describedby="profile-username-hint"
           >
-          <small id="profile-username-hint" class="profile-hint">Used to sign in. A new username takes effect at your next sign-in.</small>
+          <small id="profile-username-hint" class="profile-hint">{{ t('Used to sign in. A new username takes effect at your next sign-in.') }}</small>
         </label>
 
         <p v-if="error" class="profile-error" role="alert">{{ error }}</p>
 
         <footer class="app-modal-actions">
-          <button type="button" :disabled="saving" @click="close">Cancel</button>
+          <button type="button" :disabled="saving" @click="close">{{ t('Cancel') }}</button>
           <button type="submit" :disabled="saving || preparingImage || !changed">
-            <LoaderCircle v-if="saving" :size="14" class="spinning" aria-hidden="true" />{{ saving ? 'Saving…' : 'Save' }}
+            <LoaderCircle v-if="saving" :size="14" class="spinning" aria-hidden="true" />{{ saving ? t('Saving…') : t('Save') }}
           </button>
         </footer>
       </form>

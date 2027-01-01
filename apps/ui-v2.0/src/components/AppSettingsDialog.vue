@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, ref, watch } from 'vue'
 import { AlertTriangle, Download, RefreshCw, Trash2, X } from '@lucide/vue'
 import { useModalFocus } from '@/composables/use-modal-focus'
@@ -32,9 +33,9 @@ const portProblems = computed(() => {
   const found = issues.value
   if (!found) return []
   return [
-    found.portsInUse.tcp.length ? `TCP ports already in use: ${found.portsInUse.tcp.join(', ')}` : '',
-    found.portsInUse.udp.length ? `UDP ports already in use: ${found.portsInUse.udp.join(', ')}` : '',
-    found.portsOutOfRange.length ? `Ports out of range: ${found.portsOutOfRange.join(', ')}` : '',
+    found.portsInUse.tcp.length ? t('TCP ports already in use: {tcp}', { tcp: found.portsInUse.tcp.join(', ') }) : '',
+    found.portsInUse.udp.length ? t('UDP ports already in use: {udp}', { udp: found.portsInUse.udp.join(', ') }) : '',
+    found.portsOutOfRange.length ? t('Ports out of range: {portsOutOfRange}', { portsOutOfRange: found.portsOutOfRange.join(', ') }) : '',
   ].filter(Boolean)
 })
 
@@ -57,7 +58,7 @@ async function load(app: ManagedApp): Promise<void> {
     original.value = text
     yaml.value = text
   } catch (reason) {
-    if (props.app?.id === app.id) loadError.value = reason instanceof Error ? reason.message : 'The Compose file did not load.'
+    if (props.app?.id === app.id) loadError.value = reason instanceof Error ? reason.message : t('The Compose file did not load.')
   } finally {
     if (props.app?.id === app.id) loading.value = false
   }
@@ -78,7 +79,7 @@ async function check(): Promise<void> {
     checkedYaml.value = text
   } catch (reason) {
     checkedYaml.value = null
-    report(reason, 'The file did not pass the check.')
+    report(reason, t('The file did not pass the check.'))
   } finally {
     phase.value = 'idle'
   }
@@ -95,7 +96,7 @@ async function save(): Promise<void> {
     emit('close')
   } catch (reason) {
     checkedYaml.value = null
-    report(reason, 'The file was not saved.')
+    report(reason, t('The file was not saved.'))
   } finally {
     phase.value = 'idle'
   }
@@ -127,29 +128,29 @@ useModalFocus(computed(() => Boolean(props.app)), dialog, dismiss, {
 <template>
   <div v-if="app" class="ui-dialog-backdrop" role="presentation" @click.self="dismiss">
     <section ref="dialog" class="ui-dialog app-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="app-settings-title">
-      <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" :disabled="busy" data-modal-initial-focus @click="close"><X :size="16" aria-hidden="true" /></button>
-      <h2 id="app-settings-title">Settings · {{ app.name }}</h2>
+      <button class="ui-icon-button ui-dialog-close" type="button" :aria-label="t('Close')" :disabled="busy" data-modal-initial-focus @click="close"><X :size="16" aria-hidden="true" /></button>
+      <h2 id="app-settings-title">{{ t('Settings · {name}', { name: app.name }) }}</h2>
 
       <dl class="app-settings-facts">
         <div>
-          <dt>Version</dt>
+          <dt>{{ t('Version') }}</dt>
           <dd v-if="app.updateAvailable">
-            <span class="ui-pill info">↑ {{ app.updateVersion ? `${app.updateVersion} is ready` : 'A new version is ready' }}</span>
-            <button class="ui-button" type="button" :disabled="busy" @click="emit('update', app)"><RefreshCw :size="14" aria-hidden="true" /> Update now</button>
+            <span class="ui-pill info">↑ {{ app.updateVersion ? t('{updateVersion} is ready', { updateVersion: app.updateVersion }) : t('A new version is ready') }}</span>
+            <button class="ui-button" type="button" :disabled="busy" @click="emit('update', app)"><RefreshCw :size="14" aria-hidden="true" /> {{ t('Update now') }}</button>
           </dd>
-          <dd v-else><span class="ui-pill muted">No update waiting</span></dd>
+          <dd v-else><span class="ui-pill muted">{{ t('No update waiting') }}</span></dd>
         </div>
         <div>
-          <dt>Type</dt>
+          <dt>{{ t('Type') }}</dt>
           <dd>{{ app.category }}</dd>
         </div>
       </dl>
 
       <label class="app-settings-compose">
-        <span>Compose file</span>
-        <textarea v-model="yaml" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off" :disabled="loading || busy || Boolean(loadError)" :placeholder="loading ? 'Loading the Compose file…' : ''" aria-describedby="app-settings-hint"></textarea>
+        <span>{{ t('Compose file') }}</span>
+        <textarea v-model="yaml" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off" :disabled="loading || busy || Boolean(loadError)" :placeholder="loading ? t('Loading the Compose file…') : ''" aria-describedby="app-settings-hint"></textarea>
       </label>
-      <p id="app-settings-hint" class="ui-hint">The NAS checks the file before it can be saved. Saving pulls any new image and applies the file in the background, and the app restarts if what it runs with has changed.</p>
+      <p id="app-settings-hint" class="ui-hint">{{ t('The NAS checks the file before it can be saved. Saving pulls any new image and applies the file in the background, and the app restarts if what it runs with has changed.') }}</p>
 
       <p v-if="loadError" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> <span>{{ loadError }}</span></p>
       <div v-if="failure" class="ui-banner bad app-settings-problem" role="alert">
@@ -159,15 +160,15 @@ useModalFocus(computed(() => Boolean(props.app)), dialog, dismiss, {
           <ul v-if="portProblems.length"><li v-for="problem in portProblems" :key="problem">{{ problem }}</li></ul>
         </span>
       </div>
-      <p v-else-if="checked && changed" class="ui-banner ok" role="status"><span>✓ The file passed the check. It is ready to save.</span></p>
+      <p v-else-if="checked && changed" class="ui-banner ok" role="status"><span>{{ t('✓ The file passed the check. It is ready to save.') }}</span></p>
 
       <div class="ui-dialog-actions app-settings-actions">
-        <button class="ui-button" type="button" :disabled="!original" @click="exportFile"><Download :size="14" aria-hidden="true" /> Export Compose file</button>
-        <button class="ui-button danger" type="button" :disabled="busy" @click="emit('uninstall', app)"><Trash2 :size="14" aria-hidden="true" /> Uninstall…</button>
+        <button class="ui-button" type="button" :disabled="!original" @click="exportFile"><Download :size="14" aria-hidden="true" /> {{ t('Export Compose file') }}</button>
+        <button class="ui-button danger" type="button" :disabled="busy" @click="emit('uninstall', app)"><Trash2 :size="14" aria-hidden="true" /> {{ t('Uninstall…') }}</button>
         <span class="app-settings-spacer"></span>
-        <button class="ui-button" type="button" :disabled="busy" @click="close">{{ changed ? 'Discard and close' : 'Close' }}</button>
-        <button v-if="checked && changed" class="ui-button primary" type="button" :disabled="busy" @click="save">{{ phase === 'saving' ? 'Saving…' : 'Save and apply' }}</button>
-        <button v-else class="ui-button primary" type="button" :disabled="busy || !changed || !yaml.trim()" @click="check">{{ phase === 'checking' ? 'Checking…' : 'Check file' }}</button>
+        <button class="ui-button" type="button" :disabled="busy" @click="close">{{ changed ? t('Discard and close') : t('Close') }}</button>
+        <button v-if="checked && changed" class="ui-button primary" type="button" :disabled="busy" @click="save">{{ phase === 'saving' ? t('Saving…') : t('Save and apply') }}</button>
+        <button v-else class="ui-button primary" type="button" :disabled="busy || !changed || !yaml.trim()" @click="check">{{ phase === 'checking' ? t('Checking…') : t('Check file') }}</button>
       </div>
     </section>
   </div>

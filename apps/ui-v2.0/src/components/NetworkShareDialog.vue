@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { ref } from 'vue'
 import { AlertTriangle, X } from '@lucide/vue'
 import { useModalFocus } from '@/composables/use-modal-focus'
@@ -31,7 +32,7 @@ async function connect(): Promise<void> {
     const connection = await connectService.addRemoteConnection({ host: host.value, username: username.value, password: password.value, port: port.value || undefined })
     emit('connected', connection)
   } catch (reason) {
-    failure.value = reason instanceof Error ? reason.message : 'The connection failed.'
+    failure.value = reason instanceof Error ? reason.message : t('The connection failed.')
   } finally {
     working.value = false
   }
@@ -43,19 +44,19 @@ useModalFocus(ref(true), element, close, { canClose: () => !working.value, initi
 <template>
   <div class="ui-dialog-backdrop" role="presentation" @click.self="close">
     <section ref="element" class="ui-dialog network-share-dialog" role="dialog" aria-modal="true" aria-labelledby="network-share-title" aria-describedby="network-share-description">
-      <button class="ui-icon-button ui-dialog-close" type="button" :disabled="working" aria-label="Close" @click="close"><X :size="16" aria-hidden="true" /></button>
-      <h2 id="network-share-title">Connect to another computer</h2>
-      <p id="network-share-description">Opens the shared folders (SMB) of a computer or NAS on your network in Files. The password is kept on this NAS, so it can connect again after a restart.</p>
+      <button class="ui-icon-button ui-dialog-close" type="button" :disabled="working" :aria-label="t('Close')" @click="close"><X :size="16" aria-hidden="true" /></button>
+      <h2 id="network-share-title">{{ t('Connect to another computer') }}</h2>
+      <p id="network-share-description">{{ t('Opens the shared folders (SMB) of a computer or NAS on your network in Files. The password is kept on this NAS, so it can connect again after a restart.') }}</p>
       <form @submit.prevent="connect">
-        <label class="storage-field"><span>Name or address</span><input v-model="host" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="192.168.1.20" :disabled="working" data-modal-initial-focus></label>
-        <label class="storage-field"><span>User name on that computer</span><input v-model="username" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false" :disabled="working"></label>
-        <label class="storage-field"><span>Password</span><input v-model="password" type="password" autocomplete="new-password" :disabled="working"></label>
-        <label class="storage-field"><span>Port</span><input v-model.number="port" type="number" min="1" max="65535" :disabled="working"></label>
+        <label class="storage-field"><span>{{ t('Name or address') }}</span><input v-model="host" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="192.168.1.20" :disabled="working" data-modal-initial-focus></label>
+        <label class="storage-field"><span>{{ t('User name on that computer') }}</span><input v-model="username" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false" :disabled="working"></label>
+        <label class="storage-field"><span>{{ t('Password') }}</span><input v-model="password" type="password" autocomplete="new-password" :disabled="working"></label>
+        <label class="storage-field"><span>{{ t('Port') }}</span><input v-model.number="port" type="number" min="1" max="65535" :disabled="working"></label>
         <p v-if="failure" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> <span>{{ failure }}</span></p>
-        <p v-if="working" role="status">Connecting. This can take a minute.</p>
+        <p v-if="working" role="status">{{ t('Connecting. This can take a minute.') }}</p>
         <div class="ui-dialog-actions">
-          <button class="ui-button" type="button" :disabled="working" @click="close">Cancel</button>
-          <button class="ui-button primary" type="submit" :disabled="working || !host.trim() || !username.trim()">{{ working ? 'Connecting…' : 'Connect' }}</button>
+          <button class="ui-button" type="button" :disabled="working" @click="close">{{ t('Cancel') }}</button>
+          <button class="ui-button primary" type="submit" :disabled="working || !host.trim() || !username.trim()">{{ working ? t('Connecting…') : t('Connect') }}</button>
         </div>
       </form>
     </section>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
+import { roleName } from '@/utils/roles'
 import { computed, ref, watch } from 'vue'
 import { ChevronDown, ChevronRight, LogOut, PanelLeftClose, PanelLeftOpen, Settings, X } from '@lucide/vue'
 import AppIcon from './AppIcon.vue'
@@ -88,8 +90,8 @@ function toggleEntry(entry: NavigationEntry): void {
 
 <template>
   <div class="navigation-roots">
-    <button v-if="open" class="navigation-backdrop" type="button" aria-label="Close navigation" @click="emit('close')" />
-    <aside ref="panel" class="side-navigation curved-nav" :class="{ open, collapsed }" aria-label="Main navigation" :inert="drawer && !open ? true : undefined">
+    <button v-if="open" class="navigation-backdrop" type="button" :aria-label="t('Close navigation')" @click="emit('close')" />
+    <aside ref="panel" class="side-navigation curved-nav" :class="{ open, collapsed }" :aria-label="t('Main navigation')" :inert="drawer && !open ? true : undefined">
       <svg class="curved-nav-defs" width="0" height="0" aria-hidden="true">
         <defs>
           <clipPath id="nav-curve" clipPathUnits="objectBoundingBox"><path :d="CURVE" /></clipPath>
@@ -111,23 +113,23 @@ function toggleEntry(entry: NavigationEntry): void {
 
       <div class="curved-nav-content">
         <div class="curved-nav-top">
-          <a class="nav-home" href="/ui-v2/#/" aria-label="6DAINAS dashboard">
+          <a class="nav-home" href="/ui-v2/#/" :aria-label="t('6DAINAS dashboard')">
             <span class="nav-chip nav-logo" aria-hidden="true"><img :src="logoUrl" alt=""></span>
-            <strong class="nav-brand nav-label" aria-hidden="true">6DAINAS</strong>
+            <strong class="nav-brand nav-label" aria-hidden="true">{{ t('6DAINAS') }}</strong>
           </a>
           <button
             class="nav-chip nav-toggle"
             type="button"
-            :aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+            :aria-label="collapsed ? t('Expand sidebar') : t('Collapse sidebar')"
             :aria-expanded="!collapsed"
-            :data-tip="collapsed ? 'Expand' : undefined"
-            :title="collapsed ? undefined : 'Collapse'"
+            :data-tip="collapsed ? t('Expand') : undefined"
+            :title="collapsed ? undefined : t('Collapse')"
             @click="emit('toggleCollapse')"
           >
             <PanelLeftOpen v-if="collapsed" :size="17" aria-hidden="true" />
             <PanelLeftClose v-else :size="17" aria-hidden="true" />
           </button>
-          <button class="nav-chip nav-close" type="button" aria-label="Close navigation" @click="emit('close')">
+          <button class="nav-chip nav-close" type="button" :aria-label="t('Close navigation')" @click="emit('close')">
             <X :size="17" aria-hidden="true" />
           </button>
         </div>
@@ -135,7 +137,7 @@ function toggleEntry(entry: NavigationEntry): void {
         <button
           class="nav-profile"
           type="button"
-          :aria-label="collapsed ? `${userName}. Edit profile` : undefined"
+          :aria-label="collapsed ? t('{userName}. Edit profile', { userName }) : undefined"
           :data-tip="collapsed ? userName : undefined"
           @click="emit('editProfile')"
         >
@@ -144,10 +146,10 @@ function toggleEntry(entry: NavigationEntry): void {
             <template v-else>{{ initial }}</template>
           </span>
           <span class="nav-label nav-identity">
-            <span class="nav-name"><span class="nav-name-text">{{ userName }}</span><i v-if="userRole" class="nav-badge">{{ userRole }}</i></span>
+            <span class="nav-name"><span class="nav-name-text">{{ userName }}</span><i v-if="userRole" class="nav-badge">{{ roleName(userRole) }}</i></span>
             <small v-if="lanAddress">{{ lanAddress }}</small>
           </span>
-          <span v-if="!collapsed" class="sr-only">Edit profile</span>
+          <span v-if="!collapsed" class="sr-only">{{ t('Edit profile') }}</span>
         </button>
 
         <nav class="curved-nav-list">
@@ -197,14 +199,14 @@ function toggleEntry(entry: NavigationEntry): void {
             v-if="homePreferences.sidebarNotice"
             class="nav-notice"
             href="/ui-v2/#/settings?tab=system"
-            :aria-label="collapsed ? 'UI 2.0 is in preview. Open settings' : undefined"
-            :data-tip="collapsed ? 'UI 2.0 is in preview' : undefined"
+            :aria-label="collapsed ? t('UI 2.0 is in preview. Open settings') : undefined"
+            :data-tip="collapsed ? t('UI 2.0 is in preview') : undefined"
           >
             <span class="nav-notice-text nav-label">
               <small>{{ version || '6DAiNAS-OS' }}</small>
-              <b>NOTICE</b>
-              <small>UI 2.0 preview</small>
-              <u>Open settings</u>
+              <b>{{ t('NOTICE') }}</b>
+              <small>{{ t('UI 2.0 preview') }}</small>
+              <u>{{ t('Open settings') }}</u>
             </span>
             <span class="nav-notice-art" aria-hidden="true">
               <svg viewBox="0 0 60 80">
@@ -227,21 +229,21 @@ function toggleEntry(entry: NavigationEntry): void {
             class="navigation-item nav-item"
             :class="{ active: currentPath === '/settings' }"
             :aria-current="currentPath === '/settings' ? 'page' : undefined"
-            :aria-label="collapsed ? 'Settings' : undefined"
-            :data-tip="collapsed ? 'Settings' : undefined"
+            :aria-label="collapsed ? t('Settings') : undefined"
+            :data-tip="collapsed ? t('Settings') : undefined"
           >
             <span class="nav-chip"><Settings :size="17" aria-hidden="true" /></span>
-            <span class="nav-label">Settings</span>
+            <span class="nav-label">{{ t('Settings') }}</span>
           </a>
           <button
             type="button"
             class="navigation-item nav-item"
-            :aria-label="collapsed ? 'Sign out' : undefined"
-            :data-tip="collapsed ? 'Sign out' : undefined"
+            :aria-label="collapsed ? t('Sign out') : undefined"
+            :data-tip="collapsed ? t('Sign out') : undefined"
             @click="emit('logout')"
           >
             <span class="nav-chip"><LogOut :size="17" aria-hidden="true" /></span>
-            <span class="nav-label">Sign out</span>
+            <span class="nav-label">{{ t('Sign out') }}</span>
           </button>
         </div>
       </div>
