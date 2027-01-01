@@ -5,7 +5,7 @@ import StoragePage from './StoragePage.vue'
 import type { StorageSnapshot } from '@/types/storage'
 
 const serviceMock = vi.hoisted(() => ({
-  getSnapshot: vi.fn(), createStorage: vi.fn(), formatStorage: vi.fn(), removeStorage: vi.fn(), mergeStorages: vi.fn(),
+  getSnapshot: vi.fn(), createStorage: vi.fn(), formatStorage: vi.fn(), removeStorage: vi.fn(), ejectDrive: vi.fn(), mergeStorages: vi.fn(),
 }))
 const appsMock = vi.hoisted(() => ({ getSnapshot: vi.fn(), setLifecycle: vi.fn() }))
 const state = vi.hoisted(() => ({ snapshot: null as unknown, error: null as string | null, refresh: vi.fn() }))
@@ -241,6 +241,24 @@ describe('StoragePage', () => {
     state.error = null
     wrapper = mountPage()
     expect(wrapper.find('.ui-state').text()).toContain('Loading storage')
+    wrapper.unmount()
+  })
+
+  it('ejects a USB drive, and says why when it is busy', async () => {
+    const wrapper = mountPage()
+    expect(wrapper.findAll('[data-drive] button').map((item) => item.attributes('aria-label'))).toEqual(['Eject Samsung T7'])
+    await wrapper.get('[aria-label="Eject Samsung T7"]').trigger('click')
+    serviceMock.ejectDrive.mockRejectedValueOnce(new Error('the drive is in use'))
+    await wrapper.get('.storage-confirm').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.storage-dialog [role="alert"]').text()).toContain('the drive is in use')
+    expect(wrapper.text()).not.toContain('You can unplug it now')
+
+    serviceMock.ejectDrive.mockResolvedValueOnce(undefined)
+    await wrapper.get('.storage-confirm').trigger('click')
+    await flushPromises()
+    expect(serviceMock.ejectDrive).toHaveBeenCalledWith(expect.objectContaining({ path: '/dev/sdc' }))
+    expect(wrapper.text()).toContain('Samsung T7 was ejected. You can unplug it now.')
     wrapper.unmount()
   })
 })

@@ -1,6 +1,7 @@
 package samba
 
 import (
+	"net"
 	"strings"
 	"testing"
 )
@@ -126,5 +127,24 @@ func TestMountOptionsCannotInjectOptions(t *testing.T) {
 	}
 	if _, err := MountOptions("bob", "pw\x00x"); err == nil {
 		t.Error("password with NUL accepted")
+	}
+}
+
+// Without ip= the kernel refuses a host name, and without port= it always
+// uses 445 (#220).
+func TestMountDataNamesAddressAndPort(t *testing.T) {
+	data, err := MountData("bob", "a,port=1,b", net.ParseIP("192.168.1.5"), "4450")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := parseCIFSOptions(data)
+	if len(got) != 4 || got["ip"] != "192.168.1.5" || got["port"] != "4450" || got["password"] != "a,port=1,b" {
+		t.Errorf("mount data %q parses as %v", data, got)
+	}
+	if _, err := MountData("bob", "pw", nil, "445"); err == nil {
+		t.Error("missing address accepted")
+	}
+	if _, err := MountData("bob", "pw", net.ParseIP("::1"), "445,uid=0"); err == nil {
+		t.Error("unsafe port accepted")
 	}
 }

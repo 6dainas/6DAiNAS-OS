@@ -24,5 +24,10 @@
 .connect-list li > div { flex: 1; display: grid; gap: 1px; min-width: 0; }
 .connect-list strong { color: var(--text); font-size: var(--font-size-body); font-weight: 600; overflow-wrap: anywhere; }
 .connect-list small { color: var(--text-muted); font-size: var(--font-size-caption); overflow-wrap: anywhere; }
+.connect-computers li { flex-wrap: wrap; }
+.connect-computers li > div { flex-basis: 150px; }
+.connect-computer-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.network-share-dialog form { display: grid; gap: 12px; }
+.network-share-dialog form p { margin: 0; }
 .connect-icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: rgba(var(--glass-rgb), 0.1); color: var(--text-soft); }
 .connect-capability-card .connect-list li { align-items: flex-start; }

@@ -122,6 +122,22 @@ func MountOptions(username, password string) (string, error) {
 	return "username=" + username + ",password=" + strings.ReplaceAll(password, ",", ",,"), nil
 }
 
+// MountData is the complete cifs mount data. The kernel can't look up a host
+// name and uses port 445 unless it is told otherwise, so both are passed.
+func MountData(username, password string, ip net.IP, port string) (string, error) {
+	credentials, err := MountOptions(username, password)
+	if err != nil {
+		return "", err
+	}
+	if err := ValidatePort(port); err != nil {
+		return "", err
+	}
+	if ip == nil {
+		return "", ErrInvalidHost
+	}
+	return "ip=" + ip.String() + ",port=" + port + "," + credentials, nil
+}
+
 func hasControl(s string) bool {
 	for _, r := range s {
 		if unicode.IsControl(r) {

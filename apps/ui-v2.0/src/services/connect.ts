@@ -6,6 +6,7 @@ import type {
   ConnectPeer,
   ConnectRemoteConnection,
   ConnectSnapshot,
+  NewRemoteConnection,
 } from '@/types/connect'
 
 interface ApiEnvelope<T> { data: T }
@@ -36,6 +37,7 @@ interface RemoteConnectionPayload {
   port?: string | number
   mount_point?: string
   password?: string
+  shares?: string[] | null
 }
 interface SharePayload { id?: number; path?: string; anonymous?: boolean }
 function numeric(value: unknown): number {
@@ -82,7 +84,60 @@ function sambaState(result: PromiseSettledResult<unknown>, warnings: string[]): 
   return undefined
 }
 
+function parseConnection(connection: RemoteConnectionPayload, index: number): ConnectRemoteConnection {
+  return {
+    id: Math.round(numeric(connection.id)) || index + 1,
+    host: connection.host?.trim() || 'Host not reported',
+    port: optionalPort(connection.port),
+    username: connection.username?.trim() || 'Not reported',
+    shares: Array.isArray(connection.shares) ? connection.shares.filter((share) => typeof share === 'string' && share) : [],
+  }
+}
+
+/** Accepts what people paste: 10.0.0.5, \\nas\media or smb://nas.local/media. */
+export function connectionHost(value: string): string {
+  return value.trim().replace(/^smb:\/\//i, '').replace(/^[\\/]+/, '').split(/[\\/]/)[0]
+}
+
+/** Listing and mounting the folders of another computer takes longer than a normal request. */
+const CONNECT_TIMEOUT_MS = 90_000
+
 export class LiveConnectService {
+  /** The saved connections to shared folders on other computers. */
+  async getRemoteConnections(): Promise<ConnectRemoteConnection[]> {
+    const response = await apiRequest<ApiEnvelope<RemoteConnectionPayload[]>>('/v1/samba/connections')
+    return (response.data ?? []).map(parseConnection)
+  }
+
+  async addRemoteConnection(request: NewRemoteConnection): Promise<ConnectRemoteConnection> {
+    const host = connectionHost(request.host)
+    const username = request.username.trim()
+    if (!host) throw new Error('Enter the name or address of the other computer.')
+    if (!username) throw new Error('Enter a user name of the other computer.')
+    try {
+      const response = await apiRequest<ApiEnvelope<RemoteConnectionPayload>>('/v1/samba/connections', {
+        method: 'POST',
+        body: JSON.stringify({ host, username, password: request.password, port: String(request.port ?? 445) }),
+        timeoutMs: CONNECT_TIMEOUT_MS,
+      })
+      return parseConnection(response.data ?? {}, 0)
+    } catch (reason) {
+      if (reason instanceof Error && /already exist/i.test(reason.message)) {
+        throw new Error(`This NAS already has a connection to ${host}. Remove that one first to use another account.`)
+      }
+      throw reason
+    }
+  }
+
+  async reconnect(connection: ConnectRemoteConnection): Promise<void> {
+    await apiRequest(`/v1/samba/connections/${connection.id}/connect`, { method: 'POST', timeoutMs: CONNECT_TIMEOUT_MS })
+  }
+
+  /** Forgets the connection. Nothing is deleted on the other computer. */
+  async removeRemoteConnection(connection: ConnectRemoteConnection): Promise<void> {
+    await apiRequest(`/v1/samba/connections/${connection.id}`, { method: 'DELETE', timeoutMs: CONNECT_TIMEOUT_MS })
+  }
+
   async getSnapshot(): Promise<ConnectSnapshot> {
     const results = await Promise.allSettled([
       apiRequest<ApiEnvelope<UserPayload>>('/v1/users/current'),
@@ -134,12 +189,7 @@ export class LiveConnectService {
       updatedAt: isoTimestamp(peer.Updated ?? peer.updated),
     })).sort((left, right) => Number(right.online === true) - Number(left.online === true) || left.displayName.localeCompare(right.displayName))
 
-    const remoteConnections: ConnectRemoteConnection[] = connectionPayload.map((connection, index) => ({
-      id: Math.round(numeric(connection.id)) || index + 1,
-      host: connection.host?.trim() || 'Host not reported',
-      port: optionalPort(connection.port),
-      username: connection.username?.trim() || 'Not reported',
-    }))
+    const remoteConnections: ConnectRemoteConnection[] = connectionPayload.map(parseConnection)
 
     const localShares: ConnectLocalShare[] = sharePayload.map((share, index) => {
       const id = Math.round(numeric(share.id)) || index + 1
@@ -155,7 +205,7 @@ export class LiveConnectService {
     const capabilities: ConnectCapability[] = [
       { id: 'network-interfaces', label: 'Local network interfaces', description: availability.interfaces ? 'Interface presence and link state reported by system utilization.' : 'Network-interface observations could not be loaded.', state: availability.interfaces ? 'observed' : 'unavailable' },
       { id: 'file-peers', label: 'Known file peers', description: availability.peers ? 'Live online state from the authenticated file-peer service.' : 'File-peer observations could not be loaded.', state: availability.peers ? 'observed' : 'unavailable' },
-      { id: 'smb-connections', label: 'Remote SMB configurations', description: availability.remoteConnections ? 'Read-only configuration metadata with passwords and mount paths excluded.' : 'Remote SMB configuration could not be loaded.', state: availability.remoteConnections ? 'observed' : 'unavailable' },
+      { id: 'smb-connections', label: 'Remote SMB configurations', description: availability.remoteConnections ? 'Saved connections and the folders mounted now. Passwords are never sent here.' : 'Remote SMB configuration could not be loaded.', state: availability.remoteConnections ? 'observed' : 'unavailable' },
       { id: 'local-shares', label: 'Local SMB shares', description: availability.localShares ? 'Share names and access mode without absolute filesystem paths.' : 'Local SMB share configuration could not be loaded.', state: availability.localShares ? 'observed' : 'unavailable' },
       { id: 'invitations', label: 'User invitations', description: 'No supported invitation, acceptance or membership contract exists.', state: 'unavailable' },
       { id: 'secure-links', label: 'Secure share links', description: 'No expiring-link or scoped-token service exists.', state: 'unavailable' },
