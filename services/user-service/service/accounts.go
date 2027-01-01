@@ -30,7 +30,7 @@ type AccountAdmin interface {
 	// SetAccess saves the account's role and status, and tells the other
 	// services.
 	SetAccess(id int, role, status string) error
-	SignedIn(id int)
+	SignedIn(id int) error
 
 	ListInvitations() ([]model.Invitation, error)
 	// CreateInvitation stores inv with a new token and returns the token,
@@ -63,8 +63,8 @@ func (u *userService) SetAccess(id int, role, status string) error {
 	return u.SyncRoles()
 }
 
-func (u *userService) SignedIn(id int) {
-	u.db.Model(&model.UserDBModel{Id: id}).UpdateColumn("last_login_at", time.Now())
+func (u *userService) SignedIn(id int) error {
+	return u.db.Model(&model.UserDBModel{Id: id}).UpdateColumn("last_login_at", time.Now()).Error
 }
 
 func newInvitationToken() (token, hash string, err error) {

@@ -175,7 +175,9 @@ func PostUserLogin(ctx echo.Context) error {
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 	}
-	service.MyService.User().SignedIn(user.Id)
+	if err := service.MyService.User().SignedIn(user.Id); err != nil {
+		logger.Error("failed to save the time of the sign-in", zap.Error(err))
+	}
 	token := verifyInformation(tokens)
 	setSessionCookie(ctx, tokens)
 	data := make(map[string]interface{}, 2)
