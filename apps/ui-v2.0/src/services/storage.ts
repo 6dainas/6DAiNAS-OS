@@ -195,12 +195,27 @@ async function loadMerge(): Promise<StorageMergeState> {
     return { enabled: true, missingUuids: [], ...parseMerges(payload) }
   } catch (reason) {
     rethrowUnauthorized(reason)
-    const disabled = reason instanceof ApiError && reason.status === 503
+    // 503 here means "no pool yet" as well as "no mergerfs": only the second
+    // one also answers 503 for merge/init.
+    const noPool = reason instanceof ApiError && reason.status === 503
+    let installed = false
+    let missing = false
+    if (noPool) {
+      try {
+        await apiRequest<unknown>('/v2/local_storage/merge/init')
+        installed = true
+      } catch (initReason) {
+        rethrowUnauthorized(initReason)
+        missing = initReason instanceof ApiError && initReason.status === 503
+      }
+    }
     return {
-      enabled: false,
-      unavailableReason: disabled
-        ? 'MergerFS is not enabled on this system, so storages cannot be merged.'
-        : 'Merge status is temporarily unavailable.',
+      enabled: installed,
+      unavailableReason: installed
+        ? undefined
+        : missing
+          ? 'mergerfs is not installed on this system. Install the mergerfs package to merge storages.'
+          : 'Merge status is temporarily unavailable.',
       mountPoint: MERGE_MOUNT_POINT,
       sourceUuids: [],
       missingUuids: [],

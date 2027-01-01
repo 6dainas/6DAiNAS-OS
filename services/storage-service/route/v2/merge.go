@@ -1,14 +1,10 @@
 package v2
 
 import (
-	"fmt"
-
 	"net/http"
-	"os"
 	"strings"
 
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
-	file "github.com/IceWhaleTech/CasaOS-Common/utils/commonfile"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/codegen"
 	"github.com/IceWhaleTech/CasaOS-LocalStorage/common"
@@ -23,6 +19,8 @@ import (
 )
 
 var MessageMergerFSNotEnabled = "mergerfs is not enabled - either it is not enabled in configuration file; merge point is not empty before mounting; or mergerfs is not installed"
+
+var MessageMergerFSNotInstalled = "mergerfs is not installed. Install the mergerfs package to use storage pools"
 
 func (s *LocalStorage) GetMerges(ctx echo.Context, params codegen.GetMergesParams) error {
 	if strings.ToLower(config.ServerInfo.EnableMergerFS) != "true" {
@@ -131,6 +129,10 @@ func (s *LocalStorage) SetMerge(ctx echo.Context) error {
 			return ctx.JSON(http.StatusInternalServerError, codegen.BaseResponse{Message: &message})
 		}
 	}
+	if m.MountPoint == common.DefaultMountPoint {
+		config.ServerInfo.EnableMergerFS = "true" // it is mounted now, even if it was not at boot
+	}
+
 	const messageStatus = common.ServiceName + ":merge_status"
 	result := MergeAdapterOut(*merge)
 	msg := make(map[string]interface{})
@@ -149,7 +151,14 @@ func (s *LocalStorage) SetMerge(ctx echo.Context) error {
 		Data: &result,
 	})
 }
+
+// GetMergeInitStatus answers 503 where no pool can be made because mergerfs is
+// missing, so that the UI can tell that apart from "no pool yet".
 func (s *LocalStorage) GetMergeInitStatus(ctx echo.Context) error {
+	if !merge.IsMergerFSInstalled() {
+		return ctx.JSON(http.StatusServiceUnavailable, codegen.ResponseServiceUnavailable{Message: &MessageMergerFSNotInstalled})
+	}
+
 	status := codegen.Uninitialized
 	mountPoint := common.DefaultMountPoint
 
@@ -178,43 +187,21 @@ func (s *LocalStorage) InitMerge(ctx echo.Context) error {
 		return ctx.JSON(http.StatusBadRequest, codegen.ResponseBadRequest{Message: &message})
 	}
 	if strings.ToLower(config.ServerInfo.EnableMergerFS) != "true" {
-		if !file.CheckNotExist(m.MountPoint) {
-
-			dir, _ := os.ReadDir(platform.FilesDir())
-			if len(dir) > 0 {
-				message := fmt.Sprintf("Please make sure the %s directory is empty", platform.FilesDir())
-				return ctx.JSON(http.StatusBadRequest, codegen.ResponseBadRequest{Message: &message})
-			}
-
-			file.RMDir(platform.FilesDir())
-
-			err := os.Rename(m.MountPoint, platform.FilesDir())
-			if err != nil {
-				fmt.Println(err)
-				message := fmt.Sprintf("move %s to %s failed", m.MountPoint, platform.FilesDir())
-				return ctx.JSON(http.StatusBadRequest, codegen.ResponseBadRequest{Message: &message})
-			}
-		}
-		err := platform.EnsureUserDir(m.MountPoint)
-		if err != nil {
-			fmt.Println(err)
-			message := "create " + m.MountPoint + " failed"
+		if m.MountPoint != common.DefaultMountPoint {
+			message := "only " + common.DefaultMountPoint + " can become a pool"
 			return ctx.JSON(http.StatusBadRequest, codegen.ResponseBadRequest{Message: &message})
 		}
 
+		// Checked before any file is moved.
 		if !merge.IsMergerFSInstalled() {
-			config.ServerInfo.EnableMergerFS = "false"
-			message := "mergerfs is not installed"
-			return ctx.JSON(http.StatusBadRequest, codegen.ResponseBadRequest{Message: &message})
+			return ctx.JSON(http.StatusServiceUnavailable, codegen.ResponseServiceUnavailable{Message: &MessageMergerFSNotInstalled})
 		}
 
-		if !service.MyService.Disk().EnsureDefaultMergePoint() {
-			config.ServerInfo.EnableMergerFS = "false"
-			message := "default merge point is not empty"
+		if err := service.MyService.LocalStorage().InitPool(m.MountPoint, platform.FilesDir()); err != nil {
+			logger.Error("failed to create the pool", zap.Error(err), zap.String("mount point", m.MountPoint))
+			message := err.Error()
 			return ctx.JSON(http.StatusBadRequest, codegen.ResponseBadRequest{Message: &message})
 		}
-
-		service.MyService.LocalStorage().CheckMergeMount()
 
 		config.Cfg.Section("server").Key("EnableMergerFS").SetValue("true")
 		config.ServerInfo.EnableMergerFS = "true"

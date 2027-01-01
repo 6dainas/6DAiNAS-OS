@@ -1,6 +1,8 @@
 [Unit]
 After=6dainas-gateway.service
 After=6dainas-message-bus.service
+# It mounts the disks and the pool at boot (#201).
+After=6dainas-local-storage-first.service
 Description=6DAiNAS Local Storage Service
 Wants=6dainas-gateway.service 6dainas-message-bus.service
 # Keep trying (#44): at boot a dependency may need a while, and the default
@@ -14,6 +16,9 @@ PIDFile=/var/run/6dainas-os/local-storage.pid
 Restart=always
 RestartSec=5s
 Type=notify
+# Leave the pool's mergerfs process alone when this service stops or restarts
+# (#201): without it /DATA fails for every app.
+KillMode=process
 
 # Sandboxing (#24), deliberately minimal: this service mounts disks, manages
 # Samba or drives Docker as root. Anything that gives it a private mount

@@ -91,6 +91,10 @@ func init() {
 	service.Cache = cache.Init()
 	if initFlag != nil && *initFlag {
 		service.MyService.Disk().CheckSerialDiskMount()
+		// The pool must be there before Docker starts the apps that use it.
+		if strings.ToLower(config.ServerInfo.EnableMergerFS) == "true" && merge.IsMergerFSInstalled() {
+			service.MyService.LocalStorage().CheckMergeMount()
+		}
 		os.Exit(0)
 		return
 	}
@@ -109,11 +113,16 @@ func init() {
 	}
 
 	if strings.ToLower(config.ServerInfo.EnableMergerFS) == "true" {
-		go service.MyService.LocalStorage().CheckMergeMount()
+		// Before ensureDefaultDirectories, which would fill an unmounted /DATA.
+		service.MyService.LocalStorage().CheckMergeMount()
 	}
 
 	checkToken2_11()
-	go ensureDefaultDirectories()
+	if service.MyService.LocalStorage().PoolsMounted() {
+		go ensureDefaultDirectories()
+	} else {
+		logger.Error("a storage pool is not mounted, so the default directories are not created")
+	}
 	//service.MyService.Disk().EnsureDefaultMergePoint()
 
 }

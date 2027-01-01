@@ -5,6 +5,8 @@ Description=6DAiNAS Local Storage Init (oneshot)
 [Service]
 ExecStart=/usr/bin/6dainas-local-storage -init
 Type=oneshot
+# Leave the pool's mergerfs process running when this is done (#201).
+KillMode=process
 
 
 # Sandboxing (#24), deliberately minimal: this service mounts disks, manages
