@@ -9,11 +9,13 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/IceWhaleTech/CasaOS/model"
+	"github.com/IceWhaleTech/CasaOS/pkg/samba"
 	"github.com/IceWhaleTech/CasaOS/pkg/utils/common_err"
 	"github.com/IceWhaleTech/CasaOS/service"
 	"github.com/google/uuid"
@@ -108,7 +110,81 @@ func virtualPathSegments(value string) ([]string, error) {
 	return parts[1:], nil
 }
 
+// Shared folders of other computers are mounted at /mnt/<host>/<share> and
+// keep that path in File Manager (#220).
+
+// mountedRemoteShares returns the shares of a saved connection that are
+// mounted now. ok is false when host is not a saved connection, so nothing
+// else under /mnt is ever reachable. A variable so that tests can replace it.
+var mountedRemoteShares = func(host string) (shares []string, ok bool) {
+	connections := service.MyService.Connections()
+	if len(connections.GetConnectionByHost(host)) == 0 {
+		return nil, false
+	}
+	return connections.MountedShares(host), true
+}
+
+var fileManagerRemoteRoot = samba.MountRoot
+
+// remotePathSegments splits /mnt/<host>/<share>/... into its segments after
+// /mnt. ok is false when value is not below /mnt.
+func remotePathSegments(value string) (segments []string, ok bool, err error) {
+	rest, ok := strings.CutPrefix(value, samba.MountRoot+"/")
+	if !ok {
+		return nil, false, nil
+	}
+	segments, err = virtualPathSegments(fileManagerVirtualRoot + "/" + rest)
+	if err == nil && len(segments) == 0 {
+		err = errors.New("invalid file path")
+	}
+	return segments, true, err
+}
+
+// resolveRemotePath resolves a path inside a mounted share. The folder of the
+// computer itself is refused: it is on this NAS, so anything written there, or
+// in the folder of a share that is not mounted, would fill the system disk.
+func resolveRemotePath(segments []string, mustExist bool) (string, error) {
+	shares, ok := mountedRemoteShares(segments[0])
+	if !ok {
+		return "", errors.New("this NAS is not connected to that computer")
+	}
+	if len(segments) < 2 {
+		return "", errors.New("open one of the shared folders first")
+	}
+	if !slices.Contains(shares, segments[1]) {
+		return "", errors.New("this shared folder is not connected")
+	}
+	return walkFileManagerPath(filepath.Join(fileManagerRemoteRoot, segments[0], segments[1]), segments[2:], mustExist)
+}
+
+// isRemoteShareRoot reports whether absolute is a whole share of another
+// computer. Deleting or moving that would empty it on the other computer.
+func isRemoteShareRoot(absolute string) bool {
+	return filepath.Dir(filepath.Dir(absolute)) == fileManagerRemoteRoot
+}
+
+var errRemoteShareRoot = errors.New("a whole shared folder of another computer cannot be renamed, moved or deleted: remove the connection instead")
+
+// remoteHostEntries lists the mounted shares of a computer without touching
+// them, so that it also answers while that computer is off.
+func remoteHostEntries(host string) ([]fileManagerEntry, error) {
+	shares, ok := mountedRemoteShares(host)
+	if !ok {
+		return nil, errors.New("this NAS is not connected to that computer")
+	}
+	entries := make([]fileManagerEntry, 0, len(shares))
+	for _, share := range shares {
+		entries = append(entries, fileManagerEntry{Name: share, Path: samba.MountRoot + "/" + host + "/" + share, IsDir: true})
+	}
+	return entries, nil
+}
+
 func resolveFileManagerPath(value string, mustExist bool) (string, error) {
+	if segments, remote, err := remotePathSegments(value); err != nil {
+		return "", err
+	} else if remote {
+		return resolveRemotePath(segments, mustExist)
+	}
 	segments, err := virtualPathSegments(value)
 	if err != nil {
 		return "", err
@@ -121,6 +197,10 @@ func resolveFileManagerPath(value string, mustExist bool) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("file manager root is unavailable: %w", err)
 	}
+	return walkFileManagerPath(root, segments, mustExist)
+}
+
+func walkFileManagerPath(root string, segments []string, mustExist bool) (string, error) {
 	target := root
 	for index, segment := range segments {
 		target = filepath.Join(target, segment)
@@ -149,6 +229,9 @@ func virtualFileManagerPath(absolute string) (string, error) {
 	}
 	relative, err := filepath.Rel(root, absolute)
 	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		if remote, found := strings.CutPrefix(absolute, fileManagerRemoteRoot+"/"); found {
+			return samba.MountRoot + "/" + remote, nil
+		}
 		return "", errors.New("path is outside File Manager root")
 	}
 	if relative == "." {
@@ -192,6 +275,13 @@ func hasFileManagerShareWithin(absolute string) bool {
 }
 
 func GetFileManagerList(ctx echo.Context) error {
+	if segments, remote, err := remotePathSegments(ctx.QueryParam("path")); remote && err == nil && len(segments) == 1 {
+		content, err := remoteHostEntries(segments[0])
+		if err != nil {
+			return fileManagerError(ctx, http.StatusBadRequest, err)
+		}
+		return ctx.JSON(http.StatusOK, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: fileManagerList{Content: content, Total: len(content)}})
+	}
 	absolute, err := resolveFileManagerPath(ctx.QueryParam("path"), true)
 	if err != nil {
 		return fileManagerError(ctx, http.StatusBadRequest, err)
@@ -291,6 +381,9 @@ func PutFileManagerName(ctx echo.Context) error {
 	}
 	if isFileManagerSystemFolder(source, root) {
 		return fileManagerSystemFolderError(ctx, source)
+	}
+	if isRemoteShareRoot(source) {
+		return fileManagerError(ctx, http.StatusForbidden, errRemoteShareRoot)
 	}
 	if hasFileManagerShareWithin(source) {
 		return fileManagerError(ctx, http.StatusConflict, errors.New("remove the SMB share before renaming this item"))
@@ -400,6 +493,9 @@ func PostFileManagerOperate(ctx echo.Context) error {
 		if request.Type == "move" && isFileManagerSystemFolder(source, root) {
 			return fileManagerSystemFolderError(ctx, source)
 		}
+		if request.Type == "move" && isRemoteShareRoot(source) {
+			return fileManagerError(ctx, http.StatusForbidden, errRemoteShareRoot)
+		}
 		if request.Type == "move" && hasFileManagerShareWithin(source) {
 			return fileManagerError(ctx, http.StatusConflict, errors.New("remove SMB shares before moving shared items"))
 		}
@@ -466,6 +562,9 @@ func PostFileManagerPermanentDelete(ctx echo.Context) error {
 		}
 		if isFileManagerSystemFolder(absolute, root) {
 			return fileManagerSystemFolderError(ctx, absolute)
+		}
+		if isRemoteShareRoot(absolute) {
+			return fileManagerError(ctx, http.StatusForbidden, errRemoteShareRoot)
 		}
 		if hasFileManagerShareWithin(absolute) {
 			return fileManagerError(ctx, http.StatusConflict, errors.New("remove SMB shares before deleting shared items"))

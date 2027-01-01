@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
-	command2 "github.com/IceWhaleTech/CasaOS-Common/utils/command"
 	file "github.com/IceWhaleTech/CasaOS-Common/utils/commonfile"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/exec"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
@@ -51,7 +50,7 @@ type DiskService interface {
 	RemoveLSBLKCache()
 	SmartCTL(path string) model.SmartctlA
 	UmountPointAndRemoveDir(m model.LSBLKModel) error
-	UmountUSB(path string) error
+	EjectUSB(path string) error
 
 	UpdateMountPointInDB(m model2.Volume) error
 	DeleteMountPointFromDB(path, mountPoint string) error
@@ -148,15 +147,6 @@ func (d *diskService) EnsureDefaultMergePoint() bool {
 func (d *diskService) RemoveLSBLKCache() {
 	key := "system_lsblk"
 	Cache.Delete(key)
-}
-
-func (d *diskService) UmountUSB(path string) error {
-	_, err := command2.ExecResultStr("source " + config.AppInfo.ShellPath + "/local-storage-helper.sh ;UDEVILUmount " + path)
-	if err != nil {
-		return err
-	}
-
-	return nil
 }
 
 func (d *diskService) SmartCTL(path string) model.SmartctlA {

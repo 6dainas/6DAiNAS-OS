@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { AlertTriangle, FolderOpen, HardDrive, RefreshCw } from '@lucide/vue'
+import { AlertTriangle, FolderOpen, HardDrive, Plus, RefreshCw, X } from '@lucide/vue'
 import { useConnect } from '@/composables/use-connect'
 import ConnectPeers from '@/components/ConnectPeers.vue'
+import NetworkShareDialog from '@/components/NetworkShareDialog.vue'
+import { connectService } from '@/services/connect'
+import type { ConnectRemoteConnection } from '@/types/connect'
 
 /*
- * Connect, UI 2.0 final design. Read only: the devices, saved SMB
- * connections and shares this NAS has on record. It is not a scan of the
+ * Connect, UI 2.0 final design: the devices, SMB connections and shares this
+ * NAS has on record. Only the connections to other computers can be changed. It is not a scan of the
  * network, and the page keeps saying what a record does and does not prove.
  */
 
@@ -21,6 +24,45 @@ const filteredShares = computed(() => (snapshot.value?.localShares ?? []).filter
   || `${share.name} ${share.anonymous ? 'anonymous guest' : 'authenticated private'}`.toLocaleLowerCase().includes(query.value)))
 const filteredPeers = computed(() => (snapshot.value?.peers ?? []).filter((peer) => !query.value
   || `${peer.displayName} ${peer.deviceName} ${peer.model} ${peer.operatingSystem} ${peer.client}`.toLocaleLowerCase().includes(query.value)))
+
+const adding = ref(false)
+const working = ref(false)
+const removing = ref<ConnectRemoteConnection | null>(null)
+const result = ref<{ tone: 'ok' | 'bad'; message: string } | null>(null)
+
+function folders(connection: ConnectRemoteConnection): string {
+  return `${connection.shares.length} shared ${connection.shares.length === 1 ? 'folder' : 'folders'}`
+}
+
+function filesLink(connection: ConnectRemoteConnection): string {
+  return `/ui-v2/#/files?path=${encodeURIComponent(`/mnt/${connection.host}`)}`
+}
+
+function onConnected(connection: ConnectRemoteConnection): void {
+  adding.value = false
+  result.value = { tone: 'ok', message: `Connected to ${connection.host}. Its shared folders are in Files.` }
+  void refreshConnect(true)
+}
+
+async function change(work: () => Promise<void>, done: string): Promise<void> {
+  working.value = true
+  result.value = null
+  try {
+    await work()
+    result.value = { tone: 'ok', message: done }
+  } catch (reason) {
+    result.value = { tone: 'bad', message: reason instanceof Error ? reason.message : 'The connection could not be changed.' }
+  } finally {
+    working.value = false
+    removing.value = null
+  }
+  await refreshConnect(true)
+}
+
+const reconnect = (connection: ConnectRemoteConnection) =>
+  change(() => connectService.reconnect(connection), `Connected to ${connection.host}.`)
+const remove = (connection: ConnectRemoteConnection) =>
+  change(() => connectService.removeRemoteConnection(connection), `${connection.host} was removed. Its files were not changed.`)
 
 function lastSeen(value?: string): string {
   if (!value || !Number.isFinite(Date.parse(value))) return 'Not reported'
@@ -55,7 +97,6 @@ onBeforeUnmount(stopConnectPolling)
         </div>
         <div class="ui-title-actions">
           <span v-if="snapshot.anonymousShareCount" class="ui-pill warn">▲ {{ snapshot.anonymousShareCount }} open to guests</span>
-          <span class="ui-pill muted" title="Remote access, pairing and tunnels cannot be set up from here yet">Read only</span>
           <button class="ui-button" type="button" :disabled="refreshing" @click="refreshConnect(true)"><RefreshCw :size="14" :class="{ spinning: refreshing }" aria-hidden="true" /> Refresh</button>
         </div>
       </header>
@@ -96,7 +137,7 @@ onBeforeUnmount(stopConnectPolling)
       </section>
 
       <section v-show="tab === 'records'" id="connect-panel-records" class="connect-panel" role="tabpanel" aria-labelledby="connect-tab-records">
-        <p class="ui-hint connect-boundary">These are records this NAS holds: registered devices, saved SMB connections and its own shares. It is not a LAN scan; peer registration does not prove a route, and configuration does not prove an active mount.</p>
+        <p class="ui-hint connect-boundary">These are records this NAS holds: registered devices, connections to other computers and its own shares. It is not a LAN scan, and peer registration does not prove a route.</p>
 
         <section class="ui-card connect-card" aria-labelledby="connect-devices-title">
           <div class="ui-card-head"><h2 id="connect-devices-title">Devices</h2><span v-if="snapshot.availability.peers" class="ui-pill muted">{{ filteredPeers.length }} shown</span></div>
@@ -117,16 +158,29 @@ onBeforeUnmount(stopConnectPolling)
 
         <div class="connect-columns">
           <section class="ui-card connect-card" aria-labelledby="connect-remote-title">
-            <div class="ui-card-head"><h2 id="connect-remote-title">Saved SMB connections</h2><span v-if="snapshot.availability.remoteConnections" class="ui-pill muted">{{ filteredConnections.length }} shown</span></div>
-            <ul v-if="filteredConnections.length" class="connect-list">
-              <li v-for="connection in filteredConnections" :key="connection.id">
+            <div class="ui-card-head"><h2 id="connect-remote-title">Other computers</h2><button class="ui-button" type="button" :disabled="working" @click="adding = true"><Plus :size="14" aria-hidden="true" /> Connect</button></div>
+            <p v-if="result" class="ui-banner" :class="result.tone" :role="result.tone === 'bad' ? 'alert' : 'status'">
+              <span>{{ result.message }}</span>
+              <button class="ui-icon-button" type="button" aria-label="Dismiss" @click="result = null"><X :size="14" aria-hidden="true" /></button>
+            </p>
+            <ul v-if="filteredConnections.length" class="connect-list connect-computers">
+              <li v-for="connection in filteredConnections" :key="connection.id" :data-connection="connection.host">
                 <span class="connect-icon"><HardDrive :size="16" aria-hidden="true" /></span>
-                <div><strong>{{ connection.host }}<template v-if="connection.port">:{{ connection.port }}</template></strong><small>User {{ connection.username }} · record #{{ connection.id }}</small></div>
-                <span class="ui-pill muted">Saved</span>
+                <div><strong>{{ connection.host }}<template v-if="connection.port && connection.port !== 445">:{{ connection.port }}</template></strong><small>User {{ connection.username }} · {{ connection.shares.length ? folders(connection) : 'not connected' }}</small></div>
+                <span v-if="removing?.id === connection.id" class="connect-computer-actions">
+                  <small>Remove? Files there are kept.</small>
+                  <button class="ui-button" type="button" :disabled="working" @click="removing = null">Cancel</button>
+                  <button class="ui-button danger" type="button" :disabled="working" :aria-label="`Confirm removing ${connection.host}`" @click="remove(connection)">Remove</button>
+                </span>
+                <span v-else class="connect-computer-actions">
+                  <a v-if="connection.shares.length" class="ui-button" :href="filesLink(connection)" :aria-label="`Open ${connection.host} in Files`">Open</a>
+                  <button v-else class="ui-button" type="button" :disabled="working" :aria-label="`Connect to ${connection.host} again`" @click="reconnect(connection)">{{ working ? 'Working…' : 'Connect again' }}</button>
+                  <button class="ui-button danger" type="button" :disabled="working" :aria-label="`Remove ${connection.host}`" @click="removing = connection">Remove</button>
+                </span>
               </li>
             </ul>
-            <p v-else class="ui-empty">{{ snapshot.availability.remoteConnections ? 'No saved SMB connection matches.' : 'Saved connections were not reported.' }}</p>
-            <p class="ui-hint">A saved connection is a record. Whether it is mounted right now is not reported.</p>
+            <p v-else class="ui-empty">{{ !snapshot.availability.remoteConnections ? 'Connections were not reported.' : query ? 'No connection matches.' : 'Not connected to another computer yet.' }}</p>
+            <p class="ui-hint">Shared folders (SMB) of other computers that open in Files on this NAS.</p>
           </section>
 
           <section class="ui-card connect-card" aria-labelledby="connect-shares-title">
@@ -162,5 +216,6 @@ onBeforeUnmount(stopConnectPolling)
       <button class="ui-button primary" type="button" @click="refreshConnect()">Try again</button>
     </div>
     <div v-else class="ui-state" role="status">Loading what this NAS has on record…</div>
+    <NetworkShareDialog v-if="adding" @close="adding = false" @connected="onConnected" />
   </main>
 </template>

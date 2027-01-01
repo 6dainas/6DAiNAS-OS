@@ -77,6 +77,7 @@ type DiskChildren struct {
 
 type USBDriveStatus struct {
 	Name     string        `json:"name"`
+	Path     string        `json:"path"`
 	Size     uint64        `json:"size"`
 	Model    string        `json:"model"`
 	Avail    uint64        `json:"avail"`

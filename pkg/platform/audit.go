@@ -125,6 +125,7 @@ var auditRoutes = []auditRoute{
 	{http.MethodPut, "/v1/samba/recycle-bin", "share.recycle_bin", "", false},
 	{http.MethodPost, "/v1/samba/recycle-bin/delete", "share.recycle_delete", "", false},
 	{http.MethodPost, "/v1/samba/connections", "storage.network_add", "host", false},
+	{http.MethodPost, "/v1/samba/connections/*/connect", "storage.network_add", "*", false},
 	{http.MethodDelete, "/v1/samba/connections/*", "storage.network_remove", "*", false},
 
 	// Storage. Adding a cloud drive is recorded by its own handler.
