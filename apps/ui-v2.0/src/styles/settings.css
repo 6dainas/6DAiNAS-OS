@@ -20,8 +20,8 @@
 /* a form that unfolds inside a card */
 .settings-form { display: grid; gap: 6px; margin: 8px 0 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: rgba(var(--glass-rgb), 0.05); }
 .settings-form label { color: var(--text-soft); font-size: var(--font-size-body-small); }
-.settings-form input { width: 100%; height: var(--control-height-default); margin-bottom: 4px; padding: 0 11px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--text); font: inherit; font-size: var(--font-size-body); }
-.settings-form input:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.settings-form input, .settings-form select { width: 100%; height: var(--control-height-default); margin-bottom: 4px; padding: 0 11px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--text); font: inherit; font-size: var(--font-size-body); }
+.settings-form input:focus-visible, .settings-form select:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
 .settings-form input[aria-invalid='true'] { border-color: var(--bad); }
 .settings-form .ui-hint { margin: 0 0 4px; }
 .settings-form .ui-button { justify-self: start; margin-top: 4px; }

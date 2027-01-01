@@ -87,7 +87,9 @@ function humanize(value: string): string {
   return last.replace(/[-_]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
 }
 
-function eventSeverity(name: string): AlertSeverity {
+/** Alerts in the shared format (services/user-service/service/alerts) say how severe they are. */
+function eventSeverity(name: string, stated?: string): AlertSeverity {
+  if (stated === 'critical' || stated === 'warning') return stated
   if (/error|fail|critical|removed|unhealthy/i.test(name)) return 'critical'
   if (/warning|degraded|raid/i.test(name)) return 'warning'
   return 'info'
@@ -117,7 +119,7 @@ function eventTitle(event: StoredEvent, propertyMap: Record<string, string>): st
       return parsed.en_us || parsed.en_US || Object.values(parsed).find(Boolean) || humanize(event.name || 'Event')
     } catch { /* fall through */ }
   }
-  return title || propertyMap['app:name'] || propertyMap['docker:container:name'] || humanize(event.name || 'System event')
+  return title || propertyMap.title || propertyMap['app:name'] || propertyMap['docker:container:name'] || humanize(event.name || 'System event')
 }
 
 function eventMessage(event: StoredEvent, propertyMap: Record<string, string>): string {
@@ -182,7 +184,7 @@ export class LiveAlertsService implements AlertsService {
         id,
         title: eventTitle(event, propertyMap),
         message: eventMessage(event, propertyMap),
-        severity: eventSeverity(name),
+        severity: eventSeverity(name, propertyMap.severity),
         category: eventCategory(source, name),
         timestamp: eventTimestamp(event.timestamp),
         source: 'stored-event',

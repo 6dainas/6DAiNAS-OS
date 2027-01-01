@@ -162,10 +162,10 @@ describe('SettingsPage', () => {
     await flushPromises()
     const planned = (panel: string) => wrapper.findAll(`#settings-panel-${panel} .ui-pill.muted`).filter((pill) => pill.text() === 'Planned').length
     expect(planned('profile')).toBe(2)
-    expect(planned('notify')).toBe(6)
+    expect(planned('notify')).toBe(5)
     expect(planned('ai')).toBe(2)
     expect(planned('system')).toBe(2)
-    // Notifications has no control at all: only the link to Alerts.
+    // Besides the webhook and email card, which loads with its tab, Notifications only links to Alerts.
     expect(wrapper.findAll('#settings-panel-notify button, #settings-panel-notify input, #settings-panel-notify select')).toHaveLength(0)
     expect(wrapper.get('#settings-panel-notify a').attributes('href')).toBe('/ui-v2/#/alerts')
     // No dead buttons. (Appearance holds the Daylight theme back on purpose, so it is left out here.)
