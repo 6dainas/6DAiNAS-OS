@@ -15,8 +15,9 @@ and the result:
 
 Recorded: sign-ins, account changes, shares and network folders, storage
 changes, app installs, updates, settings and removals, system updates,
-restart, shutdown, the web port and opening the terminal of the system or of
-an app. Changes to single files are not recorded.
+restart, shutdown, the web port, opening the terminal of the system or of an
+app, and making, downloading and restoring configuration backups. Changes to
+single files are not recorded.
 
 Passwords, tokens and file contents are never recorded. A failed sign-in names
 the account only if it exists, because people sometimes type their password in

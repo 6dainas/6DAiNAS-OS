@@ -446,7 +446,7 @@ canonicalize_release_paths() {
 
 is_immutable_release_path() {
     case "$1" in
-        usr/bin/6dainas|usr/bin/6dainas-*|usr/lib/systemd/system/6dainas*.service|\
+        usr/bin/6dainas|usr/bin/6dainas-*|usr/lib/systemd/system/6dainas*.service|usr/lib/systemd/system/6dainas*.timer|\
         usr/share/6dainas-os/*|var/lib/6dainas-os/www/*) return 0 ;;
         *) return 1 ;;
     esac

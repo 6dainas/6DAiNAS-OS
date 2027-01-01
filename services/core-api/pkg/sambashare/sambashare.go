@@ -179,6 +179,11 @@ func NewAccount(credentialsFile string) *Account {
 // Ensure makes sure the system user and Samba password exist, generating a
 // password on first use, and returns the credentials.
 func (a *Account) Ensure() (Credentials, error) {
+	if creds, err := a.applyRestored(); err == nil {
+		return creds, nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return Credentials{}, err
+	}
 	if creds, err := a.load(); err == nil {
 		if err := a.ensureUser(); err != nil {
 			return Credentials{}, err
@@ -191,6 +196,24 @@ func (a *Account) Ensure() (Credentials, error) {
 		return Credentials{}, err
 	}
 	return a.SetPassword(password)
+}
+
+// applyRestored sets the password that a configuration restore brought back
+// (#199). Samba keeps passwords in a database of its own, which is not in the
+// backup, so putting the file back is not enough. Without a restored file the
+// error is os.ErrNotExist.
+func (a *Account) applyRestored() (Credentials, error) {
+	file := a.CredentialsFile + ".restored"
+	restored, err := (&Account{CredentialsFile: file}).load()
+	if errors.Is(err, os.ErrNotExist) {
+		return Credentials{}, err
+	}
+	// A damaged file falls back to a generated password.
+	creds, err := a.SetPassword(restored.Password)
+	if err != nil {
+		return Credentials{}, err
+	}
+	return creds, os.Remove(file)
 }
 
 // SetPassword sets a new password for the share account. An empty password

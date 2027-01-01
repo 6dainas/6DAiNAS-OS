@@ -191,6 +191,7 @@ func main() {
 	}
 	routers := []string{
 		"/v1/sys",
+		"/v1/backup",
 		"/v1/port",
 		"/v1/file",
 		"/v1/file-manager",
@@ -233,6 +234,9 @@ func main() {
 			}
 			return nil
 		})
+
+	// Alerts when a configuration backup failed (#199).
+	go service.WatchConfigBackups(ctx)
 
 	go func() {
 		time.Sleep(time.Second * 2)

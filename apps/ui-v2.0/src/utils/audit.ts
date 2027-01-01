@@ -36,6 +36,11 @@ const ACTIONS: Record<string, string> = {
   'system.service_restart': 'Restart service',
   'system.terminal': 'Open terminal',
   'system.port': 'Change web port',
+  'system.backup': 'Back up configuration',
+  'system.backup_settings': 'Change backup settings',
+  'system.backup_download': 'Download backup',
+  'system.backup_upload': 'Upload backup',
+  'system.restore': 'Restore backup',
   'audit.limit': 'Daily limit for failed and refused entries reached',
 }
 

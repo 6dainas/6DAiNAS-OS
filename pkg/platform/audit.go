@@ -156,6 +156,14 @@ var auditRoutes = []auditRoute{
 	{http.MethodPost, "/v1/sys/stop", "system.service_restart", "", true},
 	{http.MethodPost, "/v1/sys/ssh-login", "system.terminal", "", false},
 	{http.MethodPut, "/v1/gateway/port", "system.port", "port", false},
+
+	// Configuration backups (#199). Downloads count too: the file holds the
+	// accounts and the apps' passwords.
+	{http.MethodPost, "/v1/backup", "system.backup", "", true},
+	{http.MethodPut, "/v1/backup/settings", "system.backup_settings", "", false},
+	{http.MethodGet, "/v1/backup/archive", "system.backup_download", "id", false},
+	{http.MethodPost, "/v1/backup/upload", "system.backup_upload", "", false},
+	{http.MethodPost, "/v1/backup/restore", "system.restore", "id", true},
 }
 
 // matchAuditRoute returns the audited route a request is for, and the
