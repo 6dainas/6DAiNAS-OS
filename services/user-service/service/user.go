@@ -67,15 +67,15 @@ func (u *userService) DeleteUserById(id string) error {
 // read, so it is logged loudly.
 func (u *userService) SyncRoles() error {
 	var users []model.UserDBModel
-	if err := u.db.Select("id", "role").Find(&users).Error; err != nil {
+	if err := u.db.Select("id", "role", "username").Find(&users).Error; err != nil {
 		logger.Error("failed to read account roles", zap.Error(err))
 		return err
 	}
-	roles := make(map[int]string, len(users))
+	roles, names := make(map[int]string, len(users)), make(map[int]string, len(users))
 	for _, user := range users {
-		roles[user.Id] = user.Role
+		roles[user.Id], names[user.Id] = user.Role, user.Username
 	}
-	if err := platform.SetUserRoles(roles); err != nil {
+	if err := platform.SetAccounts(roles, names); err != nil {
 		logger.Error("failed to write account roles; other services will refuse new accounts or keep old roles", zap.Error(err))
 		return err
 	}

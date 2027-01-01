@@ -23,7 +23,8 @@ Type=notify
 # Docker, so it gets a private mount namespace and a read-only /usr and /etc.
 # It runs as 6dainas-user-service, with no capabilities, and writes only
 # /var/lib/6dainas-os/user-service (user.db, per-user files),
-# /var/lib/6dainas-os/auth (roles, token revocations), its files in
+# /var/lib/6dainas-os/auth (roles, token revocations), its folder in
+# /var/lib/6dainas-os/audit, its files in
 # /run/6dainas-os and its log. /etc stays read-only: its config is changed by
 # the prepare script above, not by the service.
 # SystemCallArchitectures=native is left out: the 32-bit ARM build also runs

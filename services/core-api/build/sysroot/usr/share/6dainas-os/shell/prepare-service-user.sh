@@ -20,6 +20,7 @@
 #     discovery files and service token in it become group-readable;
 #   - /var/log/6dainas-os becomes root:6dainas 1775 and the service's own
 #     log files are given to it;
+#   - /var/lib/6dainas-os/audit gets a folder per audit log writer;
 #   - the service's state moves out of directories only root may write:
 #       gateway       /etc/6dainas-os/gateway.ini → gateway.d/gateway.ini
 #                     (the old path stays as a symlink)
@@ -147,6 +148,19 @@ prepare_shared_dirs() {
     set_owner "root:${GROUP}" "${RUNTIME}" "${LOGS}"
     chmod 3775 "${RUNTIME}"
     chmod 1775 "${LOGS}"
+
+    # The audit log (#200): each writer has a folder only it may change, and
+    # the group may read, because the user service shows the whole log. The
+    # setgid bit gives new files the group.
+    local writer
+    mkdir -p "${DATA}/audit/root"
+    set_owner "root:${GROUP}" "${DATA}/audit" "${DATA}/audit/root"
+    chmod 2750 "${DATA}/audit" "${DATA}/audit/root"
+    for writer in 6dainas-gateway 6dainas-user-service; do
+        mkdir -p "${DATA}/audit/${writer}"
+        set_owner "${writer}:${GROUP}" "${DATA}/audit/${writer}"
+        chmod 2750 "${DATA}/audit/${writer}"
+    done
 
     # Every service reads the other services' addresses (*.url, routes.json)
     # to decide where the service token may be sent, and all of them need

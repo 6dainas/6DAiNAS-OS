@@ -16,8 +16,10 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/systemctl"
 	"github.com/labstack/echo/v4"
@@ -138,6 +140,11 @@ func DeleteSambaShares(ctx echo.Context) error {
 	if id == "" {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: common_err.GetMsg(common_err.INSUFFICIENT_PERMISSIONS)})
 	}
+	for _, share := range service.MyService.Shares().GetSharesList() {
+		if strconv.Itoa(int(share.ID)) == id {
+			platform.SetAuditTarget(ctx.Request(), share.Path)
+		}
+	}
 	if err := service.MyService.Shares().DeleteShare(id); err != nil {
 		logger.Error("failed to delete samba share", zap.Error(err), zap.String("id", id))
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR), Data: err.Error()})
@@ -239,6 +246,7 @@ func PostSambaConnectionsCreate(ctx echo.Context) error {
 func DeleteSambaConnections(ctx echo.Context) error {
 	id := ctx.Param("id")
 	connection := service.MyService.Connections().GetConnectionByID(id)
+	platform.SetAuditTarget(ctx.Request(), connection.Host)
 	if connection.Username == "" {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.Record_NOT_EXIST, Message: common_err.GetMsg(common_err.Record_NOT_EXIST)})
 	}

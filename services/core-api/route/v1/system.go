@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/port"
 	"github.com/IceWhaleTech/CasaOS/common"
@@ -185,6 +186,7 @@ func PutCasaOSPort(ctx echo.Context) error {
 // @Success 200 {string} string "ok"
 // @Router /sys/restart [post]
 func PostKillCasaOS(ctx echo.Context) error {
+	platform.AuditNow(ctx.Request(), platform.AuditStarted)
 	os.Exit(0)
 	return nil
 }

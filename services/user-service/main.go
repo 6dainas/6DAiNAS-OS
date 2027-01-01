@@ -132,6 +132,7 @@ func init() {
 			fmt.Println("User reset failed:", err)
 			os.Exit(1)
 		}
+		platform.RecordAudit(platform.AuditEntry{User: platform.AuditSystemUser, Action: "user.password", Target: userData.Username, Result: platform.AuditOK})
 		fmt.Println("User reset successful")
 		fmt.Println("UserName:" + userData.Username)
 		fmt.Println("Password:" + password)
@@ -158,7 +159,7 @@ func main() {
 	mux := &util_http.HandlerMultiplexer{
 		HandlerMap: map[string]http.Handler{
 			"v1":                                    v1Router,
-			"v2":                                    v2Router,
+			"v2":                                    route.WithAdminAPI(v2Router),
 			"doc":                                   v2DocRouter,
 			strings.SplitN(jwt.JWKSPath, "/", 2)[0]: jwt.JWKSHandler(jswkJSON),
 		},
@@ -172,6 +173,7 @@ func main() {
 	apiPaths := []string{
 		"/v1/users",
 		route.V2APIPath,
+		route.AuditAPIPath,
 		route.V2DocPath,
 		"/" + jwt.JWKSPath,
 	}

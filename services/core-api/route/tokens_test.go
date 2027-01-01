@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/jwt"
 	"github.com/labstack/echo/v4"
 )
@@ -62,7 +63,7 @@ func TestCoreAPIRefusesRefreshTokens(t *testing.T) {
 // /v1/sys/logs serves (#18).
 func TestCoreAPIAccessLogLeavesOutQueryStrings(t *testing.T) {
 	for name, h := range map[string]http.Handler{"v1": InitV1Router(), "v2": InitV2Router()} {
-		e, ok := h.(*echo.Echo)
+		e, ok := h.(platform.AuditedHandler).Unwrap().(*echo.Echo)
 		if !ok {
 			t.Fatalf("%s router is not *echo.Echo", name)
 		}

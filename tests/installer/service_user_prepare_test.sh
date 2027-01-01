@@ -64,6 +64,9 @@ check "config still readable through the old path" grep -q 'port=8080' "$etc/gat
 check "gateway.d is 2750" test "$(mode_of "$etc/gateway.d")" = 2750
 check "runtime dir is 3775" test "$(mode_of "$run")" = 3775
 check "log dir is 1775" test "$(mode_of "$logs")" = 1775
+for writer in . root 6dainas-gateway 6dainas-user-service; do
+    check "audit log folder $writer is 2750" test "$(mode_of "$data/audit/$writer")" = 2750
+done
 check "service token readable by the group" test "$(mode_of "$run/service-token")" = 640
 check "root's .url files readable by the group" test "$(mode_of "$run/casaos.url")" = 640
 
