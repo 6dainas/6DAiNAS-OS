@@ -82,7 +82,7 @@ describe('FilesPage', () => {
       ['Drives and pools', '/ui-v2/#/storage'], ['Network shares', '/ui-v2/#/connect'],
     ])
     // Not built: plain rows with a Planned mark, nothing to press.
-    expect(tree.findAll('.fm-tree-planned').map((row) => row.text())).toEqual(['Shared with me Planned', 'Recycle bin Planned'])
+    expect(tree.findAll('.fm-tree-planned').map((row) => row.text())).toEqual(['Shared with me Planned'])
     expect(tree.findAll('.fm-tree-planned button')).toHaveLength(0)
     wrapper.unmount()
   })

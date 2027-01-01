@@ -107,6 +107,7 @@ func (g *GatewayRoute) GetRoute() *http.ServeMux {
 		}
 
 		if !isAllowedOrigin(r, g.allowedOrigins) {
+			platform.AuditRefusedRequest(r)
 			http.Error(w, "cross-origin request refused", http.StatusForbidden)
 			return
 		}

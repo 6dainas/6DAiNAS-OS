@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
 	"github.com/IceWhaleTech/CasaOS/drivers/dropbox"
 	"github.com/IceWhaleTech/CasaOS/drivers/google_drive"
@@ -46,6 +47,13 @@ func recoverPage(ctx echo.Context, status int, message string) error {
 	ctx.Response().Header().Set("Content-Security-Policy", recoverCSP)
 	ctx.Response().Header().Set("Cache-Control", "no-store")
 	return ctx.HTML(status, "<p>"+html.EscapeString(message)+"</p><script>"+recoverCloseScript+"</script>")
+}
+
+// auditCloudAdd records the sign-in in the audit log (#200). The provider's
+// redirect carries no token: the state says who started it.
+func auditCloudAdd(ctx echo.Context, userID, target, result string) {
+	id, _ := strconv.Atoi(userID)
+	platform.RecordAudit(platform.AuditEntry{UserID: id, Address: ctx.RealIP(), Action: "storage.cloud_add", Target: target, Result: result})
 }
 
 // notifyRecover tells the UI how the sign-in went. A variable so tests can
@@ -179,6 +187,7 @@ func GetRecoverStorage(ctx echo.Context) error {
 	userID, ok := oauthstate.Default.Consume(t, state)
 	if !ok {
 		logger.Error("refused OAuth callback without a valid state", zap.String("driver", t), zap.String("remote_ip", ctx.RealIP()))
+		auditCloudAdd(ctx, "", t, platform.AuditRefused)
 		return recoverPage(ctx, http.StatusForbidden, "This sign-in link is invalid or has expired. Close this window and add the storage again from 6DAiNAS.")
 	}
 
@@ -196,6 +205,7 @@ func GetRecoverStorage(ctx echo.Context) error {
 		}
 		logger.Error("cloud storage sign-in failed", zap.String("driver", t), zap.Error(err))
 		notifyRecover("fail", step, "")
+		auditCloudAdd(ctx, userID, t, platform.AuditFailed)
 		return recoverPage(ctx, http.StatusOK, err.Error())
 	}
 
@@ -227,6 +237,7 @@ func GetRecoverStorage(ctx echo.Context) error {
 	service.MyService.Storage().MountStorage("/mnt/"+name, name+":")
 	logger.Info("cloud storage added", zap.String("driver", t), zap.String("name", name), zap.String("requested_by_user_id", userID))
 	notifyRecover("success", "Success", driver.notifyName)
+	auditCloudAdd(ctx, userID, "/mnt/"+name, platform.AuditOK)
 
 	return recoverPage(ctx, http.StatusOK, "Just close the page")
 }

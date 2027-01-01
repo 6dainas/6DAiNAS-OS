@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-Common/model"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/common_err"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/logger"
@@ -141,6 +142,8 @@ func DeleteDiskUSB(ctx echo.Context) error {
 	if path == "" {
 		return ctx.JSON(http.StatusBadRequest, model.Result{Success: common_err.INVALID_PARAMS, Message: service.ErrNotUSBDrive.Error()})
 	}
+
+	platform.SetAuditTarget(ctx.Request(), path)
 
 	unlock, ok := diskLocks.tryLock(path)
 	if !ok {

@@ -441,7 +441,7 @@ onMounted(() => { void refreshStorage(Boolean(snapshot.value)) })
                   <td data-label="Size">{{ formatBytes(drive.size) }}</td>
                   <td data-label="Health (SMART)"><div class="storage-health"><span class="ui-pill" :class="healthTone(drive)">{{ healthMark(drive) }}{{ healthLabel(drive) }}</span><small v-if="drive.healthProblem" class="storage-health-note">{{ drive.healthProblem.message }}</small><small v-if="checkedLabel(drive)" class="storage-health-note muted">{{ checkedLabel(drive) }}</small></div></td>
                   <td data-label="Temperature">{{ temperatureLabel(drive) }}</td>
-                  <td data-label="Status"><span class="ui-pill" :class="drive.unused ? 'info' : 'muted'">{{ driveStatus(drive) }}</span> <button v-if="canEject(drive)" class="ui-button" type="button" :aria-label="`Eject ${drive.model}`" @click="openDialog({ kind: 'eject', drive })"><Eject :size="14" aria-hidden="true" /> Eject</button></td>
+                  <td data-label="Status"><span class="ui-pill" :class="drive.unused ? 'info' : 'muted'">{{ driveStatus(drive) }}</span>&nbsp; <button v-if="canEject(drive)" class="ui-button" type="button" :aria-label="`Eject ${drive.model}`" @click="openDialog({ kind: 'eject', drive })"><Eject :size="14" aria-hidden="true" /> Eject</button></td>
                 </tr>
               </tbody>
             </table>
@@ -493,7 +493,7 @@ onMounted(() => { void refreshStorage(Boolean(snapshot.value)) })
         </template>
 
         <template v-else-if="dialog.kind === 'eject'">
-          <p id="storage-dialog-description">This finishes writing to the drive ({{ dialog.drive.path }}) and turns it off so you can unplug it.<template v-if="ejectVolumes.length"> {{ ejectVolumes.join(', ') }} will not be available until you plug it in again.</template> Files on it are kept.</p>
+          <p id="storage-dialog-description">This finishes writing to the drive ({{ dialog.drive.path }}) and turns it off so you can unplug it.{{ ejectVolumes.length ? ` ${ejectVolumes.join(', ')} will not be available until you plug it in again.` : '' }} Files on it are kept.</p>
         </template>
 
         <template v-else>

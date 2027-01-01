@@ -1,3 +1,4 @@
+import { asSentence } from '@/utils/sentence'
 import { ApiError, apiRequest } from './http'
 import type {
   ConnectCapability,
@@ -125,12 +126,13 @@ export class LiveConnectService {
       if (reason instanceof Error && /already exist/i.test(reason.message)) {
         throw new Error(`This NAS already has a connection to ${host}. Remove that one first to use another account.`)
       }
-      throw reason
+      throw asSentence(reason)
     }
   }
 
   async reconnect(connection: ConnectRemoteConnection): Promise<void> {
     await apiRequest(`/v1/samba/connections/${connection.id}/connect`, { method: 'POST', timeoutMs: CONNECT_TIMEOUT_MS })
+      .catch((reason: unknown) => { throw asSentence(reason) })
   }
 
   /** Forgets the connection. Nothing is deleted on the other computer. */

@@ -1,3 +1,4 @@
+import { asSentence } from '@/utils/sentence'
 import { ApiError, apiRequest } from './http'
 import type {
   CreateStorageRequest,
@@ -364,7 +365,7 @@ export class LiveStorageService implements StorageService {
       method: 'DELETE',
       body: JSON.stringify({ path: drive.path }),
       timeoutMs: LONG_OPERATION_MS,
-    })
+    }).catch((reason: unknown) => { throw asSentence(reason) })
     assertEnvelope(response, 'eject')
   }
 

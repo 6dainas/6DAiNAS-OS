@@ -132,7 +132,12 @@ func (s *sharesStruct) UpdateConfigFile() {
 		shares = append(shares, sambashare.Share{Path: row.Path})
 	}
 
-	configStr, skipped := sambashare.RenderConfig(shares)
+	recycle := sambashare.RecycleAvailable()
+	if !recycle && len(shares) > 0 {
+		logger.Error("samba's recycle module is not installed (package samba-vfs-modules): files deleted over the network can't be restored")
+	}
+	rememberRecycleBins(shares)
+	configStr, skipped := sambashare.RenderConfig(shares, recycle)
 	for _, share := range skipped {
 		logger.Error("not sharing a folder whose path is no longer allowed", zap.String("path", share.Path))
 	}

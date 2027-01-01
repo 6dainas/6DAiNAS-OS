@@ -1,0 +1,6 @@
+/* The audit log. Uses kit.css, the log toolbar of logs.css and the tokens only. */
+.audit-v2 { display: flex; flex-direction: column; gap: 12px; padding: 2px; }
+.audit-card { padding: 4px 8px; overflow-x: auto; }
+.audit-table time { white-space: nowrap; }
+.audit-target { overflow-wrap: anywhere; }
+.audit-more { display: flex; justify-content: center; }
