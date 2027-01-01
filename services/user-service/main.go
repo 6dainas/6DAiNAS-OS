@@ -183,10 +183,10 @@ func main() {
 	apiPaths := []string{
 		"/v1/users",
 		route.V2APIPath,
-		route.AuditAPIPath,
 		route.V2DocPath,
 		"/" + jwt.JWKSPath,
 	}
+	apiPaths = append(apiPaths, route.AdminAPIPaths...)
 	// Registered in the background, retrying with backoff for as long as the
 	// service runs and again whenever the gateway or the message bus restarts
 	// on a new address (#34).

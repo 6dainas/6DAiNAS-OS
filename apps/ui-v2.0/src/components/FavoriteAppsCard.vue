@@ -6,14 +6,16 @@ defineProps<{
   apps: FavoriteApp[]
   available: boolean
   filterActive: boolean
+  /** A member or guest: every app is here, and there is no Apps page. */
+  restricted?: boolean
 }>()
 </script>
 
 <template>
   <article class="ui-card apps-card" aria-labelledby="apps-title">
     <div class="ui-card-head">
-      <h2 id="apps-title">Favourite apps</h2>
-      <a class="ui-button" href="/ui-v2/#/apps">All apps</a>
+      <h2 id="apps-title">{{ restricted ? 'Apps' : 'Favourite apps' }}</h2>
+      <a v-if="!restricted" class="ui-button" href="/ui-v2/#/apps">All apps</a>
     </div>
     <div v-if="available && apps.length" class="app-tiles">
       <a
@@ -35,7 +37,7 @@ defineProps<{
         <span class="app-tile-name">{{ app.name }}</span>
       </a>
     </div>
-    <p v-else-if="available" class="ui-empty">{{ filterActive ? 'No running app matches this filter.' : 'No app is running yet. Install one from the App Store.' }}</p>
+    <p v-else-if="available" class="ui-empty">{{ filterActive ? 'No running app matches this filter.' : restricted ? 'No app is running yet.' : 'No app is running yet. Install one from the App Store.' }}</p>
     <div v-else class="ui-empty" role="status">
       <strong>The app list did not load</strong>
       <span>Favourite apps appear here once it does.</span>

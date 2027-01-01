@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import DashboardPage from './DashboardPage.vue'
+import { useAccount } from '@/composables/use-account'
 import { useAlerts } from '@/composables/use-alerts'
 import { useDashboard } from '@/composables/use-dashboard'
 import { DASHBOARD_CARDS_STORAGE_KEY, reloadDashboardCards } from '@/composables/use-dashboard-cards'
@@ -54,6 +55,17 @@ describe('DashboardPage', () => {
     expect(wrapper.text()).not.toContain('Not reported')
     expect(wrapper.text()).not.toContain('DERIVED LOCALLY')
     wrapper.unmount()
+  })
+
+  it('leaves out what a member may not use, and shows them every app', async () => {
+    const app = dashboardFixture.favoriteApps[0]!
+    useAccount().applyProfile({ id: 2, username: 'ravi', nickname: '', email: '', role: 'member', hasAvatar: false })
+    const wrapper = await render(snapshot({ favoriteApps: Array.from({ length: 9 }, (_, index) => ({ ...app, id: `app-${index}` })) }))
+    expect(wrapper.findAll('.dash-row h2').map((title) => title.text())).toEqual(['Storage', 'System health', 'Apps'])
+    expect(wrapper.findAll('.app-tile-v2')).toHaveLength(9)
+    expect(wrapper.findAll('a[href^="/ui-v2/#/"]')).toHaveLength(0)
+    wrapper.unmount()
+    useAccount().resetAccount()
   })
 
   it('counts what needs a look and links each item to its page', async () => {

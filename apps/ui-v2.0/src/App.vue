@@ -12,7 +12,9 @@ import { useAppearance } from '@/composables/use-appearance'
 import { useAlertReadState } from '@/composables/use-alert-read-state'
 import { useAlerts } from '@/composables/use-alerts'
 import { useDashboard } from '@/composables/use-dashboard'
+import { useRole } from '@/composables/use-role'
 import { authService } from '@/services/auth'
+import { roleName } from '@/utils/roles'
 
 const route = useRoute()
 const router = useRouter()
@@ -73,6 +75,7 @@ watch(alertsSnapshot, (current) => {
 })
 
 const account = useAccount()
+const { role, restricted } = useRole()
 const profileDialogOpen = ref(false)
 const headerUserName = computed(() => account.displayName.value || snapshot.value?.userName || 'Administrator')
 
@@ -118,12 +121,19 @@ watch(() => route.name, (current, previous) => { if (current !== previous) searc
 watch(shellVisible, (visible) => {
   if (visible) {
     startDashboardPolling()
-    startAlertWatch()
+    if (!restricted.value) startAlertWatch()
     void account.loadAccount()
   } else {
     stopDashboardPolling()
     stopAlertWatch()
   }
+}, { immediate: true })
+
+// A member or guest: no alerts, and only the pages marked for everyone.
+watch([restricted, () => route.name], () => {
+  if (!restricted.value) return
+  stopAlertWatch()
+  if (shellVisible.value && !route.meta.everyone) void router.replace({ name: 'dashboard' })
 }, { immediate: true })
 
 onMounted(() => {
@@ -155,6 +165,7 @@ onBeforeUnmount(() => {
       :user-name="headerUserName"
       :account-username="account.profile.value?.username"
       :avatar-url="account.avatarUrl.value"
+      :restricted="restricted"
       @toggle-navigation="navigationOpen = !navigationOpen"
       @toggle-copilot="copilotOpen = !copilotOpen"
       @read-notifications="alertReadState.markRead($event)"
@@ -177,7 +188,7 @@ onBeforeUnmount(() => {
       :current-tab="typeof route.query.tab === 'string' ? route.query.tab : undefined"
       :collapsed="navigationCollapsed"
       :user-name="headerUserName"
-      user-role="Admin"
+      :user-role="roleName(role)"
       :avatar-url="account.avatarUrl.value"
       :lan-address="snapshot?.lanAddress"
       :version="snapshot?.version"
@@ -190,7 +201,7 @@ onBeforeUnmount(() => {
       <component :is="Component" v-bind="searchEnabled ? { searchQuery } : {}" />
     </RouterView>
     <AiCopilotPanel
-      v-if="snapshot"
+      v-if="snapshot && !restricted"
       :open="copilotOpen"
       :user-name="snapshot.userName"
       :quick-actions="snapshot.quickActions"
@@ -201,6 +212,7 @@ onBeforeUnmount(() => {
       :current-path="route.path"
       :alert-count="unreadNotificationIds.length"
       :more-open="navigationOpen"
+      :restricted="restricted"
       @more="navigationOpen = !navigationOpen"
     />
     <SystemStatusBar

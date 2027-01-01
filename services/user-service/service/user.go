@@ -28,7 +28,7 @@ type UserService interface {
 	UpLoadFile(file multipart.File, name string) error
 	CreateUser(m model.UserDBModel) (model.UserDBModel, error)
 	GetUserCount() (userCount int64)
-	GetAdminCount() (adminCount int64)
+	GetOwnerCount() (ownerCount int64)
 	UpdateUser(m model.UserDBModel) error
 	UpdateUserPassword(m model.UserDBModel) error
 	GetUserInfoById(id string) (m model.UserDBModel)
@@ -40,6 +40,8 @@ type UserService interface {
 	GetAllUserName() (list []model.UserDBModel)
 
 	SyncRoles() error
+
+	AccountAdmin
 
 	GetKeyPair() (*ecdsa.PrivateKey, *ecdsa.PublicKey)
 }
@@ -67,13 +69,17 @@ func (u *userService) DeleteUserById(id string) error {
 // read, so it is logged loudly.
 func (u *userService) SyncRoles() error {
 	var users []model.UserDBModel
-	if err := u.db.Select("id", "role", "username").Find(&users).Error; err != nil {
+	if err := u.db.Select("id", "role", "username", "status").Find(&users).Error; err != nil {
 		logger.Error("failed to read account roles", zap.Error(err))
 		return err
 	}
 	roles, names := make(map[int]string, len(users)), make(map[int]string, len(users))
 	for _, user := range users {
-		roles[user.Id], names[user.Id] = user.Role, user.Username
+		names[user.Id] = user.Username
+		// A suspended account has no role, so every service refuses it.
+		if user.Status != model.StatusSuspended {
+			roles[user.Id] = user.Role
+		}
 	}
 	if err := platform.SetAccounts(roles, names); err != nil {
 		logger.Error("failed to write account roles; other services will refuse new accounts or keep old roles", zap.Error(err))
@@ -88,9 +94,20 @@ func (u *userService) GetAllUserName() (list []model.UserDBModel) {
 }
 
 func (u *userService) CreateUser(m model.UserDBModel) (model.UserDBModel, error) {
-	err := u.db.Create(&m).Error
+	m, err := u.insertUser(m)
 	u.SyncRoles()
 	return m, err
+}
+
+// insertUser adds an account. Its id is higher than any used before: the id
+// of a deleted account would come with that account's files.
+func (u *userService) insertUser(m model.UserDBModel) (model.UserDBModel, error) {
+	var highest int
+	if err := u.db.Model(&model.UserDBModel{}).Select("COALESCE(MAX(id), 0)").Scan(&highest).Error; err != nil {
+		return m, err
+	}
+	m.Id = max(highest, platform.HighestRevokedUser()) + 1
+	return m, u.db.Create(&m).Error
 }
 
 func (u *userService) GetUserCount() (userCount int64) {
@@ -98,15 +115,17 @@ func (u *userService) GetUserCount() (userCount int64) {
 	return
 }
 
-// GetAdminCount returns the number of accounts with the admin role.
-func (u *userService) GetAdminCount() (adminCount int64) {
-	u.db.Model(&model.UserDBModel{}).Where("role = ?", "admin").Count(&adminCount)
+// GetOwnerCount returns the number of owners that can sign in.
+func (u *userService) GetOwnerCount() (ownerCount int64) {
+	u.db.Model(&model.UserDBModel{}).Where("role = ? AND status <> ?", platform.RoleOwner, model.StatusSuspended).Count(&ownerCount)
 	return
 }
 
+// UpdateUser saves the profile fields. The role and status are left alone:
+// m may have been read before an admin changed them (see SetAccess).
 func (u *userService) UpdateUser(m model.UserDBModel) error {
 	defer u.SyncRoles()
-	return u.db.Model(&m).Omit("password").Updates(&m).Error
+	return u.db.Model(&m).Omit("password", "role", "status").Updates(&m).Error
 }
 
 // UpdateUserPassword stores a new password hash. It fails if the write fails
@@ -134,12 +153,12 @@ func (u *userService) GetUserAllInfoByName(userName string) (m model.UserDBModel
 }
 
 func (u *userService) GetUserInfoById(id string) (m model.UserDBModel) {
-	u.db.Select("username", "id", "role", "nickname", "description", "avatar", "email").Where("id= ?", id).First(&m)
+	u.db.Select("username", "id", "role", "nickname", "description", "avatar", "email", "status").Where("id= ?", id).First(&m)
 	return
 }
 
 func (u *userService) GetUserInfoByUserName(userName string) (m model.UserDBModel) {
-	u.db.Select("username", "id", "role", "nickname", "description", "avatar", "email").Where("username= ?", userName).First(&m)
+	u.db.Select("username", "id", "role", "nickname", "description", "avatar", "email", "status").Where("username= ?", userName).First(&m)
 	return
 }
 

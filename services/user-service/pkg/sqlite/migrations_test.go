@@ -1,10 +1,12 @@
 package sqlite
 
 import (
+	"context"
 	"path/filepath"
 	"reflect"
 	"testing"
 
+	"github.com/6dainas/6DAiNAS-OS/pkg/platform"
 	"github.com/IceWhaleTech/CasaOS-UserService/model"
 	model2 "github.com/IceWhaleTech/CasaOS-UserService/service/model"
 	"github.com/glebarez/sqlite"
@@ -12,7 +14,7 @@ import (
 )
 
 func liveModels() []interface{} {
-	return []interface{}{&model2.UserDBModel{}, &model.EventModel{}}
+	return []interface{}{&model2.UserDBModel{}, &model.EventModel{}, &model2.Invitation{}}
 }
 
 func schemaOf(t *testing.T, db *gorm.DB) []string {
@@ -67,5 +69,40 @@ func TestMigrationsAdoptAnUnversionedDatabase(t *testing.T) {
 	}
 	if rows != 1 {
 		t.Errorf("o_users has %d rows, want the 1 from before", rows)
+	}
+}
+
+// The first account of an installed system was an admin; it becomes the
+// owner (#122).
+func TestMigrationMakesTheFirstAdminTheOwner(t *testing.T) {
+	dir := t.TempDir()
+	old, err := gorm.Open(sqlite.Open(filepath.Join(dir, "user.db")), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := old.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := platform.MigrateSQLite(context.Background(), c, "", migrations[:1]); err != nil {
+		t.Fatal(err)
+	}
+	if err := old.Exec("INSERT INTO o_users (id, username, password, role) VALUES (1, 'priya', 'hash', 'admin'), (2, 'bob', 'hash2', 'admin')").Error; err != nil {
+		t.Fatal(err)
+	}
+	_ = c.Close()
+
+	db := openTestDb(t, dir)
+	var users []model2.UserDBModel
+	if err := db.Order("id").Find(&users).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(users) != 2 || users[0].Role != "owner" || users[1].Role != "admin" {
+		t.Fatalf("accounts after the migration: %+v", users)
+	}
+	for _, u := range users {
+		if u.Status != model2.StatusActive || u.Password == "" {
+			t.Errorf("account after the migration: %+v", u)
+		}
 	}
 }

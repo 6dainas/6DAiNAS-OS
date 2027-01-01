@@ -134,13 +134,12 @@ function appUrl(app: AppGridPayload): string | undefined {
 
 /** Memory or storage this full is worth a look. The Alerts page warns at the same level, so the two never disagree. */
 const USAGE_WARNING_PERCENT = 80
-/** The dashboard card shows two rows of three. */
-const FAVOURITE_APPS_SHOWN = 6
 
 function unwrap<T>(result: PromiseSettledResult<T>, label: string, warnings: string[], fallback: T): T {
   if (result.status === 'fulfilled') return result.value
   if (result.reason instanceof ApiError && result.reason.status === 401) throw result.reason
-  warnings.push(`${label} is temporarily unavailable.`)
+  // Members and guests may not read everything; that is no fault to report.
+  if (!(result.reason instanceof ApiError && result.reason.status === 403)) warnings.push(`${label} is temporarily unavailable.`)
   return fallback
 }
 
@@ -261,7 +260,6 @@ export class LiveDashboardService implements DashboardService {
 
     const favoriteApps: FavoriteApp[] = (availability.applications ? applications : [])
       .filter((app) => app.status === 'running' || Boolean(app.port))
-      .slice(0, FAVOURITE_APPS_SHOWN)
       .map((app, index) => {
         const name = localizedTitle(app)
         return {

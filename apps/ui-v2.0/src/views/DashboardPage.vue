@@ -10,6 +10,7 @@ import SystemHealthCard from '@/components/SystemHealthCard.vue'
 import { useAlerts } from '@/composables/use-alerts'
 import { useDashboard } from '@/composables/use-dashboard'
 import { useDashboardCards } from '@/composables/use-dashboard-cards'
+import { useRole } from '@/composables/use-role'
 import { attentionItems, dashboardSummary, greetingFor } from '@/utils/attention'
 
 /*
@@ -24,17 +25,23 @@ import { attentionItems, dashboardSummary, greetingFor } from '@/utils/attention
 const props = withDefaults(defineProps<{ searchQuery?: string }>(), { searchQuery: '' })
 const { snapshot, loading, refreshing, error, refreshDashboard } = useDashboard()
 const { snapshot: alertsSnapshot, refreshAlerts } = useAlerts()
-const { cards, isShown } = useDashboardCards()
+const { cards, isShown: isChosen } = useDashboardCards()
+const { restricted } = useRole()
+// Members and guests have no alerts, and nothing that needs attention is theirs to fix.
+const isShown = (id: Parameters<typeof isChosen>[0]): boolean => (restricted.value ? id !== 'attention' && id !== 'activity' : isChosen(id))
+/** The card shows two rows of three. Members and guests have no Apps page, so they get every app. */
+const FAVOURITE_APPS_SHOWN = 6
 const now = ref(new Date())
 let clockTimer: ReturnType<typeof setInterval> | undefined
 
 const clock = computed(() => `${new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(now.value)} · ${new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(now.value)}`)
-const items = computed(() => (snapshot.value ? attentionItems(snapshot.value) : []))
+const items = computed(() => (snapshot.value && !restricted.value ? attentionItems(snapshot.value) : []))
 const summary = computed(() => (snapshot.value ? dashboardSummary(snapshot.value, items.value.length) : ''))
 const hiddenCount = computed(() => cards.filter((card) => !isShown(card.id)).length)
 
 const filteredApps = computed(() => {
-  const apps = snapshot.value?.favoriteApps ?? []
+  const all = snapshot.value?.favoriteApps ?? []
+  const apps = restricted.value ? all : all.slice(0, FAVOURITE_APPS_SHOWN)
   const query = props.searchQuery.trim().toLocaleLowerCase()
   return query ? apps.filter((app) => app.name.toLocaleLowerCase().includes(query)) : apps
 })
@@ -42,7 +49,7 @@ const filteredApps = computed(() => {
 onMounted(() => {
   if (!snapshot.value && !loading.value) void refreshDashboard()
   // The shell keeps alerts fresh; this covers a dashboard shown before its first answer.
-  if (!alertsSnapshot.value) void refreshAlerts()
+  if (!alertsSnapshot.value && !restricted.value) void refreshAlerts()
   clockTimer = setInterval(() => {
     now.value = new Date()
   }, 30_000)
@@ -63,7 +70,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="ui-title-actions">
           <span class="ui-pill muted">{{ clock }}</span>
-          <a class="ui-button" href="/ui-v2/#/settings?tab=general">Customise</a>
+          <a v-if="!restricted" class="ui-button" href="/ui-v2/#/settings?tab=general">Customise</a>
         </div>
       </header>
 
@@ -73,11 +80,11 @@ onBeforeUnmount(() => {
 
       <section v-if="isShown('attention') || isShown('storage')" class="dash-row">
         <NeedsAttentionCard v-if="isShown('attention')" :items="items" :refreshing="refreshing" @refresh="refreshDashboard(true)" />
-        <StorageOverviewCard v-if="isShown('storage')" :storage="snapshot.storage" />
+        <StorageOverviewCard v-if="isShown('storage')" :storage="snapshot.storage" :restricted="restricted" />
       </section>
       <section v-if="isShown('health') || isShown('apps') || isShown('activity')" class="dash-row">
         <SystemHealthCard v-if="isShown('health')" :health="snapshot.health" />
-        <FavoriteAppsCard v-if="isShown('apps')" :apps="filteredApps" :available="snapshot.favoriteAppsAvailable" :filter-active="Boolean(searchQuery.trim())" />
+        <FavoriteAppsCard v-if="isShown('apps')" :apps="filteredApps" :available="snapshot.favoriteAppsAvailable" :filter-active="Boolean(searchQuery.trim())" :restricted="restricted" />
         <RecentActivityCard v-if="isShown('activity')" :alerts="alertsSnapshot?.alerts ?? []" :available="alertsSnapshot?.availability.storedEvents ?? false" />
       </section>
       <p v-if="hiddenCount === cards.length" class="ui-empty">Every card is hidden. Customise brings them back.</p>

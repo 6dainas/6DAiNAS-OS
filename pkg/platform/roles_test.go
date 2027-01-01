@@ -39,39 +39,52 @@ func TestNoRoleFileMeansNoAccess(t *testing.T) {
 	}
 }
 
-func TestNonAdminRoutesAreMatchedByMethodAndPath(t *testing.T) {
+// Everything a member or guest may call, route by route. A route added to
+// nonAdminRoutes must be added here too.
+func TestWhatEachRoleMayCall(t *testing.T) {
 	isolateRoles(t)
-	saved := nonAdminRoutes
-	t.Cleanup(func() { nonAdminRoutes = saved })
-	nonAdminRoutes = []struct {
-		method string
-		path   string
-		prefix bool
-	}{
-		{method: "GET", path: "/v1/sys/version/current"},
-		{method: "GET", path: "/v2/message_bus/event/", prefix: true},
-	}
-	if err := SetUserRoles(map[int]string{2: RoleUser}); err != nil {
+	if err := SetUserRoles(map[int]string{1: RoleOwner, 2: RoleAdmin, 3: RoleMember, 4: RoleGuest, 5: RoleUser, 6: "no such role"}); err != nil {
 		t.Fatal(err)
 	}
-	for _, c := range []struct {
-		method, path string
-		ok           bool
-	}{
-		{"GET", "/v1/sys/version/current", true},
-		{"POST", "/v1/sys/version/current", false},
-		{"GET", "/v1/sys/version/current/x", false},
-		{"GET", "/v2/message_bus/event/casaos", true},
-		{"DELETE", "/v2/message_bus/event/casaos", false},
-	} {
-		err := Authorize(2, c.method, c.path)
-		if (err == nil) != c.ok {
-			t.Errorf("%s %s: err = %v, want allowed=%v", c.method, c.path, err, c.ok)
+	open := [][2]string{
+		{"GET", "/v1/sys/utilization"},
+		{"GET", "/v1/sys/version"},
+		{"GET", "/v1/storage"},
+		{"GET", "/v2/app_management/web/appgrid"},
+	}
+	if len(open) != len(nonAdminRoutes) {
+		t.Errorf("%d routes are open to members or guests, this test knows %d", len(nonAdminRoutes), len(open))
+	}
+	closed := [][2]string{
+		{"POST", "/v1/storage"}, {"DELETE", "/v1/storage"}, {"GET", "/v1/storage/"}, {"GET", "/v1/storage/x"},
+		{"HEAD", "/v1/storage"}, {"GET", "/V1/storage"}, {"GET", "/v1/sys/hardware"}, {"PUT", "/v1/sys/state/off"},
+		{"GET", "/v1/folder"}, {"GET", "/v3/file"}, {"GET", "/v1/samba/shares"}, {"POST", "/v2/app_management/compose"},
+		{"GET", "/v2/app_management/compose"}, {"GET", "/v2/message_bus/event_type"}, {"PUT", "/v1/gateway/port"},
+	}
+	for _, r := range append(append([][2]string{}, open...), closed...) {
+		for id := 1; id <= 2; id++ {
+			if err := Authorize(id, r[0], r[1]); err != nil {
+				t.Errorf("account %d, %v: %v", id, r, err)
+			}
+		}
+		// 7 has no role on file.
+		for id := 5; id <= 7; id++ {
+			if err := Authorize(id, r[0], r[1]); !errors.Is(err, ErrForbidden) {
+				t.Errorf("account %d, %v: err = %v, want ErrForbidden", id, r, err)
+			}
 		}
 	}
-	// An account with no role gets nothing, even on an open route.
-	if err := Authorize(9, "GET", "/v1/sys/version/current"); err == nil {
-		t.Error("account with no role allowed")
+	for id := 3; id <= 4; id++ {
+		for _, r := range open {
+			if err := Authorize(id, r[0], r[1]); err != nil {
+				t.Errorf("account %d, %v: %v", id, r, err)
+			}
+		}
+		for _, r := range closed {
+			if err := Authorize(id, r[0], r[1]); !errors.Is(err, ErrForbidden) {
+				t.Errorf("account %d, %v: err = %v, want ErrForbidden", id, r, err)
+			}
+		}
 	}
 }
 
@@ -110,6 +123,22 @@ func TestRolesWrittenByAnotherProcessAreSeen(t *testing.T) {
 			t.Fatal("role written by another process not seen")
 		}
 		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+// Someone who has just accepted an invitation is not refused while the last
+// read of the file is still fresh.
+func TestANewAccountIsSeenAtOnce(t *testing.T) {
+	isolateRoles(t)
+	if err := SetUserRoles(map[int]string{1: RoleOwner}); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := json.Marshal(roleState{Users: map[string]string{"1": RoleOwner, "2": RoleMember}})
+	if err := os.WriteFile(UserRolesFile(), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Authorize(2, "GET", "/v1/storage"); err != nil {
+		t.Error(err)
 	}
 }
 

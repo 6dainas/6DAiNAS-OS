@@ -8,11 +8,11 @@ package v1
 // into first-run setup, which anyone on the network can complete), and
 // any user could delete or look up any other.
 //
-// Model: the first account, created at setup, is the admin; it is also the
-// only account the API can create today. Managing other accounts needs the
-// admin role, a user can only change their own profile (and only the
-// profile fields), and the last admin can't be deleted. Other 6DAiNAS
-// services that call in with the service token are trusted.
+// Model: the first account, created at setup, is the owner; the others come
+// from invitations (#122, route/accounts.go). Managing other accounts needs
+// the owner or admin role, a user can only change their own profile (and
+// only the profile fields), and the last owner can't be deleted. Other
+// 6DAiNAS services that call in with the service token are trusted.
 
 import (
 	"net/http"
@@ -28,26 +28,20 @@ import (
 	"github.com/IceWhaleTech/CasaOS-UserService/service"
 )
 
-// Roles.
-const (
-	RoleAdmin = "admin"
-	RoleUser  = "user"
-)
-
 // caller describes who made a request that passed the JWT middleware.
 type caller struct {
 	user    model2.UserDBModel // zero for a trusted service
 	service bool               // a 6DAiNAS service with the service token
 }
 
-func (c caller) isAdmin() bool { return c.service || c.user.Role == RoleAdmin }
+func (c caller) isAdmin() bool { return c.service || platform.IsAdminRole(c.user.Role) }
 
 // currentCaller identifies the caller from the verified token claims (set
 // by the JWT middleware), never from request headers or the body.
 func currentCaller(ctx echo.Context) (caller, bool) {
 	if claims, ok := ctx.Get("user").(*jwt.Claims); ok && claims != nil {
 		user := service.MyService.User().GetUserInfoById(strconv.Itoa(claims.ID))
-		if user.Id == 0 {
+		if user.Id == 0 || user.Status == model2.StatusSuspended {
 			return caller{}, false
 		}
 		return caller{user: user}, true
@@ -60,7 +54,14 @@ func currentCaller(ctx echo.Context) (caller, bool) {
 	return caller{}, false
 }
 
-// RequireAdmin lets only admins (and trusted services) through.
+// SignedInUser returns the account that made the request; false for another
+// service.
+func SignedInUser(ctx echo.Context) (model2.UserDBModel, bool) {
+	c, ok := currentCaller(ctx)
+	return c.user, ok && !c.service
+}
+
+// RequireAdmin lets only owners and admins (and trusted services) through.
 func RequireAdmin(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(ctx echo.Context) error {
 		c, ok := currentCaller(ctx)
@@ -76,4 +77,10 @@ func RequireAdmin(next echo.HandlerFunc) echo.HandlerFunc {
 
 func forbidden(ctx echo.Context) error {
 	return ctx.JSON(http.StatusForbidden, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: common_err.GetMsg(common_err.INSUFFICIENT_PERMISSIONS)})
+}
+
+// SessionID returns the session of the request's access token, "" if none.
+func SessionID(ctx echo.Context) string {
+	_, session := sessionOf(ctx)
+	return session
 }

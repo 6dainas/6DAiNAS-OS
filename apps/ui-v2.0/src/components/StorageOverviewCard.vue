@@ -4,6 +4,7 @@ import type { DashboardSnapshot } from '@/types/dashboard'
 
 defineProps<{
   storage: DashboardSnapshot['storage']
+  restricted?: boolean
 }>()
 </script>
 
@@ -11,7 +12,7 @@ defineProps<{
   <article class="ui-card pool-card" aria-labelledby="pool-title">
     <div class="ui-card-head">
       <h2 id="pool-title">Storage</h2>
-      <a class="ui-button" href="/ui-v2/#/storage">Open Storage</a>
+      <a v-if="!restricted" class="ui-button" href="/ui-v2/#/storage">Open Storage</a>
     </div>
     <template v-if="storage.available">
       <p class="pool-total"><strong>{{ storage.used }}</strong> <span>of {{ storage.total }}</span></p>

@@ -22,6 +22,7 @@ import {
   ShoppingBag,
   SquareTerminal,
   Timer,
+  Users,
 } from '@lucide/vue'
 import type { Component } from 'vue'
 import type { IconName } from '@/types/dashboard'
@@ -52,6 +53,7 @@ const icons: Record<IconName, Component> = {
   storage: HardDrive,
   terminal: SquareTerminal,
   time: Timer,
+  users: Users,
 }
 </script>
 

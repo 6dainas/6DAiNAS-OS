@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import SettingsPage from './SettingsPage.vue'
+import { useAccount } from '@/composables/use-account'
 import { DASHBOARD_CARDS_STORAGE_KEY, reloadDashboardCards } from '@/composables/use-dashboard-cards'
 import { HOME_PREFERENCES_STORAGE_KEY, reloadHomePreferences } from '@/composables/use-home-preferences'
 import { getProfile } from '@/services/account'
@@ -161,15 +162,31 @@ describe('SettingsPage', () => {
     const wrapper = mount(SettingsPage)
     await flushPromises()
     const planned = (panel: string) => wrapper.findAll(`#settings-panel-${panel} .ui-pill.muted`).filter((pill) => pill.text() === 'Planned').length
-    expect(planned('profile')).toBe(2)
+    expect(planned('profile')).toBe(1)
     expect(planned('notify')).toBe(5)
     expect(planned('ai')).toBe(2)
-    expect(planned('system')).toBe(2)
+    expect(planned('system')).toBe(1)
     // Besides the webhook and email card, which loads with its tab, Notifications only links to Alerts.
     expect(wrapper.findAll('#settings-panel-notify button, #settings-panel-notify input, #settings-panel-notify select')).toHaveLength(0)
     expect(wrapper.get('#settings-panel-notify a').attributes('href')).toBe('/ui-v2/#/alerts')
     // No dead buttons. (Appearance holds the Daylight theme back on purpose, so it is left out here.)
     for (const panel of ['profile', 'general', 'notify', 'ai', 'system']) expect(wrapper.findAll(`#settings-panel-${panel} button:disabled`)).toHaveLength(0)
+  })
+
+  it('gives a member their account and look, and asks the NAS for nothing else', async () => {
+    vi.mocked(getProfile).mockResolvedValue({ id: 2, username: 'ravi', nickname: '', email: '', role: 'member', hasAvatar: false })
+    useAccount().resetAccount()
+    await useAccount().loadAccount()
+    vi.mocked(getCopilotStatus).mockClear()
+    vi.mocked(system.getGatewayPort).mockClear()
+    const wrapper = mount(SettingsPage)
+    await flushPromises()
+    expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).toEqual(['Profile and sign-in', 'Appearance'])
+    expect(wrapper.text()).toContain('ravi · Member')
+    expect(wrapper.find('#settings-panel-system').exists()).toBe(false)
+    expect(getCopilotStatus).not.toHaveBeenCalled()
+    expect(system.getGatewayPort).not.toHaveBeenCalled()
+    useAccount().resetAccount()
   })
 
   it('switches the Home items and the dashboard cards on and off, and keeps the choice', async () => {

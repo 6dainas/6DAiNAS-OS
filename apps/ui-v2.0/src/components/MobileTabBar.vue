@@ -8,25 +8,29 @@ const props = defineProps<{
   currentPath: string
   alertCount: number
   moreOpen: boolean
+  /** A member or guest, who has only the first tab. */
+  restricted?: boolean
 }>()
 
 const emit = defineEmits<{
   more: []
 }>()
 
-const tabs: { label: string, icon: IconName, path: string }[] = [
+const allTabs: { label: string, icon: IconName, path: string }[] = [
   { label: 'Home', icon: 'dashboard', path: '/' },
   { label: 'Files', icon: 'files', path: '/files' },
   { label: 'Apps', icon: 'apps', path: '/apps' },
   { label: 'Alerts', icon: 'alert', path: '/alerts' },
 ]
 
+const tabs = computed(() => (props.restricted ? allTabs.slice(0, 1) : allTabs))
+
 /** The App Store is the second page of Apps, as in the sidebar, so the Apps tab stays lit there. */
 function isOn(path: string): boolean {
   return path === props.currentPath || (path === '/apps' && props.currentPath === '/store')
 }
 
-const onTab = computed(() => tabs.some((tab) => isOn(tab.path)))
+const onTab = computed(() => tabs.value.some((tab) => isOn(tab.path)))
 </script>
 
 <template>

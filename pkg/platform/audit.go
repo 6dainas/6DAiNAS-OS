@@ -109,6 +109,14 @@ var auditRoutes = []auditRoute{
 	{http.MethodPut, "/v1/users/current", "user.update", "username", false},
 	{http.MethodPut, "/v1/users/current/password", "user.password", "", false},
 	{http.MethodDelete, "/v1/users/*", "user.delete", "user:*", false},
+	{http.MethodPatch, "/v2/users/*", "user.access", "user:*", false},
+	{http.MethodPost, "/v2/users/*/reset-password", "user.password_reset", "user:*", false},
+	{http.MethodDelete, "/v2/users/*/sessions", "session.revoke", "user:*", false},
+	{http.MethodDelete, "/v2/sessions/*", "session.revoke", "", false},
+	{http.MethodPost, "/v2/invitations", "invite.create", "note", false},
+	{http.MethodPost, "/v2/invitations/*/renew", "invite.renew", "*", false},
+	{http.MethodDelete, "/v2/invitations/*", "invite.revoke", "*", false},
+	{http.MethodPost, "/v2/invitations/accept", "invite.accept", "login", false},
 
 	// Shares and network folders.
 	{http.MethodPost, "/v1/samba/shares", "share.create", "path", false},
@@ -153,6 +161,7 @@ var auditRoutes = []auditRoute{
 	{http.MethodPost, "/v1/sys/stop", "system.service_restart", "", true},
 	{http.MethodPost, "/v1/sys/ssh-login", "system.terminal", "", false},
 	{http.MethodPut, "/v1/gateway/port", "system.port", "port", false},
+	{http.MethodPut, "/v1/users/alerts/settings", "system.alerts", "", false},
 }
 
 // matchAuditRoute returns the audited route a request is for, and the

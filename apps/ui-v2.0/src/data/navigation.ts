@@ -1,4 +1,5 @@
 import type { NavigationItem } from '@/types/dashboard'
+import { isAdminRole } from '@/utils/roles'
 
 export interface NavigationChild {
   label: string
@@ -69,6 +70,19 @@ export const navigationGroups: NavigationGroup[] = [
     adminOnly: true,
     items: [
       {
+        label: 'Users and access',
+        icon: 'users',
+        href: '/ui-v2/#/admin',
+        children: [
+          { label: 'Overview', href: '/ui-v2/#/admin' },
+          { label: 'Users', href: '/ui-v2/#/admin/users' },
+          { label: 'Invitations', href: '/ui-v2/#/admin/invitations' },
+          { label: 'Roles', href: '/ui-v2/#/admin/roles' },
+          { label: 'Sessions', href: '/ui-v2/#/admin/sessions' },
+          { label: 'Audit log', href: '/ui-v2/#/admin/audit' },
+        ],
+      },
+      {
         label: 'System',
         icon: 'admin',
         href: '/ui-v2/#/settings?tab=system',
@@ -76,16 +90,21 @@ export const navigationGroups: NavigationGroup[] = [
           { label: 'Updates and power', href: '/ui-v2/#/settings?tab=system' },
           { label: 'Port and USB', href: '/ui-v2/#/settings?tab=general' },
           { label: 'Terminal', href: '/ui-v2/#/system?tab=terminal' },
-          { label: 'Audit log', href: '/ui-v2/#/admin/audit' },
         ],
       },
     ],
   },
 ]
 
-/** The sidebar groups this user sees: the Admin group only for an administrator. */
+/** What members and guests have. The NAS refuses them the rest. */
+const restrictedGroups: NavigationGroup[] = [
+  { label: 'Workspace', items: [{ label: 'Dashboard', icon: 'dashboard', href: '/ui-v2/#/' }] },
+]
+
+/** The sidebar groups this user sees: everything for an owner or admin. Before the role is known, all but the Admin group. */
 export function visibleNavigationGroups(role?: string): NavigationGroup[] {
-  const admin = role?.trim().toLowerCase() === 'admin'
+  if (role && !isAdminRole(role)) return restrictedGroups
+  const admin = isAdminRole(role)
   return navigationGroups.filter((group) => !group.adminOnly || admin)
 }
 
