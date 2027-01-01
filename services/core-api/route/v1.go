@@ -119,6 +119,10 @@ func InitV1Router() http.Handler {
 			v1SysGroup.GET("/proxy", v1.GetSystemProxy)
 			v1SysGroup.PUT("/state/:state", v1.PutSystemState)
 			v1SysGroup.GET("/entry", v1.GetSystemEntry)
+			// Settings of /metrics, which has its own token (#198).
+			v1SysGroup.GET("/metrics", v1.GetMetricsSettings)
+			v1SysGroup.PUT("/metrics", v1.PutMetricsSettings)
+			v1SysGroup.POST("/metrics/token", v1.PostMetricsToken)
 		}
 		v1PortGroup := v1Group.Group("/port")
 		v1PortGroup.Use()
