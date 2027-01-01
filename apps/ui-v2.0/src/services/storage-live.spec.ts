@@ -46,7 +46,7 @@ const diskList = {
     disks: [
       { name: 'nvme0n1', path: '/dev/nvme0n1', model: 'System', size: 512_000_000_000, disk_type: 'SSD', health: 'true', temperature: 41, children_number: 2 },
       { name: 'sdb', path: '/dev/sdb', model: 'WDC WD40EFRX', size: 4_000_000_000_000, disk_type: 'HDD', health: 'false', temperature: 0, children_number: 1 },
-      { name: 'sdc', path: '/dev/sdc', model: 'Samsung T7', size: 1_000_000_000_000, disk_type: 'USB', health: 'true', temperature: 35, serial: 'S1' },
+      { name: 'sdc', path: '/dev/sdc', model: 'Samsung T7', size: 1_000_000_000_000, disk_type: 'USB', health: 'true', temperature: 35, serial: 'S1', health_checked_at: '2027-01-01T04:00:00Z', health_problem: { severity: 'warning', message: 'Sectors waiting to be replaced: 8.' } },
       { model: 'no path' },
     ],
     avail: [{ name: 'sdc', path: '/dev/sdc', model: 'Samsung T7', size: 1_000_000_000_000, disk_type: 'USB', health: 'true', temperature: 35, serial: 'S1' }],
@@ -90,6 +90,7 @@ describe('LiveStorageService', () => {
     })
     expect(snapshot.drives.map((drive) => drive.name)).toEqual(['nvme0n1', 'sdb', 'sdc'])
     expect(snapshot.drives[0]).toMatchObject({ isSystem: true, interface: 'NVME', healthy: true, temperatureC: 41 })
+    expect(snapshot.drives.find((drive) => drive.serial === 'S1')).toMatchObject({ healthy: true, healthCheckedAt: '2027-01-01T04:00:00Z', healthProblem: { severity: 'warning', message: 'Sectors waiting to be replaced: 8.' } })
     expect(snapshot.drives[1]).toMatchObject({ interface: 'SATA', diskType: 'HDD', healthy: false, temperatureC: undefined, unused: false })
     expect(snapshot.unusedDrives).toHaveLength(1)
     expect(snapshot.unusedDrives[0]).toMatchObject({ name: 'sdc', unused: true, interface: 'USB' })

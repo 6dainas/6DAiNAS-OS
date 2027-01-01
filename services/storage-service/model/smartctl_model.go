@@ -89,4 +89,29 @@ type SmartctlA struct {
 	Temperature     struct {
 		Current int `json:"current"`
 	} `json:"temperature"`
+	AtaSmartAttributes struct {
+		Table []SmartAttribute `json:"table"`
+	} `json:"ata_smart_attributes"`
+	NvmeHealth *NvmeHealth `json:"nvme_smart_health_information_log"`
+	// ScsiGrownDefects is the SAS counterpart of reallocated sectors.
+	ScsiGrownDefects *uint64 `json:"scsi_grown_defect_list"`
+}
+
+// SmartAttribute is one row of an ATA disk's SMART table.
+type SmartAttribute struct {
+	ID  int `json:"id"`
+	Raw struct {
+		Value  uint64 `json:"value"`
+		String string `json:"string"`
+	} `json:"raw"`
+}
+
+// NvmeHealth is the part of the NVMe health log that says whether the disk is
+// wearing out or failing.
+type NvmeHealth struct {
+	CriticalWarning         int    `json:"critical_warning"`
+	AvailableSpare          int    `json:"available_spare"`
+	AvailableSpareThreshold int    `json:"available_spare_threshold"`
+	PercentageUsed          int    `json:"percentage_used"`
+	MediaErrors             uint64 `json:"media_errors"`
 }
