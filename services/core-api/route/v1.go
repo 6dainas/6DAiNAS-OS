@@ -250,7 +250,8 @@ func InitV1Router() http.Handler {
 		v1CopilotGroup.POST("/chat", v1.PostCopilotChat)
 	}
 
-	return e
+	// Who changed what goes into the audit log (#200).
+	return platform.AuditHandler(e)
 }
 
 func copilotJWTMiddleware() echo.MiddlewareFunc {

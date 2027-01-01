@@ -76,6 +76,7 @@ export const navigationGroups: NavigationGroup[] = [
           { label: 'Updates and power', href: '/ui-v2/#/settings?tab=system' },
           { label: 'Port and USB', href: '/ui-v2/#/settings?tab=general' },
           { label: 'Terminal', href: '/ui-v2/#/system?tab=terminal' },
+          { label: 'Audit log', href: '/ui-v2/#/admin/audit' },
         ],
       },
     ],

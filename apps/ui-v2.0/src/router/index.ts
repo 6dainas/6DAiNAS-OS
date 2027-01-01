@@ -16,6 +16,7 @@ const MarketplacePage = () => import('@/views/MarketplacePage.vue')
 const ConnectPage = () => import('@/views/ConnectPage.vue')
 const FilesPage = () => import('@/views/FilesPage.vue')
 const SystemPage = () => import('@/views/SystemPage.vue')
+const AuditPage = () => import('@/views/AuditPage.vue')
 const StoragePage = () => import('@/views/StoragePage.vue')
 
 const router = createRouter({
@@ -109,6 +110,12 @@ const router = createRouter({
       path: '/system',
       name: 'system',
       component: SystemPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/admin/audit',
+      name: 'audit',
+      component: AuditPage,
       meta: { requiresAuth: true, shell: true },
     },
     { path: '/:pathMatch(.*)*', redirect: '/' },

@@ -87,5 +87,6 @@ func InitV1Router() http.Handler {
 		}
 	}
 
-	return e
+	// Who changed what goes into the audit log (#200).
+	return platform.AuditHandler(e)
 }
