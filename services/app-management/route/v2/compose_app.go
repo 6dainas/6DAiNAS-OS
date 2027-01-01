@@ -1,6 +1,7 @@
 package v2
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -273,6 +274,13 @@ func (a *AppManagement) ApplyComposeAppSettings(ctx echo.Context, id codegen.Com
 	})
 }
 
+// keepEscapedDollars protects `$$`, which Compose reads as a plain `$`. An app's
+// file is read twice, here and again from its folder, and each read turns `$$`
+// into `$`: without this, a password such as `a$$b` was installed as `a`.
+func keepEscapedDollars(composeYAML []byte) []byte {
+	return bytes.ReplaceAll(composeYAML, []byte("$$"), []byte("$$$$"))
+}
+
 func (a *AppManagement) InstallComposeApp(ctx echo.Context, params codegen.InstallComposeAppParams) error {
 	buf, err := YAMLfromRequest(ctx)
 	if err != nil {
@@ -283,7 +291,7 @@ func (a *AppManagement) InstallComposeApp(ctx echo.Context, params codegen.Insta
 	}
 
 	// validate new compose yaml
-	composeApp, err := service.NewComposeAppFromYAML(buf, false, true)
+	composeApp, err := service.NewComposeAppFromYAML(keepEscapedDollars(buf), false, true)
 	if err != nil {
 		message := err.Error()
 		return ctx.JSON(http.StatusBadRequest, codegen.ResponseBadRequest{

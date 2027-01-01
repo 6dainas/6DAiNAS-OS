@@ -26,6 +26,8 @@ const ACTIONS: Record<string, string> = {
   'app.update': 'Update app',
   'app.remove': 'Remove app',
   'app.state': 'Start or stop app',
+  'app.convert': 'Convert container to app',
+  'app.terminal': 'Open app terminal',
   'app.source_add': 'Add app source',
   'app.source_remove': 'Remove app source',
   'system.update': 'Update 6DAiNAS-OS',

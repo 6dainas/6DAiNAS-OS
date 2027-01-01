@@ -78,8 +78,9 @@ func InitV1Router() http.Handler {
 			v1ContainerGroup.GET("/:id", v1.ContainerUpdateInfo)   ///update/:id/info
 			v1ContainerGroup.GET("/:id/compose", v1.ToComposeYAML) // /app/setting/:id
 			// v1ContainerGroup.GET("/:id/logs", v1.ContainerLog)        // /app/logs/:id
-			v1ContainerGroup.GET("/networks", v1.GetDockerNetworks)   // /app/install/config
-			v1ContainerGroup.PUT("/archive/:id", v1.ArchiveContainer) // /container/archive/:id
+			v1ContainerGroup.GET("/networks", v1.GetDockerNetworks)    // /app/install/config
+			v1ContainerGroup.PUT("/archive/:id", v1.ArchiveContainer)  // /container/archive/:id
+			v1ContainerGroup.POST("/:id/convert", v1.ConvertContainer) // single container to Compose app (#224)
 
 			// v1ContainerGroup.GET("/:id/state", v1.GetContainerState) // app/state/:id ?state=install_progress
 			// there are problems, temporarily do not deal with

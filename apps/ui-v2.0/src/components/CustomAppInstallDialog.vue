@@ -6,6 +6,7 @@ import { useApps } from '@/composables/use-apps'
 import { useModalFocus } from '@/composables/use-modal-focus'
 import { appsService, ComposeValidationError, MAX_COMPOSE_BYTES, type ComposeValidationIssues } from '@/services/apps'
 import { composeRisks, type RiskLine } from '@/utils/app-risks'
+import { composeFromDockerRun } from '@/utils/docker-run'
 import { composeAppName, hasServicesSection, publishedPorts } from '@/utils/compose'
 
 const props = defineProps<{ open: boolean }>()
@@ -20,6 +21,10 @@ const { snapshot, refreshApps } = useApps()
 const dialog = ref<HTMLElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const yaml = ref('')
+const source = ref<'compose' | 'command'>('compose')
+const command = ref('')
+const notes = ref<string[]>([])
+const reading = ref(false)
 const phase = ref<Phase>('edit')
 const error = ref('')
 const issues = ref<ComposeValidationIssues | null>(null)
@@ -55,6 +60,9 @@ function stopPolling(): void {
 function reset(): void {
   stopPolling()
   yaml.value = ''
+  source.value = 'compose'
+  command.value = ''
+  notes.value = []
   phase.value = 'edit'
   error.value = ''
   issues.value = null
@@ -70,6 +78,30 @@ function close(): void {
   emit('close')
 }
 
+function choose(next: 'compose' | 'command'): void {
+  source.value = next
+  error.value = ''
+  issues.value = null
+}
+
+/** Shows the command as a Compose file, to review and then install like any other (#223). */
+async function readCommand(): Promise<void> {
+  if (!command.value.trim() || reading.value) return
+  reading.value = true
+  error.value = ''
+  issues.value = null
+  try {
+    const result = await composeFromDockerRun(command.value, (snapshot.value?.apps ?? []).map((app) => app.id))
+    yaml.value = result.yaml
+    notes.value = result.notes
+    source.value = 'compose'
+  } catch (reason) {
+    error.value = reason instanceof Error ? reason.message : 'The command could not be read.'
+  } finally {
+    reading.value = false
+  }
+}
+
 async function onFile(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
@@ -82,6 +114,7 @@ async function onFile(event: Event): Promise<void> {
   }
   try {
     yaml.value = await file.text()
+    notes.value = []
   } catch {
     error.value = `Unable to read ${file.name}.`
   }
@@ -185,7 +218,7 @@ onBeforeUnmount(stopPolling)
       <button class="app-modal-close" type="button" :disabled="busy" aria-label="Close custom app installation" @click="close"><X :size="18" /></button>
       <PackagePlus :size="27" class="custom-install-icon" />
       <h2 id="custom-install-title">Install a custom app</h2>
-      <p id="custom-install-description">Paste or upload a Docker Compose file. It is validated on the NAS (including a port-conflict check) before it can be installed. Only install images you trust: containers can be given access to your files and network.</p>
+      <p id="custom-install-description">Paste or upload a Docker Compose file, or paste a docker run command. It is validated on the NAS (including a port-conflict check) before it can be installed. Only install images you trust: containers can be given access to your files and network.</p>
 
       <template v-if="phase === 'tracking' || phase === 'done' || phase === 'background'">
         <div class="custom-install-progress" role="status" aria-live="polite">
@@ -208,7 +241,22 @@ onBeforeUnmount(stopPolling)
       </template>
 
       <template v-else>
-        <div class="custom-install-editor">
+        <div class="ui-chips custom-install-source" role="group" aria-label="Install from">
+          <button type="button" :aria-pressed="source === 'compose'" :disabled="busy" @click="choose('compose')">Compose file</button>
+          <button type="button" :aria-pressed="source === 'command'" :disabled="busy" @click="choose('command')">docker run command</button>
+        </div>
+        <div v-if="source === 'command'" class="custom-install-editor">
+          <div class="custom-install-editor-heading"><label for="custom-install-command">docker run command</label></div>
+          <textarea
+            id="custom-install-command"
+            v-model="command"
+            spellcheck="false"
+            autocapitalize="off"
+            placeholder="docker run -d --name my-app -p 8080:80 -v /DATA/AppData/my-app:/data nginx:stable"
+          />
+          <small>It becomes a Compose file that you can check and change before it is installed.</small>
+        </div>
+        <div v-else class="custom-install-editor">
           <div class="custom-install-editor-heading">
             <label for="custom-install-yaml">Docker Compose YAML</label>
             <button type="button" :disabled="busy" @click="fileInput?.click()"><Upload :size="14" /> Upload file</button>
@@ -228,7 +276,11 @@ onBeforeUnmount(stopPolling)
           <small id="custom-install-size" :class="{ over: tooLarge }">{{ (byteSize / 1024).toFixed(1) }} / {{ MAX_COMPOSE_BYTES / 1024 }} KiB<template v-if="appName"> · app <code>{{ appName }}</code></template><template v-if="ports.length"> · ports {{ ports.join(', ') }}</template></small>
         </div>
 
-        <p v-if="localProblem" class="apps-notice warning" role="alert"><AlertTriangle :size="15" /> {{ localProblem }}</p>
+        <div v-if="source === 'compose' && notes.length" class="apps-notice warning" role="status">
+          <AlertTriangle :size="15" />
+          <ul class="custom-install-notes"><li v-for="note in notes" :key="note">{{ note }}</li></ul>
+        </div>
+        <p v-if="source === 'compose' && localProblem" class="apps-notice warning" role="alert"><AlertTriangle :size="15" /> {{ localProblem }}</p>
         <div v-if="error" class="apps-notice error custom-install-error" role="alert">
           <AlertTriangle :size="15" />
           <div>
@@ -240,14 +292,18 @@ onBeforeUnmount(stopPolling)
             </ul>
           </div>
         </div>
-        <p v-if="isValidated && !error" class="apps-notice success" role="status">
+        <p v-if="source === 'compose' && isValidated && !error" class="apps-notice success" role="status">
           <ShieldCheck :size="15" /> Validation passed<template v-if="ports.length">; host ports {{ ports.join(', ') }} are free</template>.
         </p>
 
-        <AppRiskWarning v-if="isValidated && !error && risks.length" :name="appName || 'This app'" :risks="risks" />
+        <AppRiskWarning v-if="source === 'compose' && isValidated && !error && risks.length" :name="appName || 'This app'" :risks="risks" />
 
         <div class="app-modal-actions">
           <button type="button" :disabled="busy" @click="close">Cancel</button>
+          <button v-if="source === 'command'" type="button" class="custom-install-submit" :disabled="!command.trim() || reading" @click="readCommand">
+            <LoaderCircle v-if="reading" class="spinning" :size="14" /> Make a Compose file
+          </button>
+          <template v-else>
           <button type="button" class="custom-install-validate" :disabled="!canValidate" @click="validate">
             <LoaderCircle v-if="phase === 'validating'" class="spinning" :size="14" /><ShieldCheck v-else :size="14" /> Validate
           </button>
@@ -260,6 +316,7 @@ onBeforeUnmount(stopPolling)
           >
             <LoaderCircle v-if="phase === 'installing'" class="spinning" :size="14" /><PackagePlus v-else :size="14" /> {{ isValidated && risks.length ? 'Install anyway' : 'Install' }}
           </button>
+          </template>
         </div>
       </template>
     </section>
