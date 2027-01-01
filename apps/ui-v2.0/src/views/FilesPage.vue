@@ -6,6 +6,7 @@ import {
   Scissors, Server, Share2, Trash2, Unlink, Upload, Users, X,
 } from '@lucide/vue'
 import type { Component } from 'vue'
+import FileViewer from '@/components/FileViewer.vue'
 import { routeLocationKey } from 'vue-router'
 import NetworkShareDialog from '@/components/NetworkShareDialog.vue'
 import RecycleBinDialog from '@/components/RecycleBinDialog.vue'
@@ -27,6 +28,8 @@ import type { FileClipboard, FileEntry, FileKind, ShareAccount } from '@/types/f
  * Delete is permanent: only files deleted over the network, from a shared
  * folder, go to the recycle bin (RecycleBinDialog). One file needs one
  * confirmation; a folder or several items need the phrase typed.
+ *
+ * A file opens in the FileViewer, over the page.
  *
  * Upload has its own button, and files can be dropped on the list. Each file
  * is sent on its own, so one that already exists is skipped, not overwritten,
@@ -71,6 +74,7 @@ const renameValue = ref('')
 const renameError = ref('')
 const deleteOpen = ref(false)
 const binOpen = ref(false)
+const openFile = ref<FileEntry | null>(null)
 const deletePhrase = ref('')
 const uploadInput = ref<HTMLInputElement | null>(null)
 const uploadProgress = ref<{ done: number; total: number; name: string } | null>(null)
@@ -225,8 +229,12 @@ function goUp(): void {
 
 function openEntry(entry: FileEntry): void {
   if (renamingPath.value) return
+  closeMenus()
   if (entry.isDirectory) void navigate(entry.path)
-  else selectOnly(entry)
+  else {
+    selectOnly(entry)
+    openFile.value = entry
+  }
 }
 
 /** "New folder", then "New folder (2)": a name nothing in this folder has yet. */
@@ -880,8 +888,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
               <div><dt>Path</dt><dd class="fm-path">{{ focusedEntry.path }}</dd></div>
             </dl>
             <div class="fm-details-actions">
-              <button v-if="focusedEntry.isDirectory" class="ui-button primary" type="button" @click="openEntry(focusedEntry)">Open</button>
-              <button v-else class="ui-button primary" type="button" :disabled="!canOperate || !canDownload || operating" @click="downloadSelected">Download</button>
+              <button class="ui-button primary" type="button" @click="openEntry(focusedEntry)">Open</button>
+              <button v-if="!focusedEntry.isDirectory" class="ui-button" type="button" :disabled="!canOperate || !canDownload || operating" @click="downloadSelected">Download</button>
               <button class="ui-button" type="button" :disabled="!singleSelection" @click="copyPath">Copy path</button>
             </div>
             <div v-if="focusedEntry.isDirectory" class="fm-details-actions">
@@ -911,7 +919,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
           <button class="ui-icon-button" type="button" aria-label="Clear the clipboard" @click="clipboard = null"><X :size="14" aria-hidden="true" /></button>
         </span>
         <span class="fm-spacer" />
-        <span v-if="!hasSelection && !clipboard" class="fm-hint">Double-click a folder to open it. Right-click for the menu.</span>
+        <span v-if="!hasSelection && !clipboard" class="fm-hint">Double-click to open. Right-click for the menu.</span>
         <span v-if="snapshot.storage" class="ui-pill muted">{{ formatBytes(snapshot.storage.available) }} free of {{ formatBytes(snapshot.storage.total) }}</span>
       </footer>
     </div>
@@ -924,7 +932,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
     <div v-else class="ui-state" role="status">Loading files…</div>
 
     <div v-if="contextMenu" class="ui-menu fm-context" role="menu" aria-label="File commands" :style="{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }" @click.stop>
-      <button v-if="singleSelection?.isDirectory" type="button" role="menuitem" @click="openEntry(singleSelection)"><Folder :size="15" aria-hidden="true" /> Open <span>Enter</span></button>
+      <button v-if="singleSelection" type="button" role="menuitem" @click="openEntry(singleSelection)"><component :is="fileIcons[singleSelection.kind]" :size="15" aria-hidden="true" /> Open <span>Enter</span></button>
       <button type="button" role="menuitem" :disabled="!canOperate || !hasSelection" @click="setClipboard('move')"><Scissors :size="15" aria-hidden="true" /> Cut <span>Ctrl+X</span></button>
       <button type="button" role="menuitem" :disabled="!canOperate || !hasSelection" @click="setClipboard('copy')"><Copy :size="15" aria-hidden="true" /> Copy <span>Ctrl+C</span></button>
       <button type="button" role="menuitem" :disabled="!canOperate || !clipboard" @click="paste"><ClipboardPaste :size="15" aria-hidden="true" /> Paste <span>Ctrl+V</span></button>
@@ -963,6 +971,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
         </div>
       </section>
     </div>
+
+    <FileViewer :entry="openFile" :siblings="visibleEntries" @open="selectOnly($event); openFile = $event" @close="openFile = null" @saved="refreshFiles(currentPath, true)" />
 
     <RecycleBinDialog :open="binOpen" @close="binOpen = false" @changed="refreshFiles(currentPath, true)" />
 
