@@ -51,7 +51,7 @@ describe('curved sidebar', () => {
     expect(nav.text()).not.toContain('File Manager')
   })
 
-  it('gives an administrator an Admin group that reaches updates, power, port, USB and the terminal', async () => {
+  it('gives an administrator an Admin group that reaches updates, power, port, USB, the terminal and the audit log', async () => {
     const nav = render({ currentPath: '/' })
     const system = nav.findAll('button').find((button) => button.text() === 'System')!
     expect(system.attributes('aria-expanded')).toBe('false')
@@ -61,6 +61,7 @@ describe('curved sidebar', () => {
       ['Updates and power', '/ui-v2/#/settings?tab=system'],
       ['Port and USB', '/ui-v2/#/settings?tab=general'],
       ['Terminal', '/ui-v2/#/system?tab=terminal'],
+      ['Audit log', '/ui-v2/#/admin/audit'],
     ])
   })
 

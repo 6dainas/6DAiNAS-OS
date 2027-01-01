@@ -64,6 +64,9 @@ check "config still readable through the old path" grep -q 'port=8080' "$etc/gat
 check "gateway.d is 2750" test "$(mode_of "$etc/gateway.d")" = 2750
 check "runtime dir is 3775" test "$(mode_of "$run")" = 3775
 check "log dir is 1775" test "$(mode_of "$logs")" = 1775
+for writer in . root 6dainas-gateway; do
+    check "audit log folder $writer is 2750" test "$(mode_of "$data/audit/$writer")" = 2750
+done
 check "service token readable by the group" test "$(mode_of "$run/service-token")" = 640
 check "root's .url files readable by the group" test "$(mode_of "$run/casaos.url")" = 640
 
@@ -97,6 +100,7 @@ check "database still there" test "$(cat "$data/message-bus/message-bus.db")" = 
 
 # ── user-service ────────────────────────────────────────────────────────────
 check "user-service: prepare succeeds" prepare user-service
+check "audit log folder 6dainas-user-service is 2750" test "$(mode_of "$data/audit/6dainas-user-service")" = 2750
 check "user.db moved" test "$(cat "$data/user-service/user.db")" = users
 check "its -wal moved with it" test "$(cat "$data/user-service/user.db-wal")" = users-wal
 check "old user.db gone" test ! -e "$data/db/user.db" -a ! -e "$data/db/user.db-wal"

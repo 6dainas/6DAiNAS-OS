@@ -178,6 +178,9 @@ func main() {
 	if _, err := crontab.AddFunc("@every 5s", route.SendAllHardwareStatusBySocket); err != nil {
 		logger.Error("add crontab error", zap.Error(err))
 	}
+	if _, err := crontab.AddFunc("@every 1h", service.PurgeRecycleBin); err != nil {
+		logger.Error("add crontab error", zap.Error(err))
+	}
 
 	crontab.Start()
 	defer crontab.Stop()

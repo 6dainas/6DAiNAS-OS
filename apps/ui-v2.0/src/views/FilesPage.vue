@@ -6,6 +6,7 @@ import {
   Scissors, Server, Share2, Trash2, Unlink, Upload, Users, X,
 } from '@lucide/vue'
 import type { Component } from 'vue'
+import RecycleBinDialog from '@/components/RecycleBinDialog.vue'
 import { useFiles } from '@/composables/use-files'
 import { useModalFocus } from '@/composables/use-modal-focus'
 import { filesService } from '@/services/files'
@@ -18,7 +19,8 @@ import type { FileClipboard, FileEntry, FileKind, ShareAccount } from '@/types/f
  * Rename happens in the row. Right-click opens the same commands, and the
  * usual keys work while the list has focus.
  *
- * Delete is permanent: the server has no recycle bin yet. One file needs one
+ * Delete is permanent: only files deleted over the network, from a shared
+ * folder, go to the recycle bin (RecycleBinDialog). One file needs one
  * confirmation; a folder or several items need the phrase typed.
  *
  * Upload has its own button, and files can be dropped on the list. Each file
@@ -63,6 +65,7 @@ const renamingPath = ref<string | null>(null)
 const renameValue = ref('')
 const renameError = ref('')
 const deleteOpen = ref(false)
+const binOpen = ref(false)
 const deletePhrase = ref('')
 const uploadInput = ref<HTMLInputElement | null>(null)
 const uploadProgress = ref<{ done: number; total: number; name: string } | null>(null)
@@ -689,6 +692,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
         <button class="ui-icon-button" type="button" aria-label="Forward" title="Forward" :disabled="!canGoForward" @click="goHistory(1)"><ArrowRight :size="16" aria-hidden="true" /></button>
         <button class="ui-icon-button" type="button" aria-label="Up one level" title="Up one level" :disabled="!canGoUp" @click="goUp"><ArrowUp :size="16" aria-hidden="true" /></button>
         <button class="ui-icon-button" type="button" aria-label="Refresh" title="Refresh" :disabled="refreshing || loading" @click="refreshFiles(currentPath, true)"><RefreshCw :size="16" :class="{ spinning: refreshing }" aria-hidden="true" /></button>
+        <button class="ui-icon-button fm-bin-open" type="button" aria-label="Recycle bin" title="Recycle bin" aria-haspopup="dialog" @click="binOpen = true"><Trash2 :size="16" aria-hidden="true" /></button>
         <nav class="fm-crumbs" aria-label="Folder path">
           <template v-for="(crumb, index) in breadcrumb" :key="crumb.path">
             <span v-if="index" aria-hidden="true">›</span>
@@ -727,7 +731,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
           <!-- Shown as in the design, but not built yet: a row, not a button. -->
           <p class="fm-tree-planned"><Users :size="15" aria-hidden="true" /> <span>Shared with me</span> <small class="ui-pill muted">Planned</small></p>
           <h2>Deleted</h2>
-          <p class="fm-tree-planned" title="Delete is permanent until the recycle bin is built"><Trash2 :size="15" aria-hidden="true" /> <span>Recycle bin</span> <small class="ui-pill muted">Planned</small></p>
+          <button type="button" aria-haspopup="dialog" @click="binOpen = true"><Trash2 :size="15" aria-hidden="true" /> <span>Recycle bin</span></button>
         </nav>
 
         <section
@@ -909,7 +913,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
       <section ref="deleteDialog" class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="fm-delete-title">
         <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" :disabled="operating" @click="closeDelete"><X :size="16" aria-hidden="true" /></button>
         <h2 id="fm-delete-title">Delete {{ singleSelection ? `“${singleSelection.name}”` : plural(selectedEntries.length) }} for good?</h2>
-        <p>There is no recycle bin yet, so this cannot be undone.{{ selectedEntries.some((entry) => entry.isDirectory) ? ' Everything inside the folder goes with it.' : '' }}</p>
+        <p>Files deleted here do not go to the recycle bin, so this cannot be undone.{{ selectedEntries.some((entry) => entry.isDirectory) ? ' Everything inside the folder goes with it.' : '' }}</p>
         <ul v-if="!singleSelection" class="fm-delete-list"><li v-for="entry in selectedEntries.slice(0, 6)" :key="entry.path">{{ entry.name }}</li><li v-if="selectedEntries.length > 6">and {{ selectedEntries.length - 6 }} more</li></ul>
         <label v-if="deleteNeedsPhrase" class="fm-delete-phrase">
           <span>Type <b>{{ DELETE_PHRASE }}</b> to confirm</span>
@@ -922,6 +926,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
         </div>
       </section>
     </div>
+
+    <RecycleBinDialog :open="binOpen" @close="binOpen = false" @changed="refreshFiles(currentPath, true)" />
 
     <div v-if="shareDialog" class="ui-dialog-backdrop" role="presentation" @click.self="closeShareDialog">
       <section ref="shareDialogElement" class="ui-dialog fm-share-dialog" role="dialog" aria-modal="true" aria-labelledby="fm-share-title">

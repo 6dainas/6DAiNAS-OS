@@ -69,6 +69,8 @@ func Authorize(userID int, method, path string) error {
 type roleState struct {
 	// Users maps a user id to its role.
 	Users map[string]string `json:"users"`
+	// Names maps a user id to its account name, for the audit log (#200).
+	Names map[string]string `json:"names,omitempty"`
 }
 
 // UserRolesFile holds every account's role. It is written only by the user
@@ -88,6 +90,17 @@ var (
 // UserRole returns userID's role, or "" if it has none on file.
 func UserRole(userID int) string {
 	return loadRoles().Users[strconv.Itoa(userID)]
+}
+
+// userIDByName returns the id of the account called name, or 0.
+func userIDByName(name string) int {
+	for id, known := range loadRoles().Names {
+		if name != "" && known == name {
+			n, _ := strconv.Atoi(id)
+			return n
+		}
+	}
+	return 0
 }
 
 // loadRoles returns the current state, re-reading the file when it has
@@ -134,8 +147,14 @@ var roleWriteMu sync.Mutex
 
 // SetUserRoles replaces the role file with roles (user id to role). The
 // user service calls it at start and after every change to its accounts.
-func SetUserRoles(roles map[int]string) error {
-	st := roleState{Users: make(map[string]string, len(roles))}
+func SetUserRoles(roles map[int]string) error { return SetAccounts(roles, nil) }
+
+// SetAccounts is SetUserRoles with the accounts' names.
+func SetAccounts(roles, names map[int]string) error {
+	st := roleState{Users: make(map[string]string, len(roles)), Names: make(map[string]string, len(names))}
+	for id, name := range names {
+		st.Names[strconv.Itoa(id)] = name
+	}
 	for id, role := range roles {
 		if id > 0 && role != "" {
 			st.Users[strconv.Itoa(id)] = role
