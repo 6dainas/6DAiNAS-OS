@@ -850,6 +850,25 @@ provision_ai_after_release_commit() {
 # FUNCTIONS                                                                   #
 ###############################################################################
 
+# Installs mergerfs, which joins disks into one storage pool (#201), from the
+# distribution's packages. Pools are optional: without it everything else
+# works, so a failure is only reported.
+Install_Mergerfs() {
+    local apt=(env DEBIAN_FRONTEND=noninteractive apt-get -y -q -o DPkg::Lock::Timeout=60)
+    ${sudo_cmd} which mount.mergerfs >/dev/null 2>&1 && return 0
+    Show 2 "Installing mergerfs for storage pools..."
+    if command -v apt-get >/dev/null 2>&1; then
+        ${sudo_cmd} "${apt[@]}" install mergerfs \
+            || { ${sudo_cmd} "${apt[@]}" update && ${sudo_cmd} "${apt[@]}" install mergerfs; } \
+            || true
+    fi
+    if ${sudo_cmd} which mount.mergerfs >/dev/null 2>&1; then
+        Show 0 "mergerfs installed."
+    else
+        Show 3 "mergerfs could not be installed, so storage pools are unavailable. Install the mergerfs package to use them."
+    fi
+}
+
 # 1 Check Arch
 Check_Arch() {
     [[ "${SIXDAINAS_VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z][0-9A-Za-z.-]*)?$ ]] \
@@ -1215,6 +1234,7 @@ DownloadAndInstallCasaOS() {
     ai_pending=0
     provision_security_after_release_commit || security_pending=1
     provision_ai_after_release_commit || ai_pending=1
+    Install_Mergerfs
 
     # Both feature provisioners run only after the OS transaction is durably
     # committed and healthy. Their failure is truthful partial success, never

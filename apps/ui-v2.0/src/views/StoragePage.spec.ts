@@ -42,6 +42,7 @@ function snapshot(overrides: Partial<StorageSnapshot> = {}): StorageSnapshot {
       { id: '/dev/sdc', name: 'sdc', path: '/dev/sdc', model: 'Samsung T7', serial: '', size: 1e12, diskType: 'USB', interface: 'USB', healthy: true, healthProblem: { severity: 'warning', message: 'Sectors waiting to be replaced: 8.' }, healthCheckedAt: '2027-01-01T04:00:00Z', temperatureC: 35, partitions: 0, isSystem: false, unused: true, needsFormat: false, supported: true },
     ],
     unusedDrives: [],
+    raidPools: [],
     merge: { enabled: false, unavailableReason: 'MergerFS is not enabled on this system, so storages cannot be merged.', mountPoint: '/DATA', sourceUuids: [], missingUuids: [] },
     storageAvailable: true,
     drivesAvailable: true,
@@ -67,6 +68,15 @@ describe('StoragePage', () => {
     const base = snapshot()
     state.snapshot = { ...base, unusedDrives: [base.drives[2]] }
     state.error = null
+  })
+
+  it('shows RAID arrays only when there are some', () => {
+    expect(mountPage().find('[data-raid]').exists()).toBe(false)
+
+    state.snapshot = snapshot({ raidPools: [{ id: 'pool-health:mdadm:md0', name: 'md0', kind: 'mdadm · raid5', state: 'rebuilding', progress: 25, disksTotal: 3, disksWorking: 2, message: 'Keep the NAS on.' }] })
+    const wrapper = mountPage()
+    expect(wrapper.get('[data-raid="md0"]').text()).toMatch(/2 of 3.*Rebuilding.*Rebuild: 25\.0% done.*Keep the NAS on\./)
+    expect(wrapper.get('.ui-title p').text()).toContain('1 RAID pool needs attention')
   })
 
   it('renders storages with usage, the OS tag and protected system actions', () => {
@@ -95,6 +105,18 @@ describe('StoragePage', () => {
     const merge = wrapper.findAll('.ui-title-actions button').find((item) => item.text().includes('Merge'))
     expect(merge?.attributes('disabled')).toBeDefined()
     expect(merge?.attributes('title')).toContain('MergerFS is not enabled')
+    wrapper.unmount()
+  })
+
+  it('says in the merge dialog that a pool is not a backup', async () => {
+    const base = snapshot()
+    state.snapshot = { ...base, merge: { ...base.merge, enabled: true, unavailableReason: undefined } }
+    const wrapper = mountPage()
+    await flushPromises()
+    await wrapper.findAll('.ui-title-actions button').find((item) => item.text().includes('Merge'))?.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[role="dialog"]').text()).toContain('A pool is not a backup')
     wrapper.unmount()
   })
 

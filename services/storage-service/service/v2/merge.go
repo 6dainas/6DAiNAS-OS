@@ -95,9 +95,12 @@ func (s *LocalStorageService) CreateMerge(merge *model2.Merge) error {
 		return err
 	}
 
-	merge.SourceVolumes = excludeVolumesWithWrongMountPointAndUUID(merge.SourceVolumes)
+	// Pool what is mounted now, but leave the missing disks in merge: the
+	// caller stores it, and a disk that is unplugged for a while stays a member.
+	mounted := *merge
+	mounted.SourceVolumes = excludeVolumesWithWrongMountPointAndUUID(merge.SourceVolumes)
 
-	sources, err := buildSources(merge)
+	sources, err := buildSources(&mounted)
 	if err != nil {
 		logger.Error("failed to build sources", zap.Error(err))
 		return err
@@ -132,16 +135,25 @@ func (s *LocalStorageService) UpdateMerge(merge *model2.Merge) error {
 		return ErrNilReference
 	}
 
+	clearStaleMount(merge.MountPoint)
 	if !file.Exists(merge.MountPoint) {
 		return ErrMergeMountPointDoesNotExist
 	}
 
-	merge.SourceVolumes = excludeVolumesWithWrongMountPointAndUUID(merge.SourceVolumes)
+	// Pool what is mounted now, but leave the missing disks in merge: the
+	// caller stores it, and a disk that is unplugged for a while stays a member.
+	mounted := *merge
+	mounted.SourceVolumes = excludeVolumesWithWrongMountPointAndUUID(merge.SourceVolumes)
 
-	sources, err := buildSources(merge)
+	sources, err := buildSources(&mounted)
 	if err != nil {
 		logger.Error("failed to build sources", zap.Error(err))
 		return err
+	}
+
+	// The pool can be down, for example when mergerfs was missing at boot.
+	if !mergerfs.IsMounted(merge.MountPoint) {
+		return s.mountExistingPool(merge)
 	}
 
 	// if it is already a merge point, check if the mount point is a mergerfs mount with the same sources
@@ -179,10 +191,11 @@ func (s *LocalStorageService) CheckMergeMount() {
 	for i := range mergesFromDB {
 
 		isMergeExist := false
+		stale := clearStaleMount(mergesFromDB[i].MountPoint)
 
 		// for each merge from database by mount point, check if it already mounted, i.e. a mergerfs mount
 		for _, mount := range mounts {
-			if mount.MountPoint == mergesFromDB[i].MountPoint {
+			if mount.MountPoint == mergesFromDB[i].MountPoint && !stale {
 				if *mount.Fstype == mergesFromDB[i].FSType {
 					logger.Info("merge already exists", zap.Any("merge", mergesFromDB[i]))
 					isMergeExist = true
@@ -198,7 +211,7 @@ func (s *LocalStorageService) CheckMergeMount() {
 			}
 			continue
 		} else {
-			if err := s.CreateMerge(&mergesFromDB[i]); err != nil {
+			if err := s.mountExistingPool(&mergesFromDB[i]); err != nil {
 				logger.Error("failed to create merge", zap.Error(err), zap.Any("merge", mergesFromDB[i]))
 			}
 		}

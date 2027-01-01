@@ -51,6 +51,14 @@ describe('LiveAlertsService', () => {
     ]))
   })
 
+  it('uses the severity and title a service states in the shared alert format', async () => {
+    apiRequestMock.mockImplementation((path: string) => Promise.resolve(path === '/v2/users/events'
+      ? [{ uuid: 'backup', source_id: 'casaos', name: 'casaos:config_backup', properties: '{"severity":"critical","title":"Backup failed","message":"Disk full"}' }]
+      : { data: [] }))
+    const snapshot = await new LiveAlertsService().getSnapshot()
+    expect(snapshot.alerts).toEqual([expect.objectContaining({ severity: 'critical', title: 'Backup failed', message: 'Disk full' })])
+  })
+
   it('marks alert counts incomplete when any source fails instead of claiming the system is clear', async () => {
     apiRequestMock.mockRejectedValue(new Error('gateway offline'))
 

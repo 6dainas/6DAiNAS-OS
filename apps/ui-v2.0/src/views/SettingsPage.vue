@@ -2,6 +2,7 @@
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { routeLocationKey, routerKey } from 'vue-router'
 import { RefreshCw } from '@lucide/vue'
+import AlertDeliveryCard from '@/components/AlertDeliveryCard.vue'
 import AppearanceSettings from '@/components/AppearanceSettings.vue'
 import ConfigBackupCard from '@/components/ConfigBackupCard.vue'
 import SystemSettingsCards from '@/components/SystemSettingsCards.vue'
@@ -15,7 +16,7 @@ import type { CopilotStatus } from '@/types/copilot'
 /*
  * Settings, UI 2.0 final design: six tabs. What the NAS can really do is
  * here to use; what the design shows but the NAS has no service for yet
- * (two-factor sign-in, other notification channels, the hosted AI plan,
+ * (two-factor sign-in, push notifications, the hosted AI plan,
  * pairing, more users) keeps its place with a "Planned" mark and nothing
  * to press.
  */
@@ -300,12 +301,12 @@ onMounted(() => {
       </section>
 
       <section v-show="activeTab === 'notify'" id="settings-panel-notify" role="tabpanel" aria-labelledby="settings-tab-notify" class="settings-panel">
+        <AlertDeliveryCard v-if="activeTab === 'notify'" />
         <div class="settings-grid two">
           <article class="ui-card" aria-labelledby="settings-channels-title">
             <div class="ui-card-head"><h2 id="settings-channels-title">Channels</h2></div>
             <dl class="ui-kv">
               <div><dt>In-app</dt><dd><span class="ui-pill ok">✓ Always on</span></dd></div>
-              <div><dt>Email</dt><dd><span class="ui-pill muted">Planned</span></dd></div>
               <div><dt>Phone push</dt><dd><span class="ui-pill muted">Planned</span></dd></div>
               <div><dt>Desktop app</dt><dd><span class="ui-pill muted">Planned</span></dd></div>
             </dl>
@@ -319,7 +320,7 @@ onMounted(() => {
               <div><dt>Quiet hours</dt><dd><span class="ui-pill muted">Planned</span></dd></div>
               <div><dt>Daily summary</dt><dd><span class="ui-pill muted">Planned</span></dd></div>
             </dl>
-            <p class="ui-hint">These need the other channels first. In-app alerts have no rules: every alert is shown.</p>
+            <p class="ui-hint">In-app alerts have no rules: every alert is shown.</p>
           </article>
         </div>
       </section>

@@ -1,6 +1,7 @@
 import { ApiError, apiRequest } from './http'
 import type {
   CreateStorageRequest,
+  RaidPool,
   StorageDrive,
   StorageMergeState,
   StorageSnapshot,
@@ -13,6 +14,7 @@ import type {
  *   POST   /v1/storage                  storage-service route/v1.go  PostAddStorage
  *   PUT    /v1/storage                  storage-service route/v1.go  PutFormatStorage
  *   GET    /v1/disks                    storage-service route/v1.go  GetDiskList
+ *   GET    /v1/disks/pools              storage-service route/v1.go  GetStoragePools
  *   DELETE /v1/disks                    storage-service route/v1.go  DeleteDisksUmount
  *   GET    /v2/local_storage/merge      storage-service api/local_storage/openapi.yaml (route/v2/merge.go)
  *   POST   /v2/local_storage/merge
@@ -184,6 +186,27 @@ export function parseDiskList(payload: unknown, interfaces = new Map<string, str
   return { drives, unusedDrives, ignored }
 }
 
+const RAID_STATES: RaidPool['state'][] = ['healthy', 'degraded', 'rebuilding', 'errors', 'failed']
+
+export function parseRaidPools(payload: unknown): RaidPool[] {
+  const data = assertEnvelope(payload, 'RAID').data
+  if (!Array.isArray(data)) return []
+  return data.filter(isRecord).flatMap((item) => {
+    const state = RAID_STATES.find((known) => known === item.state)
+    if (!state || !text(item.id)) return []
+    return [{
+      id: text(item.id),
+      name: text(item.name),
+      kind: [text(item.kind), text(item.level)].filter(Boolean).join(' · '),
+      state,
+      progress: typeof item.progress === 'number' ? Math.min(100, Math.max(0, item.progress)) : undefined,
+      disksTotal: bytes(item.disks_total),
+      disksWorking: bytes(item.disks_working),
+      message: text(item.message),
+    }]
+  })
+}
+
 export function parseMerges(payload: unknown): Pick<StorageMergeState, 'mountPoint' | 'sourceUuids'> {
   if (!isRecord(payload) || (payload.data !== undefined && payload.data !== null && !Array.isArray(payload.data))) {
     throw new Error('The storage service returned an unexpected merge response.')
@@ -202,12 +225,27 @@ async function loadMerge(): Promise<StorageMergeState> {
     return { enabled: true, missingUuids: [], ...parseMerges(payload) }
   } catch (reason) {
     rethrowUnauthorized(reason)
-    const disabled = reason instanceof ApiError && reason.status === 503
+    // 503 here means "no pool yet" as well as "no mergerfs": only the second
+    // one also answers 503 for merge/init.
+    const noPool = reason instanceof ApiError && reason.status === 503
+    let installed = false
+    let missing = false
+    if (noPool) {
+      try {
+        await apiRequest<unknown>('/v2/local_storage/merge/init')
+        installed = true
+      } catch (initReason) {
+        rethrowUnauthorized(initReason)
+        missing = initReason instanceof ApiError && initReason.status === 503
+      }
+    }
     return {
-      enabled: false,
-      unavailableReason: disabled
-        ? 'MergerFS is not enabled on this system, so storages cannot be merged.'
-        : 'Merge status is temporarily unavailable.',
+      enabled: installed,
+      unavailableReason: installed
+        ? undefined
+        : missing
+          ? 'mergerfs is not installed on this system. Install the mergerfs package to merge storages.'
+          : 'Merge status is temporarily unavailable.',
       mountPoint: MERGE_MOUNT_POINT,
       sourceUuids: [],
       missingUuids: [],
@@ -217,9 +255,11 @@ async function loadMerge(): Promise<StorageMergeState> {
 
 export class LiveStorageService implements StorageService {
   async getSnapshot(): Promise<StorageSnapshot> {
-    const [storageResult, disksResult, merge] = await Promise.all([
+    const [storageResult, disksResult, raidPools, merge] = await Promise.all([
       apiRequest<unknown>('/v1/storage?system=show').then((value) => ({ ok: true as const, value }), (reason: unknown) => ({ ok: false as const, reason })),
       apiRequest<unknown>('/v1/disks').then((value) => ({ ok: true as const, value }), (reason: unknown) => ({ ok: false as const, reason })),
+      // Undefined means the list could not be read, which is not "no RAID".
+      apiRequest<unknown>('/v1/disks/pools').then(parseRaidPools).catch((reason: unknown) => { rethrowUnauthorized(reason); return undefined }),
       loadMerge(),
     ])
     if (!storageResult.ok) rethrowUnauthorized(storageResult.reason)
@@ -246,6 +286,7 @@ export class LiveStorageService implements StorageService {
     }
     if (!storage) warnings.push('Storage volumes are temporarily unavailable. Capacity and storage actions are hidden until they load.')
     if (!disks) warnings.push('Drive inventory is temporarily unavailable. Create Storage is disabled until drives load.')
+    if (!raidPools) warnings.push('The state of RAID arrays and pools is temporarily unavailable.')
     const ignored = (storage?.ignored ?? 0) + (disks?.ignored ?? 0)
     if (ignored) warnings.push(`${ignored} incomplete storage ${ignored === 1 ? 'entry was' : 'entries were'} ignored.`)
 
@@ -267,6 +308,7 @@ export class LiveStorageService implements StorageService {
       volumes,
       drives: disks?.drives ?? [],
       unusedDrives: disks?.unusedDrives ?? [],
+      raidPools: raidPools ?? [],
       merge: mergeState,
       storageAvailable: Boolean(storage),
       drivesAvailable: Boolean(disks),

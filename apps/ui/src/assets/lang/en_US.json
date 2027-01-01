@@ -350,6 +350,7 @@
   "NEW": "NEW",
   "Check then update": "Check then update",
   "At least one extra hard drive is needed for this feature.": "At least one extra hard drive is needed for this feature.",
+  "Merged storages are not a backup. If a disk fails, the files on it are lost.": "Merged storages are not a backup. If a disk fails, the files on it are lost.",
   "APP may not be available": "App may not be available",
   "Please": "Please",
   "{appName} is the latest version!": "{appName} is the latest version!",

@@ -251,6 +251,7 @@ export function createFixtureResolver(mode = 'representative') {
       }))
     }
 
+    if (path === '/v1/disks/pools') return json(envelope([]))
     if (path === '/v1/disks/health') return json(envelope([]))
 
     if (path === '/v1/storage') {
