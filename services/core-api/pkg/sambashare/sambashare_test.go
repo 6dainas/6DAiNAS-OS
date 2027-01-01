@@ -192,3 +192,39 @@ func TestHardenGlobalConfig(t *testing.T) {
 		t.Fatal("hardening should be idempotent")
 	}
 }
+
+// A configuration restore leaves the old NAS's password next to this one's.
+func TestAccountEnsureAppliesRestoredPassword(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "credentials.json")
+	var stdin []string
+	account := &Account{
+		CredentialsFile: file,
+		Run: func(input, name string, args ...string) error {
+			if input != "" {
+				stdin = append(stdin, input)
+			}
+			return nil
+		},
+		UserExists: func(string) bool { return true },
+	}
+	if _, err := account.SetPassword("this-nas-password"); err != nil {
+		t.Fatal(err)
+	}
+	restored := `{"username":"` + Username + `","password":"old-nas-password"}`
+	if err := os.WriteFile(file+".restored", []byte(restored), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stdin = nil
+	for range 2 { // applied once, then kept
+		creds, err := account.Ensure()
+		if err != nil || creds.Password != "old-nas-password" {
+			t.Fatalf("Ensure: %+v, %v", creds, err)
+		}
+	}
+	if len(stdin) != 1 || stdin[0] != "old-nas-password\nold-nas-password\n" {
+		t.Errorf("smbpasswd got %q", stdin)
+	}
+	if _, err := os.Stat(file + ".restored"); !os.IsNotExist(err) {
+		t.Errorf("the restored file is still there: %v", err)
+	}
+}

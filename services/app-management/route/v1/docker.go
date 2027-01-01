@@ -1,7 +1,9 @@
 package v1
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"path/filepath"
 	"strconv"
@@ -45,33 +47,79 @@ var upgrader = websocket.Upgrader{
 	HandshakeTimeout: time.Duration(time.Second * 5),
 }
 
-// 打开docker的terminal
+// terminalResize is what the terminals of both UIs send when their size
+// changes. Everything else they send is typed text.
+type terminalResize struct {
+	Type string `json:"type"`
+	Cols uint   `json:"cols"`
+	Rows uint   `json:"rows"`
+}
+
+func parseTerminalResize(message []byte) (terminalResize, bool) {
+	var resize terminalResize
+	if !bytes.HasPrefix(message, []byte(`{"type":"resize"`)) || json.Unmarshal(message, &resize) != nil {
+		return terminalResize{}, false
+	}
+	return resize, resize.Cols > 0 && resize.Rows > 0
+}
+
+func terminalSize(value string, fallback uint) uint {
+	size, err := strconv.ParseUint(value, 10, 16)
+	if err != nil || size == 0 {
+		return fallback
+	}
+	return uint(size)
+}
+
+// DockerTerminal runs a shell in a container and connects it to a websocket.
+// The router lets only admins get here.
 func DockerTerminal(ctx echo.Context) error {
-	col := v2.DefaultQuery(ctx, "cols", "100")
-	row := v2.DefaultQuery(ctx, "rows", "30")
+	cols := terminalSize(ctx.QueryParam("cols"), 100)
+	rows := terminalSize(ctx.QueryParam("rows"), 30)
+	auditContainerName(ctx)
 	conn, err := upgrader.Upgrade(ctx.Response().Writer, ctx.Request(), nil)
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, modelCommon.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
+		return nil // Upgrade has already answered the request
 	}
 	defer conn.Close()
-	container := ctx.Param("id")
-	hr, err := service.MyService.Docker().CreateContainerShellSession(container, row, col)
+
+	// The request's own context ends when the connection is taken over.
+	shellCtx := context.WithoutCancel(ctx.Request().Context())
+	shell, err := service.MyService.Docker().CreateContainerShellSession(shellCtx, ctx.Param("id"), rows, cols)
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, modelCommon.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
+		platform.AuditNow(ctx.Request(), platform.AuditFailed)
+		_ = conn.WriteMessage(websocket.TextMessage, []byte(err.Error()+"\r\n"))
+		return nil
 	}
-	// 关闭I/O流
-	defer hr.Close()
-	// 退出进程
-	defer func() {
-		if _, err := hr.Conn.Write([]byte("exit\r")); err != nil {
-			logger.Error("error when trying `exit` to container", zap.Error(err))
-		}
-	}()
+	defer shell.Close()
+	// Recorded when the shell opens, not when it is closed hours later.
+	platform.AuditNow(ctx.Request(), platform.AuditOK)
+	// Ends the shell when the browser goes away: Docker leaves it running.
+	defer func() { _, _ = shell.Conn.Write([]byte("\x03\x15exit\r")) }()
+
 	go func() {
-		ssh.WsWriterCopy(hr.Conn, conn)
+		defer conn.Close() // the shell ended: tell the browser
+		ssh.WsWriterCopy(shell.Reader, conn)
 	}()
-	ssh.WsReaderCopy(conn, hr.Conn)
-	return nil
+
+	for {
+		messageType, message, err := conn.ReadMessage()
+		if err != nil {
+			return nil
+		}
+		if messageType != websocket.TextMessage {
+			continue
+		}
+		if resize, ok := parseTerminalResize(message); ok {
+			if err := shell.Resize(shellCtx, resize.Rows, resize.Cols); err != nil {
+				logger.Info("failed to resize a container terminal", zap.Error(err))
+			}
+			continue
+		}
+		if _, err := shell.Conn.Write(message); err != nil {
+			return nil
+		}
+	}
 }
 
 // @Summary 安装app(该接口需要post json数据)
@@ -514,6 +562,34 @@ func ArchiveContainer(ctx echo.Context) error {
 	}
 
 	return ctx.JSON(http.StatusOK, modelCommon.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
+}
+
+// auditContainerName puts the container's name in the audit log, where the
+// request has its id.
+func auditContainerName(ctx echo.Context) {
+	if info, err := service.MyService.Docker().DescribeContainer(ctx.Request().Context(), ctx.Param("id")); err == nil {
+		platform.SetAuditTarget(ctx.Request(), strings.TrimPrefix(info.Name, "/"))
+	}
+}
+
+// ConvertContainer turns a single container into a Compose app, keeping its
+// data (#224). It answers when the app runs, or when the old container is back.
+func ConvertContainer(ctx echo.Context) error {
+	auditContainerName(ctx)
+	// Closing the page must not stop it half way.
+	name, err := service.MyService.Compose().ConvertContainer(context.WithoutCancel(ctx.Request().Context()), ctx.Param("id"))
+	if err != nil {
+		logger.Error("failed to convert a container", zap.Error(err), zap.String("container", ctx.Param("id")))
+		status := http.StatusInternalServerError
+		switch {
+		case errdefs.IsNotFound(err):
+			status = http.StatusNotFound
+		case errors.Is(err, service.ErrContainerNotConvertible), errors.Is(err, service.ErrComposeAppInstalling):
+			status = http.StatusConflict
+		}
+		return ctx.JSON(status, modelCommon.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
+	}
+	return ctx.JSON(http.StatusOK, modelCommon.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: map[string]string{"name": name}})
 }
 
 // @Summary my app hardware usage list

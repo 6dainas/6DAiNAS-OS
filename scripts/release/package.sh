@@ -41,7 +41,8 @@ add_default_appstore() { # <stage dir>
 }
 
 # core-api ships the local security sensors and AI (Copilot) runtime
-# provisioners, the AI retry entry point and the packaged uninstaller. The
+# provisioners, the AI retry entry point, the configuration backup (#199) and
+# the packaged uninstaller. The
 # installers' release preflight refuses a core package without them.
 add_core_runtime_files() { # <stage dir>
     local f
@@ -55,6 +56,9 @@ add_core_runtime_files() { # <stage dir>
     done
     install -Dm644 installer/ai/ollama-pins.env "$1/build/sysroot/usr/share/6dainas-os/ai/ollama-pins.env"
     install -Dm755 installer/ai/6dainas-ai-retry "$1/build/sysroot/usr/bin/6dainas-ai-retry"
+    bash -n scripts/backup.sh
+    install -Dm755 scripts/backup.sh "$1/build/sysroot/usr/share/6dainas-os/backup/backup.sh"
+    install -Dm644 scripts/lib/paths.sh "$1/build/sysroot/usr/share/6dainas-os/backup/lib/paths.sh"
     bash -n installer/6dainas-uninstall.sh
     install -Dm755 installer/6dainas-uninstall.sh "$1/build/sysroot/usr/bin/6dainas-uninstall"
     chmod 0644 "$1/build/sysroot/usr/lib/systemd/system/6dainas-ollama.service"

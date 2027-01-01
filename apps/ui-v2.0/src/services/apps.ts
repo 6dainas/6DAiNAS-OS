@@ -1,5 +1,6 @@
 import { ApiError, apiRequest } from './http'
-import type { AppLifecycleAction, AppsSnapshot, ManagedApp } from '@/types/apps'
+import { websocketOrigin } from './system'
+import type { AppContainer, AppLifecycleAction, AppsSnapshot, ManagedApp } from '@/types/apps'
 
 interface ApiEnvelope<T> {
   success?: number
@@ -69,6 +70,11 @@ export interface AppsService {
   checkHealth(id: string): Promise<boolean>
   validateCompose(yaml: string): Promise<string>
   installCompose(yaml: string): Promise<string>
+  getContainers(id: string): Promise<AppContainer[]>
+  terminalSocketUrl(containerId: string, size: { cols: number; rows: number }): string
+  /** Makes an app of a single container and returns the app's id. */
+  convertContainer(id: string): Promise<string>
+  removeContainer(id: string): Promise<void>
 }
 
 /** Client-side ceiling for pasted/uploaded compose files; the backend reads the body unbounded. */
@@ -273,6 +279,32 @@ export class LiveAppsService implements AppsService {
       if (error instanceof ApiError && error.status === 503) return false
       throw error
     }
+  }
+
+  async getContainers(id: string): Promise<AppContainer[]> {
+    const response = await apiRequest<{ data?: { main?: string; containers?: Record<string, { ID?: string; State?: string }> } }>(
+      `/v2/app_management/compose/${encodeURIComponent(id)}/containers`,
+    )
+    return Object.entries(response.data?.containers ?? {})
+      .filter(([, item]) => Boolean(item?.ID))
+      .map(([service, item]) => ({ id: item.ID!, service, running: item.State === 'running', main: service === response.data?.main }))
+      .sort((left, right) => left.service.localeCompare(right.service))
+  }
+
+  terminalSocketUrl(containerId: string, size: { cols: number; rows: number }): string {
+    const params = new URLSearchParams({ cols: String(size.cols), rows: String(size.rows) })
+    return `${websocketOrigin()}/v1/container/${encodeURIComponent(containerId)}/terminal?${params.toString()}`
+  }
+
+  /** The server answers once the app runs, or after it put the old container back. */
+  async convertContainer(id: string): Promise<string> {
+    const response = await apiRequest<{ data?: { name?: string } }>(`/v1/container/${encodeURIComponent(id)}/convert`, { method: 'POST', timeoutMs: 180_000 })
+    return response.data?.name ?? ''
+  }
+
+  /** Removes the container only: its folders and volumes stay. */
+  async removeContainer(id: string): Promise<void> {
+    await apiRequest(`/v1/container/${encodeURIComponent(id)}`, { method: 'DELETE', body: JSON.stringify({ delete_config_folder: false }) })
   }
 
   /** The app's Compose file as the server runs it, with its variables filled in. */

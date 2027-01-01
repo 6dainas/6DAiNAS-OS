@@ -152,6 +152,8 @@ var auditRoutes = []auditRoute{
 	{http.MethodPut, "/v1/container/*", "app.settings", "*", true},
 	{http.MethodPut, "/v1/container/archive/*", "app.settings", "*", true},
 	{http.MethodDelete, "/v1/container/*", "app.remove", "*", true},
+	{http.MethodPost, "/v1/container/*/convert", "app.convert", "*", false},
+	{http.MethodGet, "/v1/container/*/terminal", "app.terminal", "*", false},
 	{http.MethodPost, "/v2/app_management/appstore", "app.source_add", "url", true},
 	{http.MethodDelete, "/v2/app_management/appstore/*", "app.source_remove", "*", false},
 	{http.MethodPut, "/v2/app_management/global/*", "app.settings", "*", false},
@@ -165,6 +167,14 @@ var auditRoutes = []auditRoute{
 	{http.MethodPost, "/v1/sys/ssh-login", "system.terminal", "", false},
 	{http.MethodPut, "/v1/gateway/port", "system.port", "port", false},
 	{http.MethodPut, "/v1/users/alerts/settings", "system.alerts", "", false},
+
+	// Configuration backups (#199). Downloads count too: the file holds the
+	// accounts and the apps' passwords.
+	{http.MethodPost, "/v1/backup", "system.backup", "", true},
+	{http.MethodPut, "/v1/backup/settings", "system.backup_settings", "", false},
+	{http.MethodGet, "/v1/backup/archive", "system.backup_download", "id", false},
+	{http.MethodPost, "/v1/backup/upload", "system.backup_upload", "", false},
+	{http.MethodPost, "/v1/backup/restore", "system.restore", "id", true},
 }
 
 // matchAuditRoute returns the audited route a request is for, and the

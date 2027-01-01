@@ -35,6 +35,8 @@ const ACTIONS: Record<string, string> = {
   'app.update': 'Update app',
   'app.remove': 'Remove app',
   'app.state': 'Start or stop app',
+  'app.convert': 'Convert container to app',
+  'app.terminal': 'Open app terminal',
   'app.source_add': 'Add app source',
   'app.source_remove': 'Remove app source',
   'system.update': 'Update 6DAiNAS-OS',
@@ -44,6 +46,11 @@ const ACTIONS: Record<string, string> = {
   'system.terminal': 'Open terminal',
   'system.port': 'Change web port',
   'system.alerts': 'Change alert delivery',
+  'system.backup': 'Back up configuration',
+  'system.backup_settings': 'Change backup settings',
+  'system.backup_download': 'Download backup',
+  'system.backup_upload': 'Upload backup',
+  'system.restore': 'Restore backup',
   'audit.limit': 'Daily limit for failed and refused entries reached',
 }
 

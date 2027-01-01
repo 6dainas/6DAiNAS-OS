@@ -17,7 +17,7 @@ func TestAuditedRoutesExist(t *testing.T) {
 	t.Setenv(platform.EnvDataDir, t.TempDir())
 	t.Setenv(platform.EnvRuntimeDir, t.TempDir())
 	checked := 0
-	for _, prefix := range []string{"/v1/samba", "/v1/cloud", "/v1/sys"} {
+	for _, prefix := range []string{"/v1/samba", "/v1/cloud", "/v1/sys", "/v1/backup"} {
 		router := v1Or2(prefix)
 		for _, audited := range platform.AuditedRoutes() {
 			method, path := audited[0], audited[1]

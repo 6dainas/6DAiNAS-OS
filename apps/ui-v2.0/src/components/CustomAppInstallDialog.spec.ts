@@ -145,4 +145,22 @@ describe('CustomAppInstallDialog', () => {
     expect(wrapper.emitted('installed')).toBeUndefined()
     expect(wrapper.get('.custom-install-submit').attributes('disabled')).toBeDefined()
   })
+
+  it('turns a docker run command into a Compose file to review first', async () => {
+    const wrapper = mount(CustomAppInstallDialog, { props: { open: false } })
+    await wrapper.setProps({ open: true })
+    const press = (label: string) => wrapper.findAll('button').find((item) => item.text().trim() === label)!.trigger('click')
+    await press('docker run command')
+    await wrapper.get('#custom-install-command').setValue('docker run $X nginx')
+    await press('Make a Compose file')
+    await vi.waitFor(() => expect(wrapper.get('[role="alert"]').text()).toContain('does not know the value of $X'))
+
+    await wrapper.get('#custom-install-command').setValue('docker run -d -P --name web -p 8085:80 nginx')
+    await press('Make a Compose file')
+    await vi.waitFor(() => expect(wrapper.find('#custom-install-yaml').exists()).toBe(true))
+    expect((wrapper.get('#custom-install-yaml').element as HTMLTextAreaElement).value).toContain('name: web')
+    expect(wrapper.text()).toContain('were left out: -P')
+    expect(service.installCompose).not.toHaveBeenCalled()
+    expect(wrapper.get('.custom-install-submit').attributes('disabled')).toBeDefined()
+  })
 })

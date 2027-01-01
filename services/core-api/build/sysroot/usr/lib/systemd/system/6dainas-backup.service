@@ -1,0 +1,11 @@
+[Unit]
+Description=6DAiNAS-OS configuration backup
+# The destination may be a disk that the storage service mounts.
+After=local-fs.target 6dainas-local-storage.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /usr/share/6dainas-os/backup/backup.sh scheduled
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=1h

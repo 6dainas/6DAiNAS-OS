@@ -1,14 +1,21 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useApps } from '@/composables/use-apps'
 import AppsPage from './AppsPage.vue'
 
 const service = vi.hoisted(() => ({
   setLifecycle: vi.fn(), updateApp: vi.fn(), uninstall: vi.fn(), getLogs: vi.fn(), checkHealth: vi.fn(),
-  getComposeFile: vi.fn(), getTips: vi.fn(), validateSettings: vi.fn(), applySettings: vi.fn(),
+  getComposeFile: vi.fn(), getTips: vi.fn(), convertContainer: vi.fn(), removeContainer: vi.fn(), validateSettings: vi.fn(), applySettings: vi.fn(),
 }))
+const links = vi.hoisted(() => ({ list: vi.fn(), save: vi.fn(), remove: vi.fn() }))
 const downloadMock = vi.hoisted(() => vi.fn())
 
 vi.mock('@/utils/download', () => ({ downloadText: downloadMock }))
+
+vi.mock('@/services/links', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/services/links')>(),
+  linksService: links,
+}))
 
 vi.mock('@/services/apps', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/services/apps')>(),
@@ -46,6 +53,8 @@ async function openMenu(wrapper: VueWrapper, name: string) {
 describe('AppsPage', () => {
   beforeEach(() => {
     Object.values(service).forEach((mock) => mock.mockReset())
+    Object.values(links).forEach((mock) => mock.mockReset())
+    links.list.mockResolvedValue([])
     service.getLogs.mockResolvedValue('service ready')
     service.checkHealth.mockResolvedValue(true)
     service.getComposeFile.mockResolvedValue('name: photos\nservices:\n  web:\n    image: photo-box:2\n')
@@ -191,13 +200,60 @@ describe('AppsPage', () => {
     wrapper.unmount()
   })
 
-  it('shows an app started elsewhere without offering to manage it', async () => {
+  it('offers to convert a single container, and says the old one is kept', async () => {
+    service.convertContainer.mockResolvedValue('legacy-worker')
     const wrapper = mount(AppsPage)
-    expect(card(wrapper, 'Legacy Worker').text()).toContain('Started outside 6DAiNAS-OS')
-    expect(action(wrapper, 'Legacy Worker', 'Start').attributes('disabled')).toBeDefined()
-    expect(action(wrapper, 'Legacy Worker', 'Logs').attributes('disabled')).toBeDefined()
-    const menu = await openMenu(wrapper, 'Legacy Worker')
-    expect(menu.findAll('button').every((item) => item.attributes('disabled') !== undefined)).toBe(true)
+    const legacy = card(wrapper, 'Legacy Worker')
+    expect(legacy.findAll('button').map((item) => item.text())).toEqual(['Convert to an app…'])
+    await legacy.get('button').trigger('click')
+    expect(service.convertContainer).not.toHaveBeenCalled()
+    expect(wrapper.get('.ui-dialog').text()).toContain('stopped, as Legacy Worker_old')
+    await dialogButton(wrapper, 'Convert').trigger('click')
+    await flushPromises()
+    expect(service.convertContainer).toHaveBeenCalledWith('legacy')
+    expect(wrapper.text()).toContain('Legacy Worker is now an app.')
+    wrapper.unmount()
+  })
+
+  it('offers to delete what a conversion left behind, not to convert it again', async () => {
+    const { snapshot } = useApps()
+    const before = snapshot.value!.apps
+    const old = { ...before.find((app) => app.id === 'legacy')!, id: 'oldid', name: 'Photos_old' }
+    ;(snapshot as unknown as { value: object }).value = { ...snapshot.value, apps: [...before, old] }
+    const wrapper = mount(AppsPage)
+    expect(card(wrapper, 'Photos_old').text()).toContain('Kept from before Photo Box became an app')
+    await card(wrapper, 'Photos_old').get('button').trigger('click')
+    await dialogButton(wrapper, 'Delete').trigger('click')
+    await flushPromises()
+    expect(service.removeContainer).toHaveBeenCalledWith('oldid')
+    wrapper.unmount()
+    ;(snapshot as unknown as { value: object }).value = { ...snapshot.value, apps: before }
+  })
+
+  it('shows links below the apps, and adds and removes them', async () => {
+    const router = { name: 'Router', address: 'http://192.168.1.1', url: 'http://192.168.1.1/' }
+    links.list.mockResolvedValue([router])
+    links.save.mockResolvedValue([router, { name: 'Docs', address: 'https://docs.test', url: 'https://docs.test/' }])
+    links.remove.mockResolvedValue([])
+    const wrapper = mount(AppsPage)
+    await flushPromises()
+    expect(wrapper.get('a[aria-label="Open Router"]').attributes('href')).toBe('http://192.168.1.1/')
+
+    await wrapper.findAll('.ui-title-actions button').find((item) => item.text().includes('Add'))!.trigger('click')
+    await wrapper.findAll('.ui-menu button').find((item) => item.text().includes('Link to a web page'))!.trigger('click')
+    const [address, name] = wrapper.findAll('.ui-dialog input')
+    await address.setValue('https://docs.test')
+    await name.setValue('Docs')
+    await wrapper.get('form.ui-dialog').trigger('submit')
+    await flushPromises()
+    expect(links.save).toHaveBeenCalledWith({ name: 'Docs', address: 'https://docs.test', icon: '' }, undefined)
+    expect(wrapper.find('.ui-dialog').exists()).toBe(false)
+
+    await wrapper.get('button[aria-label="Remove Router"]').trigger('click')
+    await wrapper.get('form.ui-dialog').trigger('submit')
+    await flushPromises()
+    expect(links.remove).toHaveBeenCalledWith('Router')
+    expect(wrapper.find('.app-links').exists()).toBe(false)
     wrapper.unmount()
   })
 
