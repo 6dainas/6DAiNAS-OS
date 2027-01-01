@@ -2,6 +2,7 @@ import { ApiError, apiRequest } from './http'
 import { appsService } from './apps'
 import { volumeUsedBytes, type VolumeSizes } from './volume-usage'
 import type { AnalyticsSample } from '@/types/analytics'
+import { t } from '@/i18n'
 
 interface ApiEnvelope<T> { data: T }
 interface NetworkCounter { bytesSent?: number; bytesRecv?: number; state?: string; time?: number }
@@ -22,7 +23,7 @@ function numeric(value: unknown): number {
 function unwrap<T>(result: PromiseSettledResult<T>, label: string, warnings: string[], fallback: T): T {
   if (result.status === 'fulfilled') return result.value
   if (result.reason instanceof ApiError && result.reason.status === 401) throw result.reason
-  warnings.push(`${label} is temporarily unavailable.`)
+  warnings.push(t('{label} is temporarily unavailable.', { label }))
   return fallback
 }
 
@@ -38,9 +39,9 @@ export class LiveAnalyticsService {
     const warnings: string[] = []
     const systemAvailable = results[0].status === 'fulfilled'
     const storageAvailable = results[1].status === 'fulfilled'
-    const utilization = unwrap(results[0], 'System metrics', warnings, { data: {} }).data
-    const storage = unwrap(results[1], 'Storage metrics', warnings, { data: [] }).data ?? []
-    const apps = unwrap(results[2], 'Application metrics', warnings, {
+    const utilization = unwrap(results[0], t('System metrics'), warnings, { data: {} }).data
+    const storage = unwrap(results[1], t('Storage metrics'), warnings, { data: [] }).data ?? []
+    const apps = unwrap(results[2], t('Application metrics'), warnings, {
       source: 'live' as const, refreshedAt: new Date().toISOString(), warnings: [], apps: [],
       installedCount: 0, runningCount: 0, updateCount: 0, attentionCount: 0, resourceWatchCount: 0,
     })

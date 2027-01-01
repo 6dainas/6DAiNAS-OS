@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dateLocale, t } from '@/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AlertTriangle,
@@ -48,10 +49,10 @@ const fallbackMessageBytes = 2_048
 const fallbackConversationBytes = 3_072
 
 const quickActionPrompts: Record<string, string> = {
-  'Show storage usage': 'Explain how I can inspect storage usage in 6DAiNAS-OS and recognize capacity risks. You do not have live telemetry, so give read-only guidance only.',
-  'Check system health': 'Explain how I can check system health in 6DAiNAS-OS and interpret common warning signs. You do not have live telemetry, so give read-only guidance only.',
-  'Find large files': 'Explain safe, read-only steps I can use to find large files on this NAS without deleting anything.',
-  'Recommend apps': 'Suggest a few lightweight NAS application categories and explain how I should verify compatibility before installing anything. You do not have live inventory data.',
+  [t('Show storage usage')]: 'Explain how I can inspect storage usage in 6DAiNAS-OS and recognize capacity risks. You do not have live telemetry, so give read-only guidance only.',
+  [t('Check system health')]: 'Explain how I can check system health in 6DAiNAS-OS and interpret common warning signs. You do not have live telemetry, so give read-only guidance only.',
+  [t('Find large files')]: 'Explain safe, read-only steps I can use to find large files on this NAS without deleting anything.',
+  [t('Recommend apps')]: 'Suggest a few lightweight NAS application categories and explain how I should verify compatibility before installing anything. You do not have live inventory data.',
 }
 
 const ready = computed(() => status.value?.ready === true && status.value.state === 'ready')
@@ -72,49 +73,49 @@ const visibleState = computed<'checking' | 'ready' | 'offline' | 'missing-model'
   return 'disabled'
 })
 const stateLabel = computed(() => ({
-  checking: 'CHECKING',
-  ready: 'READY',
-  offline: 'OFFLINE',
-  'missing-model': 'MODEL REQUIRED',
-  'model-mismatch': 'MODEL VERIFICATION FAILED',
-  provisioning: 'PROVISIONING',
-  busy: 'BUSY',
-  error: 'ERROR',
-  disabled: 'DISABLED',
-  'admin-disabled': 'ADMIN DISABLED',
-  unsupported: 'UNSUPPORTED',
-  'insufficient-resources': 'RESOURCES REQUIRED',
+  checking: t('CHECKING'),
+  ready: t('READY'),
+  offline: t('OFFLINE'),
+  'missing-model': t('MODEL REQUIRED'),
+  'model-mismatch': t('MODEL VERIFICATION FAILED'),
+  provisioning: t('PROVISIONING'),
+  busy: t('BUSY'),
+  error: t('ERROR'),
+  disabled: t('DISABLED'),
+  'admin-disabled': t('ADMIN DISABLED'),
+  unsupported: t('UNSUPPORTED'),
+  'insufficient-resources': t('RESOURCES REQUIRED'),
 })[visibleState.value])
 const stateDescription = computed(() => {
   if (statusError.value) return statusError.value
-  if (!status.value) return 'Checking the managed local AI runtime.'
+  if (!status.value) return t('Checking the managed local AI runtime.')
   if (status.value.message) return status.value.message
-  if (status.value.state === 'ready') return `Local Ollama CPU · ${status.value.configuredModel}`
-  if (status.value.state === 'provisioning') return '6DAiNAS-OS is provisioning the managed local AI runtime.'
-  if (status.value.state === 'admin_disabled') return 'A system administrator disabled managed local AI provisioning.'
-  if (status.value.state === 'unsupported') return 'This platform is not supported by the managed local AI runtime.'
-  if (status.value.state === 'insufficient_resources') return 'This system does not meet the managed local AI resource requirements.'
-  if (status.value.state === 'provider_unavailable') return 'The managed local Ollama service is not reachable.'
-  if (status.value.state === 'model_missing') return `The configured model ${status.value.configuredModel || ''} is not installed.`.trim()
-  if (status.value.state === 'model_mismatch') return 'The installed model did not match its trusted release digest.'
-  return 'The managed local Copilot service is disabled.'
+  if (status.value.state === 'ready') return t('Local Ollama CPU · {configuredModel}', { configuredModel: status.value.configuredModel })
+  if (status.value.state === 'provisioning') return t('6DAiNAS-OS is provisioning the managed local AI runtime.')
+  if (status.value.state === 'admin_disabled') return t('A system administrator disabled managed local AI provisioning.')
+  if (status.value.state === 'unsupported') return t('This platform is not supported by the managed local AI runtime.')
+  if (status.value.state === 'insufficient_resources') return t('This system does not meet the managed local AI resource requirements.')
+  if (status.value.state === 'provider_unavailable') return t('The managed local Ollama service is not reachable.')
+  if (status.value.state === 'model_missing') return t('The configured model {configuredModel} is not installed.', { configuredModel: status.value.configuredModel || '' }).trim()
+  if (status.value.state === 'model_mismatch') return t('The installed model did not match its trusted release digest.')
+  return t('The managed local Copilot service is disabled.')
 })
 const recoveryGuidance = computed(() => {
   if (!status.value || ready.value) return ''
-  if (status.value.state === 'provisioning') return 'Provisioning is automatic. Keep this system powered on, then refresh the status.'
-  if (status.value.state === 'admin_disabled') return 'Ask the system administrator to re-enable managed local AI provisioning.'
-  if (status.value.state === 'unsupported') return 'Managed local AI cannot be installed automatically on this platform.'
-  if (status.value.state === 'insufficient_resources') return 'Free the required memory or storage, then retry provisioning if the system allows it.'
-  if (status.value.state === 'model_missing') return 'The trusted managed model must be provisioned before chat can start.'
-  if (status.value.state === 'model_mismatch') return 'The unverified model is blocked. Retry managed provisioning to restore the trusted model.'
-  if (status.value.state === 'provider_unavailable') return 'Check the local Ollama service, then refresh this status.'
-  return 'Managed local AI is disabled on this system.'
+  if (status.value.state === 'provisioning') return t('Provisioning is automatic. Keep this system powered on, then refresh the status.')
+  if (status.value.state === 'admin_disabled') return t('Ask the system administrator to re-enable managed local AI provisioning.')
+  if (status.value.state === 'unsupported') return t('Managed local AI cannot be installed automatically on this platform.')
+  if (status.value.state === 'insufficient_resources') return t('Free the required memory or storage, then retry provisioning if the system allows it.')
+  if (status.value.state === 'model_missing') return t('The trusted managed model must be provisioned before chat can start.')
+  if (status.value.state === 'model_mismatch') return t('The unverified model is blocked. Retry managed provisioning to restore the trusted model.')
+  if (status.value.state === 'provider_unavailable') return t('Check the local Ollama service, then refresh this status.')
+  return t('Managed local AI is disabled on this system.')
 })
 const promptPlaceholder = computed(() => {
-  if (ready.value) return sending.value ? 'Waiting for the local model…' : 'Ask about your NAS…'
-  if (visibleState.value === 'missing-model') return 'A local model is required'
-  if (visibleState.value === 'offline') return 'Local Ollama is offline'
-  return 'Copilot is unavailable'
+  if (ready.value) return sending.value ? t('Waiting for the local model…') : t('Ask about your NAS…')
+  if (visibleState.value === 'missing-model') return t('A local model is required')
+  if (visibleState.value === 'offline') return t('Local Ollama is offline')
+  return t('Copilot is unavailable')
 })
 
 function messageId(role: CopilotMessageInput['role']): string {
@@ -146,7 +147,7 @@ function boundedInputs(value: CopilotMessageInput[]): CopilotMessageInput[] {
     stripLeadingAssistant(bounded)
   }
   if (conversationByteLength(bounded) > maxBytes) {
-    throw new Error('This question exceeds the local Copilot conversation limit.')
+    throw new Error(t('This question exceeds the local Copilot conversation limit.'))
   }
   return bounded
 }
@@ -187,7 +188,7 @@ async function refreshStatus(): Promise<void> {
     status.value = await getCopilotStatus()
   } catch (reason) {
     status.value = null
-    statusError.value = reason instanceof Error ? reason.message : 'Unable to check the local Copilot service.'
+    statusError.value = reason instanceof Error ? reason.message : t('Unable to check the local Copilot service.')
   } finally {
     statusLoading.value = false
   }
@@ -202,7 +203,7 @@ async function sendPrompt(promptOverride?: string): Promise<void> {
   chatNotice.value = ''
   const maxMessageBytes = status.value?.limits.maxMessageBytes ?? fallbackMessageBytes
   if (byteLength(prompt) > maxMessageBytes) {
-    chatError.value = `This question exceeds the ${maxMessageBytes.toLocaleString()} byte local Copilot message limit.`
+    chatError.value = t('This question exceeds the {maxMessageBytes} byte local Copilot message limit.', { maxMessageBytes: maxMessageBytes.toLocaleString(dateLocale()) })
     return
   }
   const prospective = [...completedConversation(), { role: 'user' as const, content: prompt }]
@@ -210,7 +211,7 @@ async function sendPrompt(promptOverride?: string): Promise<void> {
   try {
     requestMessages = boundedInputs(prospective)
   } catch (reason) {
-    chatError.value = reason instanceof Error ? reason.message : 'The question is too large to send.'
+    chatError.value = reason instanceof Error ? reason.message : t('The question is too large to send.')
     return
   }
 
@@ -226,8 +227,8 @@ async function sendPrompt(promptOverride?: string): Promise<void> {
     appendMessage(result.message)
   } catch (reason) {
     setDelivery(userMessageId, 'failed')
-    if (isCopilotCancellation(reason)) chatNotice.value = 'Local response cancelled.'
-    else chatError.value = reason instanceof Error ? reason.message : 'The local Copilot could not answer this question.'
+    if (isCopilotCancellation(reason)) chatNotice.value = t('Local response cancelled.')
+    else chatError.value = reason instanceof Error ? reason.message : t('The local Copilot could not answer this question.')
   } finally {
     sending.value = false
     activeRequest = null
@@ -249,7 +250,7 @@ function clearConversation(): void {
   if (sending.value) return
   messages.value = []
   chatError.value = ''
-  chatNotice.value = 'Conversation cleared.'
+  chatNotice.value = t('Conversation cleared.')
 }
 
 function runQuickAction(action: QuickAction): void {
@@ -299,9 +300,9 @@ onBeforeUnmount(() => {
     @keydown.esc.stop="emit('close')"
   >
     <div class="copilot-heading">
-      <div class="copilot-brand"><Sparkles :size="17" /><strong>6D AI Copilot</strong><span>LOCAL</span></div>
-      <button class="icon-button desktop-collapse" type="button" aria-label="Collapse AI Copilot" @click="emit('close')"><ChevronUp :size="17" /></button>
-      <button class="icon-button mobile-copilot-close" type="button" aria-label="Close AI Copilot" @click="emit('close')"><X :size="19" /></button>
+      <div class="copilot-brand"><Sparkles :size="17" /><strong>6D AI Copilot</strong><span>{{ t('LOCAL') }}</span></div>
+      <button class="icon-button desktop-collapse" type="button" :aria-label="t('Collapse AI Copilot')" @click="emit('close')"><ChevronUp :size="17" /></button>
+      <button class="icon-button mobile-copilot-close" type="button" :aria-label="t('Close AI Copilot')" @click="emit('close')"><X :size="19" /></button>
     </div>
 
     <div class="copilot-runtime-status" :class="visibleState" role="status" aria-live="polite">
@@ -310,19 +311,19 @@ onBeforeUnmount(() => {
       <AlertTriangle v-else-if="['missing-model', 'model-mismatch', 'unsupported', 'insufficient-resources', 'error'].includes(visibleState)" :size="16" />
       <RefreshCw v-else :size="16" :class="{ spinning: statusLoading || sending }" />
       <div><strong>{{ stateLabel }}</strong><span>{{ stateDescription }}</span></div>
-      <button type="button" :disabled="statusLoading || sending" aria-label="Refresh local Copilot status" @click="refreshStatus"><RefreshCw :size="15" /></button>
+      <button type="button" :disabled="statusLoading || sending" :aria-label="t('Refresh local Copilot status')" @click="refreshStatus"><RefreshCw :size="15" /></button>
     </div>
 
     <div v-if="!ready && recoveryGuidance" class="copilot-recovery">
       <p>{{ recoveryGuidance }}</p>
-      <p v-if="status?.retryAvailable">Safe local retry command: <code>sudo 6dainas-ai-retry</code></p>
-      <a href="/ui-v2/#/settings">View local AI settings</a>
+      <p v-if="status?.retryAvailable">{{ t('Safe local retry command:') }} <code>sudo 6dainas-ai-retry</code></p>
+      <a href="/ui-v2/#/settings">{{ t('View local AI settings') }}</a>
     </div>
 
     <div v-if="!messages.length" class="copilot-welcome">
       <div class="copilot-orb"><Sparkles :size="25" /></div>
-      <h2>Hello, {{ userName }}! 👋</h2>
-      <p v-if="ready">Your managed Ollama model runs locally on this NAS. Responses may be inaccurate, so verify important guidance.</p>
+      <h2>{{ t('Hello, {userName}! 👋', { userName }) }}</h2>
+      <p v-if="ready">{{ t('Your managed Ollama model runs locally on this NAS. Responses may be inaccurate, so verify important guidance.') }}</p>
       <p v-else>{{ stateDescription }}</p>
     </div>
 
@@ -331,20 +332,20 @@ onBeforeUnmount(() => {
       ref="conversationLog"
       class="copilot-conversation"
       role="log"
-      aria-label="Copilot conversation"
+      :aria-label="t('Copilot conversation')"
       aria-live="polite"
       aria-relevant="additions text"
     >
       <li v-for="message in messages" :key="message.id" class="copilot-message" :class="[message.role, message.delivery]">
-        <span class="copilot-message-avatar" aria-hidden="true"><Bot v-if="message.role === 'assistant'" :size="15" /><strong v-else>YOU</strong></span>
+        <span class="copilot-message-avatar" aria-hidden="true"><Bot v-if="message.role === 'assistant'" :size="15" /><strong v-else>{{ t('YOU') }}</strong></span>
         <div>
-          <strong class="sr-only">{{ message.role === 'assistant' ? '6D AI Copilot' : 'You' }}:</strong><p>{{ message.content }}</p>
-          <small v-if="message.delivery === 'failed'">No response was received. This message is excluded from later context.</small>
+          <strong class="sr-only">{{ message.role === 'assistant' ? '6D AI Copilot' : t('You') }}:</strong><p>{{ message.content }}</p>
+          <small v-if="message.delivery === 'failed'">{{ t('No response was received. This message is excluded from later context.') }}</small>
         </div>
       </li>
       <li v-if="sending" class="copilot-message assistant pending" role="status">
         <span class="copilot-message-avatar" aria-hidden="true"><Bot :size="15" /></span>
-        <div><p><RefreshCw :size="13" class="spinning" /> Generating locally…</p></div>
+        <div><p><RefreshCw :size="13" class="spinning" /> {{ t('Generating locally…') }}</p></div>
       </li>
     </ol>
 
@@ -352,7 +353,7 @@ onBeforeUnmount(() => {
     <p v-else-if="chatNotice" class="copilot-feedback" role="status"><CheckCircle2 :size="14" />{{ chatNotice }}</p>
 
     <form class="copilot-prompt" @submit.prevent="sendPrompt()">
-      <label class="sr-only" for="copilot-question">Ask the AI Copilot about your NAS</label>
+      <label class="sr-only" for="copilot-question">{{ t('Ask the AI Copilot about your NAS') }}</label>
       <textarea
         id="copilot-question"
         v-model="draft"
@@ -362,16 +363,16 @@ onBeforeUnmount(() => {
         :placeholder="promptPlaceholder"
         @keydown="handlePromptKeydown"
       />
-      <button v-if="sending" class="copilot-cancel" type="button" aria-label="Cancel local response" @click="cancelResponse"><CircleStop :size="18" /></button>
-      <button v-else class="copilot-send" type="submit" :disabled="!canCompose || !draft.trim()" aria-label="Send question"><Send :size="17" /></button>
+      <button v-if="sending" class="copilot-cancel" type="button" :aria-label="t('Cancel local response')" @click="cancelResponse"><CircleStop :size="18" /></button>
+      <button v-else class="copilot-send" type="submit" :disabled="!canCompose || !draft.trim()" :aria-label="t('Send question')"><Send :size="17" /></button>
     </form>
 
     <div class="copilot-chat-actions">
-      <small>{{ status?.configuredModel || 'Managed Local Ollama CPU' }}</small>
-      <button type="button" :disabled="!messages.length || sending" @click="clearConversation"><Trash2 :size="14" /> Clear chat</button>
+      <small>{{ status?.configuredModel || t('Managed Local Ollama CPU') }}</small>
+      <button type="button" :disabled="!messages.length || sending" @click="clearConversation"><Trash2 :size="14" /> {{ t('Clear chat') }}</button>
     </div>
 
-    <div class="quick-actions" aria-label="Copilot quick questions">
+    <div class="quick-actions" :aria-label="t('Copilot quick questions')">
       <button
         v-for="action in quickActions"
         :key="action.label"
@@ -386,7 +387,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="system-insights">
-      <h3>System Insight</h3>
+      <h3>{{ t('System Insight') }}</h3>
       <article v-for="insight in systemInsights" :key="insight.title">
         <span class="system-insight-icon" :class="`tone-${insight.tone}`"><AppIcon :name="insight.icon" :size="18" /></span>
         <div><strong>{{ insight.title }}</strong><p>{{ insight.description }}</p></div>

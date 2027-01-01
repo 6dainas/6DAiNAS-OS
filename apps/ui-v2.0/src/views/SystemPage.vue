@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { inject, nextTick, ref, watch } from 'vue'
 import { routeLocationKey, routerKey } from 'vue-router'
 import AppLogsPanel from '@/components/AppLogsPanel.vue'
@@ -10,9 +11,9 @@ import SystemTerminalPanel from '@/components/SystemTerminalPanel.vue'
 type SystemTab = 'logs' | 'apps' | 'terminal'
 
 const tabs: { id: SystemTab; label: string }[] = [
-  { id: 'logs', label: 'System logs' },
-  { id: 'apps', label: 'App logs' },
-  { id: 'terminal', label: 'Terminal' },
+  { id: 'logs', label: t('System logs') },
+  { id: 'apps', label: t('App logs') },
+  { id: 'terminal', label: t('Terminal') },
 ]
 // ?tab= opens a tab (the sidebar's Admin › Terminal), and picking one keeps the address in step. The router is optional.
 const router = inject(routerKey, null)
@@ -53,12 +54,12 @@ async function onTabKeydown(event: KeyboardEvent, index: number): Promise<void> 
     <div class="logs-v2">
       <header class="ui-title">
         <div>
-          <h1>Logs</h1>
-          <p>Service logs, app logs and a terminal</p>
+          <h1>{{ t('Logs') }}</h1>
+          <p>{{ t('Service logs, app logs and a terminal') }}</p>
         </div>
       </header>
 
-      <div class="ui-tabs" role="tablist" aria-label="Logs">
+      <div class="ui-tabs" role="tablist" :aria-label="t('Logs')">
         <button
           v-for="(tab, index) in tabs"
           :id="`system-tab-${tab.id}`"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, onMounted, ref } from 'vue'
 import { AlertTriangle, ExternalLink, Plus, RefreshCw, Search, Trash2, X } from '@lucide/vue'
 import AppLogo from '@/components/AppLogo.vue'
@@ -88,8 +89,8 @@ const recommended = computed(() => {
 const summary = computed(() => {
   const current = snapshot.value
   if (!current) return ''
-  if (!current.availability.catalog) return 'The app catalog did not load.'
-  return 'Free apps from the sources on this NAS. No account and no payment.'
+  if (!current.availability.catalog) return t('The app catalog did not load.')
+  return t('Free apps from the sources on this NAS. No account and no payment.')
 })
 
 function fallback(app: StoreApplication): string {
@@ -127,9 +128,9 @@ const portProblems = computed(() => {
   const found = issues.value
   if (!found) return []
   return [
-    found.portsInUse.tcp.length ? `TCP ports already in use: ${found.portsInUse.tcp.join(', ')}` : '',
-    found.portsInUse.udp.length ? `UDP ports already in use: ${found.portsInUse.udp.join(', ')}` : '',
-    found.portsOutOfRange.length ? `Ports out of range: ${found.portsOutOfRange.join(', ')}` : '',
+    found.portsInUse.tcp.length ? t('TCP ports already in use: {tcp}', { tcp: found.portsInUse.tcp.join(', ') }) : '',
+    found.portsInUse.udp.length ? t('UDP ports already in use: {udp}', { udp: found.portsInUse.udp.join(', ') }) : '',
+    found.portsOutOfRange.length ? t('Ports out of range: {portsOutOfRange}', { portsOutOfRange: found.portsOutOfRange.join(', ') }) : '',
   ].filter(Boolean)
 })
 
@@ -154,11 +155,11 @@ async function install(): Promise<void> {
     phase.value = 'installing'
     await storeService.install(validation)
     started.value = [...started.value, app.id]
-    notice.value = `${app.title} is being installed. It appears in Apps when it is ready.`
+    notice.value = t('{title} is being installed. It appears in Apps when it is ready.', { title: app.title })
     selected.value = null
     window.setTimeout(() => void refreshStore(true), 1_500)
   } catch (reason) {
-    failure.value = reason instanceof Error ? reason.message : `${app.title} could not be installed.`
+    failure.value = reason instanceof Error ? reason.message : t('{title} could not be installed.', { title: app.title })
     issues.value = reason instanceof ComposeValidationError ? reason.issues : null
   } finally {
     phase.value = 'idle'
@@ -173,10 +174,10 @@ async function addSource(): Promise<void> {
   try {
     await storeService.addSource(sourceAddress.value)
     sourceAddress.value = ''
-    notice.value = 'The source is being added. Its apps appear here when the download finishes. If they do not, check the address.'
+    notice.value = t('The source is being added. Its apps appear here when the download finishes. If they do not, check the address.')
     window.setTimeout(() => void refreshStore(true), 4_000)
   } catch (reason) {
-    sourceError.value = reason instanceof Error ? reason.message : 'The source could not be added.'
+    sourceError.value = reason instanceof Error ? reason.message : t('The source could not be added.')
   } finally {
     sourceBusy.value = false
   }
@@ -195,11 +196,11 @@ async function removeSource(): Promise<void> {
   try {
     await storeService.removeSource(source.id)
     removing.value = null
-    notice.value = `${source.label} was removed.`
+    notice.value = t('{label} was removed.', { label: source.label })
     // the server numbers sources by their place in the list, so read it again before anything else
     await refreshStore(true)
   } catch (reason) {
-    sourceError.value = reason instanceof Error ? reason.message : 'The source could not be removed.'
+    sourceError.value = reason instanceof Error ? reason.message : t('The source could not be removed.')
   } finally {
     sourceBusy.value = false
   }
@@ -222,14 +223,14 @@ onMounted(() => void refreshStore())
     <div v-if="snapshot" class="store-v2">
       <header class="ui-title">
         <div>
-          <h1>App Store</h1>
+          <h1>{{ t('App Store') }}</h1>
           <p>{{ summary }}</p>
         </div>
         <div class="ui-title-actions">
-          <span class="ui-pill ok">Free to install</span>
-          <a class="ui-button" href="/ui-v2/#/marketplace">Local AI models are in Marketplace</a>
+          <span class="ui-pill ok">{{ t('Free to install') }}</span>
+          <a class="ui-button" href="/ui-v2/#/marketplace">{{ t('Local AI models are in Marketplace') }}</a>
           <button class="ui-button" type="button" :disabled="refreshing || loading" @click="refreshStore(true)">
-            <RefreshCw :size="14" :class="{ spinning: refreshing }" aria-hidden="true" /> Refresh
+            <RefreshCw :size="14" :class="{ spinning: refreshing }" aria-hidden="true" /> {{ t('Refresh') }}
           </button>
         </div>
       </header>
@@ -237,13 +238,13 @@ onMounted(() => void refreshStore())
       <p v-for="warning in snapshot.warnings" :key="warning" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> {{ warning }}</p>
       <p v-if="notice" class="ui-banner ok" role="status">
         <span>{{ notice }}</span>
-        <a v-if="started.length" class="ui-button" href="/ui-v2/#/apps">Open Apps</a>
-        <button class="ui-icon-button" type="button" aria-label="Dismiss" @click="notice = ''"><X :size="14" aria-hidden="true" /></button>
+        <a v-if="started.length" class="ui-button" href="/ui-v2/#/apps">{{ t('Open Apps') }}</a>
+        <button class="ui-icon-button" type="button" :aria-label="t('Dismiss')" @click="notice = ''"><X :size="14" aria-hidden="true" /></button>
       </p>
 
-      <div class="ui-tabs" role="tablist" aria-label="App Store">
-        <button id="store-tab-apps" type="button" role="tab" :aria-selected="tab === 'apps'" aria-controls="store-panel-apps" @click="tab = 'apps'">Apps</button>
-        <button id="store-tab-sources" type="button" role="tab" :aria-selected="tab === 'sources'" aria-controls="store-panel-sources" @click="tab = 'sources'">Sources</button>
+      <div class="ui-tabs" role="tablist" :aria-label="t('App Store')">
+        <button id="store-tab-apps" type="button" role="tab" :aria-selected="tab === 'apps'" aria-controls="store-panel-apps" @click="tab = 'apps'">{{ t('Apps') }}</button>
+        <button id="store-tab-sources" type="button" role="tab" :aria-selected="tab === 'sources'" aria-controls="store-panel-sources" @click="tab = 'sources'">{{ t('Sources') }}</button>
       </div>
 
       <section v-if="tab === 'apps'" id="store-panel-apps" class="store-panel" role="tabpanel" aria-labelledby="store-tab-apps">
@@ -251,29 +252,29 @@ onMounted(() => void refreshStore())
           <article v-for="app in recommended" :key="app.id" class="ui-card store-feature">
             <span class="store-icon large"><AppLogo :src="app.iconUrl" :fallback="fallback(app)" lazy /></span>
             <div class="store-feature-text">
-              <span class="ui-pill ai">Recommended</span>
+              <span class="ui-pill ai">{{ t('Recommended') }}</span>
               <button class="store-name" type="button" @click="open(app)">{{ app.title }}</button>
               <p>{{ app.tagline }}</p>
             </div>
-            <span v-if="stateOf(app) === 'installed'" class="ui-pill ok">✓ Installed</span>
-            <span v-else-if="stateOf(app) === 'installing'" class="ui-pill muted">Installing…</span>
-            <button v-else class="ui-button primary" type="button" :aria-label="`Install ${app.title}`" @click="open(app)">Install</button>
+            <span v-if="stateOf(app) === 'installed'" class="ui-pill ok">{{ t('✓ Installed') }}</span>
+            <span v-else-if="stateOf(app) === 'installing'" class="ui-pill muted">{{ t('Installing…') }}</span>
+            <button v-else class="ui-button primary" type="button" :aria-label="t('Install {title}', { title: app.title })" @click="open(app)">{{ t('Install') }}</button>
           </article>
         </div>
 
         <div class="store-toolbar-v2">
-          <div class="ui-chips" role="group" aria-label="Category">
-            <button v-for="[name, count] in categories" :key="name" type="button" :aria-pressed="category === name" @click="selectCategory(name)">{{ name }} {{ count }}</button>
+          <div class="ui-chips" role="group" :aria-label="t('Category')">
+            <button v-for="[name, count] in categories" :key="name" type="button" :aria-pressed="category === name" @click="selectCategory(name)">{{ name === 'All' ? t('All') : name }} {{ count }}</button>
           </div>
           <label class="store-search">
             <Search :size="14" aria-hidden="true" />
-            <span class="sr-only">Search apps</span>
-            <input v-model="localQuery" type="search" placeholder="Search apps" :disabled="!snapshot.availability.catalog">
+            <span class="sr-only">{{ t('Search apps') }}</span>
+            <input v-model="localQuery" type="search" :placeholder="t('Search apps')" :disabled="!snapshot.availability.catalog">
           </label>
         </div>
         <label v-if="hostArchitecture" class="store-compatible">
           <input v-model="compatibleOnly" type="checkbox">
-          <span>Only apps that run on this NAS ({{ hostArchitecture }}){{ compatibleOnly && hiddenCount ? ` · ${hiddenCount} hidden` : '' }}</span>
+          <span>{{ t('Only apps that run on this NAS ({hostArchitecture})', { hostArchitecture }) }}{{ compatibleOnly && hiddenCount ? ` · ${t('{count} hidden', { count: hiddenCount })}` : '' }}</span>
         </label>
 
         <div v-if="visibleApps.length" class="store-grid">
@@ -287,38 +288,38 @@ onMounted(() => void refreshStore())
             </div>
             <p class="store-card-tagline">{{ app.tagline }}</p>
             <div class="store-card-foot">
-              <small :title="`Made by ${app.developer}`">{{ app.developer }}</small>
-              <span v-if="stateOf(app) === 'installed'" class="ui-pill ok">✓ Installed</span>
-              <span v-else-if="stateOf(app) === 'installing'" class="ui-pill muted">Installing…</span>
-              <button v-else class="ui-button primary" type="button" :aria-label="`Install ${app.title}`" @click="open(app)">Install</button>
+              <small :title="t('Made by {developer}', { developer: app.developer })">{{ app.developer }}</small>
+              <span v-if="stateOf(app) === 'installed'" class="ui-pill ok">{{ t('✓ Installed') }}</span>
+              <span v-else-if="stateOf(app) === 'installing'" class="ui-pill muted">{{ t('Installing…') }}</span>
+              <button v-else class="ui-button primary" type="button" :aria-label="t('Install {title}', { title: app.title })" @click="open(app)">{{ t('Install') }}</button>
             </div>
           </article>
         </div>
         <div v-else class="ui-card ui-empty">
-          <strong>{{ snapshot.availability.catalog ? 'No app matches' : 'The app catalog did not load' }}</strong>
-          <span>{{ snapshot.availability.catalog ? 'Try another word or category.' : 'Refresh to try again.' }}</span>
+          <strong>{{ snapshot.availability.catalog ? t('No app matches') : t('The app catalog did not load') }}</strong>
+          <span>{{ snapshot.availability.catalog ? t('Try another word or category.') : t('Refresh to try again.') }}</span>
         </div>
       </section>
 
       <section v-else id="store-panel-sources" class="store-panel" role="tabpanel" aria-labelledby="store-tab-sources">
         <article class="ui-card store-sources">
-          <div class="ui-card-head"><h2>App sources</h2><span class="ui-pill muted">{{ snapshot.sources.length }} added</span></div>
-          <p v-if="!snapshot.availability.stores" class="ui-hint">The list of sources did not load. Refresh to try again.</p>
-          <p v-else-if="!snapshot.sources.length" class="ui-hint">{{ snapshot.apps.length ? 'No source has been added. The apps come from the catalog that ships with 6DAiNAS-OS.' : 'No source has been added.' }}</p>
+          <div class="ui-card-head"><h2>{{ t('App sources') }}</h2><span class="ui-pill muted">{{ t('{count} added', { count: snapshot.sources.length }) }}</span></div>
+          <p v-if="!snapshot.availability.stores" class="ui-hint">{{ t('The list of sources did not load. Refresh to try again.') }}</p>
+          <p v-else-if="!snapshot.sources.length" class="ui-hint">{{ snapshot.apps.length ? t('No source has been added. The apps come from the catalog that ships with 6DAiNAS-OS.') : t('No source has been added.') }}</p>
           <ul v-else>
             <li v-for="source in snapshot.sources" :key="`${source.id}-${source.url}`">
               <div><strong>{{ source.label }}</strong><code>{{ source.url }}</code></div>
-              <button class="ui-button danger" type="button" :disabled="sourceBusy" :aria-label="`Remove ${source.label}`" @click="sourceError = ''; removing = source"><Trash2 :size="14" aria-hidden="true" /> Remove</button>
+              <button class="ui-button danger" type="button" :disabled="sourceBusy" :aria-label="t('Remove {label}', { label: source.label })" @click="sourceError = ''; removing = source"><Trash2 :size="14" aria-hidden="true" /> {{ t('Remove') }}</button>
             </li>
           </ul>
 
           <form class="store-add-source" @submit.prevent="addSource">
-            <label for="store-source-address">Add a source</label>
+            <label for="store-source-address">{{ t('Add a source') }}</label>
             <div>
-              <input id="store-source-address" v-model="sourceAddress" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://github.com/owner/app-store/archive/refs/heads/main.zip" :disabled="sourceBusy" aria-describedby="store-source-hint">
-              <button class="ui-button primary" type="submit" :disabled="sourceBusy || !sourceAddress.trim()"><Plus :size="15" aria-hidden="true" /> {{ sourceBusy && !removing ? 'Adding…' : 'Add source' }}</button>
+              <input id="store-source-address" v-model="sourceAddress" type="url" inputmode="url" autocomplete="off" spellcheck="false" :placeholder="t('https://github.com/owner/app-store/archive/refs/heads/main.zip')" :disabled="sourceBusy" aria-describedby="store-source-hint">
+              <button class="ui-button primary" type="submit" :disabled="sourceBusy || !sourceAddress.trim()"><Plus :size="15" aria-hidden="true" /> {{ sourceBusy && !removing ? t('Adding…') : t('Add source') }}</button>
             </div>
-            <p id="store-source-hint" class="ui-hint">6DAiNAS does not check the apps of a source you add. Add only sources you trust: an app runs on this NAS with the access its Compose file asks for.</p>
+            <p id="store-source-hint" class="ui-hint">{{ t('6DAiNAS does not check the apps of a source you add. Add only sources you trust: an app runs on this NAS with the access its Compose file asks for.') }}</p>
           </form>
           <p v-if="sourceError && !removing" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> <span>{{ sourceError }}</span></p>
         </article>
@@ -326,15 +327,15 @@ onMounted(() => void refreshStore())
     </div>
     <div v-else-if="error" class="ui-state" role="alert">
       <AlertTriangle :size="30" aria-hidden="true" />
-      <h1>The App Store did not load</h1>
+      <h1>{{ t('The App Store did not load') }}</h1>
       <p>{{ error }}</p>
-      <button class="ui-button primary" type="button" @click="refreshStore()">Try again</button>
+      <button class="ui-button primary" type="button" @click="refreshStore()">{{ t('Try again') }}</button>
     </div>
-    <div v-else class="ui-state" role="status">Loading the App Store…</div>
+    <div v-else class="ui-state" role="status">{{ t('Loading the App Store…') }}</div>
 
     <div v-if="selected" class="ui-dialog-backdrop" role="presentation" @click.self="closeDetails">
       <section ref="detailDialog" class="ui-dialog store-dialog" role="dialog" aria-modal="true" aria-labelledby="store-dialog-title">
-        <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" :disabled="busy" @click="closeDetails"><X :size="16" aria-hidden="true" /></button>
+        <button class="ui-icon-button ui-dialog-close" type="button" :aria-label="t('Close')" :disabled="busy" @click="closeDetails"><X :size="16" aria-hidden="true" /></button>
         <div class="store-dialog-head">
           <span class="store-icon large"><AppLogo :src="selected.iconUrl" :fallback="fallback(selected)" /></span>
           <div>
@@ -345,9 +346,9 @@ onMounted(() => void refreshStore())
         <p>{{ selected.tagline }}</p>
         <p class="store-dialog-description">{{ selected.description }}</p>
         <dl class="store-facts">
-          <div><dt>Price</dt><dd>Free</dd></div>
-          <div><dt>Runs on</dt><dd>{{ selected.architectures.join(', ') || 'Any processor' }}</dd></div>
-          <div v-if="hostArchitecture && !runsHere(selected)"><dt>This NAS</dt><dd class="bad">▲ {{ hostArchitecture }} is not in that list</dd></div>
+          <div><dt>{{ t('Price') }}</dt><dd>{{ t('Free') }}</dd></div>
+          <div><dt>{{ t('Runs on') }}</dt><dd>{{ selected.architectures.join(', ') || t('Any processor') }}</dd></div>
+          <div v-if="hostArchitecture && !runsHere(selected)"><dt>{{ t('This NAS') }}</dt><dd class="bad">{{ t('▲ {hostArchitecture} is not in that list', { hostArchitecture }) }}</dd></div>
         </dl>
         <div v-if="failure" class="ui-banner bad store-problem" role="alert">
           <AlertTriangle :size="15" aria-hidden="true" />
@@ -357,16 +358,16 @@ onMounted(() => void refreshStore())
           </span>
         </div>
         <AppRiskWarning v-if="awaiting" :name="selected.title" :risks="risks" />
-        <p v-else-if="stateOf(selected) === 'available'" class="ui-hint">The NAS checks the app's ports and settings first, and installs it only if the check passes.</p>
+        <p v-else-if="stateOf(selected) === 'available'" class="ui-hint">{{ t('The NAS checks the app\'s ports and settings first, and installs it only if the check passes.') }}</p>
         <div class="ui-dialog-actions">
           <template v-if="stateOf(selected) === 'available'">
-            <button class="ui-button" type="button" :disabled="busy" data-modal-initial-focus @click="closeDetails">Cancel</button>
-            <button class="ui-button primary" type="button" :disabled="busy" @click="install">{{ phase === 'checking' ? 'Checking…' : phase === 'installing' ? 'Installing…' : awaiting ? 'Install anyway' : 'Install' }}</button>
+            <button class="ui-button" type="button" :disabled="busy" data-modal-initial-focus @click="closeDetails">{{ t('Cancel') }}</button>
+            <button class="ui-button primary" type="button" :disabled="busy" @click="install">{{ phase === 'checking' ? t('Checking…') : phase === 'installing' ? t('Installing…') : awaiting ? t('Install anyway') : t('Install') }}</button>
           </template>
           <template v-else>
-            <span class="ui-pill" :class="stateOf(selected) === 'installed' ? 'ok' : 'muted'">{{ stateOf(selected) === 'installed' ? '✓ Installed' : 'Installing…' }}</span>
-            <a class="ui-button" href="/ui-v2/#/apps"><ExternalLink :size="14" aria-hidden="true" /> Open Apps</a>
-            <button class="ui-button primary" type="button" data-modal-initial-focus @click="closeDetails">Close</button>
+            <span class="ui-pill" :class="stateOf(selected) === 'installed' ? 'ok' : 'muted'">{{ stateOf(selected) === 'installed' ? `✓ ${t('Installed')}` : t('Installing…') }}</span>
+            <a class="ui-button" href="/ui-v2/#/apps"><ExternalLink :size="14" aria-hidden="true" /> {{ t('Open Apps') }}</a>
+            <button class="ui-button primary" type="button" data-modal-initial-focus @click="closeDetails">{{ t('Close') }}</button>
           </template>
         </div>
       </section>
@@ -374,13 +375,13 @@ onMounted(() => void refreshStore())
 
     <div v-if="removing" class="ui-dialog-backdrop" role="presentation" @click.self="closeRemove">
       <section ref="removeDialog" class="ui-dialog" role="dialog" aria-modal="true" aria-labelledby="store-remove-title">
-        <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" :disabled="sourceBusy" @click="closeRemove"><X :size="16" aria-hidden="true" /></button>
-        <h2 id="store-remove-title">Remove {{ removing.label }}?</h2>
-        <p>Its apps leave the App Store. Apps you already installed from it stay installed, but they get no more updates from it.</p>
+        <button class="ui-icon-button ui-dialog-close" type="button" :aria-label="t('Close')" :disabled="sourceBusy" @click="closeRemove"><X :size="16" aria-hidden="true" /></button>
+        <h2 id="store-remove-title">{{ t('Remove {label}?', { label: removing.label }) }}</h2>
+        <p>{{ t('Its apps leave the App Store. Apps you already installed from it stay installed, but they get no more updates from it.') }}</p>
         <p v-if="sourceError" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> <span>{{ sourceError }}</span></p>
         <div class="ui-dialog-actions">
-          <button class="ui-button" type="button" :disabled="sourceBusy" data-modal-initial-focus @click="closeRemove">Cancel</button>
-          <button class="ui-button danger solid" type="button" :disabled="sourceBusy" @click="removeSource">{{ sourceBusy ? 'Removing…' : 'Remove source' }}</button>
+          <button class="ui-button" type="button" :disabled="sourceBusy" data-modal-initial-focus @click="closeRemove">{{ t('Cancel') }}</button>
+          <button class="ui-button danger solid" type="button" :disabled="sourceBusy" @click="removeSource">{{ sourceBusy ? t('Removing…') : t('Remove source') }}</button>
         </div>
       </section>
     </div>

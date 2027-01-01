@@ -1,5 +1,6 @@
 import { onMounted, ref } from 'vue'
 import { messageOf } from '@/utils/admin'
+import { t } from '@/i18n'
 
 /** Loading and changing what an admin page shows. */
 export function useAdminPage(fetch: () => Promise<void>) {
@@ -16,7 +17,7 @@ export function useAdminPage(fetch: () => Promise<void>) {
       await fetch()
       loaded.value = true
     } catch (reason) {
-      error.value = messageOf(reason, 'The NAS did not answer.')
+      error.value = messageOf(reason, t('The NAS did not answer.'))
     } finally {
       loading.value = false
     }
@@ -33,7 +34,7 @@ export function useAdminPage(fetch: () => Promise<void>) {
       await action()
       notice.value = done
     } catch (reason) {
-      failure = messageOf(reason, 'The change could not be made.')
+      failure = messageOf(reason, t('The change could not be made.'))
     }
     // After a failure too, so a menu that was changed shows what is true.
     await load()

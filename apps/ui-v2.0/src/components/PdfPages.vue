@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { Minus, Plus } from '@lucide/vue'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
@@ -53,7 +54,7 @@ function show(number: number): void {
   wanted.add(number)
   draw(number).catch((reason: unknown) => {
     // A drawing that was stopped because the page left the view is not an error.
-    if (!gone && (reason as Error)?.name !== 'RenderingCancelledException') emit('failed', `Page ${number} could not be drawn.`)
+    if (!gone && (reason as Error)?.name !== 'RenderingCancelledException') emit('failed', t('Page {number} could not be drawn.', { number }))
   })
 }
 
@@ -102,7 +103,7 @@ onMounted(async () => {
     for (const page of scroller.value?.querySelectorAll('[data-page]') ?? []) observer.observe(page)
   } catch (reason) {
     if (gone) return
-    emit('failed', (reason as Error)?.name === 'PasswordException' ? 'This PDF is protected with a password.' : 'This PDF is damaged or could not be read.')
+    emit('failed', (reason as Error)?.name === 'PasswordException' ? t('This PDF is protected with a password.') : t('This PDF is damaged or could not be read.'))
   }
 })
 
@@ -117,14 +118,14 @@ onBeforeUnmount(() => {
 <template>
   <div class="fv-pdf">
     <div v-if="pages.length" class="fv-pdf-bar">
-      <span>{{ pages.length }} page{{ pages.length === 1 ? '' : 's' }}</span>
-      <button class="ui-icon-button" type="button" aria-label="Zoom out" :disabled="zoom === ZOOMS[0]" @click="changeZoom(-1)"><Minus :size="15" aria-hidden="true" /></button>
+      <span>{{ pages.length === 1 ? t('1 page') : t('{count} pages', { count: pages.length }) }}</span>
+      <button class="ui-icon-button" type="button" :aria-label="t('Zoom out')" :disabled="zoom === ZOOMS[0]" @click="changeZoom(-1)"><Minus :size="15" aria-hidden="true" /></button>
       <span aria-live="polite">{{ Math.round(zoom * 100) }}%</span>
-      <button class="ui-icon-button" type="button" aria-label="Zoom in" :disabled="zoom === ZOOMS[ZOOMS.length - 1]" @click="changeZoom(1)"><Plus :size="15" aria-hidden="true" /></button>
+      <button class="ui-icon-button" type="button" :aria-label="t('Zoom in')" :disabled="zoom === ZOOMS[ZOOMS.length - 1]" @click="changeZoom(1)"><Plus :size="15" aria-hidden="true" /></button>
     </div>
-    <div ref="scroller" class="fv-pdf-pages" tabindex="0" role="region" aria-label="Pages">
+    <div ref="scroller" class="fv-pdf-pages" tabindex="0" role="region" :aria-label="t('Pages')">
       <div v-for="(page, index) in pages" :key="index" class="fv-pdf-page" :data-page="index + 1" :style="{ width: `${zoom * 100}%`, maxWidth: `${zoom * 900}px`, aspectRatio: page.ratio }">
-        <canvas role="img" :aria-label="`Page ${index + 1}`" />
+        <canvas role="img" :aria-label="t('Page {index}', { index: index + 1 })" />
         <p class="sr-only">{{ page.text }}</p>
       </div>
     </div>

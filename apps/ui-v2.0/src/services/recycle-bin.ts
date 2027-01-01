@@ -1,4 +1,5 @@
 import { apiRequest } from './http'
+import { t } from '@/i18n'
 
 /** One file that was deleted over the network from a shared folder. */
 export interface RecycledFile {
@@ -42,7 +43,7 @@ const LONG = 120_000
 
 async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const response = await apiRequest<Envelope<T>>(path, { method, timeoutMs: LONG, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
-  if (response.success !== undefined && response.success !== 200) throw new Error(response.message || 'The recycle bin did not answer.')
+  if (response.success !== undefined && response.success !== 200) throw new Error(response.message || t('The recycle bin did not answer.'))
   return response.data
 }
 

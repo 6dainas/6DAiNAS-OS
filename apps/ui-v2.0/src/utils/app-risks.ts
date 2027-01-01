@@ -1,4 +1,5 @@
 import type { RiskLine } from '../../../shared/app-risks.mjs'
+import { t } from '@/i18n'
 
 export type { RiskLine }
 
@@ -12,6 +13,6 @@ export async function composeRisks(yaml: string): Promise<RiskLine[]> {
   try {
     return riskSummary(parse(yaml, { merge: true }))
   } catch {
-    return [{ code: 'unreadable', text: 'The settings of this app could not be checked', details: [] }]
+    return [{ code: 'unreadable', text: t('The settings of this app could not be checked'), details: [] }]
   }
 }

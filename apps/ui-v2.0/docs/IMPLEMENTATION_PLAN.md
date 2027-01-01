@@ -72,17 +72,26 @@ Screen widths checked on every change: 1672, 1440, 1024, 768 and 390 px.
 
 ### Languages
 
-UI 2.0 is English only today. The classic UI has 31 languages in `apps/ui/src/assets/lang`.
+Done ([#218](https://github.com/6dainas/6DAiNAS-OS/issues/218)). UI 2.0 has the 31 languages of the classic UI.
+The choice is in Settings > General. It is saved in the account's `system` settings, where the classic
+UI keeps it too, so one choice covers both.
 
-1. Use the Vue 3 line of `vue-i18n`, with the English text as the key, as the classic UI does. Where
-   the wording is the same, the existing translation then works as it is.
-2. Move the language files to a folder both UIs import, so a translation is fixed once. Load only
-   the chosen language, as its own chunk, to stay inside the size budget in section 6.
-3. Read and save the choice where the classic UI does (`lang` in the user's `system` settings), so
-   one choice covers both. Fall back to English for a missing text.
-4. Go page by page, starting with the shell, sign-in and Settings. Extend the
-   `check:i18n` script to UI 2.0 so a new text without an English entry fails CI.
-5. Use logical CSS properties in the pages as they are moved, because Arabic reads right to left.
+- **Write a text:** `t('Delete {name}?', { name })` from `@/i18n`. The English text is the key. Use two
+  texts for one and many: `count === 1 ? t('1 file') : t('{count} files', { count })`. Never test what a
+  text says in code, because it is another text in another language.
+- **After adding or removing a text:** `node scripts/i18n.mjs --write` updates `src/i18n/messages/en_us.json`,
+  the list of every text. The unit tests fail when a text is not in the list, when a template has text
+  without `t()`, and when a translation has other placeholders than the English text.
+- **Translate:** copy lines from `en_us.json` to the file of the language and change the right side. A text
+  without a translation shows in English. Each language file now has about 190 of the 2,000 texts: the
+  navigation, sign-in, the main buttons and states. They still need a check by native speakers.
+- **Dates and numbers:** pass `dateLocale()` instead of `undefined` as the locale.
+- **Right to left:** Arabic mirrors the page. Use logical CSS properties (`margin-inline-start`, `inset-inline-end`).
+- **Not translated:** texts that come from the NAS services, such as alert titles, role descriptions and error messages.
+
+Two things differ from the first plan. There is a small module instead of `vue-i18n`, because its message
+format gives `|`, `@` and `{` in the English texts a meaning. And UI 2.0 has its own language files, because
+only about 70 texts are the same in both UIs, and the classic UI goes away.
 
 ## 4. Milestone 1 — static application shell implemented
 

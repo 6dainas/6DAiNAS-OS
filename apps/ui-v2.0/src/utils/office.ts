@@ -7,6 +7,7 @@
  */
 import JSZip from 'jszip'
 import { escapeHtml, isolatedPage } from './isolated-page'
+import { t } from '@/i18n'
 
 /** A small file can unpack to gigabytes. This is as much as a browser tab can take. */
 const MAX_UNPACKED = 300 * 1_048_576
@@ -19,13 +20,13 @@ async function openZip(data: ArrayBuffer): Promise<JSZip> {
   try {
     zip = await JSZip.loadAsync(data)
   } catch {
-    throw new Error('This file is damaged, or it is protected with a password.')
+    throw new Error(t('This file is damaged, or it is protected with a password.'))
   }
   let unpacked = 0
   zip.forEach((_, file) => {
     unpacked += (file as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize ?? 0
   })
-  if (unpacked > MAX_UNPACKED) throw new Error('This file is too large to open here.')
+  if (unpacked > MAX_UNPACKED) throw new Error(t('This file is too large to open here.'))
   return zip
 }
 
@@ -33,7 +34,7 @@ async function readXml(zip: JSZip, path: string): Promise<Document | null> {
   const text = await zip.file(path)?.async('string')
   if (text === undefined) return null
   const xml = new DOMParser().parseFromString(text, 'application/xml')
-  if (xml.getElementsByTagName('parsererror').length) throw new Error('This file is damaged.')
+  if (xml.getElementsByTagName('parsererror').length) throw new Error(t('This file is damaged.'))
   return xml
 }
 
@@ -70,7 +71,7 @@ async function relations(zip: JSZip, part: string): Promise<Map<string, Relation
 
 export async function wordPage(data: ArrayBuffer): Promise<string> {
   const zip = await openZip(data)
-  if (!zip.file('word/document.xml')) throw new Error('This is not a Word file.')
+  if (!zip.file('word/document.xml')) throw new Error(t('This is not a Word file.'))
   const { parseAsync, renderDocument } = await import('docx-preview')
   // Pictures and fonts go inside the page, and web pages inside the document are left out.
   const options = { useBase64URL: true, renderAltChunks: false, experimental: false }
@@ -136,7 +137,7 @@ const richText = (node: Element | undefined): string => all(node, 't').filter((i
 export async function readWorkbook(data: ArrayBuffer): Promise<Sheet[]> {
   const zip = await openZip(data)
   const workbook = await readXml(zip, 'xl/workbook.xml')
-  if (!workbook) throw new Error('This is not an Excel file.')
+  if (!workbook) throw new Error(t('This is not an Excel file.'))
   const parts = await relations(zip, 'xl/workbook.xml')
   const partOf = (type: string): string => [...parts.values()].find((item) => item.type === type)?.path ?? ''
   const strings = all(await readXml(zip, partOf('sharedStrings')), 'si').map(richText)
@@ -178,7 +179,7 @@ export async function readWorkbook(data: ArrayBuffer): Promise<Sheet[]> {
       rows: rows.map((row) => ({ number: row.number, cells: Array.from({ length: width }, (_, index) => row.cells[index] ?? '') })),
     })
   }
-  if (!sheets.length) throw new Error('This file has no sheets to show.')
+  if (!sheets.length) throw new Error(t('This file has no sheets to show.'))
   return sheets
 }
 
@@ -237,7 +238,7 @@ function paragraphs(body: Element | undefined, points: number, bullets: boolean,
 export async function slidesPage(data: ArrayBuffer): Promise<string> {
   const zip = await openZip(data)
   const presentation = await readXml(zip, 'ppt/presentation.xml')
-  if (!presentation) throw new Error('This is not a PowerPoint file.')
+  if (!presentation) throw new Error(t('This is not a PowerPoint file.'))
   const parts = await relations(zip, 'ppt/presentation.xml')
   const size = first(presentation, 'sldSz')
   const slideWidth = number(size, 'cx', 12_192_000) || 12_192_000
@@ -299,9 +300,9 @@ export async function slidesPage(data: ArrayBuffer): Promise<string> {
   const pages: string[] = []
   for (const [index, id] of slideIds.slice(0, MAX_SLIDES).entries()) {
     const path = parts.get(relation(id, 'id'))?.path
-    if (path) pages.push(await slideHtml(path, `Slide ${index + 1}`))
+    if (path) pages.push(await slideHtml(path, t('Slide {index}', { index: index + 1 })))
   }
-  if (!pages.length) throw new Error('This file has no slides to show.')
+  if (!pages.length) throw new Error(t('This file has no slides to show.'))
   if (slideIds.length > MAX_SLIDES) pages.push(`<p class="missing">Only the first ${MAX_SLIDES} slides are shown.</p>`)
   return isolatedPage(pages.join(''), `
 body { margin: 0; padding: 16px; background: #59616d; font-family: Inter, Calibri, system-ui, sans-serif; }

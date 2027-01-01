@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ChevronDown, Download, Maximize2, Pause, Play, Search } from '@lucide/vue'
 import LogLines from './LogLines.vue'
@@ -36,10 +37,10 @@ const levelCounts = computed(() => {
   return counts
 })
 const levels: Array<{ id: 'all' | LogLevel; name: string }> = [
-  { id: 'all', name: 'All levels' },
-  { id: 'error', name: 'Errors' },
-  { id: 'warn', name: 'Warnings' },
-  { id: 'info', name: 'Info' },
+  { id: 'all', name: t('All levels') },
+  { id: 'error', name: t('Errors') },
+  { id: 'warn', name: t('Warnings') },
+  { id: 'info', name: t('Info') },
 ]
 const filteredLines = computed(() => {
   const term = query.value.trim().toLocaleLowerCase()
@@ -47,7 +48,7 @@ const filteredLines = computed(() => {
     && (!term || line.toLocaleLowerCase().includes(term)))
 })
 const visibleText = computed(() => filteredLines.value.join('\n'))
-const emptyText = computed(() => (query.value.trim() || level.value !== 'all' ? 'No log lines match the filter.' : 'The system log is empty.'))
+const emptyText = computed(() => (query.value.trim() || level.value !== 'all' ? t('No log lines match the filter.') : t('The system log is empty.')))
 
 function scrollToBottom(): void {
   void nextTick(() => {
@@ -67,7 +68,7 @@ async function refresh(): Promise<void> {
     loaded.value = true
     if (pinned) scrollToBottom()
   } catch (reason) {
-    error.value = reason instanceof Error ? reason.message : 'Unable to load the system log.'
+    error.value = reason instanceof Error ? reason.message : t('Unable to load the system log.')
   } finally {
     loading.value = false
   }
@@ -99,7 +100,7 @@ async function downloadArchive(): Promise<void> {
     const archive = await systemService.downloadLogArchive()
     saveBlob(archive.blob, archive.fileName)
   } catch (reason) {
-    archiveError.value = reason instanceof Error ? reason.message : 'Unable to download the log archive.'
+    archiveError.value = reason instanceof Error ? reason.message : t('Unable to download the log archive.')
   } finally {
     archiveBusy.value = false
   }
@@ -155,38 +156,38 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="log-panel" aria-labelledby="system-logs-heading">
-    <h2 id="system-logs-heading" class="sr-only">System log</h2>
+    <h2 id="system-logs-heading" class="sr-only">{{ t('System log') }}</h2>
     <div class="log-toolbar">
-      <div class="ui-chips" role="group" aria-label="Level">
+      <div class="ui-chips" role="group" :aria-label="t('Level')">
         <button v-for="item in levels" :key="item.id" type="button" :aria-pressed="level === item.id" @click="level = item.id">{{ item.name }} {{ levelCounts[item.id] }}</button>
       </div>
       <span class="log-spacer"></span>
       <label class="log-search">
         <Search :size="14" aria-hidden="true" />
-        <span class="sr-only">Filter log lines</span>
-        <input v-model="query" type="search" placeholder="Filter log lines…">
+        <span class="sr-only">{{ t('Filter log lines') }}</span>
+        <input v-model="query" type="search" :placeholder="t('Filter log lines…')">
       </label>
-      <span class="ui-pill" :class="autoRefresh ? 'ok' : 'muted'">{{ autoRefresh ? '● Live' : '■ Paused' }}</span>
+      <span class="ui-pill" :class="autoRefresh ? 'ok' : 'muted'">{{ autoRefresh ? `● ${t('Live')}` : `■ ${t('Paused')}` }}</span>
       <button class="ui-button" type="button" :aria-pressed="!autoRefresh" @click="autoRefresh = !autoRefresh">
-        <Pause v-if="autoRefresh" :size="14" aria-hidden="true" /><Play v-else :size="14" aria-hidden="true" /> {{ autoRefresh ? 'Pause' : 'Resume' }}
+        <Pause v-if="autoRefresh" :size="14" aria-hidden="true" /><Play v-else :size="14" aria-hidden="true" /> {{ autoRefresh ? t('Pause') : t('Resume') }}
       </button>
       <div class="ui-menu-anchor">
         <button class="ui-button" type="button" aria-haspopup="menu" :aria-expanded="downloadOpen" @click.stop="downloadOpen = !downloadOpen">
-          <Download :size="14" aria-hidden="true" /> {{ archiveBusy ? 'Preparing…' : 'Download' }} <ChevronDown :size="13" aria-hidden="true" />
+          <Download :size="14" aria-hidden="true" /> {{ archiveBusy ? t('Preparing…') : t('Download') }} <ChevronDown :size="13" aria-hidden="true" />
         </button>
-        <div v-if="downloadOpen" class="ui-menu ui-menu-right" role="menu" aria-label="Download">
-          <button type="button" role="menuitem" :disabled="!filteredLines.length || !loaded" @click="saveView">The lines shown<span>text file</span></button>
-          <button type="button" role="menuitem" :disabled="archiveBusy" @click="downloadArchive">Every service log<span>zip archive</span></button>
+        <div v-if="downloadOpen" class="ui-menu ui-menu-right" role="menu" :aria-label="t('Download')">
+          <button type="button" role="menuitem" :disabled="!filteredLines.length || !loaded" @click="saveView">{{ t('The lines shown') }}<span>{{ t('text file') }}</span></button>
+          <button type="button" role="menuitem" :disabled="archiveBusy" @click="downloadArchive">{{ t('Every service log') }}<span>{{ t('zip archive') }}</span></button>
         </div>
       </div>
-      <button v-if="canFullScreen" class="ui-button" type="button" title="The log fills the screen. Esc returns." @click="fullScreen"><Maximize2 :size="14" aria-hidden="true" /> Full screen</button>
+      <button v-if="canFullScreen" class="ui-button" type="button" :title="t('The log fills the screen. Esc returns.')" @click="fullScreen"><Maximize2 :size="14" aria-hidden="true" /> {{ t('Full screen') }}</button>
     </div>
 
     <p v-if="error" class="ui-banner bad" role="alert">{{ error }}</p>
     <p v-if="archiveError" class="ui-banner bad" role="alert">{{ archiveError }}</p>
 
     <div class="ui-card log-card">
-      <div ref="viewer" class="log-view" role="log" aria-live="off" aria-label="System log lines" tabindex="0">
+      <div ref="viewer" class="log-view" role="log" aria-live="off" :aria-label="t('System log lines')" tabindex="0">
         <LogLines v-if="loaded && filteredLines.length" :lines="filteredLines" />
         <p v-else-if="loaded" class="log-empty">{{ emptyText }}</p>
       </div>
@@ -194,13 +195,13 @@ onBeforeUnmount(() => {
 
     <div class="log-foot">
       <output class="log-count" aria-live="polite">
-        <template v-if="loaded">{{ filteredLines.length }} of {{ allLines.length }} lines</template>
-        <template v-else-if="loading">Loading system log…</template>
+        <template v-if="loaded">{{ t('{count} of {count2} lines', { count: filteredLines.length, count2: allLines.length }) }}</template>
+        <template v-else-if="loading">{{ t('Loading system log…') }}</template>
       </output>
       <label class="log-lines">
-        <span>Show the last</span>
-        <select v-model.number="lineCount" aria-label="Number of log lines to load">
-          <option v-for="option in LOG_LINE_OPTIONS" :key="option" :value="option">{{ option }} lines</option>
+        <span>{{ t('Show the last') }}</span>
+        <select v-model.number="lineCount" :aria-label="t('Number of log lines to load')">
+          <option v-for="option in LOG_LINE_OPTIONS" :key="option" :value="option">{{ t('{option} lines', { option }) }}</option>
         </select>
       </label>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertTriangle, RefreshCw, X } from '@lucide/vue'
 import type { Terminal } from '@xterm/xterm'
@@ -88,7 +89,7 @@ async function connect(): Promise<void> {
     ws.onclose = () => {
       if (socket !== ws) return
       phase.value = opened ? 'ended' : 'failed'
-      if (!opened) error.value = 'The terminal did not open. Only an admin can use it, and the container must be running.'
+      if (!opened) error.value = t('The terminal did not open. Only an admin can use it, and the container must be running.')
     }
     term.onData((data) => { if (ws.readyState === WebSocket.OPEN) ws.send(data) })
     term.onResize(({ cols, rows }) => {
@@ -101,7 +102,7 @@ async function connect(): Promise<void> {
   } catch (reason) {
     if (mine !== attempt) return
     phase.value = 'failed'
-    error.value = reason instanceof Error ? reason.message : 'The terminal did not open.'
+    error.value = reason instanceof Error ? reason.message : t('The terminal did not open.')
   }
 }
 
@@ -117,13 +118,13 @@ async function load(app: ManagedApp): Promise<void> {
     if (mine !== attempt) return
     containers.value = found
     const first = found.find((item) => item.main && item.running) ?? found.find((item) => item.running)
-    if (!first) throw new Error(`No container of ${app.name} is running.`)
+    if (!first) throw new Error(t('No container of {name} is running.', { name: app.name }))
     containerId.value = first.id
     await connect()
   } catch (reason) {
     if (mine !== attempt) return
     phase.value = 'failed'
-    error.value = reason instanceof Error ? reason.message : 'The containers of this app did not load.'
+    error.value = reason instanceof Error ? reason.message : t('The containers of this app did not load.')
   }
 }
 
@@ -144,21 +145,21 @@ onBeforeUnmount(teardown)
 <template>
   <div v-if="app" class="ui-dialog-backdrop" role="presentation">
     <section ref="dialog" class="ui-dialog app-terminal-dialog" role="dialog" aria-modal="true" aria-labelledby="app-terminal-title">
-      <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" data-modal-initial-focus @click="emit('close')"><X :size="16" aria-hidden="true" /></button>
-      <h2 id="app-terminal-title">Terminal · {{ app.name }}</h2>
-      <p>Commands run inside the container. A mistake can break the app or its data.</p>
+      <button class="ui-icon-button ui-dialog-close" type="button" :aria-label="t('Close')" data-modal-initial-focus @click="emit('close')"><X :size="16" aria-hidden="true" /></button>
+      <h2 id="app-terminal-title">{{ t('Terminal · {name}', { name: app.name }) }}</h2>
+      <p>{{ t('Commands run inside the container. A mistake can break the app or its data.') }}</p>
       <label v-if="containers.length > 1" class="app-terminal-container">
-        <span>Container</span>
+        <span>{{ t('Container') }}</span>
         <select v-model="containerId" @change="connect">
           <option v-for="item in containers" :key="item.id" :value="item.id" :disabled="!item.running">{{ item.service }}{{ item.running ? '' : ' (stopped)' }}</option>
         </select>
       </label>
       <p v-if="error" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> {{ error }}</p>
-      <div ref="host" class="app-terminal-host" role="application" :aria-label="`Terminal in ${app.name}`" />
-      <p class="ui-hint" role="status">{{ phase === 'loading' ? 'Connecting…' : phase === 'connected' ? 'Connected. Type exit to leave the terminal.' : phase === 'ended' ? 'The shell ended.' : '' }}</p>
+      <div ref="host" class="app-terminal-host" role="application" :aria-label="t('Terminal in {name}', { name: app.name })" />
+      <p class="ui-hint" role="status">{{ phase === 'loading' ? t('Connecting…') : phase === 'connected' ? t('Connected. Type exit to leave the terminal.') : phase === 'ended' ? t('The shell ended.') : '' }}</p>
       <div class="ui-dialog-actions">
-        <button v-if="phase === 'ended' || phase === 'failed'" class="ui-button" type="button" @click="containerId ? connect() : load(app)"><RefreshCw :size="14" aria-hidden="true" /> Connect again</button>
-        <button class="ui-button primary" type="button" @click="emit('close')">Close</button>
+        <button v-if="phase === 'ended' || phase === 'failed'" class="ui-button" type="button" @click="containerId ? connect() : load(app)"><RefreshCw :size="14" aria-hidden="true" /> {{ t('Connect again') }}</button>
+        <button class="ui-button primary" type="button" @click="emit('close')">{{ t('Close') }}</button>
       </div>
     </section>
   </div>

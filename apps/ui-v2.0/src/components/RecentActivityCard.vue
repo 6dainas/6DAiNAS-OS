@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed } from 'vue'
 import type { SystemAlert } from '@/types/alerts'
 import { alertWhen } from '@/utils/alerts'
@@ -27,7 +28,7 @@ const events = computed(() => props.alerts
 <template>
   <article class="ui-card activity-card" aria-labelledby="activity-title">
     <div class="ui-card-head">
-      <h2 id="activity-title">Recent activity</h2>
+      <h2 id="activity-title">{{ t('Recent activity') }}</h2>
     </div>
     <dl v-if="available && events.length" class="ui-kv activity-list">
       <div v-for="event in events" :key="event.id">
@@ -35,10 +36,10 @@ const events = computed(() => props.alerts
         <dd>{{ alertWhen(event) }}</dd>
       </div>
     </dl>
-    <p v-else-if="available" class="ui-empty">No events recorded yet.</p>
+    <p v-else-if="available" class="ui-empty">{{ t('No events recorded yet.') }}</p>
     <div v-else class="ui-empty" role="status">
-      <strong>The event list did not load</strong>
-      <span>Recent activity appears here once it does.</span>
+      <strong>{{ t('The event list did not load') }}</strong>
+      <span>{{ t('Recent activity appears here once it does.') }}</span>
     </div>
   </article>
 </template>

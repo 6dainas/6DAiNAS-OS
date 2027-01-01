@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import AiCopilotPanel from '@/components/AiCopilotPanel.vue'
@@ -14,7 +15,8 @@ import { useAlerts } from '@/composables/use-alerts'
 import { useDashboard } from '@/composables/use-dashboard'
 import { useRole } from '@/composables/use-role'
 import { authService } from '@/services/auth'
-import { roleName } from '@/utils/roles'
+import { syncLanguage } from '@/services/language'
+import { reloadPage } from '@/services/system-settings'
 
 const route = useRoute()
 const router = useRouter()
@@ -39,14 +41,14 @@ function toggleSidebar(): void { updateAppearance({ sidebar: appearance.sidebar 
 const shellVisible = computed(() => route.meta.shell === true)
 const searchEnabled = computed(() => ['dashboard', 'files', 'apps', 'alerts', 'network', 'security', 'store', 'connect'].includes(String(route.name)))
 const searchPlaceholder = computed(() => route.name === 'apps'
-  ? 'Filter installed applications...'
-  : route.name === 'files' ? 'Filter files and folders in this directory...'
-  : route.name === 'alerts' ? 'Filter alerts and notifications...'
-    : route.name === 'network' ? 'Filter adapters, services or ports...'
-      : route.name === 'security' ? 'Filter controls, events or services...'
-        : route.name === 'store' ? 'Search the App Store...'
-            : route.name === 'connect' ? 'Filter peers, connections, shares or events...'
-    : route.name === 'dashboard' ? 'Filter running applications...' : 'Search is unavailable on this page')
+  ? t('Filter installed applications...')
+  : route.name === 'files' ? t('Filter files and folders in this directory...')
+  : route.name === 'alerts' ? t('Filter alerts and notifications...')
+    : route.name === 'network' ? t('Filter adapters, services or ports...')
+      : route.name === 'security' ? t('Filter controls, events or services...')
+        : route.name === 'store' ? t('Search the App Store...')
+            : route.name === 'connect' ? t('Filter peers, connections, shares or events...')
+    : route.name === 'dashboard' ? t('Filter running applications...') : t('Search is unavailable on this page'))
 const { snapshot, startDashboardPolling, stopDashboardPolling, resetDashboard } = useDashboard()
 
 // The bell and the phone tab bar count unread alerts. The Alerts page polls
@@ -77,7 +79,7 @@ watch(alertsSnapshot, (current) => {
 const account = useAccount()
 const { role, restricted } = useRole()
 const profileDialogOpen = ref(false)
-const headerUserName = computed(() => account.displayName.value || snapshot.value?.userName || 'Administrator')
+const headerUserName = computed(() => account.displayName.value || snapshot.value?.userName || t('Administrator'))
 
 function signOut(): void {
   authService.logout()
@@ -123,6 +125,8 @@ watch(shellVisible, (visible) => {
     startDashboardPolling()
     if (!restricted.value) startAlertWatch()
     void account.loadAccount()
+    // The language is kept with the account, so another browser's choice applies here too.
+    void syncLanguage().then((changed) => { if (changed) reloadPage() }, () => {})
   } else {
     stopDashboardPolling()
     stopAlertWatch()
@@ -188,7 +192,7 @@ onBeforeUnmount(() => {
       :current-tab="typeof route.query.tab === 'string' ? route.query.tab : undefined"
       :collapsed="navigationCollapsed"
       :user-name="headerUserName"
-      :user-role="roleName(role)"
+      :user-role="role"
       :avatar-url="account.avatarUrl.value"
       :lan-address="snapshot?.lanAddress"
       :version="snapshot?.version"

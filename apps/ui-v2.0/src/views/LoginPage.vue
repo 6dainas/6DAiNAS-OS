@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, UserRound } from '@lucide/vue'
@@ -31,8 +32,8 @@ const redirectTarget = computed(() => {
 const notice = computed(() => {
   if (route.query.reason !== 'expired') return ''
   return updateStartedRecently()
-    ? '6DAiNAS-OS restarted its services for the update. Sign in again, then check the version under Settings, System.'
-    : 'Your session ended. Sign in again to continue.'
+    ? t('6DAiNAS-OS restarted its services for the update. Sign in again, then check the version under Settings, System.')
+    : t('Your session ended. Sign in again to continue.')
 })
 
 onMounted(async () => {
@@ -55,8 +56,8 @@ async function submit(): Promise<void> {
     await router.replace(redirectTarget.value)
   } catch (reason) {
     error.value = reason instanceof ApiError && reason.status === 429
-      ? 'Too many attempts. Wait one minute before trying again.'
-      : reason instanceof Error ? reason.message : 'Unable to sign in.'
+      ? t('Too many attempts. Wait one minute before trying again.')
+      : reason instanceof Error ? reason.message : t('Unable to sign in.')
   } finally {
     submitting.value = false
   }
@@ -73,7 +74,7 @@ async function submit(): Promise<void> {
 
       <template v-if="initialized">
         <header>
-          <h1 id="login-title">Sign in to this NAS</h1>
+          <h1 id="login-title">{{ t('Sign in to this NAS') }}</h1>
           <span v-if="host" class="ui-pill muted login-host">{{ host }}</span>
         </header>
 
@@ -81,33 +82,33 @@ async function submit(): Promise<void> {
 
         <form @submit.prevent="submit">
           <label>
-            <span>Username</span>
+            <span>{{ t('Username') }}</span>
             <span class="login-input"><UserRound :size="17" aria-hidden="true" /><input v-model="username" required autocomplete="username"></span>
           </label>
           <label>
-            <span>Password</span>
+            <span>{{ t('Password') }}</span>
             <span class="login-input">
               <LockKeyhole :size="17" aria-hidden="true" />
               <input v-model="password" required :type="showPassword ? 'text' : 'password'" autocomplete="current-password">
-              <button class="password-toggle" type="button" :aria-label="showPassword ? 'Hide password' : 'Show password'" :aria-pressed="showPassword" @click="showPassword = !showPassword">
+              <button class="password-toggle" type="button" :aria-label="showPassword ? t('Hide password') : t('Show password')" :aria-pressed="showPassword" @click="showPassword = !showPassword">
                 <EyeOff v-if="showPassword" :size="17" aria-hidden="true" /><Eye v-else :size="17" aria-hidden="true" />
               </button>
             </span>
           </label>
           <p v-if="error" class="login-error" role="alert">{{ error }}</p>
           <button class="login-submit" type="submit" :disabled="submitting">
-            {{ submitting ? 'Signing in…' : 'Sign in' }} <ArrowRight v-if="!submitting" :size="17" />
+            {{ submitting ? t('Signing in…') : t('Sign in') }} <ArrowRight v-if="!submitting" :size="17" />
           </button>
         </form>
       </template>
 
       <div v-else class="initialization-message">
-        <h1 id="login-title">Setup required</h1>
-        <p>This device has no account yet. Create the administrator account to continue.</p>
-        <a href="/ui-v2/#/welcome">Open system setup <ArrowRight :size="16" /></a>
+        <h1 id="login-title">{{ t('Setup required') }}</h1>
+        <p>{{ t('This device has no account yet. Create the administrator account to continue.') }}</p>
+        <a href="/ui-v2/#/welcome">{{ t('Open system setup') }} <ArrowRight :size="16" /></a>
       </div>
 
-      <footer>Credentials are sent only to this device's local gateway.</footer>
+      <footer>{{ t('Credentials are sent only to this device\'s local gateway.') }}</footer>
     </section>
   </main>
 </template>

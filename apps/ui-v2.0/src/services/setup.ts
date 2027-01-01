@@ -1,4 +1,5 @@
 import { ApiError, apiRequest } from './http'
+import { t } from '@/i18n'
 
 /**
  * First-run setup against the user service.
@@ -42,11 +43,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function parseSetupStatus(payload: unknown): SetupStatus {
   const data = isRecord(payload) ? payload.data : undefined
   if (!isRecord(data) || typeof data.initialized !== 'boolean') {
-    throw new ApiError('The setup status response was not recognised.', 502, payload)
+    throw new ApiError(t('The setup status response was not recognised.'), 502, payload)
   }
   const key = typeof data.key === 'string' ? data.key : ''
   if (!data.initialized && !key) {
-    throw new ApiError('The device did not issue a setup key.', 502, payload)
+    throw new ApiError(t('The device did not issue a setup key.'), 502, payload)
   }
   return { initialized: data.initialized, key: data.initialized ? '' : key }
 }
@@ -66,8 +67,8 @@ export function byteLength(value: string): number {
 
 export function validateUsername(username: string): string | undefined {
   const trimmed = username.trim()
-  if (!trimmed) return 'Enter a username.'
-  if (byteLength(trimmed) > USERNAME_MAX_BYTES) return `Use at most ${USERNAME_MAX_BYTES} characters.`
+  if (!trimmed) return t('Enter a username.')
+  if (byteLength(trimmed) > USERNAME_MAX_BYTES) return t('Use at most {USERNAME_MAX_BYTES} characters.', { USERNAME_MAX_BYTES })
   return undefined
 }
 
@@ -76,10 +77,10 @@ export function validateNewAccount(input: NewAccountInput): NewAccountErrors {
   const usernameError = validateUsername(input.username)
   if (usernameError) errors.username = usernameError
   if (input.password.length < PASSWORD_MIN_LENGTH) {
-    errors.password = `Use at least ${PASSWORD_MIN_LENGTH} characters.`
+    errors.password = t('Use at least {PASSWORD_MIN_LENGTH} characters.', { PASSWORD_MIN_LENGTH })
   }
-  if (!input.confirmation) errors.confirmation = 'Confirm the password.'
-  else if (input.confirmation !== input.password) errors.confirmation = 'The passwords do not match.'
+  if (!input.confirmation) errors.confirmation = t('Confirm the password.')
+  else if (input.confirmation !== input.password) errors.confirmation = t('The passwords do not match.')
   return errors
 }
 
@@ -94,12 +95,12 @@ export function passwordStrength(password: string): 'weak' | 'fair' | 'strong' {
 function registerFailureMessage(error: unknown): string {
   const payload = error instanceof ApiError && isRecord(error.payload) ? error.payload : undefined
   const message = typeof payload?.message === 'string' ? payload.message : ''
-  if (/already set up/i.test(message)) return 'This device is already set up. Sign in instead.'
-  if (/key/i.test(message)) return 'The setup session expired. Try again.'
-  if (/simple|password/i.test(message)) return `Use a password with at least ${PASSWORD_MIN_LENGTH} characters.`
-  if (/exist/i.test(message)) return 'That username is already taken.'
-  if (error instanceof ApiError && error.status === 408) return 'The device did not respond in time. Try again.'
-  return message || (error instanceof Error ? error.message : 'Unable to create the account.')
+  if (/already set up/i.test(message)) return t('This device is already set up. Sign in instead.')
+  if (/key/i.test(message)) return t('The setup session expired. Try again.')
+  if (/simple|password/i.test(message)) return t('Use a password with at least {PASSWORD_MIN_LENGTH} characters.', { PASSWORD_MIN_LENGTH })
+  if (/exist/i.test(message)) return t('That username is already taken.')
+  if (error instanceof ApiError && error.status === 408) return t('The device did not respond in time. Try again.')
+  return message || (error instanceof Error ? error.message : t('Unable to create the account.'))
 }
 
 export async function registerFirstAccount(username: string, password: string, key: string): Promise<void> {
@@ -115,7 +116,7 @@ export async function registerFirstAccount(username: string, password: string, k
     throw new ApiError(registerFailureMessage(error), error instanceof ApiError ? error.status : 500, error)
   }
   if (!isRecord(payload) || payload.success !== 200) {
-    const failure = new ApiError(typeof payload?.message === 'string' ? payload.message : 'Unable to create the account.', 400, payload)
+    const failure = new ApiError(typeof payload?.message === 'string' ? payload.message : t('Unable to create the account.'), 400, payload)
     throw new ApiError(registerFailureMessage(failure), 400, payload)
   }
 }

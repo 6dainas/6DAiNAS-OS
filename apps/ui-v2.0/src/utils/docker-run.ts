@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 /**
  * Turns a pasted `docker run` command into a Compose file (#223). composerize,
  * the library the classic UI uses, translates the options. What a shell would
@@ -14,8 +15,8 @@ export interface DockerRunResult {
 const KNOWN_VARIABLES = ['PUID', 'PGID', 'TZ']
 /** Stands for a real `$` while composerize works: it drops unusual characters. */
 const DOLLAR = '__6DAINAS_DOLLAR__'
-const NO_COMMAND = 'Paste a command that starts with docker run.'
-const ONE_COMMAND = 'Paste one docker run command only, without other commands before or after it.'
+const NO_COMMAND = t('Paste a command that starts with docker run.')
+const ONE_COMMAND = t('Paste one docker run command only, without other commands before or after it.')
 
 type Quote = '' | "'" | '"'
 
@@ -90,9 +91,9 @@ export function readShellCommand(input: string): string {
     output += char
   }
 
-  if (quote) throw new Error(`A ${quote} is opened but never closed.`)
+  if (quote) throw new Error(t('A {quote} is opened but never closed.', { quote }))
   if (variables.size) {
-    throw new Error(`This NAS does not know the value of ${[...variables].join(', ')}. Replace it with the real value first.`)
+    throw new Error(t('This NAS does not know the value of {variables}. Replace it with the real value first.', { variables: [...variables].join(', ') }))
   }
   return output.trim().replace(/^sudo\s+/, '')
 }
@@ -144,22 +145,22 @@ export async function composeFromDockerRun(command: string, takenIds: string[] =
   const text = composerize(line)
   const compose = parse(text) as ComposeShape
   const [serviceName, service] = Object.entries(compose.services ?? {})[0] ?? []
-  if (!serviceName || !service || !service.image) throw new Error('The command names no image to run.')
+  if (!serviceName || !service || !service.image) throw new Error(t('The command names no image to run.'))
 
   const notes: string[] = []
   const ignored = [...text.matchAll(/^# (-.*)$/gm)].map((match) => match[1].trim())
-  if (ignored.length) notes.push(`These options have no place in a Compose file and were left out: ${ignored.join(', ')}`)
+  if (ignored.length) notes.push(t('These options have no place in a Compose file and were left out: {ignored}', { ignored: ignored.join(', ') }))
 
   const title = String(service.container_name ?? serviceName)
   const id = appId(title, takenIds)
-  if (id !== appId(title, [])) notes.push(`An app with this name is installed already, so this one is called ${id}.`)
+  if (id !== appId(title, [])) notes.push(t('An app with this name is installed already, so this one is called {id}.', { id }))
 
   const moved: string[] = []
   const place = (source: string): string => {
-    if (source.startsWith('~')) throw new Error(`Replace ${source} with the full path of a folder, such as /DATA/AppData/${id}.`)
+    if (source.startsWith('~')) throw new Error(t('Replace {source} with the full path of a folder, such as /DATA/AppData/{id}.', { source, id }))
     if (!/^\.\.?(?:\/|$)/.test(source)) return source
     const folder = absoluteFolder(source, id)
-    moved.push(`${source} is now ${folder}`)
+    moved.push(t('{source} is now {folder}', { source, folder }))
     return folder
   }
   if (Array.isArray(service.volumes)) {
@@ -172,12 +173,12 @@ export async function composeFromDockerRun(command: string, takenIds: string[] =
       return typeof record?.source === 'string' ? { ...record, source: place(record.source) } : volume
     })
   }
-  if (moved.length) notes.push(`Folders need a full path on the NAS: ${moved.join(', ')}.`)
+  if (moved.length) notes.push(t('Folders need a full path on the NAS: {moved}.', { moved: moved.join(', ') }))
 
   // `docker run` creates a volume that does not exist; an external one would stop the installation.
   const volumes = Object.entries(compose.volumes ?? {})
   for (const [name, volume] of volumes) compose.volumes![name] = { name: volume?.name ?? name }
-  if (volumes.length) notes.push(`Uninstalling the app also deletes its Docker volumes: ${volumes.map(([name]) => name).join(', ')}.`)
+  if (volumes.length) notes.push(t('Uninstalling the app also deletes its Docker volumes: {name}.', { name: volumes.map(([name]) => name).join(', ') }))
 
   const port = webPort(service.ports)
   const yaml = stringify({

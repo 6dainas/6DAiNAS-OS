@@ -29,7 +29,7 @@ shutdown, web port, USB auto-mount, profile and password. Alerts, analytics, net
 
 ### Needed before the switch
 
-- [ ] **Languages.** UI 2.0 is English only; the classic UI has 31. Steps: `apps/ui-v2.0/docs/IMPLEMENTATION_PLAN.md`, "Languages". ([#218](https://github.com/6dainas/6DAiNAS-OS/issues/218))
+- [x] **Languages.** The 31 languages of the classic UI, with the main texts translated; the rest shows in English. How to add more: `apps/ui-v2.0/docs/IMPLEMENTATION_PLAN.md`, "Languages". ([#218](https://github.com/6dainas/6DAiNAS-OS/issues/218))
 - [x] **Open files in the browser.** View pictures, video, PDF and Office files (docx, xlsx, pptx), and edit text and Markdown. ([#219](https://github.com/6dainas/6DAiNAS-OS/issues/219))
 - [x] **Connect to shared folders on other computers**, open them in Files, and remove them, in Connect and Files. ([#220](https://github.com/6dainas/6DAiNAS-OS/issues/220))
 - [x] **Eject a USB drive** on the Storage page. ([#221](https://github.com/6dainas/6DAiNAS-OS/issues/221))

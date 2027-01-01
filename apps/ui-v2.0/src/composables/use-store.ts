@@ -1,6 +1,7 @@
 import { computed, readonly, ref } from 'vue'
 import { storeService } from '@/services/store'
 import type { StoreSnapshot } from '@/types/store'
+import { t } from '@/i18n'
 
 const snapshot = ref<StoreSnapshot | null>(null)
 const loading = ref(false)
@@ -15,7 +16,7 @@ async function refreshStore(silent = false): Promise<void> {
   error.value = null
   inFlight = storeService.getSnapshot()
     .then((next) => { snapshot.value = next })
-    .catch((reason: unknown) => { error.value = reason instanceof Error ? reason.message : 'Unable to load registered catalogs.' })
+    .catch((reason: unknown) => { error.value = reason instanceof Error ? reason.message : t('Unable to load registered catalogs.') })
     .finally(() => { loading.value = false; refreshing.value = false; inFlight = null })
   return inFlight
 }

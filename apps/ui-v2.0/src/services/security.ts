@@ -13,6 +13,7 @@ import type {
   SecurityServiceObservation,
   SecuritySnapshot,
 } from '@/types/security'
+import { t } from '@/i18n'
 
 interface ApiEnvelope<T> { data: T }
 interface UserPayload { username?: string; nickname?: string; role?: string }
@@ -49,7 +50,7 @@ function objectValue(value: unknown): Record<string, unknown> {
 }
 
 function requiredString(value: unknown, label: string): string {
-  if (typeof value !== 'string' || !value.trim()) throw new Error(`${label} is missing.`)
+  if (typeof value !== 'string' || !value.trim()) throw new Error(t('{label} is missing.', { label }))
   return value.trim()
 }
 
@@ -59,13 +60,13 @@ function optionalString(value: unknown): string | undefined {
 
 function timestamp(value: unknown, label: string): string {
   const text = requiredString(value, label)
-  if (!Number.isFinite(Date.parse(text))) throw new Error(`${label} is invalid.`)
+  if (!Number.isFinite(Date.parse(text))) throw new Error(t('{label} is invalid.', { label }))
   return text
 }
 
 function count(value: unknown, label: string, minimum = 0): number {
   const parsed = typeof value === 'number' ? value : Number(value)
-  if (!Number.isInteger(parsed) || parsed < minimum) throw new Error(`${label} is invalid.`)
+  if (!Number.isInteger(parsed) || parsed < minimum) throw new Error(t('{label} is invalid.', { label }))
   return parsed
 }
 
@@ -282,13 +283,13 @@ function validPort(value: unknown): number | undefined {
 
 function localizedTitle(item: AppGridItem): string {
   const title = item.title ?? {}
-  return title.en_us || title.en_US || Object.values(title).find(Boolean) || item.name || 'Application'
+  return title.en_us || title.en_US || Object.values(title).find(Boolean) || item.name || t('Application')
 }
 
 function unwrap<T>(result: PromiseSettledResult<T>, label: string, warnings: string[], fallback: T): T {
   if (result.status === 'fulfilled') return result.value
   if (result.reason instanceof ApiError && result.reason.status === 401) throw result.reason
-  warnings.push(`${label} is temporarily unavailable.`)
+  warnings.push(t('{label} is temporarily unavailable.', { label }))
   return fallback
 }
 
@@ -299,7 +300,7 @@ function sambaState(result: PromiseSettledResult<unknown>, warnings: string[]): 
     && result.reason.payload && typeof result.reason.payload === 'object' && 'message' in result.reason.payload
     ? String(result.reason.payload.message) : ''
   if (/not running/i.test(message)) return false
-  warnings.push('SMB runtime status is temporarily unavailable.')
+  warnings.push(t('SMB runtime status is temporarily unavailable.'))
   return undefined
 }
 
@@ -343,15 +344,15 @@ export class LiveSecurityService {
       applications: results[8].status === 'fulfilled',
     }
     const warnings: string[] = []
-    const user = unwrap(results[0], 'User identity', warnings, { data: {} }).data
-    const version = unwrap(results[1], 'Version posture', warnings, { data: {} }).data
-    const hardware = unwrap(results[2], 'Hardware identity', warnings, { data: {} }).data
-    const utilization = unwrap(results[3], 'Disk-health status', warnings, { data: {} }).data
-    const storedEvents = unwrap(results[4], 'Generic stored events', warnings, [])
-    const shares = unwrap(results[5], 'SMB share configuration', warnings, { data: [] }).data ?? []
+    const user = unwrap(results[0], t('User identity'), warnings, { data: {} }).data
+    const version = unwrap(results[1], t('Version posture'), warnings, { data: {} }).data
+    const hardware = unwrap(results[2], t('Hardware identity'), warnings, { data: {} }).data
+    const utilization = unwrap(results[3], t('Disk-health status'), warnings, { data: {} }).data
+    const storedEvents = unwrap(results[4], t('Generic stored events'), warnings, [])
+    const shares = unwrap(results[5], t('SMB share configuration'), warnings, { data: [] }).data ?? []
     const sambaRunning = sambaState(results[6], warnings)
-    const gatewayPort = validPort(unwrap(results[7], 'Gateway ingress', warnings, { data: 0 }).data)
-    const apps = unwrap(results[8], 'Application service declarations', warnings, { data: [] }).data ?? []
+    const gatewayPort = validPort(unwrap(results[7], t('Gateway ingress'), warnings, { data: 0 }).data)
+    const apps = unwrap(results[8], t('Application service declarations'), warnings, { data: [] }).data ?? []
 
     let attackTelemetry: SecurityAttackTelemetry
     if (results[9].status === 'fulfilled') {
@@ -359,12 +360,12 @@ export class LiveSecurityService {
     } else {
       if (results[9].reason instanceof ApiError && results[9].reason.status === 401) throw results[9].reason
       const reason = results[9].reason instanceof ApiError && results[9].reason.status === 404
-        ? 'The IDS/Fail2Ban GeoIP producer is not installed or enabled.'
+        ? t('The IDS/Fail2Ban GeoIP producer is not installed or enabled.')
         : results[9].reason instanceof ApiError && results[9].reason.status === 503
-          ? 'The security telemetry producer is temporarily unavailable.'
+          ? t('The security telemetry producer is temporarily unavailable.')
           : results[9].reason instanceof Error && results[9].reason.message
-            ? `Security telemetry was rejected: ${results[9].reason.message}`
-            : 'Security telemetry is temporarily unavailable.'
+            ? t('Security telemetry was rejected: {message}', { message: results[9].reason.message })
+            : t('Security telemetry is temporarily unavailable.')
       warnings.push(reason)
       attackTelemetry = unavailableAttackTelemetry(
         filters,
@@ -378,7 +379,7 @@ export class LiveSecurityService {
     // security-event or IDS contract, so none of its records may be presented as attacks.
     const events: SecurityEvent[] = attackTelemetry.observations.slice(0, 12).map((observation) => ({
       id: observation.id,
-      title: `${observation.action === 'blocked' ? 'Blocked' : 'Observed'} ${observation.category}`,
+      title: `${observation.action === 'blocked' ? t('Blocked') : t('Observed')} ${observation.category}`,
       message: `${observation.sourceIp} · ${observation.evidence}`,
       severity: observation.severity === 'critical' || observation.severity === 'high'
         ? 'critical' : observation.severity === 'medium' ? 'warning' : 'info',
@@ -388,7 +389,7 @@ export class LiveSecurityService {
     const anonymousShareCount = shares.filter((share) => share.anonymous === true).length
     const services: SecurityServiceObservation[] = []
     if (gatewayPort) services.push({
-      id: 'gateway', name: '6DAiNAS-OS Gateway', port: gatewayPort,
+      id: 'gateway', name: t('6DAiNAS-OS Gateway'), port: gatewayPort,
       protocol: 'HTTP', state: 'running', source: 'gateway',
     })
     for (const app of apps) {
@@ -404,53 +405,53 @@ export class LiveSecurityService {
 
     const controls: SecurityControl[] = [
       {
-        id: 'authenticated-session', label: 'Authenticated gateway session',
-        description: 'The current page is operating inside an authenticated local gateway session.',
+        id: 'authenticated-session', label: t('Authenticated gateway session'),
+        description: t('The current page is operating inside an authenticated local gateway session.'),
         state: availability.identity && (user.username || user.nickname) ? 'pass' : 'unavailable',
-        evidence: !availability.identity ? 'User identity could not be loaded.'
-          : user.role ? `Current role: ${user.role}` : 'User identity metadata is limited.',
+        evidence: !availability.identity ? t('User identity could not be loaded.')
+          : user.role ? t('Current role: {role}', { role: user.role }) : t('User identity metadata is limited.'),
       },
       {
-        id: 'system-version', label: 'System update posture',
-        description: 'Checks the current OS release metadata for an available update.',
+        id: 'system-version', label: t('System update posture'),
+        description: t('Checks the current OS release metadata for an available update.'),
         state: version.need_update === undefined ? 'unavailable' : version.need_update ? 'warning' : 'pass',
         evidence: version.current_version
-          ? `${version.current_version}${version.need_update ? ' reports an available update.' : ' reports no pending update.'}`
-          : 'Version state was not reported.',
+          ? version.need_update ? t('{version} reports an available update.', { version: version.current_version }) : t('{version} reports no pending update.', { version: version.current_version })
+          : t('Version state was not reported.'),
       },
       {
-        id: 'disk-health', label: 'System disk health',
-        description: 'Uses the current system-disk health signal exposed by the core service.',
+        id: 'disk-health', label: t('System disk health'),
+        description: t('Uses the current system-disk health signal exposed by the core service.'),
         state: utilization.sys_disk?.health === undefined ? 'unavailable' : utilization.sys_disk.health ? 'pass' : 'warning',
-        evidence: utilization.sys_disk?.health === undefined ? 'Disk health was not reported.'
-          : utilization.sys_disk.health ? 'The current health signal is healthy.' : 'The current health signal requires attention.',
+        evidence: utilization.sys_disk?.health === undefined ? t('Disk health was not reported.')
+          : utilization.sys_disk.health ? t('The current health signal is healthy.') : t('The current health signal requires attention.'),
       },
       {
-        id: 'anonymous-smb', label: 'Anonymous SMB access',
-        description: 'Counts share configurations that permit anonymous access without exposing their filesystem paths.',
+        id: 'anonymous-smb', label: t('Anonymous SMB access'),
+        description: t('Counts share configurations that permit anonymous access without exposing their filesystem paths.'),
         state: !availability.shares ? 'unavailable' : anonymousShareCount > 0 ? 'warning' : 'pass',
-        evidence: !availability.shares ? 'SMB share configuration could not be loaded.' : anonymousShareCount
-          ? `${anonymousShareCount} anonymous share configuration${anonymousShareCount === 1 ? '' : 's'}; SMB is ${sambaRunning === true ? 'running' : sambaRunning === false ? 'stopped' : 'unknown'}.`
-          : 'No anonymous share configurations were observed.',
+        evidence: !availability.shares ? t('SMB share configuration could not be loaded.') : anonymousShareCount
+          ? `${anonymousShareCount === 1 ? t('1 anonymous share configuration.') : t('{count} anonymous share configurations.', { count: anonymousShareCount })} ${sambaRunning === true ? t('SMB is running.') : sambaRunning === false ? t('SMB is stopped.') : t('The state of SMB is unknown.')}`
+          : t('No anonymous share configurations were observed.'),
       },
       {
-        id: 'browser-token', label: 'Browser token compatibility mode',
-        description: 'The current backend returns bearer and refresh tokens to browser storage for UI 1.x compatibility.',
-        state: 'warning', evidence: 'HttpOnly, SameSite gateway sessions are recommended before general availability.',
+        id: 'browser-token', label: t('Browser token compatibility mode'),
+        description: t('The current backend returns bearer and refresh tokens to browser storage for UI 1.x compatibility.'),
+        state: 'warning', evidence: t('HttpOnly, SameSite gateway sessions are recommended before general availability.'),
       },
       {
-        id: 'firewall-telemetry', label: 'Firewall telemetry',
-        description: 'Declared application ports do not prove LAN or WAN firewall exposure.',
-        state: 'unavailable', evidence: 'No supported firewall-rules or packet-filter telemetry API exists.',
+        id: 'firewall-telemetry', label: t('Firewall telemetry'),
+        description: t('Declared application ports do not prove LAN or WAN firewall exposure.'),
+        state: 'unavailable', evidence: t('No supported firewall-rules or packet-filter telemetry API exists.'),
       },
       {
-        id: 'intrusion-prevention', label: 'Intrusion prevention telemetry',
-        description: 'Reads Suricata and Fail2Ban observations from the authenticated local producer; GeoIP is approximate.',
+        id: 'intrusion-prevention', label: t('Intrusion prevention telemetry'),
+        description: t('Reads Suricata and Fail2Ban observations from the authenticated local producer; GeoIP is approximate.'),
         state: !attackTelemetry.sourceAvailable ? 'unavailable'
           : attackTelemetry.sensors.some((sensor) => ['degraded', 'stale', 'unavailable', 'disabled'].includes(sensor.status))
             ? 'warning' : 'pass',
         evidence: !attackTelemetry.sourceAvailable
-          ? attackTelemetry.unavailableReason ?? 'The producer did not return trusted security telemetry.'
+          ? attackTelemetry.unavailableReason ?? t('The producer did not return trusted security telemetry.')
           : attackTelemetry.sensors.map((sensor) => `${sensor.id}: ${sensor.status}`).join(' · '),
       },
     ]
@@ -468,9 +469,9 @@ export class LiveSecurityService {
       source: 'live-observation', refreshedAt: new Date().toISOString(), warnings, score,
       posture: score === null ? 'Unavailable' : score >= 90 ? 'Guarded' : score >= 70 ? 'Review' : 'At risk', controls, events,
       attackTelemetry,
-      services: uniqueServices, userName: user.nickname || user.username || 'Administrator',
-      userRole: user.role || 'Not reported', version: version.current_version || 'Unknown',
-      architecture: hardware.arch || 'Unknown', updateAvailable: version.need_update,
+      services: uniqueServices, userName: user.nickname || user.username || t('Administrator'),
+      userRole: user.role || t('Not reported'), version: version.current_version || t('Unknown'),
+      architecture: hardware.arch || t('Unknown'), updateAvailable: version.need_update,
       systemDiskHealthy: utilization.sys_disk?.health, anonymousShareCount, sambaRunning,
       observableControlCount: controls.filter((control) => control.state !== 'unavailable').length,
       unavailableControlCount: controls.filter((control) => control.state === 'unavailable').length, availability,

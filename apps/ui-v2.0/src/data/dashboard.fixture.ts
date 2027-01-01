@@ -54,10 +54,10 @@ export const dashboardFixture: DashboardSnapshot = {
     score: 92,
     complete: true,
     checks: [
-      { label: 'Application states are stable', name: 'Apps', value: '12 of 12 running', healthy: true, available: true },
-      { label: 'CPU temperature 52°C', name: 'CPU temperature', value: '52 °C', healthy: true, available: true },
-      { label: 'Memory usage 42%', name: 'Memory', value: '42% used', healthy: true, available: true },
-      { label: 'Storage usage 78%', name: 'Storage', value: '78% used', healthy: true, available: true },
+      { topic: 'apps', label: 'Application states are stable', name: 'Apps', value: '12 of 12 running', healthy: true, available: true },
+      { topic: 'temperature', label: 'CPU temperature 52°C', name: 'CPU temperature', value: '52 °C', healthy: true, available: true },
+      { topic: 'memory', label: 'Memory usage 42%', name: 'Memory', value: '42% used', healthy: true, available: true },
+      { topic: 'storage', label: 'Storage usage 78%', name: 'Storage', value: '78% used', healthy: true, available: true },
     ],
   },
   storage: {
@@ -96,7 +96,7 @@ export const dashboardFixture: DashboardSnapshot = {
       id: 'cleanup',
       title: 'Smart cleanup available',
       description: '6D AI found ~12.4 GB of duplicate and unused files that can be safely removed.',
-      action: 'Review & Clean',
+      action: 'Review & Clean', needsReview: true,
       tone: 'blue',
       icon: 'brain',
     },

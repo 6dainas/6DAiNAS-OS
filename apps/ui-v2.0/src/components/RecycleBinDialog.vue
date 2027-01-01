@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dateLocale, t } from '@/i18n'
 import { computed, ref, toRef, watch } from 'vue'
 import { AlertTriangle, RotateCcw, Trash2, X } from '@lucide/vue'
 import { useModalFocus } from '@/composables/use-modal-focus'
@@ -42,7 +43,7 @@ const keepChoices = computed(() => {
 const needsPhrase = computed(() => confirming.value === 'all' || chosen.value.length > 1)
 const deleteAllowed = computed(() => !needsPhrase.value || phrase.value === DELETE_PHRASE)
 
-const plural = (count: number): string => `${count} file${count === 1 ? '' : 's'}`
+const plural = (count: number): string => count === 1 ? t('1 file') : t('{count} files', { count })
 const folderOf = (file: RecycledFile): string => file.original.slice(0, file.original.lastIndexOf('/')) || '/'
 
 function formatBytes(bytes: number): string {
@@ -54,7 +55,7 @@ function formatBytes(bytes: number): string {
 
 function formatDate(value: string): string {
   const time = Date.parse(value)
-  return Number.isFinite(time) ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(time) : '—'
+  return Number.isFinite(time) ? new Intl.DateTimeFormat(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(time) : '—'
 }
 
 function toggle(file: RecycledFile): void {
@@ -87,7 +88,7 @@ async function run(work: () => Promise<void>, fallback: string): Promise<void> {
   try {
     await load()
   } catch (reason) {
-    failure.value ||= reason instanceof Error ? reason.message : 'The recycle bin did not load.'
+    failure.value ||= reason instanceof Error ? reason.message : t('The recycle bin did not load.')
   } finally {
     busy.value = false
   }
@@ -95,7 +96,7 @@ async function run(work: () => Promise<void>, fallback: string): Promise<void> {
 
 function report(results: RecycleBinResult[]): number {
   const failed = results.filter((result) => result.error)
-  if (failed.length) failure.value = `${plural(failed.length)} stayed in the bin. ${[...new Set(failed.map((result) => result.error))].join(' · ')}`
+  if (failed.length) failure.value = t('{failed} stayed in the bin. {error}', { failed: plural(failed.length), error: [...new Set(failed.map((result) => result.error))].join(' · ') })
   return results.length - failed.length
 }
 
@@ -107,9 +108,9 @@ async function restore(): Promise<void> {
     const done = report(results)
     if (!done) return
     const renamed = results.filter((result, index) => result.restored && result.restored !== wanted[index]?.original).length
-    notice.value = `${plural(done)} restored.${renamed ? ` ${plural(renamed)} got a new name, because the old name was taken.` : ''}`
+    notice.value = t('{done} restored.', { done: plural(done) }) + (renamed ? ` ${t('{files} got a new name, because the old name was taken.', { files: plural(renamed) })}` : '')
     emit('changed')
-  }, 'The files could not be restored.')
+  }, t('The files could not be restored.'))
 }
 
 function ask(what: 'selected' | 'all'): void {
@@ -125,12 +126,12 @@ async function confirmDelete(): Promise<void> {
   await run(async () => {
     if (wanted) {
       const done = report(await recycleBinService.deletePermanently(wanted))
-      if (done) notice.value = `${plural(done)} deleted for good.`
+      if (done) notice.value = t('{done} deleted for good.', { done: plural(done) })
     } else {
       await recycleBinService.empty()
-      notice.value = 'The recycle bin was emptied.'
+      notice.value = t('The recycle bin was emptied.')
     }
-  }, 'The files could not be deleted.')
+  }, t('The files could not be deleted.'))
   confirming.value = null
 }
 
@@ -138,8 +139,8 @@ async function changeRetention(event: Event): Promise<void> {
   const days = Number((event.target as HTMLSelectElement).value)
   await run(async () => {
     await recycleBinService.setRetention(days)
-    notice.value = days ? `Deleted files are now kept for ${days} days. Older ones are removed within the hour.` : 'Deleted files are now kept until you empty the bin.'
-  }, 'The setting was not saved.')
+    notice.value = days ? t('Deleted files are now kept for {days} days. Older ones are removed within the hour.', { days }) : t('Deleted files are now kept until you empty the bin.')
+  }, t('The setting was not saved.'))
 }
 
 function close(): void {
@@ -163,55 +164,55 @@ useModalFocus(toRef(props, 'open'), dialog, close, { canClose: () => !busy.value
 <template>
   <div v-if="open" class="ui-dialog-backdrop" role="presentation" @click.self="close">
     <section ref="dialog" class="ui-dialog fm-bin" role="dialog" aria-modal="true" aria-labelledby="fm-bin-title" tabindex="-1">
-      <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close" data-modal-initial-focus @click="close"><X :size="16" aria-hidden="true" /></button>
+      <button class="ui-icon-button ui-dialog-close" type="button" :aria-label="t('Close')" data-modal-initial-focus @click="close"><X :size="16" aria-hidden="true" /></button>
 
       <template v-if="confirming">
-        <h2 id="fm-bin-title">{{ confirming === 'all' ? 'Empty the recycle bin?' : `Delete ${chosen.length === 1 ? `“${chosen[0].name}”` : plural(chosen.length)} for good?` }}</h2>
-        <p>{{ confirming === 'all' ? `All ${plural(snapshot?.total ?? 0)} in the bin will be deleted.` : 'The selection will be deleted from the bin.' }} This cannot be undone.</p>
+        <h2 id="fm-bin-title">{{ confirming === 'all' ? t('Empty the recycle bin?') : t('Delete {chosen} for good?', { chosen: chosen.length === 1 ? `“${chosen[0].name}”` : plural(chosen.length) }) }}</h2>
+        <p>{{ confirming === 'all' ? t('All files in the bin will be deleted ({files}).', { files: plural(snapshot?.total ?? 0) }) : t('The selection will be deleted from the bin.') }} {{ t('This cannot be undone.') }}</p>
         <label v-if="needsPhrase" class="fm-delete-phrase">
-          <span>Type <b>{{ DELETE_PHRASE }}</b> to confirm</span>
+          <span>{{ t('Type') }} <b>{{ DELETE_PHRASE }}</b> {{ t('to confirm') }}</span>
           <input v-model="phrase" type="text" autocomplete="off" spellcheck="false" @keydown.enter.prevent="confirmDelete">
         </label>
         <div class="ui-dialog-actions">
-          <button class="ui-button" type="button" :disabled="busy" @click="confirming = null">Cancel</button>
-          <button class="ui-button danger solid" type="button" :disabled="busy || !deleteAllowed" @click="confirmDelete">{{ busy ? 'Deleting…' : 'Delete for good' }}</button>
+          <button class="ui-button" type="button" :disabled="busy" @click="confirming = null">{{ t('Cancel') }}</button>
+          <button class="ui-button danger solid" type="button" :disabled="busy || !deleteAllowed" @click="confirmDelete">{{ busy ? t('Deleting…') : t('Delete for good') }}</button>
         </div>
       </template>
 
       <template v-else>
-        <h2 id="fm-bin-title">Recycle bin</h2>
-        <p>Files that computers on the network deleted from your shared folders. Files you delete on this page do not come here.</p>
+        <h2 id="fm-bin-title">{{ t('Recycle bin') }}</h2>
+        <p>{{ t('Files that computers on the network deleted from your shared folders. Files you delete on this page do not come here.') }}</p>
         <p v-if="failure" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> <span>{{ failure }}</span></p>
         <p v-if="notice" class="ui-banner ok" role="status">{{ notice }}</p>
         <template v-if="snapshot">
           <p v-if="!snapshot.available" class="ui-banner warn" role="status">
             <AlertTriangle :size="15" aria-hidden="true" />
-            <span>Files deleted over the network are not being kept, because a Samba part is missing on this NAS. Install the package <code>samba-vfs-modules</code>, then restart the NAS.</span>
+            <span>{{ t('Files deleted over the network are not being kept, because a Samba part is missing on this NAS. Install the package') }} <code>samba-vfs-modules</code>{{ t(', then restart the NAS.') }}</span>
           </p>
-          <p v-if="snapshot.incomplete" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> <span>Some shared folders could not be read, so files may be missing from this list.</span></p>
+          <p v-if="snapshot.incomplete" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> <span>{{ t('Some shared folders could not be read, so files may be missing from this list.') }}</span></p>
           <div class="fm-bin-bar">
-            <input v-model="query" type="search" aria-label="Search the recycle bin" placeholder="Search by name or folder">
+            <input v-model="query" type="search" :aria-label="t('Search the recycle bin')" :placeholder="t('Search by name or folder')">
             <label>
-              <span>Keep for</span>
+              <span>{{ t('Keep for') }}</span>
               <select :value="snapshot.retentionDays" :disabled="busy" @change="changeRetention">
-                <option v-for="days in keepChoices" :key="days" :value="days">{{ days ? `${days} days` : 'Until emptied' }}</option>
+                <option v-for="days in keepChoices" :key="days" :value="days">{{ days ? t('{days} days', { days }) : t('Until emptied') }}</option>
               </select>
             </label>
           </div>
           <div v-if="!visible.length" class="ui-empty">
-            <strong>{{ files.length ? 'Nothing here matches the search' : 'The recycle bin is empty' }}</strong>
+            <strong>{{ files.length ? t('Nothing here matches the search') : t('The recycle bin is empty') }}</strong>
           </div>
           <div v-else class="fm-bin-list">
             <table class="fm-table">
               <thead>
                 <tr>
-                  <th class="fm-check"><input type="checkbox" aria-label="Select all" :checked="allChosen" @change="selectAll(($event.target as HTMLInputElement).checked)"></th>
-                  <th>Name</th><th>Deleted</th><th class="fm-number">Size</th>
+                  <th class="fm-check"><input type="checkbox" :aria-label="t('Select all')" :checked="allChosen" @change="selectAll(($event.target as HTMLInputElement).checked)"></th>
+                  <th>{{ t('Name') }}</th><th>{{ t('Deleted') }}</th><th class="fm-number">{{ t('Size') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="file in visible" :key="keyOf(file)" :class="{ selected: selected.has(keyOf(file)) }" @click="toggle(file)">
-                  <td class="fm-check"><input type="checkbox" :aria-label="`Select ${file.name}`" :checked="selected.has(keyOf(file))" @click.stop @change="toggle(file)"></td>
+                  <td class="fm-check"><input type="checkbox" :aria-label="t('Select {name}', { name: file.name })" :checked="selected.has(keyOf(file))" @click.stop @change="toggle(file)"></td>
                   <td><span class="fm-name-text">{{ file.name }}</span><small>{{ folderOf(file) }}</small></td>
                   <td>{{ formatDate(file.deletedAt) }}</td>
                   <td class="fm-number">{{ formatBytes(file.size) }}</td>
@@ -220,17 +221,17 @@ useModalFocus(toRef(props, 'open'), dialog, close, { canClose: () => !busy.value
             </table>
           </div>
           <p class="ui-hint">
-            {{ plural(snapshot.total) }} in the bin, using {{ formatBytes(snapshot.totalSize) }}.
-            <template v-if="snapshot.total > files.length">Showing the {{ files.length }} deleted last.</template>
-            A file that was changed or overwritten is not kept here, so this does not replace a backup.
+            {{ t('{total} in the bin, using {totalSize}.', { total: plural(snapshot.total), totalSize: formatBytes(snapshot.totalSize) }) }}
+            <template v-if="snapshot.total > files.length">{{ t('Showing the {count} deleted last.', { count: files.length }) }}</template>
+            {{ t('A file that was changed or overwritten is not kept here, so this does not replace a backup.') }}
           </p>
         </template>
-        <p v-else-if="busy" class="ui-hint" role="status">Loading the recycle bin…</p>
+        <p v-else-if="busy" class="ui-hint" role="status">{{ t('Loading the recycle bin…') }}</p>
         <div class="ui-dialog-actions">
-          <button class="ui-button danger" type="button" :disabled="busy || !snapshot?.total" @click="ask('all')">Empty bin</button>
+          <button class="ui-button danger" type="button" :disabled="busy || !snapshot?.total" @click="ask('all')">{{ t('Empty bin') }}</button>
           <span class="fm-spacer" />
-          <button class="ui-button danger" type="button" :disabled="busy || !chosen.length" @click="ask('selected')"><Trash2 :size="14" aria-hidden="true" /> Delete for good</button>
-          <button class="ui-button primary" type="button" :disabled="busy || !chosen.length" @click="restore"><RotateCcw :size="14" aria-hidden="true" /> Restore{{ chosen.length ? ` ${plural(chosen.length)}` : '' }}</button>
+          <button class="ui-button danger" type="button" :disabled="busy || !chosen.length" @click="ask('selected')"><Trash2 :size="14" aria-hidden="true" /> {{ t('Delete for good') }}</button>
+          <button class="ui-button primary" type="button" :disabled="busy || !chosen.length" @click="restore"><RotateCcw :size="14" aria-hidden="true" /> {{ chosen.length ? t('Restore {files}', { files: plural(chosen.length) }) : t('Restore') }}</button>
         </div>
       </template>
     </section>

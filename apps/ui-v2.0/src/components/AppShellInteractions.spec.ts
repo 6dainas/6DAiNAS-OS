@@ -97,14 +97,14 @@ describe('application shell interactions', () => {
 
   it('does not claim a stable system when telemetry is incomplete', () => {
     const status = mount(SystemStatusBar, {
-      props: { uptime: 'Not reported', lanAddress: '10.0.0.6', version: 'Unavailable', healthComplete: false },
+      props: { uptime: '', lanAddress: '10.0.0.6', version: '', healthComplete: false },
     })
 
     expect(status.text()).toContain('Connected')
     expect(status.text()).toContain('Some live data is missing')
     expect(status.text()).toContain('10.0.0.6')
     // Nothing is shown for a value the system did not report.
-    for (const absent of ['System Online', 'Stable', 'Not reported', 'Unavailable', 'Up ']) expect(status.text()).not.toContain(absent)
+    for (const absent of ['System Online', 'Stable', '6DAiNAS-OS', 'Up ']) expect(status.text()).not.toContain(absent)
   })
 
   it('shows version and uptime when the system reports them, and no disabled buttons', () => {

@@ -1,6 +1,7 @@
 import { ApiError, apiRequest } from './http'
 import { websocketOrigin } from './system'
 import type { AppContainer, AppLifecycleAction, AppsSnapshot, ManagedApp } from '@/types/apps'
+import { t } from '@/i18n'
 
 interface ApiEnvelope<T> {
   success?: number
@@ -122,7 +123,7 @@ function numeric(value: unknown): number {
 
 function localizedTitle(item: AppGridItem): string {
   const title = item.title ?? {}
-  return title.en_us || title.en_US || Object.values(title).find(Boolean) || item.name || 'Application'
+  return title.en_us || title.en_US || Object.values(title).find(Boolean) || item.name || t('Application')
 }
 
 function safeIconUrl(icon?: string): string | undefined {
@@ -178,7 +179,7 @@ function unwrapOptional<T>(
 ): T {
   if (result.status === 'fulfilled') return result.value
   if (result.reason instanceof ApiError && result.reason.status === 401) throw result.reason
-  warnings.push(`${label} is temporarily unavailable.`)
+  warnings.push(t('{label} is temporarily unavailable.', { label }))
   return fallback
 }
 
@@ -194,8 +195,8 @@ export class LiveAppsService implements AppsService {
 
     const warnings: string[] = []
     const grid = gridResult.value.data ?? []
-    const usage = unwrapOptional(usageResult, 'Container resource usage', warnings, { data: [] }).data ?? []
-    const updates = unwrapOptional(updatesResult, 'Application updates', warnings, { data: [] }).data ?? []
+    const usage = unwrapOptional(usageResult, t('Container resource usage'), warnings, { data: [] }).data ?? []
+    const updates = unwrapOptional(updatesResult, t('Application updates'), warnings, { data: [] }).data ?? []
     const updateById = new Map(updates.map((update) => [update.store_app_id || '', update]))
 
     const apps: ManagedApp[] = grid
@@ -212,8 +213,8 @@ export class LiveAppsService implements AppsService {
           kind: item.app_type === 'v2app' ? 'compose' : 'container',
           name,
           category: item.app_type === 'v2app'
-            ? item.author_type === 'official' ? 'Official compose app' : 'Compose app'
-            : 'Legacy container',
+            ? item.author_type === 'official' ? t('Official compose app') : t('Compose app')
+            : t('Legacy container'),
           status: item.status || 'unknown',
           iconUrl: safeIconUrl(item.icon || update?.icon),
           launchUrl: launchUrl(item),
@@ -268,7 +269,7 @@ export class LiveAppsService implements AppsService {
     const response = await apiRequest<{ data?: string }>(
       `/v2/app_management/compose/${encodeURIComponent(id)}/logs?lines=${Math.max(1, Math.min(lines, 2000))}`,
     )
-    return response.data || 'No logs were returned.'
+    return response.data || t('No logs were returned.')
   }
 
   async checkHealth(id: string): Promise<boolean> {
@@ -312,7 +313,7 @@ export class LiveAppsService implements AppsService {
     const response = await apiRequest<unknown>(`/v2/app_management/compose/${encodeURIComponent(id)}`, {
       headers: { Accept: 'application/yaml' },
     })
-    if (typeof response !== 'string' || !response.trim()) throw new ApiError('The server did not return a Compose file.', 502)
+    if (typeof response !== 'string' || !response.trim()) throw new ApiError(t('The server did not return a Compose file.'), 502)
     return response
   }
 
@@ -351,9 +352,9 @@ export class LiveAppsService implements AppsService {
    * with dry_run, and answer 400 with the same list of port problems.
    */
   private async sendCompose(path: string, method: 'POST' | 'PUT', yaml: string, dryRun: boolean): Promise<string> {
-    if (!yaml.trim()) throw new ApiError('Paste or upload a Docker Compose file first.', 400)
+    if (!yaml.trim()) throw new ApiError(t('Paste or upload a Docker Compose file first.'), 400)
     if (composeBytes(yaml) > MAX_COMPOSE_BYTES) {
-      throw new ApiError(`The compose file is larger than ${MAX_COMPOSE_BYTES / 1024} KiB.`, 413)
+      throw new ApiError(t('The compose file is larger than {MAX_COMPOSE_BYTES} KiB.', { MAX_COMPOSE_BYTES: MAX_COMPOSE_BYTES / 1024 }), 413)
     }
     const query = new URLSearchParams({ dry_run: String(dryRun), check_port_conflict: 'true' })
     try {

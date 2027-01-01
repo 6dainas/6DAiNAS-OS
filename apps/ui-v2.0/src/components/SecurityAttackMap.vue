@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dateLocale, t } from '@/i18n'
 import { computed, ref, watch } from 'vue'
 import type { CSSProperties } from 'vue'
 import { X } from '@lucide/vue'
@@ -44,12 +45,12 @@ interface AttackMarker {
 
 function locationLabel(observation: SecurityAttackObservation): string {
   const parts = [observation.source.city, observation.source.region, observation.source.country].filter(Boolean)
-  return [...new Set(parts)].join(', ') || 'Approximate location unavailable'
+  return [...new Set(parts)].join(', ') || t('Approximate location unavailable')
 }
 
 function formatTime(value?: string): string {
-  if (!value || !Number.isFinite(Date.parse(value))) return 'Not reported'
-  return new Intl.DateTimeFormat(undefined, {
+  if (!value || !Number.isFinite(Date.parse(value))) return t('Not reported')
+  return new Intl.DateTimeFormat(dateLocale(), {
     dateStyle: 'medium', timeStyle: 'short',
   }).format(new Date(value))
 }
@@ -98,8 +99,8 @@ const feedStatus = computed<'healthy' | 'degraded' | 'stale' | 'unavailable'>(()
   return 'healthy'
 })
 
-const FEED_NAME = { healthy: 'Live', degraded: 'Degraded', stale: 'Stale', unavailable: 'Unavailable' } as const
-const statusLabel = computed(() => props.refreshing ? 'Updating…' : FEED_NAME[feedStatus.value])
+const FEED_NAME = { healthy: t('Live'), degraded: t('Degraded'), stale: t('Stale'), unavailable: t('Unavailable') } as const
+const statusLabel = computed(() => props.refreshing ? t('Updating…') : FEED_NAME[feedStatus.value])
 const FEED: Record<'healthy' | 'degraded' | 'stale' | 'unavailable', { mark: string; tone: string }> = {
   healthy: { mark: '●', tone: 'ok' },
   degraded: { mark: '▲', tone: 'warn' },
@@ -107,12 +108,12 @@ const FEED: Record<'healthy' | 'degraded' | 'stale' | 'unavailable', { mark: str
   unavailable: { mark: '■', tone: 'muted' },
 }
 const SEVERITY: Record<SecurityAttackSeverity, { mark: string; tone: string; name: string }> = {
-  critical: { mark: '!', tone: 'bad', name: 'Critical' },
-  high: { mark: '!', tone: 'bad', name: 'High' },
-  medium: { mark: '▲', tone: 'warn', name: 'Medium' },
-  low: { mark: 'i', tone: 'muted', name: 'Low' },
+  critical: { mark: '!', tone: 'bad', name: t('Critical') },
+  high: { mark: '!', tone: 'bad', name: t('High') },
+  medium: { mark: '▲', tone: 'warn', name: t('Medium') },
+  low: { mark: 'i', tone: 'muted', name: t('Low') },
 }
-const WINDOW_NAME: Record<string, string> = { '1h': 'the last hour', '6h': 'the last 6 hours', '24h': 'the last 24 hours', '7d': 'the last 7 days' }
+const WINDOW_NAME: Record<string, string> = { '1h': t('the last hour'), '6h': t('the last 6 hours'), '24h': t('the last 24 hours'), '7d': t('the last 7 days') }
 
 function sensorTone(sensor: SecurityAttackSensorHealth): { mark: string; tone: string } {
   if (sensor.status === 'healthy') return { mark: '✓', tone: 'ok' }
@@ -133,7 +134,7 @@ function selectMarker(marker: AttackMarker): void {
 }
 
 function sensorLabel(sensor: SecurityAttackSensorHealth): string {
-  return sensor.id === 'suricata' ? 'Suricata IDS' : sensor.id === 'fail2ban' ? 'Fail2Ban' : 'GeoIP enrichment'
+  return sensor.id === 'suricata' ? 'Suricata IDS' : sensor.id === 'fail2ban' ? 'Fail2Ban' : t('GeoIP enrichment')
 }
 </script>
 
@@ -141,16 +142,16 @@ function sensorLabel(sensor: SecurityAttackSensorHealth): string {
   <div class="attack">
     <section class="ui-card attack-card" aria-labelledby="cyber-attack-map-title">
       <div class="ui-card-head">
-        <h2 id="cyber-attack-map-title">Attack map</h2>
+        <h2 id="cyber-attack-map-title">{{ t('Attack map') }}</h2>
         <div class="attack-head-actions">
           <span class="ui-pill cyber-map-feed-state" :class="[feedStatus, FEED[feedStatus].tone]" role="status" aria-live="polite">{{ FEED[feedStatus].mark }} {{ statusLabel }}</span>
-          <label class="attack-select"><span class="sr-only">Time window</span>
-            <select :value="filters.window" :disabled="refreshing" aria-label="Time window" @change="updateFilter('window', $event)"><option value="1h">Last hour</option><option value="6h">Last 6 hours</option><option value="24h">Last 24 hours</option><option value="7d">Last 7 days</option></select>
+          <label class="attack-select"><span class="sr-only">{{ t('Time window') }}</span>
+            <select :value="filters.window" :disabled="refreshing" :aria-label="t('Time window')" @change="updateFilter('window', $event)"><option value="1h">{{ t('Last hour') }}</option><option value="6h">{{ t('Last 6 hours') }}</option><option value="24h">{{ t('Last 24 hours') }}</option><option value="7d">{{ t('Last 7 days') }}</option></select>
           </label>
         </div>
       </div>
 
-      <div class="cyber-map-plot" role="region" :aria-label="telemetry.sourceAvailable ? `${markers.length} approximate Cyber Attack Map marker groups` : 'Cyber Attack Map unavailable'">
+      <div class="cyber-map-plot" role="region" :aria-label="telemetry.sourceAvailable ? t('{count} approximate Cyber Attack Map marker groups', { count: markers.length }) : t('Cyber Attack Map unavailable')">
         <svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid meet" data-map-source="Natural Earth 1:50m" aria-hidden="true" focusable="false">
           <image class="cyber-map-land" :href="naturalEarthLandMap" width="360" height="180" preserveAspectRatio="none" />
         </svg>
@@ -162,83 +163,81 @@ function sensorLabel(sensor: SecurityAttackSensorHealth): string {
           class="cyber-map-marker"
           :class="[marker.severity, { selected: selectedMarker?.key === marker.key }]"
           :style="markerPosition(marker.latitude, marker.longitude)"
-          :aria-label="`${marker.count} observations near ${marker.location}, highest severity ${marker.severity}`"
+          :aria-label="t('{count} observations near {location}, highest severity {severity}', { count: marker.count, location: marker.location, severity: marker.severity })"
           :aria-pressed="selectedMarker?.key === marker.key"
-          :title="`${marker.count} near ${marker.location}`"
+          :title="t('{count} near {location}', { count: marker.count, location: marker.location })"
           @click="selectMarker(marker)"
         ><b>{{ marker.count }}</b></button>
 
         <div v-if="!telemetry.sourceAvailable" class="cyber-map-empty" role="status">
-          <strong>Trusted geo-security telemetry unavailable</strong><span>{{ telemetry.unavailableReason }} The map keeps zero markers until the authenticated producer returns validated evidence.</span>
+          <strong>{{ t('Trusted geo-security telemetry unavailable') }}</strong><span>{{ t('{unavailableReason} The map keeps zero markers until the authenticated producer returns validated evidence.', { unavailableReason: telemetry.unavailableReason }) }}</span>
         </div>
         <div v-else-if="!hasMappedObservations" class="cyber-map-empty" role="status">
-          <strong>{{ hasObservations ? 'Observations are not geolocated' : hasCollectingObservationSensor ? 'No matching observations' : 'Security sensors are not collecting' }}</strong>
-          <span>{{ hasObservations ? 'The event list remains available, but local, outbound, and unvalidated source observations are deliberately not plotted.' : hasCollectingObservationSensor ? 'The producer store is reachable and contains no observations for the selected filters.' : 'The producer store is reachable, but no active IDS or ban feed can support a no-events claim.' }}</span>
+          <strong>{{ hasObservations ? t('Observations are not geolocated') : hasCollectingObservationSensor ? t('No matching observations') : t('Security sensors are not collecting') }}</strong>
+          <span>{{ hasObservations ? t('The event list remains available, but local, outbound, and unvalidated source observations are deliberately not plotted.') : hasCollectingObservationSensor ? t('The producer store is reachable and contains no observations for the selected filters.') : t('The producer store is reachable, but no active IDS or ban feed can support a no-events claim.') }}</span>
         </div>
       </div>
 
       <div class="attack-under">
-        <div class="attack-sensors" aria-label="Security sensor health">
-          <span v-for="sensor in telemetry.sensors" :key="sensor.id" class="ui-pill" :class="[sensorTone(sensor).tone, sensor.status]" :title="`${sensor.message}${sensor.lastSuccessAt ? ` Last successful read ${formatTime(sensor.lastSuccessAt)}.` : ''}`">{{ sensorTone(sensor).mark }} {{ sensorLabel(sensor) }}</span>
+        <div class="attack-sensors" :aria-label="t('Security sensor health')">
+          <span v-for="sensor in telemetry.sensors" :key="sensor.id" class="ui-pill" :class="[sensorTone(sensor).tone, sensor.status]" :title="`${sensor.message}${sensor.lastSuccessAt ? t(' Last successful read {lastSuccessAt}.', { lastSuccessAt: formatTime(sensor.lastSuccessAt) }) : ''}`">{{ sensorTone(sensor).mark }} {{ sensorLabel(sensor) }}</span>
         </div>
-        <p v-if="telemetry.summary" class="attack-facts"><span>{{ telemetry.summary.totalEvents }} observations</span><span>Mapped remote observations {{ telemetry.summary.geolocatedEvents }}</span><span>Unmapped {{ telemetry.summary.unlocatedEvents }}</span><span>Pseudonymous source groups {{ telemetry.summary.uniqueSources }}</span></p>
+        <p v-if="telemetry.summary" class="attack-facts"><span>{{ t('{totalEvents} observations', { totalEvents: telemetry.summary.totalEvents }) }}</span><span>{{ t('Mapped remote observations {geolocatedEvents}', { geolocatedEvents: telemetry.summary.geolocatedEvents }) }}</span><span>{{ t('Unmapped {unlocatedEvents}', { unlocatedEvents: telemetry.summary.unlocatedEvents }) }}</span><span>{{ t('Pseudonymous source groups {uniqueSources}', { uniqueSources: telemetry.summary.uniqueSources }) }}</span></p>
       </div>
 
       <!-- A sensor that is not healthy says why in words, not only in a tooltip. -->
-      <p v-for="sensor in telemetry.sensors.filter((item) => item.status !== 'healthy')" :key="`note-${sensor.id}`" class="attack-sensor-note">{{ sensorTone(sensor).mark }} {{ sensorLabel(sensor) }} is {{ sensor.status }}: {{ sensor.message }}</p>
+      <p v-for="sensor in telemetry.sensors.filter((item) => item.status !== 'healthy')" :key="`note-${sensor.id}`" class="attack-sensor-note">{{ t('{mark} {sensor} is {status}: {message}', { mark: sensorTone(sensor).mark, sensor: sensorLabel(sensor), status: sensor.status, message: sensor.message }) }}</p>
 
       <div v-if="selectedObservation" class="attack-selection" aria-live="polite">
         <span class="note-mark" :class="SEVERITY[selectedObservation.severity].tone" aria-hidden="true">{{ SEVERITY[selectedObservation.severity].mark }}</span>
         <div>
           <strong>{{ selectedObservation.category }} · {{ selectedObservation.severity }}</strong>
           <span>{{ selectedObservation.sourceIp }} · {{ locationLabel(selectedObservation) }}</span>
-          <small>{{ selectedObservation.sensor }} · {{ selectedObservation.action }} · {{ selectedObservation.count }} event{{ selectedObservation.count === 1 ? '' : 's' }}<template v-if="selectedObservation.target.service || selectedObservation.target.port"> · Target: {{ selectedObservation.target.service ?? 'service' }}{{ selectedObservation.target.port ? `:${selectedObservation.target.port}` : '' }} {{ selectedObservation.target.protocol ?? '' }}</template> · <time :datetime="selectedObservation.observedAt">{{ formatTime(selectedObservation.observedAt) }}</time></small>
+          <small>{{ selectedObservation.sensor }} · {{ selectedObservation.action }} · {{ selectedObservation.count === 1 ? t('1 event') : t('{count} events', { count: selectedObservation.count }) }}<template v-if="selectedObservation.target.service || selectedObservation.target.port"> {{ t('· Target: {service}{port} {protocol}', { service: selectedObservation.target.service ?? t('service'), port: selectedObservation.target.port ? `:${selectedObservation.target.port}` : '', protocol: selectedObservation.target.protocol ?? '' }) }}</template> · <time :datetime="selectedObservation.observedAt">{{ formatTime(selectedObservation.observedAt) }}</time></small>
           <p>{{ selectedObservation.evidence }}</p>
         </div>
-        <button class="ui-icon-button" type="button" aria-label="Close the details" @click="selectedObservationId = null"><X :size="14" aria-hidden="true" /></button>
+        <button class="ui-icon-button" type="button" :aria-label="t('Close the details')" @click="selectedObservationId = null"><X :size="14" aria-hidden="true" /></button>
       </div>
 
     </section>
 
     <section class="ui-card attack-card cyber-map-event-alternative" aria-labelledby="cyber-map-event-list-title">
       <div class="ui-card-head">
-        <h2 id="cyber-map-event-list-title">Sources</h2>
-        <div class="attack-head-actions" role="group" aria-label="Cyber Attack Map filters">
-          <span class="ui-pill muted">{{ telemetry.observations.length }} in {{ WINDOW_NAME[filters.window] ?? filters.window }}</span>
-          <label class="attack-select"><span class="sr-only">Severity</span>
-            <select :value="filters.severity" :disabled="refreshing" aria-label="Severity" @change="updateFilter('severity', $event)"><option value="all">All severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+        <h2 id="cyber-map-event-list-title">{{ t('Sources') }}</h2>
+        <div class="attack-head-actions" role="group" :aria-label="t('Cyber Attack Map filters')">
+          <span class="ui-pill muted">{{ t('{count} in {window}', { count: telemetry.observations.length, window: WINDOW_NAME[filters.window] ?? filters.window }) }}</span>
+          <label class="attack-select"><span class="sr-only">{{ t('Severity') }}</span>
+            <select :value="filters.severity" :disabled="refreshing" :aria-label="t('Severity')" @change="updateFilter('severity', $event)"><option value="all">{{ t('All severities') }}</option><option value="critical">{{ t('Critical') }}</option><option value="high">{{ t('High') }}</option><option value="medium">{{ t('Medium') }}</option><option value="low">{{ t('Low') }}</option></select>
           </label>
-          <label class="attack-select"><span class="sr-only">Sensor</span>
-            <select :value="filters.sensor" :disabled="refreshing" aria-label="Sensor" @change="updateFilter('sensor', $event)"><option value="all">All sensors</option><option value="suricata">Suricata IDS</option><option value="fail2ban">Fail2Ban</option></select>
+          <label class="attack-select"><span class="sr-only">{{ t('Sensor') }}</span>
+            <select :value="filters.sensor" :disabled="refreshing" :aria-label="t('Sensor')" @change="updateFilter('sensor', $event)"><option value="all">{{ t('All sensors') }}</option><option value="suricata">Suricata IDS</option><option value="fail2ban">Fail2Ban</option></select>
           </label>
         </div>
       </div>
       <table v-if="telemetry.observations.length" class="ui-table attack-table">
-        <thead><tr><th scope="col">Source</th><th scope="col">Signature</th><th scope="col">Severity</th><th scope="col">Hits</th><th scope="col">Action</th></tr></thead>
+        <thead><tr><th scope="col">{{ t('Source') }}</th><th scope="col">{{ t('Signature') }}</th><th scope="col">{{ t('Severity') }}</th><th scope="col">{{ t('Hits') }}</th><th scope="col">{{ t('Action') }}</th></tr></thead>
         <tbody>
           <tr v-for="observation in telemetry.observations" :key="observation.id" :class="{ selected: observation.id === selectedObservationId }">
-            <th scope="row" data-label="Source">
+            <th scope="row" :data-label="t('Source')">
               <button type="button" class="attack-source" :aria-pressed="observation.id === selectedObservationId" @click="selectedObservationId = observation.id"><strong>{{ observation.sourceIp }}</strong><small>{{ locationLabel(observation) }}</small></button>
             </th>
-            <td data-label="Signature"><span class="attack-two"><span>{{ observation.category }}</span><small><time :datetime="observation.observedAt">{{ formatTime(observation.observedAt) }}</time></small></span></td>
-            <td data-label="Severity"><span class="ui-pill" :class="SEVERITY[observation.severity].tone">{{ SEVERITY[observation.severity].mark }} {{ SEVERITY[observation.severity].name }}</span></td>
-            <td data-label="Hits"><b>{{ observation.count }}</b></td>
-            <td data-label="Action"><span class="ui-pill" :class="observation.action === 'blocked' ? 'ok' : 'muted'">{{ observation.action === 'blocked' ? '✓ Blocked' : 'Observed' }}</span></td>
+            <td :data-label="t('Signature')"><span class="attack-two"><span>{{ observation.category }}</span><small><time :datetime="observation.observedAt">{{ formatTime(observation.observedAt) }}</time></small></span></td>
+            <td :data-label="t('Severity')"><span class="ui-pill" :class="SEVERITY[observation.severity].tone">{{ SEVERITY[observation.severity].mark }} {{ SEVERITY[observation.severity].name }}</span></td>
+            <td :data-label="t('Hits')"><b>{{ observation.count }}</b></td>
+            <td :data-label="t('Action')"><span class="ui-pill" :class="observation.action === 'blocked' ? 'ok' : 'muted'">{{ observation.action === 'blocked' ? `✓ ${t('Blocked')}` : t('Observed') }}</span></td>
           </tr>
         </tbody>
       </table>
-      <p v-else class="ui-empty cyber-map-list-empty" role="status">{{ !telemetry.sourceAvailable ? 'The event list is unavailable with the producer.' : hasCollectingObservationSensor ? 'No stored event records match the selected filters.' : 'No active IDS or ban feed is supplying event records.' }}</p>
-      <p class="ui-hint">A source is a privacy label, not an address. Blocked means Fail2Ban banned it; this page cannot block one itself.</p>
+      <p v-else class="ui-empty cyber-map-list-empty" role="status">{{ !telemetry.sourceAvailable ? t('The event list is unavailable with the producer.') : hasCollectingObservationSensor ? t('No stored event records match the selected filters.') : t('No active IDS or ban feed is supplying event records.') }}</p>
+      <p class="ui-hint">{{ t('A source is a privacy label, not an address. Blocked means Fail2Ban banned it; this page cannot block one itself.') }}</p>
     </section>
 
     <div class="attack-notes">
-    <p v-if="telemetry.privacy" class="ui-hint cyber-map-boundary"><strong>Privacy protected:</strong> source addresses are {{ telemetry.privacy.ipMode }}, locations are approximate to {{ telemetry.privacy.geoPrecision }} level, and telemetry retention is {{ telemetry.privacy.retentionHours }} hours. A marker is an approximate remote-source signal, not proof of an attack or attribution.</p>
-    <p v-else class="ui-hint cyber-map-boundary unavailable">{{ telemetry.unavailableReason ?? 'Trusted security telemetry is unavailable.' }} Generic notification events are never plotted.</p>
+    <p v-if="telemetry.privacy" class="ui-hint cyber-map-boundary"><strong>{{ t('Privacy protected:') }}</strong> {{ t('source addresses are {ipMode}, locations are approximate to {geoPrecision} level, and telemetry retention is {retentionHours} hours. A marker is an approximate remote-source signal, not proof of an attack or attribution.', { ipMode: telemetry.privacy.ipMode, geoPrecision: telemetry.privacy.geoPrecision, retentionHours: telemetry.privacy.retentionHours }) }}</p>
+    <p v-else class="ui-hint cyber-map-boundary unavailable">{{ t('{unavailableReason} Generic notification events are never plotted.', { unavailableReason: telemetry.unavailableReason ?? t('Trusted security telemetry is unavailable.') }) }}</p>
     <p v-if="telemetry.privacy" class="ui-hint cyber-map-attribution">
-        Map geometry: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener noreferrer">Natural Earth 1:50m</a> (public domain).
-        GeoIP enrichment uses the locally installed database; when DB-IP Lite is configured,
-        <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a>.
-        Generated {{ formatTime(telemetry.generatedAt ?? undefined) }} · polls every 30 seconds.
+        {{ t('Map geometry:') }} <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener noreferrer">{{ t('Natural Earth 1:50m') }}</a> {{ t('(public domain). GeoIP enrichment uses the locally installed database; when DB-IP Lite is configured,') }}
+        <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">{{ t('IP Geolocation by DB-IP') }}</a>{{ t('. Generated {generatedAt} · polls every 30 seconds.', { generatedAt: formatTime(telemetry.generatedAt ?? undefined) }) }}
       </p>
     </div>
   </div>
@@ -281,14 +280,14 @@ function sensorLabel(sensor: SecurityAttackSensorHealth): string {
 
 .attack-table { margin: 0 -4px; width: calc(100% + 8px); }
 .attack-table tr.selected th, .attack-table tr.selected td { background: rgba(var(--glass-rgb), 0.08); }
-.attack-source { display: grid; gap: 1px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.attack-source { display: grid; gap: 1px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: var(--start); cursor: pointer; }
 .attack-source strong { color: var(--text); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
 .attack-source:hover strong { text-decoration: underline; }
 .attack-source:focus-visible { outline: none; border-radius: 4px; box-shadow: var(--focus-ring); }
 .attack-source small, .attack-two small { color: var(--text-muted); font-size: var(--font-size-caption); }
 .attack-two { display: inline-grid; gap: 1px; }
 @media (max-width: 760px) {
-  .attack-source { text-align: right; justify-items: end; }
+  .attack-source { text-align: var(--end); justify-items: end; }
   .attack-two { justify-items: end; }
 }
 </style>

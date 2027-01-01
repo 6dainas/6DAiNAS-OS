@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { AlertTriangle, Download, LoaderCircle, PowerOff, RefreshCw, RotateCcw, X } from '@lucide/vue'
 import { useModalFocus } from '@/composables/use-modal-focus'
@@ -80,7 +81,7 @@ async function checkForUpdate(): Promise<void> {
     versionInfo.value = await getSystemVersion()
     updateChecked.value = true
   } catch (reason) {
-    versionError.value = message(reason, 'Unable to check for updates.')
+    versionError.value = message(reason, t('Unable to check for updates.'))
   } finally {
     checkingVersion.value = false
   }
@@ -88,7 +89,7 @@ async function checkForUpdate(): Promise<void> {
 
 async function installUpdate(): Promise<void> {
   updateError.value = ''
-  updateStatus.value = 'Starting the system update…'
+  updateStatus.value = t('Starting the system update…')
   updateLog.value = ''
   updating.value = true
   try {
@@ -96,11 +97,11 @@ async function installUpdate(): Promise<void> {
   } catch (reason) {
     updating.value = false
     updateStatus.value = ''
-    updateError.value = message(reason, 'Unable to start the system update.')
+    updateError.value = message(reason, t('Unable to start the system update.'))
     return
   }
   rememberUpdateStarted()
-  updateStatus.value = 'Installing the update. Services restart near the end, and you may have to sign in again.'
+  updateStatus.value = t('Installing the update. Services restart near the end, and you may have to sign in again.')
   let polls = 0
   updateTimer = every(UPDATE_POLL_MS, async () => {
     polls += 1
@@ -108,7 +109,7 @@ async function installUpdate(): Promise<void> {
       stop(updateTimer)
       updating.value = false
       updateStatus.value = ''
-      updateError.value = 'The update did not report completion in 30 minutes. Check the NAS before retrying.'
+      updateError.value = t('The update did not report completion in 30 minutes. Check the NAS before retrying.')
       return
     }
     try {
@@ -116,17 +117,17 @@ async function installUpdate(): Promise<void> {
       updateLog.value = progress.log
       if (progress.state === 'succeeded') {
         stop(updateTimer)
-        updateStatus.value = 'Update installed. Reloading 6DAiNAS-OS…'
+        updateStatus.value = t('Update installed. Reloading 6DAiNAS-OS…')
         window.setTimeout(reloadPage, 3_000)
       } else if (progress.state === 'failed') {
         stop(updateTimer)
         updating.value = false
         updateStatus.value = ''
         forgetUpdate()
-        updateError.value = 'The update failed. The log below shows the reason; please try again.'
+        updateError.value = t('The update failed. The log below shows the reason; please try again.')
       }
     } catch {
-      updateStatus.value = 'Waiting for 6DAiNAS-OS services to come back…'
+      updateStatus.value = t('Waiting for 6DAiNAS-OS services to come back…')
     }
   })
 }
@@ -148,7 +149,7 @@ async function loadPort(): Promise<void> {
     currentPort.value = await getGatewayPort()
     portInput.value = String(currentPort.value)
   } catch (reason) {
-    portLoadError.value = message(reason, 'Unable to read the Web UI port.')
+    portLoadError.value = message(reason, t('Unable to read the Web UI port.'))
   }
 }
 
@@ -157,11 +158,11 @@ function validatePortInput(): number | null {
   const raw = String(portInput.value ?? '').trim()
   const port = /^\d+$/.test(raw) ? Number(raw) : Number.NaN
   if (!isValidPort(port)) {
-    portError.value = 'Enter a whole number between 1 and 65535.'
+    portError.value = t('Enter a whole number between 1 and 65535.')
     return null
   }
   if (port === currentPort.value) {
-    portError.value = `The Web UI already uses port ${port}.`
+    portError.value = t('The Web UI already uses port {port}.', { port })
     return null
   }
   portError.value = ''
@@ -175,12 +176,12 @@ async function reviewPort(): Promise<void> {
   portBusy.value = true
   try {
     if (!await isPortAvailable(port)) {
-      portError.value = `Port ${port} is already in use on this NAS. Choose another port.`
+      portError.value = t('Port {port} is already in use on this NAS. Choose another port.', { port })
       return
     }
     openConfirmation({ kind: 'port', port })
   } catch (reason) {
-    portError.value = message(reason, 'Unable to check whether the port is free.')
+    portError.value = message(reason, t('Unable to check whether the port is free.'))
   } finally {
     portBusy.value = false
   }
@@ -198,16 +199,16 @@ async function applyPort(port: number): Promise<void> {
     await setGatewayPort(port)
   } catch (reason) {
     portBusy.value = false
-    portError.value = message(reason, 'Unable to change the Web UI port.')
+    portError.value = message(reason, t('Unable to change the Web UI port.'))
     return
   }
   if (overHttps()) {
     portBusy.value = false
     currentPort.value = port
-    portStatus.value = `HTTP port changed to ${port}. This page uses HTTPS and keeps its address.`
+    portStatus.value = t('HTTP port changed to {port}. This page uses HTTPS and keeps its address.', { port })
     return
   }
-  portStatus.value = `Port changed. Waiting for the Web UI on port ${port}…`
+  portStatus.value = t('Port changed. Waiting for the Web UI on port {port}…', { port })
   const target = urlAtPort(port)
   let probes = 0
   let probing = false
@@ -219,13 +220,13 @@ async function applyPort(port: number): Promise<void> {
     probing = false
     if (ready) {
       stop(portTimer)
-      portStatus.value = `Opening the Web UI on port ${port}…`
+      portStatus.value = t('Opening the Web UI on port {port}…', { port })
       navigateTo(target)
     } else if (probes >= PORT_MAX_PROBES) {
       stop(portTimer)
       portBusy.value = false
       portStatus.value = ''
-      portError.value = `The Web UI did not answer on port ${port} yet. Open ${target} manually.`
+      portError.value = t('The Web UI did not answer on port {port} yet. Open {target} manually.', { port, target })
     }
   })
 }
@@ -251,7 +252,7 @@ async function loadUsb(): Promise<void> {
   try {
     usbAutoMount.value = await getUsbAutoMount()
   } catch (reason) {
-    usbError.value = message(reason, 'Unable to read the USB auto-mount setting.')
+    usbError.value = message(reason, t('Unable to read the USB auto-mount setting.'))
   }
   await loadDeviceModel()
 }
@@ -266,10 +267,10 @@ async function toggleUsb(): Promise<void> {
     await setUsbAutoMount(next)
     usbAutoMount.value = next
     if (next && isRaspberryPi.value) {
-      usbNotice.value = 'Enabling this may cause boot failures when the Raspberry Pi boots from USB.'
+      usbNotice.value = t('Enabling this may cause boot failures when the Raspberry Pi boots from USB.')
     }
   } catch (reason) {
-    usbError.value = message(reason, 'Unable to change USB auto-mount.')
+    usbError.value = message(reason, t('Unable to change USB auto-mount.'))
   } finally {
     usbBusy.value = false
   }
@@ -283,18 +284,18 @@ const powerBusy = ref(false)
 
 const powerCopy: Record<PowerAction, { title: string; effect: string; confirm: string; progress: string; wait: string }> = {
   restart: {
-    title: 'Restart the NAS?',
-    effect: 'All apps, file transfers, shares and this session stop while the NAS reboots. It is usually back in about 90 seconds.',
-    confirm: 'Restart now',
-    progress: 'Restarting now',
-    wait: 'Please wait about 90 seconds. This page reloads when the NAS is back.',
+    title: t('Restart the NAS?'),
+    effect: t('All apps, file transfers, shares and this session stop while the NAS reboots. It is usually back in about 90 seconds.'),
+    confirm: t('Restart now'),
+    progress: t('Restarting now'),
+    wait: t('Please wait about 90 seconds. This page reloads when the NAS is back.'),
   },
   shutdown: {
-    title: 'Shut down the NAS?',
-    effect: 'All apps, file transfers and shares stop and the NAS powers off. It stays off until someone powers it on at the device.',
-    confirm: 'Shut down',
-    progress: 'Shutting down',
-    wait: 'Wait about 30 seconds before cutting the power.',
+    title: t('Shut down the NAS?'),
+    effect: t('All apps, file transfers and shares stop and the NAS powers off. It stays off until someone powers it on at the device.'),
+    confirm: t('Shut down'),
+    progress: t('Shutting down'),
+    wait: t('Wait about 30 seconds before cutting the power.'),
   },
 }
 
@@ -330,12 +331,12 @@ async function runPower(action: PowerAction): Promise<void> {
         stop(poll)
         powerAction.value = null
         powerError.value = action === 'restart'
-          ? 'The NAS did not restart: it kept answering for 3 minutes. Restart it from the device or its host.'
-          : 'The NAS did not shut down: it kept answering for 3 minutes. Shut it down from the device or its host.'
+          ? t('The NAS did not restart: it kept answering for 3 minutes. Restart it from the device or its host.')
+          : t('The NAS did not shut down: it kept answering for 3 minutes. Shut it down from the device or its host.')
       }
     })
   } catch (reason) {
-    powerError.value = message(reason, 'The power request failed.')
+    powerError.value = message(reason, t('The power request failed.'))
   } finally {
     powerBusy.value = false
   }
@@ -359,19 +360,19 @@ const confirmCopy = computed(() => {
   if (!value) return null
   if (value.kind === 'update') {
     return {
-      title: `Install 6DAiNAS-OS ${versionInfo.value?.latestVersion ?? ''}?`,
-      body: 'The update is downloaded and installed on this NAS by the backend updater. Apps and file shares may be briefly unavailable while services restart, and this page reloads when it finishes.',
-      confirm: 'Install update',
+      title: t('Install 6DAiNAS-OS {latestVersion}?', { latestVersion: versionInfo.value?.latestVersion ?? '' }),
+      body: t('The update is downloaded and installed on this NAS by the backend updater. Apps and file shares may be briefly unavailable while services restart, and this page reloads when it finishes.'),
+      confirm: t('Install update'),
       danger: false,
     }
   }
   if (value.kind === 'port') {
     return {
-      title: `Move the Web UI to port ${value.port}?`,
+      title: t('Move the Web UI to port {port}?', { port: value.port }),
       body: overHttps()
-        ? `The Web UI stops answering over HTTP on port ${currentPort.value ?? 'the current port'}. This page uses HTTPS and keeps its address. Update bookmarks and firewall rules that use the old port.`
-        : `The Web UI stops answering on port ${currentPort.value ?? 'the current port'} and this page reloads at ${urlAtPort(value.port)}. Update bookmarks and firewall rules that use the old port.`,
-      confirm: 'Change port',
+        ? t('The Web UI stops answering over HTTP on port {currentPort}. This page uses HTTPS and keeps its address. Update bookmarks and firewall rules that use the old port.', { currentPort: currentPort.value ?? t('the current port') })
+        : t('The Web UI stops answering on port {currentPort} and this page reloads at {port}. Update bookmarks and firewall rules that use the old port.', { currentPort: currentPort.value ?? t('the current port'), port: urlAtPort(value.port) }),
+      confirm: t('Change port'),
       danger: false,
     }
   }
@@ -407,19 +408,19 @@ onMounted(() => {
 <template>
   <div class="settings-system">
     <article v-if="section === 'access'" class="ui-card settings-access-card" aria-labelledby="settings-access-title">
-      <div class="ui-card-head"><h2 id="settings-access-title">Access</h2></div>
+      <div class="ui-card-head"><h2 id="settings-access-title">{{ t('Access') }}</h2></div>
       <dl class="ui-kv">
         <div>
-          <dt>Web port</dt>
+          <dt>{{ t('Web port') }}</dt>
           <dd class="settings-value">
-            <code>{{ currentPort ?? 'Not reported' }}</code>
-            <button class="ui-button" type="button" :aria-expanded="portFormOpen" aria-controls="system-port-form" :disabled="currentPort === null" @click="portFormOpen = !portFormOpen">{{ portFormOpen ? 'Cancel' : 'Change' }}</button>
+            <code>{{ currentPort ?? t('Not reported') }}</code>
+            <button class="ui-button" type="button" :aria-expanded="portFormOpen" aria-controls="system-port-form" :disabled="currentPort === null" @click="portFormOpen = !portFormOpen">{{ portFormOpen ? t('Cancel') : t('Change') }}</button>
           </dd>
         </div>
       </dl>
       <p v-if="portLoadError" class="ui-banner bad" role="alert">{{ portLoadError }}</p>
       <form v-show="portFormOpen" id="system-port-form" class="settings-form" novalidate @submit.prevent="reviewPort">
-        <label for="system-port-input">New port</label>
+        <label for="system-port-input">{{ t('New port') }}</label>
         <input
           id="system-port-input"
           v-model="portInput"
@@ -433,18 +434,18 @@ onMounted(() => {
           :aria-invalid="Boolean(portError)"
           aria-describedby="system-port-help"
         >
-        <p id="system-port-help" class="ui-hint">1–65535 and not used by another service. The page reloads at the new port.</p>
+        <p id="system-port-help" class="ui-hint">{{ t('1–65535 and not used by another service. The page reloads at the new port.') }}</p>
         <p v-if="portError" class="ui-banner bad" role="alert">{{ portError }}</p>
         <p v-if="portStatus" class="ui-banner" role="status"><LoaderCircle :size="15" class="spinning" aria-hidden="true" /> {{ portStatus }}</p>
         <button type="submit" class="ui-button primary" :disabled="portBusy || currentPort === null">
-          <LoaderCircle v-if="portBusy" :size="15" class="spinning" aria-hidden="true" />{{ portBusy ? 'Working…' : 'Change port' }}
+          <LoaderCircle v-if="portBusy" :size="15" class="spinning" aria-hidden="true" />{{ portBusy ? t('Working…') : t('Change port') }}
         </button>
       </form>
       <dl class="ui-kv">
         <div>
-          <dt id="usb-auto-mount-label">Mount USB drives when they are plugged in</dt>
+          <dt id="usb-auto-mount-label">{{ t('Mount USB drives when they are plugged in') }}</dt>
           <dd class="settings-value">
-            <span>{{ usbAutoMount === null ? 'Not reported' : usbAutoMount ? 'on' : 'off' }}</span>
+            <span>{{ usbAutoMount === null ? t('Not reported') : usbAutoMount ? t('on') : t('off') }}</span>
             <button
               type="button"
               role="switch"
@@ -465,33 +466,33 @@ onMounted(() => {
       <div class="settings-grid two">
         <article class="ui-card settings-update-card" :aria-busy="checkingVersion || updating" aria-labelledby="settings-update-title">
           <div class="ui-card-head">
-            <h2 id="settings-update-title">Updates</h2>
-            <span v-if="versionInfo?.updateAvailable" class="ui-card-note">1 update</span>
+            <h2 id="settings-update-title">{{ t('Updates') }}</h2>
+            <span v-if="versionInfo?.updateAvailable" class="ui-card-note">{{ t('1 update') }}</span>
           </div>
           <dl class="ui-kv">
             <div>
-              <dt>{{ versionInfo ? `6DAiNAS-OS v${versionInfo.currentVersion} is installed` : 'Installed version' }}</dt>
+              <dt>{{ versionInfo ? t('6DAiNAS-OS v{currentVersion} is installed', { currentVersion: versionInfo.currentVersion }) : t('Installed version') }}</dt>
               <dd>
-                <span v-if="versionInfo?.updateAvailable" class="ui-pill info">↑ v{{ versionInfo.latestVersion }} is ready</span>
-                <span v-else-if="versionInfo" class="ui-pill ok">✓ Up to date</span>
-                <span v-else class="ui-pill muted">{{ checkingVersion ? 'Checking…' : 'Not reported' }}</span>
+                <span v-if="versionInfo?.updateAvailable" class="ui-pill info">{{ t('↑ v{latestVersion} is ready', { latestVersion: versionInfo.latestVersion }) }}</span>
+                <span v-else-if="versionInfo" class="ui-pill ok">{{ t('✓ Up to date') }}</span>
+                <span v-else class="ui-pill muted">{{ checkingVersion ? t('Checking…') : t('Not reported') }}</span>
               </dd>
             </div>
           </dl>
           <p v-if="versionError" class="ui-banner bad" role="alert">{{ versionError }}</p>
           <div role="status" aria-live="polite">
             <template v-if="updateChecked && versionInfo && !versionError">
-              <p v-if="!versionInfo.updateAvailable" class="ui-hint">6DAiNAS-OS is up to date.</p>
+              <p v-if="!versionInfo.updateAvailable" class="ui-hint">{{ t('6DAiNAS-OS is up to date.') }}</p>
               <div v-else class="settings-release-notes">
-                <strong>Version {{ versionInfo.latestVersion }} is available. What is new</strong>
+                <strong>{{ t('Version {latestVersion} is available. What is new', { latestVersion: versionInfo.latestVersion }) }}</strong>
                 <pre v-if="versionInfo.releaseNotes">{{ versionInfo.releaseNotes }}</pre>
-                <p v-else>No release notes were published for this version.</p>
+                <p v-else>{{ t('No release notes were published for this version.') }}</p>
               </div>
             </template>
             <p v-if="updateStatus" class="ui-banner"><LoaderCircle :size="15" class="spinning" aria-hidden="true" /> {{ updateStatus }}</p>
           </div>
           <p v-if="updateError" class="ui-banner bad" role="alert">{{ updateError }}</p>
-          <pre v-if="updateLog" class="settings-update-log" aria-label="Update log" tabindex="0">{{ updateLog }}</pre>
+          <pre v-if="updateLog" class="settings-update-log" :aria-label="t('Update log')" tabindex="0">{{ updateLog }}</pre>
           <div class="settings-actions">
             <button
               v-if="versionInfo?.updateAvailable"
@@ -501,24 +502,24 @@ onMounted(() => {
               :disabled="updating || checkingVersion"
               @click="openConfirmation({ kind: 'update' })"
             >
-              <LoaderCircle v-if="updating" :size="15" class="spinning" aria-hidden="true" /><Download v-else :size="15" aria-hidden="true" />{{ updating ? 'Updating…' : 'Update now' }}
+              <LoaderCircle v-if="updating" :size="15" class="spinning" aria-hidden="true" /><Download v-else :size="15" aria-hidden="true" />{{ updating ? t('Updating…') : t('Update now') }}
             </button>
             <button type="button" class="ui-button" data-action="check-update" :disabled="checkingVersion || updating" @click="checkForUpdate">
-              <RefreshCw :size="15" :class="{ spinning: checkingVersion }" aria-hidden="true" />{{ checkingVersion ? 'Checking…' : 'Check now' }}
+              <RefreshCw :size="15" :class="{ spinning: checkingVersion }" aria-hidden="true" />{{ checkingVersion ? t('Checking…') : t('Check now') }}
             </button>
           </div>
         </article>
 
         <article class="ui-card settings-power-card" aria-labelledby="settings-power-title">
-          <div class="ui-card-head"><h2 id="settings-power-title">Power</h2></div>
-          <p class="ui-hint settings-lead">Both stop every app and end this session. Shut down needs someone at the NAS to switch it on again.</p>
+          <div class="ui-card-head"><h2 id="settings-power-title">{{ t('Power') }}</h2></div>
+          <p class="ui-hint settings-lead">{{ t('Both stop every app and end this session. Shut down needs someone at the NAS to switch it on again.') }}</p>
           <p v-if="powerError" class="ui-banner bad" role="alert">{{ powerError }}</p>
           <div class="settings-actions">
             <button type="button" class="ui-button" data-action="restart" :disabled="powerBusy" @click="openConfirmation({ kind: 'power', action: 'restart' })">
-              <RotateCcw :size="15" aria-hidden="true" /> Restart
+              <RotateCcw :size="15" aria-hidden="true" /> {{ t('Restart') }}
             </button>
             <button type="button" class="ui-button danger" data-action="shutdown" :disabled="powerBusy" @click="openConfirmation({ kind: 'power', action: 'shutdown' })">
-              <PowerOff :size="15" aria-hidden="true" /> Shut down
+              <PowerOff :size="15" aria-hidden="true" /> {{ t('Shut down') }}
             </button>
           </div>
         </article>
@@ -527,10 +528,10 @@ onMounted(() => {
       <slot />
 
       <article class="ui-card settings-about-card" aria-labelledby="settings-about-title">
-        <div class="ui-card-head"><h2 id="settings-about-title">About</h2></div>
+        <div class="ui-card-head"><h2 id="settings-about-title">{{ t('About') }}</h2></div>
         <dl class="ui-kv">
-          <div><dt>Device</dt><dd>{{ [deviceModel, host].filter(Boolean).join(' · ') || 'Not reported' }}</dd></div>
-          <div><dt>Version</dt><dd>{{ versionInfo ? `6DAiNAS-OS v${versionInfo.currentVersion}` : checkingVersion ? 'Checking…' : 'Not reported' }}</dd></div>
+          <div><dt>{{ t('Device') }}</dt><dd>{{ [deviceModel, host].filter(Boolean).join(' · ') || t('Not reported') }}</dd></div>
+          <div><dt>{{ t('Version') }}</dt><dd>{{ versionInfo ? `6DAiNAS-OS v${versionInfo.currentVersion}` : checkingVersion ? t('Checking…') : t('Not reported') }}</dd></div>
         </dl>
       </article>
     </template>
@@ -545,11 +546,11 @@ onMounted(() => {
         aria-describedby="system-confirm-description"
         tabindex="-1"
       >
-        <button class="ui-icon-button ui-dialog-close" type="button" aria-label="Close confirmation" @click="closeConfirmation"><X :size="16" aria-hidden="true" /></button>
+        <button class="ui-icon-button ui-dialog-close" type="button" :aria-label="t('Close confirmation')" @click="closeConfirmation"><X :size="16" aria-hidden="true" /></button>
         <h2 id="system-confirm-title">{{ confirmCopy.title }}</h2>
         <p id="system-confirm-description">{{ confirmCopy.body }}</p>
         <div class="ui-dialog-actions">
-          <button class="ui-button" type="button" data-modal-initial-focus @click="closeConfirmation">Cancel</button>
+          <button class="ui-button" type="button" data-modal-initial-focus @click="closeConfirmation">{{ t('Cancel') }}</button>
           <button class="ui-button" :class="confirmCopy.danger ? 'danger solid' : 'primary'" type="button" @click="confirmPending">{{ confirmCopy.confirm }}</button>
         </div>
       </section>

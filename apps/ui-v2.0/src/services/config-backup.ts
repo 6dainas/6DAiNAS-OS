@@ -1,4 +1,5 @@
 import { apiRequest } from './http'
+import { t } from '@/i18n'
 
 /**
  * Configuration backups (core-api route/v1/config_backup.go, #199). The
@@ -46,12 +47,12 @@ const TRANSFER_MS = 10 * 60_000
 type JsonRecord = Record<string, unknown>
 
 function record(value: unknown): JsonRecord {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('The NAS returned an unexpected backup response.')
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(t('The NAS returned an unexpected backup response.'))
   return value as JsonRecord
 }
 
 function list(value: unknown): JsonRecord[] {
-  if (!Array.isArray(value)) throw new Error('The NAS returned an unexpected backup response.')
+  if (!Array.isArray(value)) throw new Error(t('The NAS returned an unexpected backup response.'))
   return value.map(record)
 }
 
@@ -75,7 +76,7 @@ function state(value: unknown): BackupState {
 export async function getBackupOverview(): Promise<BackupOverview> {
   const data = record(record(await apiRequest<unknown>('/v1/backup')).data)
   const settings = record(data.settings)
-  if (typeof settings.enabled !== 'boolean' || !number(settings.keep)) throw new Error('The NAS returned unexpected backup settings.')
+  if (typeof settings.enabled !== 'boolean' || !number(settings.keep)) throw new Error(t('The NAS returned unexpected backup settings.'))
   return {
     settings: { enabled: settings.enabled, keep: number(settings.keep), destination: text(settings.destination) },
     disks: list(data.disks).map((disk) => ({ path: text(disk.path), available: number(disk.available) })),
@@ -111,7 +112,7 @@ export function downloadBackup(id: string): Promise<Blob> {
 
 export async function uploadBackup(file: File): Promise<void> {
   if (file.size > MAX_UPLOAD_BYTES) {
-    throw new Error('This file is too large to upload. Copy it to the folder 6dainas-os-backups on a disk of this NAS and choose that disk under “Save to”.')
+    throw new Error(t('This file is too large to upload. Copy it to the folder 6dainas-os-backups on a disk of this NAS and choose that disk under “Save to”.'))
   }
   const body = new FormData()
   body.append('file', file)

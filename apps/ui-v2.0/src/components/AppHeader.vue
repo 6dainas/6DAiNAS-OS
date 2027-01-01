@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Command, KeyRound, LogOut, Menu, Power, Search, Sparkles, UserRoundPen, X } from '@lucide/vue'
 import NotificationBell from './NotificationBell.vue'
@@ -98,10 +99,10 @@ onBeforeUnmount(() => {
 <template>
   <header class="app-header">
     <div class="brand-area">
-      <button class="icon-button mobile-menu" type="button" aria-label="Open navigation" @click="emit('toggleNavigation')">
+      <button class="icon-button mobile-menu" type="button" :aria-label="t('Open navigation')" @click="emit('toggleNavigation')">
         <Menu :size="21" />
       </button>
-      <a class="brand-lockup" href="/ui-v2/#/" aria-label="6DAiNAS-OS dashboard">
+      <a class="brand-lockup" href="/ui-v2/#/" :aria-label="t('6DAiNAS-OS dashboard')">
         <img :src="logoUrl" alt="" class="brand-logo">
         <strong>6DAiNAS-OS</strong>
       </a>
@@ -109,7 +110,7 @@ onBeforeUnmount(() => {
 
     <label class="global-search" :class="{ filled: Boolean(searchQuery), unavailable: !searchEnabled }">
       <Search :size="18" aria-hidden="true" />
-      <span class="sr-only">Filter running applications</span>
+      <span class="sr-only">{{ t('Filter running applications') }}</span>
       <input
         ref="searchInput"
         type="search"
@@ -124,7 +125,7 @@ onBeforeUnmount(() => {
         v-if="searchEnabled && searchQuery"
         class="search-clear"
         type="button"
-        aria-label="Clear search"
+        :aria-label="t('Clear search')"
         @click.prevent="clearSearch"
       >
         <X :size="15" aria-hidden="true" />
@@ -133,22 +134,22 @@ onBeforeUnmount(() => {
     </label>
 
     <div class="header-actions">
-      <button v-if="!restricted" class="ask-ai-button" type="button" aria-label="Ask 6D AI" :aria-expanded="copilotOpen" @click="emit('toggleCopilot')">
-        <Sparkles :size="17" aria-hidden="true" /><span>Ask 6D AI</span>
+      <button v-if="!restricted" class="ask-ai-button" type="button" :aria-label="t('Ask 6D AI')" :aria-expanded="copilotOpen" @click="emit('toggleCopilot')">
+        <Sparkles :size="17" aria-hidden="true" /><span>{{ t('Ask 6D AI') }}</span>
       </button>
       <NotificationBell v-if="!restricted" :alerts="notifications ?? []" :unread-ids="unreadNotificationIds ?? []" :complete="notificationsComplete ?? true" @read="emit('readNotifications', $event)" />
       <!-- Power, where the design has it. It opens Settings > System: restart and shut down ask there before they act. -->
-      <a v-if="!restricted" class="icon-button power-button" href="/ui-v2/#/settings?tab=system" aria-label="Power: restart or shut down" title="Power"><Power :size="18" aria-hidden="true" /></a>
+      <a v-if="!restricted" class="icon-button power-button" href="/ui-v2/#/settings?tab=system" :aria-label="t('Power: restart or shut down')" :title="t('Power')"><Power :size="18" aria-hidden="true" /></a>
       <div ref="accountMenu" class="account-menu" @keydown="handleAccountKeydown" @focusout="handleAccountFocusOut">
         <button
           ref="accountButton"
           class="avatar-button"
           :class="{ 'has-image': Boolean(avatarUrl) }"
           type="button"
-          :aria-label="`Account menu for ${userName}`"
+          :aria-label="t('Account menu for {userName}', { userName })"
           :aria-expanded="accountMenuOpen"
           aria-controls="account-menu-panel"
-          title="Account"
+          :title="t('Account')"
           @click="toggleAccountMenu"
         >
           <img v-if="avatarUrl" :src="avatarUrl" alt="" class="avatar-image">
@@ -166,10 +167,10 @@ onBeforeUnmount(() => {
               <span v-if="accountUsername && accountUsername !== userName">@{{ accountUsername }}</span>
             </div>
           </div>
-          <ul aria-label="Account">
-            <li><button type="button" @click="chooseAccountAction('editProfile')"><UserRoundPen :size="17" aria-hidden="true" /> Edit profile</button></li>
-            <li><button type="button" @click="chooseAccountAction('changePassword')"><KeyRound :size="17" aria-hidden="true" /> Change password</button></li>
-            <li><button type="button" class="account-menu-signout" @click="chooseAccountAction('logout')"><LogOut :size="17" aria-hidden="true" /> Sign out</button></li>
+          <ul :aria-label="t('Account')">
+            <li><button type="button" @click="chooseAccountAction('editProfile')"><UserRoundPen :size="17" aria-hidden="true" /> {{ t('Edit profile') }}</button></li>
+            <li><button type="button" @click="chooseAccountAction('changePassword')"><KeyRound :size="17" aria-hidden="true" /> {{ t('Change password') }}</button></li>
+            <li><button type="button" class="account-menu-signout" @click="chooseAccountAction('logout')"><LogOut :size="17" aria-hidden="true" /> {{ t('Sign out') }}</button></li>
           </ul>
         </div>
       </div>

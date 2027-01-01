@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertTriangle, LoaderCircle, LogOut, Plug, SquareTerminal } from '@lucide/vue'
 import type { Terminal } from '@xterm/xterm'
@@ -66,7 +67,7 @@ function teardown(): void {
   fitAddon = null
 }
 
-function disconnect(notice = 'The terminal session was closed.'): void {
+function disconnect(notice = t('The terminal session was closed.')): void {
   teardown()
   state.value = 'form'
   sessionNotice.value = notice
@@ -78,11 +79,11 @@ async function connect(): Promise<void> {
   sessionNotice.value = ''
   const portNumber = Number(port.value)
   if (!username.value.trim() || !password.value) {
-    formError.value = 'Enter the SSH username and password.'
+    formError.value = t('Enter the SSH username and password.')
     return
   }
   if (!isValidSshPort(portNumber)) {
-    formError.value = 'Enter an SSH port between 1 and 65535.'
+    formError.value = t('Enter an SSH port between 1 and 65535.')
     return
   }
 
@@ -128,18 +129,18 @@ async function connect(): Promise<void> {
     ws.onmessage = (event: MessageEvent) => {
       const text = typeof event.data === 'string' ? event.data : decoder.decode(event.data as ArrayBuffer)
       if (text === LOGOUT_MARKER) {
-        disconnect('You logged out of the SSH session.')
+        disconnect(t('You logged out of the SSH session.'))
         return
       }
       term.write(text)
     }
     ws.onerror = () => {
       credentials.password = ''
-      sessionNotice.value = 'The terminal connection reported an error.'
+      sessionNotice.value = t('The terminal connection reported an error.')
     }
     ws.onclose = () => {
       credentials.password = ''
-      if (socket === ws) disconnect('The terminal connection was closed by the server.')
+      if (socket === ws) disconnect(t('The terminal connection was closed by the server.'))
     }
     disposeInput = term.onData((data) => {
       if (ws.readyState === WebSocket.OPEN) ws.send(data)
@@ -153,7 +154,7 @@ async function connect(): Promise<void> {
     credentials.password = ''
     teardown()
     state.value = 'form'
-    formError.value = reason instanceof Error ? reason.message : 'Unable to start the SSH session.'
+    formError.value = reason instanceof Error ? reason.message : t('Unable to start the SSH session.')
   }
 }
 
@@ -174,10 +175,10 @@ defineExpose({ disconnect })
 
 <template>
   <section class="system-terminal" aria-labelledby="system-terminal-heading">
-    <h2 id="system-terminal-heading" class="sr-only">SSH terminal</h2>
+    <h2 id="system-terminal-heading" class="sr-only">{{ t('SSH terminal') }}</h2>
     <div class="ui-banner warn" role="note">
       <AlertTriangle :size="15" aria-hidden="true" />
-      <span>The terminal gives full shell access to this NAS as the account you sign in with. Commands run immediately and can change or delete system data.</span>
+      <span>{{ t('The terminal gives full shell access to this NAS as the account you sign in with. Commands run immediately and can change or delete system data.') }}</span>
     </div>
 
     <p v-if="sessionNotice" class="ui-banner" role="status">{{ sessionNotice }}</p>
@@ -185,34 +186,34 @@ defineExpose({ disconnect })
     <form v-if="state !== 'connected'" class="ui-card system-ssh-form" autocomplete="off" @submit.prevent="connect">
       <div class="system-ssh-form-heading">
         <SquareTerminal :size="22" />
-        <div><strong>Connect over SSH</strong><span>Sign in with a local account. The password is sent once and never stored.</span></div>
+        <div><strong>{{ t('Connect over SSH') }}</strong><span>{{ t('Sign in with a local account. The password is sent once and never stored.') }}</span></div>
       </div>
       <label>
-        <span>Username</span>
+        <span>{{ t('Username') }}</span>
         <input v-model="username" name="ssh-username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required :disabled="state === 'connecting'">
       </label>
       <label>
-        <span>Password</span>
+        <span>{{ t('Password') }}</span>
         <input v-model="password" name="ssh-password" type="password" autocomplete="current-password" required :disabled="state === 'connecting'">
       </label>
       <label>
-        <span>Port</span>
+        <span>{{ t('Port') }}</span>
         <input v-model.number="port" name="ssh-port" type="number" inputmode="numeric" min="1" max="65535" required :disabled="state === 'connecting'">
       </label>
       <p v-if="formError" class="ui-banner bad" role="alert">{{ formError }}</p>
       <button type="submit" class="ui-button primary" :disabled="state === 'connecting'">
         <LoaderCircle v-if="state === 'connecting'" class="spinning" :size="15" />
         <Plug v-else :size="15" />
-        {{ state === 'connecting' ? 'Connecting…' : 'Connect' }}
+        {{ state === 'connecting' ? t('Connecting…') : t('Connect') }}
       </button>
     </form>
 
     <div v-else class="ui-card system-terminal-session">
       <div class="system-terminal-toolbar">
-        <span class="ui-pill ok">● Connected as {{ username }}</span>
-        <button class="ui-button" type="button" @click="disconnect('You disconnected the terminal session.')"><LogOut :size="14" aria-hidden="true" /> Disconnect</button>
+        <span class="ui-pill ok">{{ t('● Connected as {username}', { username }) }}</span>
+        <button class="ui-button" type="button" @click="disconnect(t('You disconnected the terminal session.'))"><LogOut :size="14" aria-hidden="true" /> {{ t('Disconnect') }}</button>
       </div>
-      <div ref="terminalHost" class="system-terminal-host" role="application" aria-label="SSH terminal session" />
+      <div ref="terminalHost" class="system-terminal-host" role="application" :aria-label="t('SSH terminal session')" />
     </div>
   </section>
 </template>

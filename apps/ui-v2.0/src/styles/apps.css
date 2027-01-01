@@ -48,7 +48,7 @@
 .app-settings-compose textarea:disabled { opacity: 0.6; }
 .ui-dialog .ui-hint { margin: 0; font-size: var(--font-size-body-small); }
 .app-settings-problem { align-items: flex-start; }
-.app-settings-problem ul { margin: 6px 0 0; padding-left: 18px; }
+.app-settings-problem ul { margin: 6px 0 0; padding-inline-start: 18px; }
 .app-settings-actions { justify-content: flex-start; }
 .app-settings-spacer { flex: 1; }
 
@@ -73,4 +73,4 @@
 
 /* custom app: Compose file or docker run */
 .custom-install-source { margin-top: 14px; }
-.custom-install-notes { margin: 0; padding-left: 18px; }
+.custom-install-notes { margin: 0; padding-inline-start: 18px; }

@@ -1,5 +1,6 @@
 import { apiRequest } from './http'
 import type { PowerAction, SystemUpdateProgress, SystemVersionInfo } from '@/types/system-settings'
+import { t } from '@/i18n'
 
 /**
  * System settings that the released UI keeps in its top-bar Settings popover:
@@ -14,18 +15,18 @@ const UPDATE_SUCCESS_MARKERS = ['casaos upgrade successfully', '6dainas-os upgra
 const UPDATE_FAILURE_MARKERS = ['casaos upgrade failed', '6dainas-os upgrade failed', 'refused:']
 
 function record(value: unknown, label: string): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${label} is invalid.`)
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(t('{label} is invalid.', { label }))
   return value as Record<string, unknown>
 }
 
 function envelopeData(payload: unknown, label: string): unknown {
-  const envelope = record(payload, `${label} response`)
-  if (!('data' in envelope)) throw new Error(`${label} response is missing data.`)
+  const envelope = record(payload, t('{label} response', { label }))
+  if (!('data' in envelope)) throw new Error(t('{label} response is missing data.', { label }))
   return envelope.data
 }
 
 function text(value: unknown, label: string, allowEmpty = false): string {
-  if (typeof value !== 'string' || (!allowEmpty && !value.trim())) throw new Error(`${label} is invalid.`)
+  if (typeof value !== 'string' || (!allowEmpty && !value.trim())) throw new Error(t('{label} is invalid.', { label }))
   return value
 }
 
@@ -35,7 +36,7 @@ export function isValidPort(value: number): boolean {
 
 function parsePort(value: unknown, label: string): number {
   const port = typeof value === 'number' ? value : typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value) : Number.NaN
-  if (!isValidPort(port)) throw new Error(`${label} is invalid.`)
+  if (!isValidPort(port)) throw new Error(t('{label} is invalid.', { label }))
   return port
 }
 
@@ -46,7 +47,7 @@ export async function getSystemVersion(): Promise<SystemVersionInfo> {
   if (typeof data.need_update !== 'boolean') throw new Error('Update availability is invalid.')
   const latest = data.version && typeof data.version === 'object' ? data.version as Record<string, unknown> : {}
   const latestVersion = typeof latest.version === 'string' ? latest.version.trim() : ''
-  if (data.need_update && !latestVersion) throw new Error('The available update version is invalid.')
+  if (data.need_update && !latestVersion) throw new Error(t('The available update version is invalid.'))
   return {
     currentVersion,
     updateAvailable: data.need_update,
@@ -61,7 +62,7 @@ export async function getSystemVersion(): Promise<SystemVersionInfo> {
  */
 export async function startSystemUpdate(): Promise<void> {
   const envelope = record(await apiRequest<unknown>('/v1/sys/update', { method: 'POST' }), 'System update response')
-  if (envelope.success !== 200) throw new Error(typeof envelope.message === 'string' ? envelope.message : 'Unable to start the system update.')
+  if (envelope.success !== 200) throw new Error(typeof envelope.message === 'string' ? envelope.message : t('Unable to start the system update.'))
 }
 
 export function classifyUpdateLog(log: string): SystemUpdateProgress['state'] {
@@ -80,12 +81,12 @@ export async function getSystemUpdateProgress(): Promise<SystemUpdateProgress> {
 
 /** GET /v1/gateway/port (gateway route/management_route.go). */
 export async function getGatewayPort(): Promise<number> {
-  return parsePort(envelopeData(await apiRequest<unknown>('/v1/gateway/port'), 'Gateway port'), 'Gateway port')
+  return parsePort(envelopeData(await apiRequest<unknown>('/v1/gateway/port'), t('Gateway port')), t('Gateway port'))
 }
 
 /** GET /v1/port/state/:port (core-api route/v1/system.go PortCheck): true when the TCP port is free. */
 export async function isPortAvailable(port: number): Promise<boolean> {
-  if (!isValidPort(port)) throw new Error('Port must be a whole number between 1 and 65535.')
+  if (!isValidPort(port)) throw new Error(t('Port must be a whole number between 1 and 65535.'))
   const available = envelopeData(await apiRequest<unknown>(`/v1/port/state/${port}?type=tcp`), 'Port availability')
   if (typeof available !== 'boolean') throw new Error('Port availability is invalid.')
   return available
@@ -93,12 +94,12 @@ export async function isPortAvailable(port: number): Promise<boolean> {
 
 /** PUT /v1/gateway/port with { port: "<n>" } (gateway ChangePortRequest). */
 export async function setGatewayPort(port: number): Promise<void> {
-  if (!isValidPort(port)) throw new Error('Port must be a whole number between 1 and 65535.')
+  if (!isValidPort(port)) throw new Error(t('Port must be a whole number between 1 and 65535.'))
   const envelope = record(await apiRequest<unknown>('/v1/gateway/port', {
     method: 'PUT',
     body: JSON.stringify({ port: String(port) }),
   }), 'Gateway port response')
-  if (envelope.success !== 200) throw new Error(typeof envelope.message === 'string' ? envelope.message : 'Unable to change the Web UI port.')
+  if (envelope.success !== 200) throw new Error(typeof envelope.message === 'string' ? envelope.message : t('Unable to change the Web UI port.'))
 }
 
 /** Builds the address of this page served from another gateway port. */
@@ -136,7 +137,7 @@ export function reloadPage(): void {
 
 /** GET /v1/usb/usb-auto-mount (storage-service route/v1/usb.go): data is "True" or "False". */
 export async function getUsbAutoMount(): Promise<boolean> {
-  const state = text(envelopeData(await apiRequest<unknown>('/v1/usb/usb-auto-mount'), 'USB auto-mount'), 'USB auto-mount state')
+  const state = text(envelopeData(await apiRequest<unknown>('/v1/usb/usb-auto-mount'), t('USB auto-mount')), 'USB auto-mount state')
   if (state !== 'True' && state !== 'False') throw new Error('USB auto-mount state is invalid.')
   return state === 'True'
 }
@@ -147,7 +148,7 @@ export async function setUsbAutoMount(enabled: boolean): Promise<void> {
     method: 'PUT',
     body: JSON.stringify({ state: enabled ? 'on' : 'off' }),
   }), 'USB auto-mount response')
-  if (envelope.success !== 200) throw new Error(typeof envelope.message === 'string' ? envelope.message : 'Unable to change USB auto-mount.')
+  if (envelope.success !== 200) throw new Error(typeof envelope.message === 'string' ? envelope.message : t('Unable to change USB auto-mount.'))
 }
 
 /** GET /v1/sys/hardware (core-api GetSystemHardwareInfo): board model, used for the Raspberry Pi USB boot warning. */
@@ -160,7 +161,7 @@ export async function getDeviceModel(): Promise<string> {
 export async function setPowerState(action: PowerAction): Promise<string> {
   const path = action === 'shutdown' ? 'off' : 'restart'
   const envelope = record(await apiRequest<unknown>(`/v1/sys/state/${path}`, { method: 'PUT' }), 'Power response')
-  if (envelope.success !== 200) throw new Error(typeof envelope.message === 'string' ? envelope.message : 'The power request was rejected.')
+  if (envelope.success !== 200) throw new Error(typeof envelope.message === 'string' ? envelope.message : t('The power request was rejected.'))
   return typeof envelope.data === 'string' ? envelope.data : ''
 }
 

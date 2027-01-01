@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Bell, CheckCheck } from '@lucide/vue'
 import type { SystemAlert } from '@/types/alerts'
@@ -26,7 +27,7 @@ const shown = computed(() => [
   ...props.alerts.filter((alert) => unread.value.has(alert.id)),
   ...props.alerts.filter((alert) => !unread.value.has(alert.id)),
 ].slice(0, SHOWN))
-const label = computed(() => unreadCount.value ? `Notifications, ${unreadCount.value} unread` : 'Notifications')
+const label = computed(() => unreadCount.value ? t('Notifications, {unreadCount} unread', { unreadCount: unreadCount.value }) : t('Notifications'))
 
 async function toggle(): Promise<void> {
   open.value = !open.value
@@ -71,25 +72,25 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
       <span v-if="unreadCount" class="notification-badge" aria-hidden="true">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
     </button>
 
-    <section v-if="open" ref="panel" class="notify-panel" role="dialog" aria-label="Notifications" tabindex="-1">
+    <section v-if="open" ref="panel" class="notify-panel" role="dialog" :aria-label="t('Notifications')" tabindex="-1">
       <header>
-        <h2>Notifications</h2>
-        <button class="ui-button" type="button" :disabled="!unreadCount" @click="markAll"><CheckCheck :size="14" aria-hidden="true" /> Mark all read</button>
+        <h2>{{ t('Notifications') }}</h2>
+        <button class="ui-button" type="button" :disabled="!unreadCount" @click="markAll"><CheckCheck :size="14" aria-hidden="true" /> {{ t('Mark all read') }}</button>
       </header>
-      <p v-if="!complete" class="notify-partial">▲ Some sources did not answer, so this list may be incomplete.</p>
+      <p v-if="!complete" class="notify-partial">{{ t('▲ Some sources did not answer, so this list may be incomplete.') }}</p>
       <ul v-if="shown.length">
         <li v-for="alert in shown" :key="alert.id" :class="{ unread: unread.has(alert.id) }">
           <a :href="alertDestination(alert)?.href ?? '/ui-v2/#/alerts'" @click="follow(alert)">
             <span class="note-mark" :class="SEVERITY[alert.severity].tone" :title="SEVERITY[alert.severity].name" aria-hidden="true">{{ SEVERITY[alert.severity].mark }}</span>
             <span class="notify-text">
               <strong>{{ alert.title }}</strong>
-              <small>{{ SEVERITY[alert.severity].name }} · {{ alertWhen(alert) }}{{ unread.has(alert.id) ? ' · unread' : '' }}</small>
+              <small>{{ SEVERITY[alert.severity].name }} · {{ alertWhen(alert) }}{{ unread.has(alert.id) ? t(' · unread') : '' }}</small>
             </span>
           </a>
         </li>
       </ul>
-      <p v-else class="notify-empty">{{ complete ? 'No alerts. Nothing needs you right now.' : 'No alerts were reported.' }}</p>
-      <footer><a class="ui-button" href="/ui-v2/#/alerts" @click="close()">See all alerts{{ alerts.length > shown.length ? ` (${alerts.length})` : '' }}</a></footer>
+      <p v-else class="notify-empty">{{ complete ? t('No alerts. Nothing needs you right now.') : t('No alerts were reported.') }}</p>
+      <footer><a class="ui-button" href="/ui-v2/#/alerts" @click="close()">{{ t('See all alerts') }}{{ alerts.length > shown.length ? ` (${alerts.length})` : '' }}</a></footer>
     </section>
   </div>
 </template>

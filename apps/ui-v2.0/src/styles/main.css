@@ -252,7 +252,7 @@ button {
 .notification-badge {
   position: absolute;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   display: grid;
   width: 17px;
   height: 17px;
@@ -269,7 +269,7 @@ button {
   position: relative;
   width: 39px;
   height: 39px;
-  margin-left: 4px;
+  margin-inline-start: 4px;
   color: color-mix(in srgb, var(--text-muted) 70%, transparent);
   background: linear-gradient(145deg, #f8fbff, var(--text-muted));
   font-size: 17px;
@@ -278,7 +278,7 @@ button {
 
 .avatar-button i {
   position: absolute;
-  right: -1px;
+  inset-inline-end: -1px;
   bottom: -1px;
   width: 11px;
   height: 11px;
@@ -336,7 +336,7 @@ button {
   width: 100%;
   cursor: not-allowed;
   font: inherit;
-  text-align: left;
+  text-align: var(--start);
   opacity: 0.45;
 }
 
@@ -466,7 +466,7 @@ button {
 }
 
 .card-heading-row h2 small {
-  margin-left: 7px;
+  margin-inline-start: 7px;
   color: var(--color-text-muted);
   font-size: 8px;
   font-weight: 600;
@@ -833,7 +833,7 @@ button {
 
 .copilot-prompt button {
   position: absolute;
-  right: 10px;
+  inset-inline-end: 10px;
   bottom: 11px;
   display: grid;
   width: 36px;
@@ -905,7 +905,7 @@ button {
   border: 1px solid rgba(var(--glass-rgb), 0.18);
   border-radius: 9px;
   color: var(--color-text-soft);
-  text-align: left;
+  text-align: var(--start);
   background: var(--field);
   cursor: pointer;
   font-size: 11px;
@@ -1150,7 +1150,7 @@ button {
 .app-modal-close {
   position: absolute;
   top: 13px;
-  right: 13px;
+  inset-inline-end: 13px;
   display: grid;
   width: 36px;
   height: 36px;
@@ -1231,7 +1231,7 @@ button {
 .store-validation-success strong,
 .store-validation-success span { display: block; }
 .store-validation-success span { margin-top: 2px; color: var(--color-text-muted); font-size: 7px; }
-.store-installed-actions a { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--accent); text-decoration: none; }
+.store-installed-actions a { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; color: var(--accent); text-decoration: none; }
 .store-install-actions button { justify-content: center; }
 
 .dashboard-loading {
@@ -1462,7 +1462,7 @@ button {
 
 .notification-badge {
   top: -2px;
-  right: -2px;
+  inset-inline-end: -2px;
   width: 20px;
   height: 20px;
 }
@@ -1669,13 +1669,13 @@ button {
   .copilot-panel {
     position: fixed;
     top: 60px;
-    right: 8px;
+    inset-inline-end: 8px;
     bottom: 41px;
     z-index: 30;
     display: block;
     width: min(330px, calc(100vw - 22px));
     margin: 0;
-    transform: translateX(calc(100% + 18px));
+    transform: translateX(calc((100% + 18px) * var(--flow, 1)));
     transition: transform var(--transition-normal);
   }
 
@@ -1717,13 +1717,13 @@ button {
   .copilot-panel {
     position: fixed;
     top: 60px;
-    right: 8px;
+    inset-inline-end: 8px;
     bottom: 41px;
     z-index: 30;
     display: block;
     width: min(330px, calc(100vw - 22px));
     margin: 0;
-    transform: translateX(calc(100% + 18px));
+    transform: translateX(calc((100% + 18px) * var(--flow, 1)));
     transition: transform var(--transition-normal);
   }
 
@@ -1772,12 +1772,12 @@ button {
     position: fixed;
     top: 8px;
     bottom: 8px;
-    left: 8px;
+    inset-inline-start: 8px;
     z-index: 50;
     display: flex;
     width: min(280px, calc(100vw - 40px));
     margin: 0;
-    transform: translateX(calc(-100% - 18px));
+    transform: translateX(calc((-100% - 18px) * var(--flow, 1)));
     transition: transform var(--transition-normal);
   }
 
@@ -1859,7 +1859,7 @@ button {
   .copilot-panel {
     top: 62px;
     bottom: 38px;
-    right: 7px;
+    inset-inline-end: 7px;
   }
 }
 
@@ -1956,7 +1956,7 @@ button {
   .mobile-tab-badge {
     position: absolute;
     top: -5px;
-    right: -9px;
+    inset-inline-end: -9px;
     min-width: 16px;
     padding: 0 4px;
     border-radius: 8px;
@@ -2123,7 +2123,7 @@ button {
 
 .custom-install-error ul {
   margin: 5px 0 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
 }
 
 .custom-install-progress {
@@ -2267,7 +2267,7 @@ button {
   flex: none;
   width: 36px;
   height: 36px;
-  margin-right: -6px;
+  margin-inline-end: -6px;
   border-radius: 8px;
   color: var(--color-text-muted);
   background: transparent;
@@ -2392,7 +2392,7 @@ button {
 .account-menu-panel {
   position: absolute;
   top: calc(100% + 10px);
-  right: 0;
+  inset-inline-end: 0;
   z-index: 80;
   width: 248px;
   padding: 8px;
@@ -2470,7 +2470,7 @@ button {
   color: var(--color-text-soft);
   background: transparent;
   font-size: var(--font-size-body-small);
-  text-align: left;
+  text-align: var(--start);
   cursor: pointer;
 }
 
@@ -2495,7 +2495,7 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-right: 40px;
+  padding-inline-end: 40px;
   color: var(--color-accent);
 }
 
@@ -2602,13 +2602,13 @@ button {
     display: inline-grid;
     width: 36px;
     height: 36px;
-    margin-left: 2px;
+    margin-inline-start: 2px;
   }
 
   .account-menu-panel {
     position: fixed;
     top: 60px;
-    right: 10px;
+    inset-inline-end: 10px;
     width: min(280px, calc(100vw - 20px));
   }
 }
@@ -2631,3 +2631,14 @@ button {
   }
 }
 /* ===== end first-run setup / account block ===== */
+
+/*
+ * Right to left: pages use logical properties. Text keeps the direction of its own first letter, so a file name,
+ * "54.4 GB" or a text that is still English stays readable, and is aligned by the page, not by that direction.
+ */
+:root { --start: left; --end: right; }
+[dir='rtl'] { --flow: -1; --start: right; --end: left; }
+[dir='rtl'] body { text-align: right; }
+[dir='rtl'] :is(h1, h2, h3, p, span, strong, small, em, b, label, a, button, dt, dd, li, th, td, summary, legend, output, input, textarea) { unicode-bidi: plaintext; }
+[dir='rtl'] :is(.lucide-chevron-right, .lucide-chevron-left, .lucide-arrow-right, .lucide-arrow-left) { scale: -1 1; }
+[dir='rtl'] :is(pre, code, kbd, .xterm) { direction: ltr; text-align: left; }

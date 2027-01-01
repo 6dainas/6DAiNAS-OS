@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dateLocale, t } from '@/i18n'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { AlertTriangle } from '@lucide/vue'
 import FavoriteAppsCard from '@/components/FavoriteAppsCard.vue'
@@ -34,7 +35,7 @@ const FAVOURITE_APPS_SHOWN = 6
 const now = ref(new Date())
 let clockTimer: ReturnType<typeof setInterval> | undefined
 
-const clock = computed(() => `${new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(now.value)} · ${new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(now.value)}`)
+const clock = computed(() => `${new Intl.DateTimeFormat(dateLocale('en-GB'), { weekday: 'short', day: 'numeric', month: 'short' }).format(now.value)} · ${new Intl.DateTimeFormat(dateLocale('en-GB'), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now.value)}`)
 const items = computed(() => (snapshot.value && !restricted.value ? attentionItems(snapshot.value) : []))
 const summary = computed(() => (snapshot.value ? dashboardSummary(snapshot.value, items.value.length) : ''))
 const hiddenCount = computed(() => cards.filter((card) => !isShown(card.id)).length)
@@ -70,11 +71,11 @@ onBeforeUnmount(() => {
         </div>
         <div class="ui-title-actions">
           <span class="ui-pill muted">{{ clock }}</span>
-          <a v-if="!restricted" class="ui-button" href="/ui-v2/#/settings?tab=general">Customise</a>
+          <a v-if="!restricted" class="ui-button" href="/ui-v2/#/settings?tab=general">{{ t('Customise') }}</a>
         </div>
       </header>
 
-      <section class="dash-kpis" aria-label="Live numbers">
+      <section class="dash-kpis" :aria-label="t('Live numbers')">
         <MetricCard v-for="metric in snapshot.metrics" :key="metric.id" :metric="metric" />
       </section>
 
@@ -87,14 +88,14 @@ onBeforeUnmount(() => {
         <FavoriteAppsCard v-if="isShown('apps')" :apps="filteredApps" :available="snapshot.favoriteAppsAvailable" :filter-active="Boolean(searchQuery.trim())" :restricted="restricted" />
         <RecentActivityCard v-if="isShown('activity')" :alerts="alertsSnapshot?.alerts ?? []" :available="alertsSnapshot?.availability.storedEvents ?? false" />
       </section>
-      <p v-if="hiddenCount === cards.length" class="ui-empty">Every card is hidden. Customise brings them back.</p>
+      <p v-if="hiddenCount === cards.length" class="ui-empty">{{ t('Every card is hidden. Customise brings them back.') }}</p>
     </div>
     <div v-else-if="error" class="ui-state" role="alert">
       <AlertTriangle :size="30" aria-hidden="true" />
-      <h1>The dashboard did not load</h1>
+      <h1>{{ t('The dashboard did not load') }}</h1>
       <p>{{ error }}</p>
-      <button class="ui-button primary" type="button" @click="refreshDashboard()">Try again</button>
+      <button class="ui-button primary" type="button" @click="refreshDashboard()">{{ t('Try again') }}</button>
     </div>
-    <div v-else class="ui-state" role="status">Loading live system data…</div>
+    <div v-else class="ui-state" role="status">{{ t('Loading live system data…') }}</div>
   </main>
 </template>
