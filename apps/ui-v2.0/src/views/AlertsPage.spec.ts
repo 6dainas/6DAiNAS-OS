@@ -15,7 +15,7 @@ vi.mock('@/composables/use-alerts', async () => {
     useAlerts: () => ({
       snapshot: ref({
         source: 'live', refreshedAt: now, warnings: state.complete ? [] : ['Stored events are temporarily unavailable.'],
-        availability: { storedEvents: state.complete, systemMetrics: true, storageMetrics: true, applicationStates: true, applicationUpdates: true },
+        availability: { storedEvents: state.complete, systemMetrics: true, storageMetrics: true, diskHealth: true, applicationStates: true, applicationUpdates: true },
         countsComplete: state.complete, criticalCount: 1, warningCount: 1, infoCount: 1, storedEventCount: 1,
         alerts: [
           { id: 'event-one', title: 'Restart failed', message: 'Media restart failed.', severity: 'critical', category: 'applications', timestamp: now, source: 'stored-event', dismissible: true },

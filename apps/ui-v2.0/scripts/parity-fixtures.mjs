@@ -251,6 +251,8 @@ export function createFixtureResolver(mode = 'representative') {
       }))
     }
 
+    if (path === '/v1/disks/health') return json(envelope([]))
+
     if (path === '/v1/storage') {
       const systemUsed = profile.warning ? 0.87 * TIB : 0.61 * TIB
       const archiveUsed = profile.warning ? 1.85 * TIB : 0.9 * TIB
