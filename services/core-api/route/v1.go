@@ -10,6 +10,7 @@ import (
 	"github.com/IceWhaleTech/CasaOS-Common/external"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/jwt"
 	"github.com/IceWhaleTech/CasaOS/common"
+	"github.com/IceWhaleTech/CasaOS/configbackup"
 	"github.com/IceWhaleTech/CasaOS/pkg/config"
 	"github.com/IceWhaleTech/CasaOS/pkg/fileaccess"
 	v1 "github.com/IceWhaleTech/CasaOS/route/v1"
@@ -225,6 +226,9 @@ func InitV1Router() http.Handler {
 		{
 			v1SecurityGroup.GET("/attack-map", v1.GetSecurityAttackMap)
 		}
+		// Configuration backups (#199).
+		v1.RegisterConfigBackup(v1Group.Group("/backup"), configbackup.New())
+
 		v1ZerotierGroup := v1Group.Group("/zt")
 		v1ZerotierGroup.Use()
 		{

@@ -283,6 +283,19 @@ export function createFixtureResolver(mode = 'representative') {
     if (path === '/v1/sys/hardware') return json(envelope({ arch: 'amd64', model: '6D Reference Appliance' }))
     if (path === '/v2/users/events') return json(storedEvents)
     if (path === '/v1/gateway/port') return json(envelope(80))
+    if (path === '/v1/backup') {
+      return json(envelope({
+        settings: { enabled: true, keep: 7, destination: '' },
+        disks: [{ path: '/mnt/backup', available: 812_000_000_000 }],
+        backups: [
+          { id: 'system/6dainas-os-backup-20260813_033412.tar.gz', name: '6dainas-os-backup-20260813_033412.tar.gz', created_at: 1_786_572_252, size: 2_411_724, uploaded: false, on_disk: false },
+          { id: 'system/6dainas-os-backup-20260812_033108.tar.gz', name: '6dainas-os-backup-20260812_033108.tar.gz', created_at: 1_786_485_668, size: 2_398_110, uploaded: false, on_disk: false },
+        ],
+        running: '',
+        last_backup: { result: 'ok', started_at: 1_786_572_250, finished_at: 1_786_572_252, last_success: 1_786_572_252, message: '' },
+        last_restore: { result: '', started_at: 0, finished_at: 0, last_success: 0, message: '' },
+      }))
+    }
     if (path === '/v1/security/attack-map') {
       const observations = [
         {

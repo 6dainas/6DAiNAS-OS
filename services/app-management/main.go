@@ -137,7 +137,10 @@ func main() {
 				return fmt.Errorf("message bus answered %s: %s", response.Status(), response.Body)
 			}
 			// Only now does the message bus know the event this sends.
-			reportInterrupted.Do(func() { service.ReportInterruptedInstalls(ctx, interruptedInstalls) })
+			reportInterrupted.Do(func() {
+				service.ReportInterruptedInstalls(ctx, interruptedInstalls)
+				service.MyService.Compose().InstallRestoredApps(ctx)
+			})
 			return nil
 		})
 

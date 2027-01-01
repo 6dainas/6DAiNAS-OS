@@ -4,6 +4,8 @@
 set -euo pipefail
 
 readonly SERVICE_UNITS=(
+  6dainas-backup.timer
+  6dainas-backup.service
   6dainas-gateway.service
   6dainas-message-bus.service
   6dainas-user-service.service

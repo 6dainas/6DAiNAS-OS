@@ -3,6 +3,7 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { routeLocationKey, routerKey } from 'vue-router'
 import { RefreshCw } from '@lucide/vue'
 import AppearanceSettings from '@/components/AppearanceSettings.vue'
+import ConfigBackupCard from '@/components/ConfigBackupCard.vue'
 import SystemSettingsCards from '@/components/SystemSettingsCards.vue'
 import { useAccount } from '@/composables/use-account'
 import { useDashboardCards } from '@/composables/use-dashboard-cards'
@@ -382,6 +383,7 @@ onMounted(() => {
 
       <section v-show="activeTab === 'system'" id="settings-panel-system" role="tabpanel" aria-labelledby="settings-tab-system" class="settings-panel">
         <SystemSettingsCards section="system">
+          <ConfigBackupCard />
           <div class="settings-grid two">
             <article class="ui-card" aria-labelledby="settings-pair-title">
               <div class="ui-card-head"><h2 id="settings-pair-title">Pair a device</h2><span class="ui-pill muted">Planned</span></div>
