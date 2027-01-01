@@ -89,7 +89,7 @@ func TestRenderConfigRequiresAuthentication(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	conf, skipped := RenderConfig([]Share{{Path: share}, {Path: "/etc"}})
+	conf, skipped := RenderConfig([]Share{{Path: share}, {Path: "/etc"}}, false)
 
 	if len(skipped) != 1 || skipped[0].Path != "/etc" {
 		t.Fatalf("expected /etc to be skipped, got %v", skipped)

@@ -206,6 +206,10 @@ func InitV1Router() http.Handler {
 			}
 			v1SambaGroup.GET("/credentials", v1.GetSambaCredentials)
 			v1SambaGroup.PUT("/credentials", v1.PutSambaCredentials)
+			v1SambaGroup.GET("/recycle-bin", v1.GetRecycleBin)
+			v1SambaGroup.PUT("/recycle-bin", v1.PutRecycleBinSettings)
+			v1SambaGroup.POST("/recycle-bin/restore", v1.PostRecycleBinRestore)
+			v1SambaGroup.POST("/recycle-bin/delete", v1.PostRecycleBinDelete)
 			v1SharesGroup := v1SambaGroup.Group("/shares")
 			v1SharesGroup.Use()
 			{

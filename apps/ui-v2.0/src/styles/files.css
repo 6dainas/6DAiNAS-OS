@@ -121,3 +121,18 @@
 .fm-share-change { display: grid; gap: 8px; }
 .fm-share-change summary { cursor: pointer; color: var(--text); font-size: var(--font-size-body-small); }
 .fm-share-change[open] { padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-md); }
+
+/* Recycle bin: files deleted over the network. The side list opens it; where that is hidden, a button in the address row does. */
+.fm-bin { width: min(760px, 100%); }
+.fm-bin-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.fm-bin-bar input, .fm-bin-bar select { height: var(--control-height-compact); padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--text); font: inherit; font-size: var(--font-size-body-small); }
+.fm-bin-bar input { flex: 1 1 200px; min-width: 0; }
+.fm-bin-bar input:focus-visible, .fm-bin-bar select:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.fm-bin-bar label { display: flex; align-items: center; gap: 8px; color: var(--text-soft); font-size: var(--font-size-body-small); }
+.fm-bin-bar option { background: var(--popover); color: var(--text); }
+.fm-bin-list { max-height: min(380px, 45vh); overflow: auto; }
+.fm-bin-list .fm-table th { top: 0; }
+.fm-bin-list td small { display: block; color: var(--text-muted); overflow-wrap: anywhere; }
+.fm-bin-open { display: none; }
+@media (max-width: 1100px) { .fm-bin-open { display: inline-grid; } }
+@media (max-width: 680px) { .fm-bin-list .fm-table th:nth-child(4), .fm-bin-list .fm-table td:nth-child(4) { display: none; } .fm-bin-list .fm-table th:nth-child(3), .fm-bin-list .fm-table td:nth-child(3) { display: table-cell; white-space: normal; } }
