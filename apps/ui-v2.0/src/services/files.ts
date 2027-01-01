@@ -1,5 +1,5 @@
-import { ApiError, apiRequest } from './http'
-import type { FileEntry, FileKind, FileSnapshot, FileStorage, ShareAccount } from '@/types/files'
+import { ApiError, apiRequest, apiUrl } from './http'
+import type { FileEntry, FileKind, FileSnapshot, FileStorage, ShareAccount, TextFile } from '@/types/files'
 
 interface ApiEnvelope<T> { success?: number; message?: string; data: T }
 interface DirectoryPayload { content?: DirectoryEntryPayload[]; total?: number }
@@ -288,12 +288,46 @@ export class LiveFilesService {
     return { username, password: saved }
   }
 
+  /** The content of a PDF or Office file. */
+  async readBytes(entry: FileEntry): Promise<ArrayBuffer> {
+    const { blob } = await this.download([entry])
+    return blob.arrayBuffer()
+  }
+
+  /** The text of a file, and the version a save has to start from. */
+  async readText(entry: FileEntry): Promise<TextFile> {
+    const response = await apiRequest<ApiEnvelope<Partial<TextFile>>>(`/v1/file-manager/content?path=${encodeURIComponent(assertDataPath(entry.path))}`)
+    assertSuccess(response)
+    const { content, version } = response.data ?? {}
+    if (typeof content !== 'string' || typeof version !== 'string') throw new Error('The text of this file was not reported.')
+    return { content, version }
+  }
+
+  /** Saves a text file and returns its new version. Rejects with status 409 if the file changed since `version`. */
+  async saveText(entry: FileEntry, content: string, version: string): Promise<string> {
+    const response = await apiRequest<ApiEnvelope<{ version?: string }>>('/v1/file-manager/content', {
+      method: 'PUT', body: JSON.stringify({ path: assertDataPath(entry.path), content, version }), timeoutMs: 60_000,
+    })
+    assertSuccess(response)
+    if (!response.data?.version) throw new Error('The save was not confirmed. Close the file and open it again to check it.')
+    return response.data.version
+  }
+
   async download(entries: FileEntry[]): Promise<{ blob: Blob; filename: string }> {
     if (entries.length !== 1 || entries[0].isDirectory) throw new Error('Safe download currently supports one file at a time.')
     const path = `/v1/file-manager/download?path=${encodeURIComponent(assertDataPath(entries[0].path))}`
     const blob = await apiRequest<Blob>(path, { responseType: 'blob', timeoutMs: 120_000 })
     return { blob, filename: safeDownloadName(entries) }
   }
+}
+
+/**
+ * The address of a picture, video or sound for an <img>, <video> or <audio>.
+ * The browser signs in with the session cookie there. Opened as a page, the
+ * same address only downloads the file, so nothing in it can run.
+ */
+export function mediaUrl(entry: FileEntry): string {
+  return apiUrl(`/v3/file?path=${encodeURIComponent(assertDataPath(entry.path))}`)
 }
 
 export const filesService = new LiveFilesService()

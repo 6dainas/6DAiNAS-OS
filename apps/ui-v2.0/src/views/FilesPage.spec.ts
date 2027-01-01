@@ -86,6 +86,15 @@ describe('FilesPage', () => {
     wrapper.unmount()
   })
 
+  it('opens a file over the page on a double click', async () => {
+    const wrapper = await render({ entries: [entry('photo.heic')] })
+    await row(wrapper, 'photo.heic').trigger('dblclick')
+    expect(wrapper.get('[role="dialog"]').text()).toContain('photo.heic')
+    await wrapper.get('[role="dialog"] [aria-label="Close"]').trigger('click')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('filters the folder with the header search', async () => {
     const wrapper = await render({}, { searchQuery: 'report' })
     expect(wrapper.get('.fm-list').text()).toContain('Report.pdf')
@@ -266,7 +275,7 @@ describe('FilesPage', () => {
     await row(wrapper, 'Report.pdf').trigger('contextmenu', { clientX: 200, clientY: 200 })
     expect(row(wrapper, 'Report.pdf').classes()).toContain('selected')
     const menu = wrapper.get('.fm-context')
-    expect(menu.findAll('button').map((item) => item.text().split(' ')[0])).toEqual(['Cut', 'Copy', 'Paste', 'Rename', 'Download', 'Copy', 'Upload', 'New', 'Delete'])
+    expect(menu.findAll('button').map((item) => item.text().split(' ')[0])).toEqual(['Open', 'Cut', 'Copy', 'Paste', 'Rename', 'Download', 'Copy', 'Upload', 'New', 'Delete'])
 
     await menu.findAll('button').find((item) => item.text().startsWith('Cut'))!.trigger('click')
     expect(wrapper.find('.fm-context').exists()).toBe(false)
