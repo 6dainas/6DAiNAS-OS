@@ -76,6 +76,7 @@ func terminalSize(value string, fallback uint) uint {
 func DockerTerminal(ctx echo.Context) error {
 	cols := terminalSize(ctx.QueryParam("cols"), 100)
 	rows := terminalSize(ctx.QueryParam("rows"), 30)
+	auditContainerName(ctx)
 	conn, err := upgrader.Upgrade(ctx.Response().Writer, ctx.Request(), nil)
 	if err != nil {
 		return nil // Upgrade has already answered the request
@@ -86,10 +87,13 @@ func DockerTerminal(ctx echo.Context) error {
 	shellCtx := context.WithoutCancel(ctx.Request().Context())
 	shell, err := service.MyService.Docker().CreateContainerShellSession(shellCtx, ctx.Param("id"), rows, cols)
 	if err != nil {
+		platform.AuditNow(ctx.Request(), platform.AuditFailed)
 		_ = conn.WriteMessage(websocket.TextMessage, []byte(err.Error()+"\r\n"))
 		return nil
 	}
 	defer shell.Close()
+	// Recorded when the shell opens, not when it is closed hours later.
+	platform.AuditNow(ctx.Request(), platform.AuditOK)
 	// Ends the shell when the browser goes away: Docker leaves it running.
 	defer func() { _, _ = shell.Conn.Write([]byte("\x03\x15exit\r")) }()
 
@@ -560,9 +564,18 @@ func ArchiveContainer(ctx echo.Context) error {
 	return ctx.JSON(http.StatusOK, modelCommon.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }
 
+// auditContainerName puts the container's name in the audit log, where the
+// request has its id.
+func auditContainerName(ctx echo.Context) {
+	if info, err := service.MyService.Docker().DescribeContainer(ctx.Request().Context(), ctx.Param("id")); err == nil {
+		platform.SetAuditTarget(ctx.Request(), strings.TrimPrefix(info.Name, "/"))
+	}
+}
+
 // ConvertContainer turns a single container into a Compose app, keeping its
 // data (#224). It answers when the app runs, or when the old container is back.
 func ConvertContainer(ctx echo.Context) error {
+	auditContainerName(ctx)
 	// Closing the page must not stop it half way.
 	name, err := service.MyService.Compose().ConvertContainer(context.WithoutCancel(ctx.Request().Context()), ctx.Param("id"))
 	if err != nil {
