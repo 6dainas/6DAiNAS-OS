@@ -493,6 +493,9 @@ func recordAudit(e AuditEntry, now time.Time) error {
 	auditMu.Lock()
 	defer auditMu.Unlock()
 	// Group-readable: the group is 6dainas, through the folder's setgid bit.
+	if err := EnsureDir(AuditDir(), StateDirMode); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(auditWriterDir(), StateDirMode); err != nil {
 		return err
 	}

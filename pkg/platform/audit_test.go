@@ -301,3 +301,13 @@ func TestAuditWritersDontMix(t *testing.T) {
 		t.Errorf("other accounts can read the log: %v %v", info.Mode(), err)
 	}
 }
+
+// TestAuditMakesTheDataFolder checks that the first entry on a device
+// without a data folder leaves it open to the services' own users.
+func TestAuditMakesTheDataFolder(t *testing.T) {
+	t.Setenv(EnvDataDir, filepath.Join(t.TempDir(), "data"))
+	RecordAudit(AuditEntry{Action: "user.login", Result: AuditOK})
+	if info, err := os.Stat(DataDir()); err != nil || info.Mode().Perm() != SharedDirMode {
+		t.Errorf("%v %v", info, err)
+	}
+}

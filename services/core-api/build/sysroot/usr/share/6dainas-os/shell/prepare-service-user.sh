@@ -156,6 +156,8 @@ prepare_shared_dirs() {
     mkdir -p "${DATA}/audit/root"
     set_owner "root:${GROUP}" "${DATA}/audit" "${DATA}/audit/root"
     chmod 2750 "${DATA}/audit" "${DATA}/audit/root"
+    # Files from before the folder had the group.
+    set_owner_tree "root:${GROUP}" "${DATA}/audit/root"
     for writer in 6dainas-gateway 6dainas-user-service; do
         mkdir -p "${DATA}/audit/${writer}"
         set_owner "${writer}:${GROUP}" "${DATA}/audit/${writer}"
