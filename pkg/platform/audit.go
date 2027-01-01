@@ -142,6 +142,8 @@ var auditRoutes = []auditRoute{
 	{http.MethodPut, "/v1/container/*", "app.settings", "*", true},
 	{http.MethodPut, "/v1/container/archive/*", "app.settings", "*", true},
 	{http.MethodDelete, "/v1/container/*", "app.remove", "*", true},
+	{http.MethodPost, "/v1/container/*/convert", "app.convert", "*", false},
+	{http.MethodGet, "/v1/container/*/terminal", "app.terminal", "*", false},
 	{http.MethodPost, "/v2/app_management/appstore", "app.source_add", "url", true},
 	{http.MethodDelete, "/v2/app_management/appstore/*", "app.source_remove", "*", false},
 	{http.MethodPut, "/v2/app_management/global/*", "app.settings", "*", false},

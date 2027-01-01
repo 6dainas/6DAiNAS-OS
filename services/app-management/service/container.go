@@ -54,7 +54,7 @@ type DockerService interface {
 	// container
 	CheckContainerHealth(id string) (bool, error)
 	CreateContainer(m model.CustomizationPostData, id string) (containerID string, err error)
-	CreateContainerShellSession(container, row, col string) (hr client2.HijackedResponse, err error)
+	CreateContainerShellSession(ctx context.Context, container string, rows, cols uint) (*ContainerShell, error)
 	DescribeContainer(ctx context.Context, name string) (*container.InspectResponse, error)
 	GetContainer(id string) (container.Summary, error)
 	GetContainerAppList(name, image, state *string) (*[]model.MyAppList, *[]model.MyAppList)
@@ -339,27 +339,51 @@ func (ds *dockerService) GetContainerAppList(name, image, state *string) (*[]mod
 	return &casaOSApps, &localApps
 }
 
-func (ds *dockerService) CreateContainerShellSession(container, row, col string) (client2.HijackedResponse, error) {
+// ContainerShell is a shell running inside a container.
+type ContainerShell struct {
+	client2.HijackedResponse
+	cli    *client2.Client
+	execID string
+}
+
+// Resize tells the programs in the shell the size of the terminal.
+func (s *ContainerShell) Resize(ctx context.Context, rows, cols uint) error {
+	_, err := s.cli.ExecResize(ctx, s.execID, client2.ExecResizeOptions{Height: rows, Width: cols})
+	return err
+}
+
+func (s *ContainerShell) Close() {
+	s.HijackedResponse.Close()
+	s.cli.Close()
+}
+
+func (ds *dockerService) CreateContainerShellSession(ctx context.Context, container string, rows, cols uint) (*ContainerShell, error) {
 	cli, err := client2.NewClientWithOpts(client2.FromEnv, client2.WithAPIVersionNegotiation())
 	if err != nil {
-		return client2.HijackedResponse{}, err
+		return nil, err
 	}
 
-	ctx := context.Background()
+	size := client2.ConsoleSize{Height: rows, Width: cols}
 	ir, err := cli.ExecCreate(ctx, container, client2.ExecCreateOptions{
 		AttachStdin:  true,
 		AttachStdout: true,
 		AttachStderr: true,
-		Env:          []string{"COLUMNS=" + col, "LINES=" + row},
+		Env:          []string{"TERM=xterm-256color"},
 		Cmd:          []string{"/bin/sh"},
 		TTY:          true,
+		ConsoleSize:  size,
 	})
 	if err != nil {
-		return client2.HijackedResponse{}, err
+		cli.Close()
+		return nil, err
 	}
 
-	attached, err := cli.ExecAttach(ctx, ir.ID, client2.ExecAttachOptions{TTY: true})
-	return attached.HijackedResponse, err
+	attached, err := cli.ExecAttach(ctx, ir.ID, client2.ExecAttachOptions{TTY: true, ConsoleSize: size})
+	if err != nil {
+		cli.Close()
+		return nil, err
+	}
+	return &ContainerShell{HijackedResponse: attached.HijackedResponse, cli: cli, execID: ir.ID}, nil
 }
 
 // 正式内容

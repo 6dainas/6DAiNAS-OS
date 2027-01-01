@@ -51,3 +51,26 @@
 .app-settings-problem ul { margin: 6px 0 0; padding-left: 18px; }
 .app-settings-actions { justify-content: flex-start; }
 .app-settings-spacer { flex: 1; }
+
+/* a shell inside a container */
+.app-terminal-dialog { width: min(900px, 100%); }
+.app-terminal-container { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-muted); font-size: var(--font-size-body-small); }
+.app-terminal-container select, .app-link-field input { height: var(--control-height-default); padding: 0 11px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--text); font: inherit; font-size: var(--font-size-body); }
+.app-terminal-container select:focus-visible, .app-link-field input:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.app-terminal-container option { background: var(--popover); color: var(--text); }
+.app-terminal-host { min-width: 0; height: min(52vh, 460px); padding: 8px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--plain-black, #07070a); }
+
+/* links to other web pages */
+.app-links { display: flex; flex-direction: column; gap: 10px; }
+.app-links > h2 { margin: 6px 0 0; color: var(--text); font-size: var(--font-size-section); font-weight: 650; }
+.app-link-card { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 12px 14px; }
+.app-link-card .app-card-title { flex: 1; }
+.app-link-card h3 { margin: 0; overflow: hidden; color: var(--text); font-size: var(--font-size-body); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.app-link-card .app-card-title p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-link-card .ui-icon-button { flex: none; width: 30px; height: 30px; }
+.app-link-field { display: grid; gap: 5px; color: var(--text-soft); font-size: var(--font-size-body-small); }
+.app-link-field input { width: 100%; }
+
+/* custom app: Compose file or docker run */
+.custom-install-source { margin-top: 14px; }
+.custom-install-notes { margin: 0; padding-left: 18px; }
