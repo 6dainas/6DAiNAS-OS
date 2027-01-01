@@ -1,0 +1,74 @@
+[
+  {
+    "id": "long-notice:disk:insert",
+    "cardType": "long-notice",
+    "renderType": "icon-text-notice",
+    "content": {
+      "titleIcon": "/src/assets/img/zima.svg",
+      "titleText": "Build data station",
+      "bodyIconWithText": {
+        "icon": "/src/assets/img/storage/disk.png",
+        "description": "For a data station with more storage capacity, it is recommended to add more hard drives."
+      },
+      "footerActions": [
+        {
+          "side": "right",
+          "style": "primary",
+          "text": "Learn more",
+          "messageBus": {
+            "key": "casaos-ui/casaos-ui:app:mircoapp_communicate",
+            "payload": "{\"action\":\"open\",\"peerType\":\"settings\",\"name\":\"icewhale_settings\",\"routerPath\":\"/storage\"}"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "long-notice:file:management",
+    "cardType": "long-notice",
+    "renderType": "icon-text-notice",
+    "content": {
+      "titleIcon": "/modules/icewhale_files/appicon.svg",
+      "titleText": "File Management",
+      "bodyIconWithText": {
+        "icon": "/modules/icewhale_files/appicon.svg",
+        "description": "Use Files to manage your data from different locations, such as your computer, phone, netdisk and server."
+      },
+      "footerActions": [
+        {
+          "side": "right",
+          "style": "primary",
+          "text": "Learn more",
+          "messageBus": {
+            "key": "casaos-ui:open_files",
+            "payload": "{\"url\": \"/modules/icewhale_files/#\"}"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "long-notice:remote:access",
+    "cardType": "long-notice",
+    "renderType": "icon-text-notice",
+    "content": {
+      "titleIcon": "/src/assets/img/zima.svg",
+      "titleText": "Remote Access",
+      "bodyIconWithText": {
+        "icon": "/src/assets/img/zima.svg",
+        "description": "Configure Remote Access to access your home cloud remotely from anywhere."
+      },
+      "footerActions": [
+        {
+          "side": "right",
+          "style": "primary",
+          "text": "Learn more",
+          "messageBus": {
+            "key": "casaos-ui/casaos-ui:app:mircoapp_communicate",
+            "payload": "{\"action\":\"open\",\"peerType\":\"settings\",\"name\":\"icewhale_settings\",\"routerPath\":\"/network\"}"
+          }
+        }
+      ]
+    }
+  }
+]
