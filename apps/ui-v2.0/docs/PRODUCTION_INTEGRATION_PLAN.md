@@ -35,6 +35,8 @@ the production UI 1.x until parity and rollback requirements are met.
 | First-run account | `POST /v1/users/register` | Implemented on the Welcome page |
 | Profile and picture | `PUT /v1/users/current`, `GET` and `PUT /v1/users/avatar` | Implemented |
 | Disks | `GET /v1/disks`, `DELETE /v1/disks` (unmount) | Implemented on Storage page with confirmation |
+| Disk health and alerts | `GET /v1/disks/health` | Implemented on Alerts page; the Storage page reads the same result from `GET /v1/disks` |
+| RAID and pool state | `GET /v1/disks/pools` | Implemented read-only on Storage page |
 | Create and format storage | `POST /v1/storage`, `PUT /v1/storage` | Implemented on Storage page with confirmation |
 | Merged storage | `GET` and `POST /v2/local_storage/merge`, `GET` and `POST /v2/local_storage/merge/init` | Implemented on Storage page |
 | Custom app install, settings and removal | `POST /v2/app_management/compose`, `GET`, `PUT` and `DELETE /v2/app_management/compose/{id}` | Implemented on Apps page |

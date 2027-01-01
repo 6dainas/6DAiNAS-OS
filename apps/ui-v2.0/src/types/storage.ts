@@ -47,6 +47,20 @@ export interface StorageDrive {
   supported: boolean
 }
 
+/** An existing mdadm array, btrfs file system on several disks or ZFS pool. */
+export interface RaidPool {
+  id: string
+  name: string
+  /** For example "mdadm · raid5". */
+  kind: string
+  state: 'healthy' | 'degraded' | 'rebuilding' | 'errors' | 'failed'
+  /** Percent of a rebuild or check, when the kernel reports it. */
+  progress?: number
+  disksTotal: number
+  disksWorking: number
+  message: string
+}
+
 export interface StorageMergeState {
   /** Whether the mergerfs endpoints are enabled on this machine. */
   enabled: boolean
@@ -63,6 +77,7 @@ export interface StorageSnapshot {
   volumes: StorageVolume[]
   drives: StorageDrive[]
   unusedDrives: StorageDrive[]
+  raidPools: RaidPool[]
   merge: StorageMergeState
   storageAvailable: boolean
   drivesAvailable: boolean

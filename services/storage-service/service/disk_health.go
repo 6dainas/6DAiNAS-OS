@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -254,13 +253,7 @@ func (h *DiskHealthMonitor) load() {
 	}
 	h.loaded = true
 	h.records = map[string]*diskRecord{}
-	data, err := os.ReadFile(h.stateFile())
-	if errors.Is(err, os.ErrNotExist) {
-		return
-	}
-	if err == nil {
-		err = json.Unmarshal(data, &h.records)
-	}
+	err := readHealthState(h.stateFile(), &h.records)
 	for key, rec := range h.records {
 		if rec == nil {
 			delete(h.records, key)
@@ -273,14 +266,7 @@ func (h *DiskHealthMonitor) load() {
 }
 
 func (h *DiskHealthMonitor) save() {
-	data, err := json.Marshal(h.records)
-	if err == nil {
-		tmp := h.stateFile() + ".tmp"
-		if err = os.WriteFile(tmp, data, 0o600); err == nil {
-			err = os.Rename(tmp, h.stateFile())
-		}
-	}
-	if err != nil {
+	if err := writeHealthState(h.stateFile(), h.records); err != nil {
 		logger.Error("disk health check: could not save the state", zap.Error(err))
 	}
 }
@@ -426,7 +412,11 @@ func readSmartNow(path string) model.SmartctlA {
 }
 
 func publishDiskHealth(ctx context.Context, properties map[string]string) error {
-	response, err := MyService.MessageBus().PublishEventWithResponse(ctx, common.ServiceName, DiskHealthEvent, properties)
+	return publishHealth(ctx, DiskHealthEvent, properties)
+}
+
+func publishHealth(ctx context.Context, event string, properties map[string]string) error {
+	response, err := MyService.MessageBus().PublishEventWithResponse(ctx, common.ServiceName, event, properties)
 	if err != nil {
 		return err
 	}

@@ -128,3 +128,20 @@ type DiskProblem struct {
 	Message  string    `json:"message"`
 	Since    time.Time `json:"since"`
 }
+
+// StoragePool is an existing mdadm array, btrfs file system on several disks
+// or ZFS pool.
+type StoragePool struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Kind  string `json:"kind"` // mdadm, btrfs or zfs
+	Level string `json:"level"`
+	State string `json:"state"` // healthy, degraded, rebuilding, errors or failed
+	// Progress of a rebuild in percent, when the kernel reports it.
+	Progress     *float64 `json:"progress,omitempty"`
+	DisksTotal   int      `json:"disks_total"`
+	DisksWorking int      `json:"disks_working"`
+	Errors       int      `json:"errors"`
+	Severity     string   `json:"severity"` // critical, warning or empty
+	Message      string   `json:"message"`
+}

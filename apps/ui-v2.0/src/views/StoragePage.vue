@@ -6,7 +6,7 @@ import { useModalFocus } from '@/composables/use-modal-focus'
 import { useStorage } from '@/composables/use-storage'
 import { appsService } from '@/services/apps'
 import { STORAGE_NAME_PATTERN, storageService } from '@/services/storage'
-import type { StorageDrive, StorageVolume } from '@/types/storage'
+import type { RaidPool, StorageDrive, StorageVolume } from '@/types/storage'
 
 type StorageTab = 'storage' | 'drives'
 type DialogState =
@@ -128,6 +128,8 @@ const summary = computed(() => {
   if (current.drivesAvailable) {
     parts.push(`${current.drives.length} ${current.drives.length === 1 ? 'drive' : 'drives'}`)
     if (current.unusedDrives.length) parts.push(`${current.unusedDrives.length} unused`)
+    const raidTrouble = current.raidPools.filter((pool) => pool.state !== 'healthy').length
+    if (raidTrouble) parts.push(`${raidTrouble} RAID ${raidTrouble === 1 ? 'pool needs' : 'pools need'} attention`)
     const damaged = current.drives.filter(isDamaged).length
     if (damaged) parts.push(`${damaged} damaged`)
     const attention = current.drives.filter((drive) => drive.healthProblem && !isDamaged(drive)).length
@@ -148,6 +150,19 @@ function healthTone(drive: StorageDrive): string {
 
 function healthMark(drive: StorageDrive): string {
   return isDamaged(drive) || drive.healthProblem ? '! ' : drive.healthy ? '✓ ' : ''
+}
+
+const raidLabels: Record<RaidPool['state'], { text: string; tone: string }> = {
+  healthy: { text: '✓ Healthy', tone: 'ok' },
+  degraded: { text: '! Degraded', tone: 'bad' },
+  rebuilding: { text: 'Rebuilding', tone: 'warn' },
+  errors: { text: '! Errors found', tone: 'warn' },
+  failed: { text: '! Failed', tone: 'bad' },
+}
+
+function raidProgress(pool: RaidPool): string {
+  if (pool.progress === undefined) return ''
+  return `${pool.state === 'rebuilding' ? 'Rebuild' : 'Check'}: ${pool.progress.toFixed(1)}% done`
 }
 
 function checkedLabel(drive: StorageDrive): string {
@@ -372,6 +387,19 @@ onMounted(() => { void refreshStorage(Boolean(snapshot.value)) })
       </section>
 
       <section v-show="activeTab === 'drives'" id="storage-panel-drives" role="tabpanel" aria-labelledby="storage-tab-drives" class="storage-panel-v2">
+        <div v-if="snapshot.raidPools.length" class="ui-card storage-drives">
+          <table class="ui-table">
+            <thead><tr><th scope="col">RAID and pools</th><th scope="col">Type</th><th scope="col">Disks working</th><th scope="col">State</th></tr></thead>
+            <tbody>
+              <tr v-for="pool in snapshot.raidPools" :key="pool.id" :data-raid="pool.name">
+                <th scope="row" data-label="Name"><span class="storage-drive-name"><Combine :size="15" aria-hidden="true" /><strong>{{ pool.name }}</strong></span></th>
+                <td data-label="Type">{{ pool.kind }}</td>
+                <td data-label="Disks working">{{ pool.disksTotal ? `${pool.disksWorking} of ${pool.disksTotal}` : 'Not reported' }}</td>
+                <td data-label="State"><div class="storage-health"><span class="ui-pill" :class="raidLabels[pool.state].tone">{{ raidLabels[pool.state].text }}</span><small v-if="raidProgress(pool)" class="storage-health-note">{{ raidProgress(pool) }}</small><small v-if="pool.message" class="storage-health-note">{{ pool.message }}</small></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <div v-if="!snapshot.drivesAvailable" class="ui-card ui-empty">
           <strong>Drive inventory unavailable</strong>
           <span>Drive health and temperature cannot be shown. Refresh to try again.</span>
