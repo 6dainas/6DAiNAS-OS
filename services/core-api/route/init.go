@@ -14,8 +14,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
-	"strings"
 	"time"
 
 	file1 "github.com/IceWhaleTech/CasaOS-Common/utils/commonfile"
@@ -23,7 +21,6 @@ import (
 	"github.com/IceWhaleTech/CasaOS/common"
 	"github.com/IceWhaleTech/CasaOS/model"
 	"github.com/IceWhaleTech/CasaOS/pkg/config"
-	"github.com/IceWhaleTech/CasaOS/pkg/samba"
 	"github.com/IceWhaleTech/CasaOS/pkg/utils/encryption"
 	"github.com/IceWhaleTech/CasaOS/pkg/utils/file"
 	v1 "github.com/IceWhaleTech/CasaOS/route/v1"
@@ -81,45 +78,7 @@ func InitNetworkMount() {
 	time.Sleep(time.Second * 10)
 	connections := service.MyService.Connections().GetConnectionsList()
 	for _, v := range connections {
-		connection := service.MyService.Connections().GetConnectionByID(fmt.Sprint(v.ID))
-		// Connections saved before hosts were checked (#22) are skipped:
-		// /mnt/<host> could point anywhere.
-		baseHostPath, err := samba.HostDir(connection.Host)
-		if err != nil {
-			logger.Error("skipping SMB connection with an invalid host", append(service.ConnectionLogFields(connection), zap.Error(err))...)
-			continue
-		}
-		directories, err := samba.GetSambaSharesList(connection.Host, connection.Port, connection.Username, connection.Password)
-		if err != nil {
-			if err := service.MyService.Connections().DeleteConnection(fmt.Sprint(connection.ID)); err != nil {
-				logger.Error("failed to delete SMB connection", append(service.ConnectionLogFields(connection), zap.Error(err))...)
-			}
-			logger.Error("mount samba err", append(service.ConnectionLogFields(connection), zap.Error(err))...)
-			continue
-		}
-
-		// Unmount what is left from the last boot. Directories are removed
-		// only when empty, never recursively: a share that failed to
-		// unmount must not have its remote files deleted.
-		if entries, err := os.ReadDir(baseHostPath); err == nil {
-			for _, entry := range entries {
-				mountPoint := filepath.Join(baseHostPath, entry.Name())
-				if err := service.MyService.Connections().UnmountSmaba(mountPoint); err != nil && service.IsMounted(mountPoint) {
-					logger.Error("failed to unmount SMB share", zap.String("path", mountPoint), zap.Error(err))
-				}
-				_ = os.Remove(mountPoint)
-			}
-		}
-
-		if err := file.IsNotExistMkDir(baseHostPath); err != nil {
-			logger.Error("failed to create SMB host directory", zap.String("path", baseHostPath), zap.Error(err))
-			continue
-		}
-		mounted := service.MyService.Connections().MountShares(connection, directories)
-		connection.Directories = strings.Join(mounted, ",")
-		if err := service.MyService.Connections().UpdateConnection(&connection); err != nil {
-			logger.Error("failed to save SMB connection", append(service.ConnectionLogFields(connection), zap.Error(err))...)
-		}
+		connectSavedShares(fmt.Sprint(v.ID))
 	}
 	err := service.MyService.Storage().CheckAndMountAll()
 	if err != nil {
@@ -128,4 +87,22 @@ func InitNetworkMount() {
 }
 func InitZerotier() {
 	v1.CheckNetwork()
+}
+
+func connectSavedShares(id string) {
+	v1.ConnectionsMu.Lock()
+	defer v1.ConnectionsMu.Unlock()
+	connection := service.MyService.Connections().GetConnectionByID(id)
+	if connection.ID == 0 {
+		return // removed in the meantime
+	}
+	// A computer that is off now stays in the list (#220): it can be
+	// connected again from the interface.
+	if err := service.MyService.Connections().Connect(&connection); err != nil {
+		logger.Error("failed to connect to SMB shares", append(service.ConnectionLogFields(connection), zap.Error(err))...)
+		return
+	}
+	if err := service.MyService.Connections().UpdateConnection(&connection); err != nil {
+		logger.Error("failed to save SMB connection", append(service.ConnectionLogFields(connection), zap.Error(err))...)
+	}
 }

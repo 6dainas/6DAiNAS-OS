@@ -17,4 +17,6 @@ type Connections struct {
 	Host       string `json:"host"`
 	Port       string `json:"port"`
 	MountPoint string `json:"mount_point"`
+	// Shares are the shared folders that are mounted now.
+	Shares []string `json:"shares"`
 }

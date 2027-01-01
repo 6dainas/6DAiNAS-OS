@@ -1,3 +1,4 @@
+import { asSentence } from '@/utils/sentence'
 import { ApiError, apiRequest } from './http'
 import type {
   CreateStorageRequest,
@@ -16,6 +17,7 @@ import type {
  *   GET    /v1/disks                    storage-service route/v1.go  GetDiskList
  *   GET    /v1/disks/pools              storage-service route/v1.go  GetStoragePools
  *   DELETE /v1/disks                    storage-service route/v1.go  DeleteDisksUmount
+ *   DELETE /v1/disks/usb                storage-service route/v1.go  DeleteDiskUSB
  *   GET    /v2/local_storage/merge      storage-service api/local_storage/openapi.yaml (route/v2/merge.go)
  *   POST   /v2/local_storage/merge
  *   GET    /v2/local_storage/merge/init
@@ -34,6 +36,7 @@ export interface StorageService {
   createStorage(request: CreateStorageRequest): Promise<void>
   formatStorage(volume: StorageVolume): Promise<void>
   removeStorage(volume: StorageVolume): Promise<void>
+  ejectDrive(drive: StorageDrive): Promise<void>
   mergeStorages(sourceUuids: string[]): Promise<void>
 }
 
@@ -354,6 +357,16 @@ export class LiveStorageService implements StorageService {
       timeoutMs: LONG_OPERATION_MS,
     })
     assertEnvelope(response, 'remove storage')
+  }
+
+  /** Unmounts every file system on a USB drive and powers it down. */
+  async ejectDrive(drive: StorageDrive): Promise<void> {
+    const response = await apiRequest<unknown>('/v1/disks/usb', {
+      method: 'DELETE',
+      body: JSON.stringify({ path: drive.path }),
+      timeoutMs: LONG_OPERATION_MS,
+    }).catch((reason: unknown) => { throw asSentence(reason) })
+    assertEnvelope(response, 'eject')
   }
 
   async mergeStorages(sourceUuids: string[]): Promise<void> {

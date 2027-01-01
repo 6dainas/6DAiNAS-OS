@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AlertTriangle, Archive, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ClipboardPaste, Code2, Copy,
   File, FileAudio, FileImage, FileText, FileVideo, Folder, FolderPlus, HardDrive, Link2, Network, Pencil, Plus, RefreshCw,
@@ -7,10 +7,15 @@ import {
 } from '@lucide/vue'
 import type { Component } from 'vue'
 import FileViewer from '@/components/FileViewer.vue'
+import { routeLocationKey } from 'vue-router'
+import NetworkShareDialog from '@/components/NetworkShareDialog.vue'
 import RecycleBinDialog from '@/components/RecycleBinDialog.vue'
 import { useFiles } from '@/composables/use-files'
 import { useModalFocus } from '@/composables/use-modal-focus'
+import { connectService } from '@/services/connect'
 import { filesService } from '@/services/files'
+import { isRemotePath } from '@/utils/remote-path'
+import type { ConnectRemoteConnection } from '@/types/connect'
 import type { FileClipboard, FileEntry, FileKind, ShareAccount } from '@/types/files'
 
 /*
@@ -88,6 +93,11 @@ const changingPassword = ref(false)
 const shareFailure = ref('')
 const nasHost = typeof window === 'undefined' ? '' : (window.location.hostname.includes(':') ? `[${window.location.hostname}]` : window.location.hostname)
 let committingRename = false
+// Shared folders of other computers (#220). /mnt/<computer> lists its folders and cannot be changed itself.
+const computers = ref<ConnectRemoteConnection[]>([])
+const connectOpen = ref(false)
+// Connect opens a computer here with ?path=. The router is optional, so the page also works on its own.
+const route = inject(routeLocationKey, null)
 
 const currentPath = computed(() => snapshot.value?.currentPath || '/DATA')
 const entries = computed(() => snapshot.value?.entries ?? [])
@@ -107,18 +117,22 @@ const visibleEntries = computed(() => entries.value
   }))
 const breadcrumb = computed(() => {
   const parts = currentPath.value.split('/').filter(Boolean)
+  if (isRemotePath(currentPath.value)) {
+    return parts.slice(1).map((name, index) => ({ name, path: `/${parts.slice(0, index + 2).join('/')}` }))
+  }
   return parts.map((name, index) => ({ name: index === 0 ? 'Home' : name, path: `/${parts.slice(0, index + 1).join('/')}` }))
 })
 const currentFolderName = computed(() => breadcrumb.value[breadcrumb.value.length - 1]?.name || 'Home')
 const canGoBack = computed(() => historyIndex.value > 0)
 const canGoForward = computed(() => historyIndex.value < history.value.length - 1)
-const canGoUp = computed(() => currentPath.value !== '/DATA')
-const canOperate = computed(() => snapshot.value?.hardenedOperationsAvailable === true)
+const canGoUp = computed(() => breadcrumb.value.length > 1)
+const atComputer = computed(() => isRemotePath(currentPath.value) && breadcrumb.value.length === 1)
+const canOperate = computed(() => snapshot.value?.hardenedOperationsAvailable === true && !atComputer.value)
 const directoryAvailable = computed(() => snapshot.value?.directoryAvailable !== false)
 const hasSelection = computed(() => selectedEntries.value.length > 0)
 const canDownload = computed(() => Boolean(singleSelection.value && !singleSelection.value.isDirectory))
 // Share works on one folder at a time.
-const shareTarget = computed(() => (singleSelection.value?.isDirectory ? singleSelection.value : null))
+const shareTarget = computed(() => (singleSelection.value?.isDirectory && !isRemotePath(singleSelection.value.path) ? singleSelection.value : null))
 const shareWindowsPath = computed(() => (shareDialog.value ? `\\\\${nasHost}\\${shareDialog.value.entry.name}` : ''))
 const shareMacPath = computed(() => (shareDialog.value ? `smb://${nasHost}/${encodeURIComponent(shareDialog.value.entry.name)}` : ''))
 const cutPaths = computed(() => new Set(clipboard.value?.type === 'move' ? clipboard.value.entries.map((entry) => entry.path) : []))
@@ -632,9 +646,22 @@ useModalFocus(shareDialogOpen, shareDialogElement, closeShareDialog, {
   initialFocus: '[data-modal-initial-focus]',
 })
 
+/** The list is extra: Files works without it. */
+async function loadComputers(): Promise<void> {
+  try { computers.value = (await connectService.getRemoteConnections()).filter((item) => item.shares.length) } catch { computers.value = [] }
+}
+
+function onComputerConnected(connection: ConnectRemoteConnection): void {
+  connectOpen.value = false
+  void loadComputers()
+  void navigate(`/mnt/${connection.host}`)
+}
+
 onMounted(() => {
   document.addEventListener('keydown', onDocumentKeydown)
-  void refreshFiles('/DATA')
+  const wanted = route?.query.path
+  void navigate(typeof wanted === 'string' && isRemotePath(wanted) ? wanted : '/DATA')
+  void loadComputers()
 })
 onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown))
 </script>
@@ -646,7 +673,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
       <h1 class="sr-only">Files · {{ currentFolderName }}</h1>
 
       <p v-for="warning in snapshot.warnings" :key="warning" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> {{ warning }}</p>
-      <p v-if="!canOperate" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> This NAS does not offer the protected file API, so files can be browsed but not changed here.</p>
+      <p v-if="!canOperate && !atComputer" class="ui-banner warn" role="status"><AlertTriangle :size="15" aria-hidden="true" /> This NAS does not offer the protected file API, so files can be browsed but not changed here.</p>
       <p v-if="failure && !deleteOpen" class="ui-banner bad" role="alert">
         <AlertTriangle :size="15" aria-hidden="true" /> <span>{{ failure }}</span>
         <button class="ui-icon-button" type="button" aria-label="Dismiss" @click="failure = ''"><X :size="14" aria-hidden="true" /></button>
@@ -734,6 +761,16 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
 
           <h2>Locations</h2>
           <a href="/ui-v2/#/storage"><Server :size="15" aria-hidden="true" /> <span>Drives and pools</span></a>
+          <h2>Other computers</h2>
+          <button
+            v-for="computer in computers"
+            :key="computer.id"
+            type="button"
+            :class="{ active: `${currentPath}/`.startsWith(`/mnt/${computer.host}/`) }"
+            :aria-current="currentPath === `/mnt/${computer.host}` ? 'location' : undefined"
+            @click="navigate(`/mnt/${computer.host}`)"
+          ><Network :size="15" aria-hidden="true" /> <span>{{ computer.host }}</span></button>
+          <button type="button" @click="connectOpen = true"><Plus :size="15" aria-hidden="true" /> <span>Connect</span></button>
           <h2>Shared</h2>
           <a href="/ui-v2/#/connect"><Network :size="15" aria-hidden="true" /> <span>Network shares</span></a>
           <!-- Shown as in the design, but not built yet: a row, not a button. -->
@@ -761,7 +798,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
           </div>
           <div v-else-if="!visibleEntries.length" class="ui-empty">
             <strong>{{ combinedQuery ? 'Nothing here matches the search' : 'This folder is empty' }}</strong>
-            <span>{{ combinedQuery ? 'Clear the search to see everything in this folder.' : 'Use New to add a folder or a file, press Upload, or drop files here.' }}</span>
+            <span>{{ combinedQuery ? 'Clear the search to see everything in this folder.' : atComputer ? 'No shared folder of this computer is connected.' : 'Use New to add a folder or a file, press Upload, or drop files here.' }}</span>
           </div>
           <table v-else-if="viewMode === 'list'" class="fm-table">
             <thead>
@@ -808,7 +845,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
                 <td>{{ formatDate(entry.modifiedAt) }}</td>
                 <td>{{ KIND_LABELS[entry.kind] }}</td>
                 <td class="fm-number">{{ entry.isDirectory ? '—' : formatBytes(entry.size) }}</td>
-                <td><span v-if="entry.shared" class="ui-pill info"><Link2 :size="12" aria-hidden="true" /> SMB share</span><span v-else class="ui-pill muted">Only this NAS</span></td>
+                <td><span v-if="entry.shared" class="ui-pill info"><Link2 :size="12" aria-hidden="true" /> SMB share</span><span v-else class="ui-pill muted">{{ isRemotePath(entry.path) ? 'Other computer' : 'Only this NAS' }}</span></td>
               </tr>
             </tbody>
           </table>
@@ -1001,5 +1038,6 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onDocumentKeydown)
         </template>
       </section>
     </div>
+    <NetworkShareDialog v-if="connectOpen" @close="connectOpen = false" @connected="onComputerConnected" />
   </main>
 </template>

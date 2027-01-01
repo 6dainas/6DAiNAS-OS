@@ -11,6 +11,7 @@ const serviceMock = vi.hoisted(() => ({
 const state = vi.hoisted(() => ({ snapshot: null as unknown as Ref<FileSnapshot>, refresh: null as unknown as ReturnType<typeof vi.fn> }))
 
 vi.mock('@/services/files', () => ({ filesService: serviceMock }))
+vi.mock('@/services/connect', () => ({ connectService: { getRemoteConnections: async () => [{ id: 1, host: '10.0.0.5', username: 'bob', shares: ['Media'] }, { id: 2, host: 'old-pc', username: 'bob', shares: [] }] } }))
 vi.mock('@/composables/use-files', async () => {
   const vue = await import('vue')
   return {
@@ -76,7 +77,7 @@ describe('FilesPage', () => {
   it('lists the places of the design beside the folders, and marks the ones not built yet', async () => {
     const wrapper = await render()
     const tree = wrapper.get('.fm-tree')
-    expect(tree.findAll('h2').map((title) => title.text())).toEqual(['This NAS', 'Locations', 'Shared', 'Deleted'])
+    expect(tree.findAll('h2').map((title) => title.text())).toEqual(['This NAS', 'Locations', 'Other computers', 'Shared', 'Deleted'])
     expect(tree.findAll('a').map((link) => [link.text(), link.attributes('href')])).toEqual([
       ['Drives and pools', '/ui-v2/#/storage'], ['Network shares', '/ui-v2/#/connect'],
     ])
@@ -437,6 +438,28 @@ describe('FilesPage', () => {
     await flushPromises()
     expect(wrapper.get('.ui-banner.bad').text()).toContain('cannot be copied or moved inside itself')
     expect(wrapper.get('.fm-clipboard').text()).toContain('1 item copied')
+    wrapper.unmount()
+  })
+
+  it('opens another computer, where its shared folders can be opened but not changed or shared', async () => {
+    const wrapper = mount(FilesPage, { attachTo: document.body })
+    await flushPromises()
+    const places = wrapper.findAll('.fm-tree button').map((item) => item.text())
+    expect(places).toContain('10.0.0.5')
+    expect(places).not.toContain('old-pc')
+    await wrapper.findAll('.fm-tree button').find((item) => item.text() === '10.0.0.5')!.trigger('click')
+    expect(state.refresh).toHaveBeenLastCalledWith('/mnt/10.0.0.5')
+
+    state.snapshot.value = makeSnapshot({ currentPath: '/mnt/10.0.0.5', entries: [entry('Media', true, '/mnt/10.0.0.5')] })
+    await flushPromises()
+    expect(wrapper.findAll('.fm-crumbs button').map((item) => item.text())).toEqual(['10.0.0.5'])
+    expect(button(wrapper, 'Upload').attributes('disabled')).toBeDefined()
+
+    state.snapshot.value = makeSnapshot({ currentPath: '/mnt/10.0.0.5/Media', entries: [entry('Films', true, '/mnt/10.0.0.5/Media')] })
+    await flushPromises()
+    await row(wrapper, 'Films').trigger('click')
+    expect(button(wrapper, 'Upload').attributes('disabled')).toBeUndefined()
+    expect(button(wrapper, 'Share').attributes('disabled')).toBeDefined()
     wrapper.unmount()
   })
 })

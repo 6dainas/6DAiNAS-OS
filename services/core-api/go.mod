@@ -25,7 +25,6 @@ require (
 	github.com/labstack/echo/v4 v4.16.3
 	github.com/maruel/natural v1.1.0
 	github.com/mileusna/useragent v1.2.1
-	github.com/moby/sys/mount v0.3.5
 	github.com/moby/sys/mountinfo v0.7.2
 	github.com/oschwald/maxminddb-golang v1.13.1
 	github.com/patrickmn/go-cache v2.1.0+incompatible

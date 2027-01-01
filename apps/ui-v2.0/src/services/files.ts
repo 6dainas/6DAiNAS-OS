@@ -1,5 +1,6 @@
 import { ApiError, apiRequest, apiUrl } from './http'
 import type { FileEntry, FileKind, FileSnapshot, FileStorage, ShareAccount, TextFile } from '@/types/files'
+import { isRemotePath } from '@/utils/remote-path'
 
 interface ApiEnvelope<T> { success?: number; message?: string; data: T }
 interface DirectoryPayload { content?: DirectoryEntryPayload[]; total?: number }
@@ -38,7 +39,7 @@ export function assertDataPath(value: string): string {
   if (segments.some((segment, index) => index > 0 && (segment === '.' || segment === '..' || segment.startsWith('.')))) {
     throw new Error('Hidden and traversal paths are not allowed.')
   }
-  if (normalized !== DATA_ROOT && !normalized.startsWith(`${DATA_ROOT}/`)) throw new Error('File Manager is restricted to /DATA.')
+  if (normalized !== DATA_ROOT && !normalized.startsWith(`${DATA_ROOT}/`) && !isRemotePath(normalized)) throw new Error('File Manager is restricted to /DATA.')
   return normalized
 }
 
@@ -79,7 +80,8 @@ function normalizeEntry(entry: DirectoryEntryPayload): FileEntry | undefined {
   const modified = entry.modified || entry.date || ''
   return {
     name: entry.name, path, isDirectory: entry.is_dir === true, size: numeric(entry.size),
-    modifiedAt: Number.isFinite(Date.parse(modified)) ? new Date(modified).toISOString() : '',
+    // Go's zero time means the server did not look.
+    modifiedAt: Number.isFinite(Date.parse(modified)) && !modified.startsWith('0001-') ? new Date(modified).toISOString() : '',
     kind: kindFor(entry.name, entry.is_dir === true), shared, shareId,
   }
 }
@@ -246,6 +248,7 @@ export class LiveFilesService {
    */
   async shareFolder(entry: FileEntry): Promise<void> {
     if (!entry.isDirectory) throw new Error('Only folders can be shared on the network.')
+    if (isRemotePath(entry.path)) throw new Error('This folder is on another computer. Share it from there.')
     if (entry.shared) throw new Error(`“${entry.name}” is already shared.`)
     let response: ApiEnvelope<unknown>
     try {
