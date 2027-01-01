@@ -109,7 +109,7 @@ begin_job() { # backup|restore
 
 # Single files that a NAS can't be restored without: the key app passwords
 # derive from (#15), the alert settings (#197), the shared folders' password.
-STATE_FILES=(app-secrets.key metrics.json user-service/alerts.json samba/credentials.json)
+STATE_FILES=(app-secrets.key metrics.json user-service/alerts.json samba/credentials.json samba/recycle-bin.json)
 
 # Dependencies first; stopped in reverse order.
 SERVICES=(6dainas-gateway 6dainas-message-bus 6dainas-user-service
