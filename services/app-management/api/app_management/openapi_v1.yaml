@@ -132,6 +132,27 @@ paths:
         "500":
           $ref: "#/components/responses/ResponseInternalServerError"
 
+  /{id}/convert:
+    post:
+      summary: Convert a single container to a compose app
+      description: |
+        Makes a compose app that uses the same folders and volumes. The old container is kept, stopped, as `<name>_old`.
+        Answers when the app runs, or with an error after the old container was put back.
+      operationId: convertContainerByID
+      tags:
+        - Container methods
+      parameters:
+        - $ref: "#/components/parameters/ContainerID"
+      responses:
+        "200":
+          $ref: "#/components/responses/ResponseOK"
+        "404":
+          $ref: "#/components/responses/ResponseNotFound"
+        "409":
+          description: The container can't be converted. The message says why.
+        "500":
+          $ref: "#/components/responses/ResponseInternalServerError"
+
   /{id}/terminal:
     get:
       summary: Get the terminal of the container app

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
-  AlertTriangle, ChevronDown, Download, ExternalLink, FileText, HeartPulse, Lightbulb, MoreHorizontal, Play, Plus, RefreshCw, RotateCw,
-  Settings, Square, Store, Trash2, X,
+  AlertTriangle, Boxes, ChevronDown, Download, ExternalLink, FileText, HeartPulse, Lightbulb, Link, MoreHorizontal, Play, Plus, RefreshCw, RotateCw,
+  Settings, Square, SquareTerminal, Store, Trash2, X,
 } from '@lucide/vue'
+import AppLinks from '@/components/AppLinks.vue'
 import AppLogo from '@/components/AppLogo.vue'
 import AppSettingsDialog from '@/components/AppSettingsDialog.vue'
+import AppTerminalDialog from '@/components/AppTerminalDialog.vue'
 import CustomAppInstallDialog from '@/components/CustomAppInstallDialog.vue'
 import { useApps } from '@/composables/use-apps'
 import { useModalFocus } from '@/composables/use-modal-focus'
@@ -27,6 +29,8 @@ type Pending =
   | { kind: 'lifecycle'; app: ManagedApp; action: AppLifecycleAction }
   | { kind: 'update'; app: ManagedApp }
   | { kind: 'uninstall'; app: ManagedApp }
+  | { kind: 'convert'; app: ManagedApp }
+  | { kind: 'removeOld'; app: ManagedApp }
 
 const ATTENTION = ['created', 'restarting', 'dead', 'unknown']
 
@@ -53,6 +57,8 @@ const logsError = ref('')
 const health = ref<Record<string, boolean | 'checking'>>({})
 const customInstallOpen = ref(false)
 const settingsApp = ref<ManagedApp | null>(null)
+const terminalApp = ref<ManagedApp | null>(null)
+const linkList = ref<InstanceType<typeof AppLinks> | null>(null)
 const tipsApp = ref<ManagedApp | null>(null)
 const tips = ref('')
 const tipsLoading = ref(false)
@@ -71,6 +77,13 @@ const manageable = (app: ManagedApp): boolean => app.canManage && !isUninstallin
 const isRunning = (app: ManagedApp): boolean => app.status === 'running'
 const isStopped = (app: ManagedApp): boolean => app.status === 'exited'
 const needsAttention = (app: ManagedApp): boolean => ATTENTION.includes(app.status)
+
+/** The app a stopped `<name>_old` container was converted to, if it is one (#224). */
+function convertedTo(app: ManagedApp): ManagedApp | undefined {
+  const name = app.kind === 'container' && !isRunning(app) ? /^(.+)_old\d*$/.exec(app.name)?.[1] : undefined
+  const id = name?.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^[_-]+/, '')
+  return id ? apps.value.find((other) => other.kind === 'compose' && other.id === id) : undefined
+}
 
 const counts = computed(() => ({
   all: apps.value.length,
@@ -180,11 +193,17 @@ async function confirmPending(): Promise<void> {
   const name = action.app.name
   const done = await run(async () => {
     if (action.kind === 'update') await appsService.updateApp(action.app.id)
+    else if (action.kind === 'convert') await appsService.convertContainer(action.app.id)
+    else if (action.kind === 'removeOld') await appsService.removeContainer(action.app.id)
     else if (action.kind === 'uninstall') await appsService.uninstall(action.app.id, deleteSettings.value)
     else await appsService.setLifecycle(action.app.id, action.action)
   }, `The action on ${name} failed.`)
   if (!done) return
   pending.value = null
+  if (action.kind === 'convert' || action.kind === 'removeOld') {
+    afterAction(action.kind === 'convert' ? `${name} is now an app.` : `${name} is being deleted.`)
+    return
+  }
   if (action.kind === 'uninstall' && !uninstalling.value.includes(action.app.id)) uninstalling.value = [...uninstalling.value, action.app.id]
   afterAction(action.kind === 'update' ? `${name} is updating.` : action.kind === 'uninstall' ? `${name} is being uninstalled.` : action.action === 'stop' ? `${name} is stopping.` : `${name} is restarting.`)
 }
@@ -194,6 +213,8 @@ const pendingCopy = computed(() => {
   if (!action) return null
   const name = action.app.name
   if (action.kind === 'update') return { title: `Update ${name}${action.app.updateVersion ? ` to ${action.app.updateVersion}` : ''}?`, body: 'The app restarts on the new version. People using it are interrupted for a moment.', confirm: 'Update', danger: false }
+  if (action.kind === 'convert') return { title: `Convert ${name} to an app?`, body: `The app uses the same folders, volumes, ports and settings. ${isRunning(action.app) ? 'People using it are interrupted for a moment. ' : ''}The old container stays on this NAS, stopped, as ${name}_old. Files it wrote outside its folders and volumes stay there and are not copied. If the app does not start, the old container is put back.`, confirm: 'Convert', danger: false }
+  if (action.kind === 'removeOld') return { title: `Delete ${name}?`, body: `Only the old container is deleted, with any files it wrote outside its folders and volumes. ${convertedTo(action.app)?.name ?? 'The app'} keeps running, with its data.`, confirm: 'Delete', danger: true }
   if (action.kind === 'uninstall') return { title: `Uninstall ${name}?`, body: 'The app, its containers, its images and its Docker volumes are removed from this NAS.', confirm: 'Uninstall', danger: true }
   if (action.action === 'stop') return { title: `Stop ${name}?`, body: 'People using it lose access until you start it again.', confirm: 'Stop', danger: false }
   return { title: `Restart ${name}?`, body: 'People using it are interrupted while it comes back.', confirm: 'Restart', danger: false }
@@ -244,6 +265,12 @@ async function showTips(app: ManagedApp): Promise<void> {
   } finally {
     tipsLoading.value = false
   }
+}
+
+function openTerminal(app: ManagedApp): void {
+  closeMenus()
+  closeLogs()
+  terminalApp.value = app
 }
 
 function closeTips(): void {
@@ -315,7 +342,8 @@ onBeforeUnmount(() => {
               <Plus :size="15" aria-hidden="true" /> Add <ChevronDown :size="14" aria-hidden="true" />
             </button>
             <div v-if="addMenuOpen" class="ui-menu ui-menu-right" role="menu" aria-label="Add">
-              <button type="button" role="menuitem" @click="closeMenus(); customInstallOpen = true"><FileText :size="15" aria-hidden="true" /> Custom app from a Compose file</button>
+              <button type="button" role="menuitem" @click="closeMenus(); customInstallOpen = true"><FileText :size="15" aria-hidden="true" /> Custom app</button>
+              <button type="button" role="menuitem" @click="closeMenus(); linkList?.add()"><Link :size="15" aria-hidden="true" /> Link to a web page</button>
             </div>
           </div>
           <a class="ui-button primary" href="/ui-v2/#/store"><Store :size="15" aria-hidden="true" /> Open App Store</a>
@@ -362,13 +390,14 @@ onBeforeUnmount(() => {
                 <span class="ui-pill" :class="stateOf(app).tone">{{ stateOf(app).mark }} {{ stateOf(app).label }}</span>
               </div>
             </div>
-            <div class="ui-menu-anchor">
+            <div v-if="app.canManage" class="ui-menu-anchor">
               <button class="ui-icon-button" type="button" aria-haspopup="menu" :aria-expanded="menuFor === app.id" :aria-label="`More for ${app.name}`" :title="`More for ${app.name}`" @click.stop="menuFor = menuFor === app.id ? null : app.id; addMenuOpen = false">
                 <MoreHorizontal :size="16" aria-hidden="true" />
               </button>
               <div v-if="menuFor === app.id" class="ui-menu ui-menu-right" role="menu" :aria-label="`More for ${app.name}`">
                 <button type="button" role="menuitem" :disabled="!manageable(app)" @click="showTips(app)"><Lightbulb :size="15" aria-hidden="true" /> Tips</button>
                 <button type="button" role="menuitem" :disabled="!manageable(app)" @click="openSettings(app)"><Settings :size="15" aria-hidden="true" /> Settings</button>
+                <button type="button" role="menuitem" :disabled="!manageable(app) || !isRunning(app)" @click="openTerminal(app)"><SquareTerminal :size="15" aria-hidden="true" /> Terminal</button>
                 <button type="button" role="menuitem" :disabled="!manageable(app) || !isRunning(app)" @click="checkHealth(app)"><HeartPulse :size="15" aria-hidden="true" /> Check health</button>
                 <button v-if="app.updateAvailable" type="button" role="menuitem" :disabled="!manageable(app)" @click="ask({ kind: 'update', app })"><RefreshCw :size="15" aria-hidden="true" /> Update{{ app.updateVersion ? ` to ${app.updateVersion}` : '' }}</button>
                 <button type="button" role="menuitem" :disabled="!manageable(app)" @click="exportCompose(app)"><Download :size="15" aria-hidden="true" /> Export Compose file</button>
@@ -381,9 +410,14 @@ onBeforeUnmount(() => {
           <p v-if="health[app.id] !== undefined" class="app-card-health" :class="{ bad: health[app.id] === false }" role="status">
             {{ health[app.id] === 'checking' ? 'Checking health…' : health[app.id] ? '✓ Health check passed' : '! Health check failed' }}
           </p>
-          <p v-if="!app.canManage" class="app-card-note">Started outside 6DAiNAS-OS, so it is shown here but cannot be managed from this page.</p>
+          <p v-if="convertedTo(app)" class="app-card-note">Kept from before {{ convertedTo(app)?.name }} became an app. Delete it once the app works as it should.</p>
+          <p v-else-if="!app.canManage" class="app-card-note">This is a single container. Convert it to an app to manage it here.</p>
 
-          <div class="app-card-actions">
+          <div v-if="!app.canManage" class="app-card-actions">
+            <button v-if="convertedTo(app)" class="ui-button" type="button" :disabled="working" @click="ask({ kind: 'removeOld', app })"><Trash2 :size="14" aria-hidden="true" /> Delete old container…</button>
+            <button v-else class="ui-button" type="button" :disabled="working" @click="ask({ kind: 'convert', app })"><Boxes :size="14" aria-hidden="true" /> Convert to an app…</button>
+          </div>
+          <div v-else class="app-card-actions">
             <a v-if="app.launchUrl && isRunning(app)" class="ui-button primary" :href="app.launchUrl" target="_blank" rel="noopener noreferrer"><ExternalLink :size="14" aria-hidden="true" /> Open</a>
             <button v-else class="ui-button" type="button" disabled :title="isRunning(app) ? `${app.name} has no address to open` : app.status === 'restarting' ? `${app.name} is restarting` : `Start ${app.name} to open it`"><ExternalLink :size="14" aria-hidden="true" /> Open</button>
             <template v-if="isRunning(app) || app.status === 'restarting'">
@@ -397,8 +431,10 @@ onBeforeUnmount(() => {
       </div>
       <div v-else class="ui-card ui-empty">
         <strong>{{ apps.length ? 'No app matches' : 'No apps yet' }}</strong>
-        <span>{{ apps.length ? 'Try another filter, or clear the search.' : 'Install one from the App Store, or add your own from a Compose file.' }}</span>
+        <span>{{ apps.length ? 'Try another filter, or clear the search.' : 'Install one from the App Store, or add your own from the Add menu.' }}</span>
       </div>
+
+      <AppLinks ref="linkList" :shown="filter === 'all'" :terms="terms" />
     </div>
     <div v-else-if="error" class="ui-state" role="alert">
       <AlertTriangle :size="30" aria-hidden="true" />
@@ -434,6 +470,7 @@ onBeforeUnmount(() => {
         <p v-else-if="logsError" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> {{ logsError }}</p>
         <pre v-else class="apps-logs" tabindex="0">{{ logs }}</pre>
         <div class="ui-dialog-actions">
+          <button v-if="isRunning(logApp)" class="ui-button" type="button" @click="openTerminal(logApp)"><SquareTerminal :size="14" aria-hidden="true" /> Terminal</button>
           <button class="ui-button" type="button" :disabled="logsLoading" @click="showLogs(logApp)"><RefreshCw :size="14" aria-hidden="true" /> Reload</button>
           <button class="ui-button primary" type="button" @click="closeLogs">Close</button>
         </div>
@@ -453,6 +490,8 @@ onBeforeUnmount(() => {
     </div>
 
     <AppSettingsDialog :app="settingsApp" @close="settingsApp = null" @saved="onSettingsSaved" @update="(app) => ask({ kind: 'update', app })" @uninstall="(app) => ask({ kind: 'uninstall', app })" />
+
+    <AppTerminalDialog :app="terminalApp" @close="terminalApp = null" />
 
     <CustomAppInstallDialog :open="customInstallOpen" @close="customInstallOpen = false" @installed="onCustomInstalled" />
   </main>

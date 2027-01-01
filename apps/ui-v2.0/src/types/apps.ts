@@ -17,6 +17,14 @@ export interface ManagedApp {
   canManage: boolean
 }
 
+/** One container of an app, as the terminal offers it. */
+export interface AppContainer {
+  id: string
+  service: string
+  running: boolean
+  main: boolean
+}
+
 export interface AppsSnapshot {
   source: 'live'
   refreshedAt: string
