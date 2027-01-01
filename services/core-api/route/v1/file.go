@@ -759,6 +759,10 @@ func PutFileContent(ctx echo.Context) error {
 // @Success 200 {string} string "ok"
 // @Router /file/image [get]
 func GetFileImage(ctx echo.Context) error {
+	// The session cookie opens this address directly, and the file can be
+	// anything. As a page of its own it gets no scripts and no access to the
+	// session (#219); this changes nothing for an <img>.
+	ctx.Response().Header().Set(echo.HeaderContentSecurityPolicy, "default-src 'none'; style-src 'unsafe-inline'; sandbox")
 	t := ctx.QueryParam("type")
 	path, err := fileaccess.Path(ctx.QueryParam("path"))
 	if err != nil {

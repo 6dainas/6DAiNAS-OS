@@ -40,3 +40,5 @@ export interface ShareAccount {
   username: string
   password: string
 }
+
+export interface TextFile { content: string; version: string }

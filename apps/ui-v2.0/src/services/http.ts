@@ -36,6 +36,10 @@ function apiBaseUrl(): string {
   return (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 }
 
+export function apiUrl(path: string): string {
+  return `${apiBaseUrl()}${path}`
+}
+
 function language(): string {
   return (localStorage.getItem('lang') || navigator.language || 'en-US').toLowerCase().replace('-', '_')
 }

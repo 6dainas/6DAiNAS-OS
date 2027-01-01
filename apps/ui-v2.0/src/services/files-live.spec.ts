@@ -3,13 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const apiRequestMock = vi.hoisted(() => vi.fn())
 
 vi.mock('./http', () => ({
+  apiUrl: (path: string) => path,
   apiRequest: apiRequestMock,
   ApiError: class ApiError extends Error {
     constructor(message: string, public status: number, public payload?: unknown) { super(message) }
   },
 }))
 
-import { LiveFilesService, assertDataPath, joinDataPath, uploadTimeoutMs, validEntryName } from './files'
+import { LiveFilesService, assertDataPath, joinDataPath, mediaUrl, uploadTimeoutMs, validEntryName } from './files'
 
 describe('LiveFilesService', () => {
   beforeEach(() => {
@@ -105,6 +106,21 @@ describe('LiveFilesService', () => {
     apiRequestMock.mockResolvedValueOnce(new Blob(['hello']))
     await service.download([{ name: 'hello.txt', path: '/DATA/hello.txt', isDirectory: false, size: 5, modifiedAt: '', kind: 'document', shared: false }])
     expect(apiRequestMock).toHaveBeenLastCalledWith('/v1/file-manager/download?path=%2FDATA%2Fhello.txt', expect.objectContaining({ responseType: 'blob' }))
+  })
+
+  it('reads and saves text with its version, and only builds media addresses inside /DATA', async () => {
+    const service = new LiveFilesService()
+    const entry = { name: 'a b.txt', path: '/DATA/a b.txt', isDirectory: false, size: 5, modifiedAt: '', kind: 'document' as const, shared: false }
+    apiRequestMock.mockResolvedValueOnce({ success: 200, data: { content: 'hi', version: 'v1' } })
+    expect(await service.readText(entry)).toEqual({ content: 'hi', version: 'v1' })
+    expect(apiRequestMock).toHaveBeenLastCalledWith('/v1/file-manager/content?path=%2FDATA%2Fa%20b.txt')
+    apiRequestMock.mockResolvedValueOnce({ success: 200, data: { version: 'v2' } })
+    expect(await service.saveText(entry, 'new', 'v1')).toBe('v2')
+    expect(apiRequestMock).toHaveBeenLastCalledWith('/v1/file-manager/content', expect.objectContaining({
+      method: 'PUT', body: JSON.stringify({ path: '/DATA/a b.txt', content: 'new', version: 'v1' }),
+    }))
+    expect(mediaUrl(entry)).toBe('/v3/file?path=%2FDATA%2Fa%20b.txt')
+    expect(() => mediaUrl({ ...entry, path: '/etc/passwd' })).toThrow()
   })
 
   it('creates an empty file through the non-overwriting upload', async () => {

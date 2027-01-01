@@ -68,6 +68,7 @@ the production UI 1.x until parity and rollback requirements are met.
 | File Manager rename | `PUT /v1/file-manager/name` | Source implemented; root, hidden and shared-path safeguards enforced |
 | File Manager copy / move | `POST /v1/file-manager/operate` | Source implemented; no overwrite, traversal or symlink following |
 | File Manager permanent delete | `POST /v1/file-manager/permanent-delete` | Source implemented with exact confirmation phrase; no fictional trash |
+| File Manager open / edit | `GET` and `PUT /v1/file-manager/content`, `GET /v3/file` for pictures, video and sound | Text up to 2 MB, saved only from the version that was opened; file content never runs with the NAS session (`src/utils/isolated-page.ts`) |
 | File Manager upload / download | `POST /v1/file-manager/upload`, `GET /v1/file-manager/download` | Source implemented with size, path and file-type checks |
 | File trash, history, secure links, cloud drives and cross-device sync | No server contracts yet | Gated on File Manager page |
 

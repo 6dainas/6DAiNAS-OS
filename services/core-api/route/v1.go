@@ -159,6 +159,8 @@ func InitV1Router() http.Handler {
 			v1FileManagerGroup.POST("/permanent-delete", v1.PostFileManagerPermanentDelete)
 			v1FileManagerGroup.POST("/upload", v1.PostFileManagerUpload)
 			v1FileManagerGroup.GET("/download", v1.GetFileManagerDownload)
+			v1FileManagerGroup.GET("/content", v1.GetFileManagerContent)
+			v1FileManagerGroup.PUT("/content", v1.PutFileManagerContent)
 		}
 		v1CloudGroup := v1Group.Group("/cloud")
 		v1CloudGroup.Use()
