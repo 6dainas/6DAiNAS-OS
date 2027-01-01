@@ -162,6 +162,7 @@ func main() {
 
 	go sendStorageStats()
 	go service.DiskHealth.Run(ctx)
+	go service.PoolHealth.Run(ctx)
 
 	crontab := cron.New(cron.WithSeconds())
 	if _, err := crontab.AddFunc("@every 5s", sendStorageStats); err != nil {
@@ -243,6 +244,7 @@ func RegMsg(ctx context.Context, _ string) error {
 	events = append(events, message_bus.EventType{Name: common.ServiceName + ":merge_status", SourceID: common.ServiceName, PropertyTypeList: []message_bus.PropertyType{}})
 	events = append(events, message_bus.EventType{Name: common.ServiceName + ":storage_status", SourceID: common.ServiceName, PropertyTypeList: []message_bus.PropertyType{}})
 	events = append(events, message_bus.EventType{Name: service.DiskHealthEvent, SourceID: common.ServiceName, PropertyTypeList: []message_bus.PropertyType{}})
+	events = append(events, message_bus.EventType{Name: service.PoolHealthEvent, SourceID: common.ServiceName, PropertyTypeList: []message_bus.PropertyType{}})
 	for _, eventTypesByAction := range common.EventTypes {
 		events = append(events, lo.Values(eventTypesByAction)...)
 	}

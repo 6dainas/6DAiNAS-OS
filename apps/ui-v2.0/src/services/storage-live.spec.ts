@@ -58,6 +58,7 @@ function respond(overrides: Record<string, unknown> = {}) {
     const responses: Record<string, unknown> = {
       '/v1/storage?system=show': storageList,
       '/v1/disks': diskList,
+      '/v1/disks/pools': { success: 200, data: [{ id: 'pool-health:mdadm:md0', name: 'md0', kind: 'mdadm', level: 'raid5', state: 'rebuilding', progress: 25, disks_total: 3, disks_working: 2, message: 'Copying.' }, { id: 'x', state: 'new-state' }] },
       '/v2/local_storage/merge?mount_point=%2FDATA': { message: 'ok', data: [{ mount_point: '/DATA', fstype: 'fuse.mergerfs', source_volume_uuids: ['gone-uuid'] }] },
       ...overrides,
     }
@@ -83,6 +84,7 @@ describe('LiveStorageService', () => {
 
     expect(snapshot.storageAvailable).toBe(true)
     expect(snapshot.drivesAvailable).toBe(true)
+    expect(snapshot.raidPools).toEqual([{ id: 'pool-health:mdadm:md0', name: 'md0', kind: 'mdadm · raid5', state: 'rebuilding', progress: 25, disksTotal: 3, disksWorking: 2, message: 'Copying.' }])
     expect(snapshot.volumes.map((item) => item.name)).toEqual(['System', 'Storage1'])
     expect(snapshot.volumes[0]).toMatchObject({ isSystem: true, fsType: 'ext4', mountPoint: '/' })
     expect(snapshot.volumes[1]).toMatchObject({
