@@ -196,6 +196,12 @@ if [[ "$url" == "$MOCK_DBIP_METADATA_URL" ]]; then
 <a href='$MOCK_DBIP_URL'>Download IP to City Lite MMDB</a>
 EOF
 else
+    # Like download.db-ip.com, serve only the file the page lists: any other
+    # month's URL is a 404.
+    if [[ -n "${MOCK_DBIP_STRICT:-}" && "$url" != "$MOCK_DBIP_URL" ]]; then
+        printf 'curl: (22) The requested URL returned error: 404\n' >&2
+        exit 22
+    fi
     cp -- "$MOCK_DBIP_GZIP" "$output"
 fi
 MOCK
@@ -449,6 +455,52 @@ assert_contains "$rollback_fixture/output" 'Rollback complete'
 for unit in suricata.service fail2ban.service; do
     [[ ! -e "$rollback_fixture/state/$unit.runtime-mask" ]] || fail "$unit runtime mask survived rollback"
 done
+
+# Month rollover: on 1 January DB-IP still serves December's file. The
+# provisioner must take the month the official page lists instead of
+# requesting the unpublished current month (which 404s).
+rollover="$test_root/rollover"
+make_fixture "$rollover"
+run_provisioner "$rollover" \
+    SIXDAINAS_SECURITY_TEST_DBIP_URL= \
+    SIXDAINAS_SECURITY_TEST_UTC_DATE=2027-01-01 \
+    SIXDAINAS_SECURITY_TEST_DBIP_URL_PREFIX=https://download.db-ip.invalid/dbip-city-lite- \
+    MOCK_DBIP_URL=https://download.db-ip.invalid/dbip-city-lite-2026-12.mmdb.gz \
+    MOCK_DBIP_STRICT=1 \
+    >"$rollover/output" 2>&1 || { cat "$rollover/output" >&2; fail 'month rollover did not fall back to the published month'; }
+assert_contains "$rollover/output" 'DB-IP has not published 2027-01 yet; using 2026-12\.'
+assert_contains "$rollover/commands.log" '^curl .*dbip-city-lite-2026-12\.mmdb\.gz$'
+assert_not_contains "$rollover/commands.log" 'dbip-city-lite-2027-01'
+assert_contains "$rollover/root/var/lib/6dainas-os/security/provision-state.env" '^DBIP_MONTH=2026-12$'
+
+# When the page already lists the current month, that month is used.
+current="$test_root/current-month"
+make_fixture "$current"
+run_provisioner "$current" \
+    SIXDAINAS_SECURITY_TEST_DBIP_URL= \
+    SIXDAINAS_SECURITY_TEST_UTC_DATE=2027-01-15 \
+    SIXDAINAS_SECURITY_TEST_DBIP_URL_PREFIX=https://download.db-ip.invalid/dbip-city-lite- \
+    MOCK_DBIP_URL=https://download.db-ip.invalid/dbip-city-lite-2027-01.mmdb.gz \
+    MOCK_DBIP_STRICT=1 \
+    >"$current/output" 2>&1 || { cat "$current/output" >&2; fail 'current-month DB-IP download failed'; }
+assert_not_contains "$current/output" 'has not published'
+assert_contains "$current/root/var/lib/6dainas-os/security/provision-state.env" '^DBIP_MONTH=2027-01$'
+
+# A page that lists neither month fails cleanly, before any download.
+stale="$test_root/stale-month"
+make_fixture "$stale"
+if run_provisioner "$stale" \
+    SIXDAINAS_SECURITY_TEST_DBIP_URL= \
+    SIXDAINAS_SECURITY_TEST_UTC_DATE=2027-03-02 \
+    SIXDAINAS_SECURITY_TEST_DBIP_URL_PREFIX=https://download.db-ip.invalid/dbip-city-lite- \
+    MOCK_DBIP_URL=https://download.db-ip.invalid/dbip-city-lite-2026-12.mmdb.gz \
+    MOCK_DBIP_STRICT=1 \
+    >"$stale/output" 2>&1; then
+    fail 'a stale DB-IP page was accepted'
+fi
+assert_contains "$stale/output" 'publishes no City Lite file for 2027-03 or 2027-02'
+assert_not_contains "$stale/commands.log" '^curl .*\.mmdb\.gz$'
+assert_contains "$stale/output" 'Rollback complete'
 
 # A failed first install (sensors not installed before the transaction)
 # leaves both sensors persistently masked and stopped, with no stray runtime

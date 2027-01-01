@@ -35,6 +35,14 @@ interface StorageGroup {
   children?: StorageVolume[]
 }
 
+interface DiskProblem {
+  id?: string
+  severity?: string
+  title?: string
+  message?: string
+  since?: string
+}
+
 interface AppGridItem {
   name?: string
   status?: string
@@ -79,7 +87,9 @@ function humanize(value: string): string {
   return last.replace(/[-_]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
 }
 
-function eventSeverity(name: string): AlertSeverity {
+/** Alerts in the shared format (services/user-service/service/alerts) say how severe they are. */
+function eventSeverity(name: string, stated?: string): AlertSeverity {
+  if (stated === 'critical' || stated === 'warning') return stated
   if (/error|fail|critical|removed|unhealthy/i.test(name)) return 'critical'
   if (/warning|degraded|raid/i.test(name)) return 'warning'
   return 'info'
@@ -109,7 +119,7 @@ function eventTitle(event: StoredEvent, propertyMap: Record<string, string>): st
       return parsed.en_us || parsed.en_US || Object.values(parsed).find(Boolean) || humanize(event.name || 'Event')
     } catch { /* fall through */ }
   }
-  return title || propertyMap['app:name'] || propertyMap['docker:container:name'] || humanize(event.name || 'System event')
+  return title || propertyMap.title || propertyMap['app:name'] || propertyMap['docker:container:name'] || humanize(event.name || 'System event')
 }
 
 function eventMessage(event: StoredEvent, propertyMap: Record<string, string>): string {
@@ -145,6 +155,7 @@ export class LiveAlertsService implements AlertsService {
       apiRequest<ApiEnvelope<StorageGroup[]>>('/v1/storage?system=show'),
       apiRequest<{ data?: AppGridItem[] }>('/v2/app_management/web/appgrid'),
       apiRequest<{ data?: UpgradableApp[] }>('/v2/app_management/apps/upgradable'),
+      apiRequest<ApiEnvelope<DiskProblem[] | null>>('/v1/disks/health'),
     ] as const)
 
     const warnings: string[] = []
@@ -152,6 +163,7 @@ export class LiveAlertsService implements AlertsService {
       storedEvents: results[0].status === 'fulfilled',
       systemMetrics: results[1].status === 'fulfilled',
       storageMetrics: results[2].status === 'fulfilled',
+      diskHealth: results[5].status === 'fulfilled',
       applicationStates: results[3].status === 'fulfilled',
       applicationUpdates: results[4].status === 'fulfilled',
     }
@@ -160,6 +172,8 @@ export class LiveAlertsService implements AlertsService {
     const storageGroups = unwrap(results[2], 'Storage metrics', warnings, { data: [] }).data ?? []
     const apps = unwrap(results[3], 'Application states', warnings, { data: [] }).data ?? []
     const updates = unwrap(results[4], 'Application updates', warnings, { data: [] }).data ?? []
+
+    const diskProblems = unwrap(results[5], 'Disk health', warnings, { data: [] }).data ?? []
 
     const storedAlerts: SystemAlert[] = events.map((event, index) => {
       const propertyMap = properties(event.properties)
@@ -170,7 +184,7 @@ export class LiveAlertsService implements AlertsService {
         id,
         title: eventTitle(event, propertyMap),
         message: eventMessage(event, propertyMap),
-        severity: eventSeverity(name),
+        severity: eventSeverity(name, propertyMap.severity),
         category: eventCategory(source, name),
         timestamp: eventTimestamp(event.timestamp),
         source: 'stored-event',
@@ -207,9 +221,16 @@ export class LiveAlertsService implements AlertsService {
       severity: storagePercent >= 90 ? 'critical' : 'warning', category: 'storage', timestamp,
       source: 'derived-current', dismissible: false,
     })
-    if (availability.systemMetrics && utilization.sys_disk?.health === false) derived.push({
-      id: 'current-system-disk-health', title: 'System disk health warning',
-      message: 'The system disk health endpoint is reporting an unhealthy state.',
+    for (const problem of diskProblems) derived.push({
+      id: problem.id || 'disk-health', title: problem.title || 'Disk needs attention',
+      message: problem.message || 'The scheduled health check found a problem with a disk.',
+      severity: problem.severity === 'critical' ? 'critical' : 'warning', category: 'storage',
+      timestamp: eventTimestamp(problem.since), source: 'derived-current', dismissible: false,
+    })
+    // The same failure without details: only when the check has not named the disk.
+    if (availability.systemMetrics && utilization.sys_disk?.health === false && !diskProblems.length) derived.push({
+      id: 'current-system-disk-health', title: 'Disk health warning',
+      message: 'A disk reports that it is failing. See Storage, Drives and health.',
       severity: 'critical', category: 'storage', timestamp, source: 'derived-current', dismissible: false,
     })
 

@@ -35,6 +35,10 @@ export interface StorageDrive {
   /** Bus reported by lsblk (sata, nvme, usb…), when a mounted volume exposes it. */
   interface: string
   healthy?: boolean
+  /** What the scheduled health check found, if anything. */
+  healthProblem?: { severity: 'critical' | 'warning'; message: string }
+  /** ISO time of the last scheduled health check. */
+  healthCheckedAt?: string
   temperatureC?: number
   partitions: number
   isSystem: boolean

@@ -20,7 +20,7 @@ const event = (id: string, title: string, timestamp: string, source: SystemAlert
 
 const alerts = (list: SystemAlert[], storedEvents = true): AlertsSnapshot => ({
   source: 'live', refreshedAt: new Date().toISOString(), warnings: [],
-  availability: { storedEvents, systemMetrics: true, storageMetrics: true, applicationStates: true, applicationUpdates: true },
+  availability: { storedEvents, systemMetrics: true, storageMetrics: true, diskHealth: true, applicationStates: true, applicationUpdates: true },
   countsComplete: storedEvents, alerts: list, criticalCount: 0, warningCount: 0, infoCount: list.length, storedEventCount: list.length,
 })
 
