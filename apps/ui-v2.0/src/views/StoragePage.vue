@@ -445,6 +445,7 @@ onMounted(() => { void refreshStorage(Boolean(snapshot.value)) })
 
         <template v-else>
           <p id="storage-dialog-description">Checked storages are pooled into {{ merge?.mountPoint || '/DATA' }} with mergerfs. Running apps are stopped during the merge and started again afterwards.</p>
+          <div class="ui-banner warn" role="note"><AlertTriangle :size="15" aria-hidden="true" /> <span>A pool is not a backup. Each file is on one disk only, so when a disk fails, the files on it are gone.</span></div>
           <fieldset class="storage-choice" :disabled="operating">
             <legend class="sr-only">Storages to merge</legend>
             <label v-for="volume in mergeEligible" :key="volume.uuid"><input v-model="mergeSelection" type="checkbox" :value="volume.uuid" :data-modal-initial-focus="volume === mergeEligible[0] || undefined"> <span><strong>{{ volume.name }}</strong><small>{{ formatBytes(volume.used) }} / {{ formatBytes(volume.size) }}</small></span></label>
