@@ -170,7 +170,7 @@ func (d *diskService) SmartCTL(path string) model.SmartctlA {
 	}
 	var m model.SmartctlA
 	buf := command.ExecSmartCTLByPath(path)
-	if buf == nil {
+	if len(buf) == 0 {
 		if err := Cache.Add(key, m, time.Minute*10); err != nil {
 			// logger.Error("failed to add cache", zap.Error(err), zap.String("key", key))
 		}

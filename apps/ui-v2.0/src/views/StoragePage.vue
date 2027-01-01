@@ -128,18 +128,31 @@ const summary = computed(() => {
   if (current.drivesAvailable) {
     parts.push(`${current.drives.length} ${current.drives.length === 1 ? 'drive' : 'drives'}`)
     if (current.unusedDrives.length) parts.push(`${current.unusedDrives.length} unused`)
-    const damaged = current.drives.filter((drive) => drive.healthy === false).length
+    const damaged = current.drives.filter(isDamaged).length
     if (damaged) parts.push(`${damaged} damaged`)
+    const attention = current.drives.filter((drive) => drive.healthProblem && !isDamaged(drive)).length
+    if (attention) parts.push(`${attention} ${attention === 1 ? 'needs' : 'need'} attention`)
   }
   return parts.join(' · ') || 'Pools, drives and their health'
 })
 
+function isDamaged(drive: StorageDrive): boolean {
+  return drive.healthy === false || drive.healthProblem?.severity === 'critical'
+}
+
 function healthTone(drive: StorageDrive): string {
-  return drive.healthy === undefined ? 'muted' : drive.healthy ? 'ok' : 'bad'
+  if (isDamaged(drive)) return 'bad'
+  if (drive.healthProblem) return 'warn'
+  return drive.healthy ? 'ok' : 'muted'
 }
 
 function healthMark(drive: StorageDrive): string {
-  return drive.healthy === undefined ? '' : drive.healthy ? '✓ ' : '! '
+  return isDamaged(drive) || drive.healthProblem ? '! ' : drive.healthy ? '✓ ' : ''
+}
+
+function checkedLabel(drive: StorageDrive): string {
+  const time = Date.parse(drive.healthCheckedAt ?? '')
+  return Number.isFinite(time) ? `Checked ${new Date(time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` : ''
 }
 
 function temperatureLabel(drive: StorageDrive): string {
@@ -148,7 +161,9 @@ function temperatureLabel(drive: StorageDrive): string {
 }
 
 function healthLabel(drive: StorageDrive): string {
-  return drive.healthy === undefined ? 'Not reported' : drive.healthy ? 'Healthy' : 'Damaged'
+  if (isDamaged(drive)) return 'Damaged'
+  if (drive.healthProblem) return 'Needs attention'
+  return drive.healthy ? 'Healthy' : 'Not reported'
 }
 
 function driveStatus(drive: StorageDrive): string {
@@ -375,7 +390,7 @@ onMounted(() => { void refreshStorage(Boolean(snapshot.value)) })
                   <th scope="row" data-label="Drive"><span class="storage-drive-name"><HardDrive :size="15" aria-hidden="true" /><span><strong>{{ drive.model }}</strong><code>{{ drive.path }}</code></span></span></th>
                   <td data-label="Type">{{ driveInterface(drive) }}</td>
                   <td data-label="Size">{{ formatBytes(drive.size) }}</td>
-                  <td data-label="Health (SMART)"><span class="ui-pill" :class="healthTone(drive)">{{ healthMark(drive) }}{{ healthLabel(drive) }}</span></td>
+                  <td data-label="Health (SMART)"><div class="storage-health"><span class="ui-pill" :class="healthTone(drive)">{{ healthMark(drive) }}{{ healthLabel(drive) }}</span><small v-if="drive.healthProblem" class="storage-health-note">{{ drive.healthProblem.message }}</small><small v-if="checkedLabel(drive)" class="storage-health-note muted">{{ checkedLabel(drive) }}</small></div></td>
                   <td data-label="Temperature">{{ temperatureLabel(drive) }}</td>
                   <td data-label="Status"><span class="ui-pill" :class="drive.unused ? 'info' : 'muted'">{{ driveStatus(drive) }}</span></td>
                 </tr>

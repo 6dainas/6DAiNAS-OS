@@ -123,6 +123,11 @@ export function parseStorageList(payload: unknown, mergeSources: string[] = []):
   return { volumes, interfaces, ignored }
 }
 
+function parseHealthProblem(value: unknown): StorageDrive['healthProblem'] {
+  if (!isRecord(value) || !text(value.message)) return undefined
+  return { severity: value.severity === 'critical' ? 'critical' : 'warning', message: text(value.message) }
+}
+
 function parseDrive(value: unknown, unused: boolean, interfaces: Map<string, string>): StorageDrive | undefined {
   if (!isRecord(value)) return undefined
   const path = text(value.path)
@@ -143,6 +148,8 @@ function parseDrive(value: unknown, unused: boolean, interfaces: Map<string, str
     diskType: diskType || 'Unknown',
     interface: bus ? bus.toUpperCase() : '',
     healthy: health === 'true' ? true : health === 'false' ? false : undefined,
+    healthProblem: parseHealthProblem(value.health_problem),
+    healthCheckedAt: text(value.health_checked_at) || undefined,
     temperatureC: temperature > 0 ? temperature : undefined,
     partitions: Math.round(bytes(value.children_number)),
     isSystem: model === 'System',
