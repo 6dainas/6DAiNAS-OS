@@ -122,6 +122,8 @@ var auditRoutes = []auditRoute{
 	{http.MethodPost, "/v1/samba/shares", "share.create", "path", false},
 	{http.MethodDelete, "/v1/samba/shares/*", "share.delete", "*", false},
 	{http.MethodPut, "/v1/samba/credentials", "share.password", "", false},
+	{http.MethodPut, "/v1/samba/recycle-bin", "share.recycle_bin", "", false},
+	{http.MethodPost, "/v1/samba/recycle-bin/delete", "share.recycle_delete", "", false},
 	{http.MethodPost, "/v1/samba/connections", "storage.network_add", "host", false},
 	{http.MethodDelete, "/v1/samba/connections/*", "storage.network_remove", "*", false},
 

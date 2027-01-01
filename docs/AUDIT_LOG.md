@@ -14,7 +14,7 @@ and the result:
 | Failed | The action was tried and did not work. This includes a wrong password. |
 
 Recorded: sign-ins, account and role changes, invitations, signing others out,
-shares and network folders, storage
+shares, the recycle bin and network folders, storage
 changes, app installs, updates, settings and removals, system updates,
 restart, shutdown, the web port, alert delivery and opening the terminal. Changes to single
 files are not recorded.

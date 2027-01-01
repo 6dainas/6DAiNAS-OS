@@ -17,6 +17,8 @@ const ACTIONS: Record<string, string> = {
   'share.create': 'Share folder',
   'share.delete': 'Stop sharing folder',
   'share.password': 'Change share password',
+  'share.recycle_bin': 'Change recycle bin settings',
+  'share.recycle_delete': 'Delete files from recycle bin',
   'storage.network_add': 'Connect network folder',
   'storage.network_remove': 'Disconnect network folder',
   'storage.cloud_add': 'Connect cloud drive',
