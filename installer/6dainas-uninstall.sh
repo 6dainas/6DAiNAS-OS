@@ -121,11 +121,36 @@ rm -f /usr/bin/6dainas-uninstall /usr/local/bin/6dainas-uninstall
 rm -f /usr/lib/tmpfiles.d/6dainas-os.conf /etc/tmpfiles.d/6dainas-os.conf
 rm -f /usr/lib/sysusers.d/6dainas-os.conf
 
+# Before the pool below is unmounted, so that it covers every disk in it.
+if ${purge_app_data}; then
+  rm -rf /DATA/AppData
+fi
 if ${purge_data}; then
-  rm -rf /etc/6dainas-os /var/lib/6dainas-os /var/log/6dainas-os \
+  # With a storage pool (#201), the files of /DATA on the system disk are in
+  # /var/lib/6dainas-os/files. They are user data: put them back in /DATA.
+  # Files on the pool's other disks stay on those disks.
+  readonly pool_files=/var/lib/6dainas-os/files
+  rmdir "${pool_files}" 2>/dev/null || true # empty: nothing to keep
+  if [[ -d ${pool_files} ]]; then
+    if [[ $(findmnt -n -o FSTYPE /DATA 2>/dev/null || true) == fuse.mergerfs ]]; then
+      umount /DATA 2>/dev/null || true
+    fi
+    rmdir /DATA 2>/dev/null || true
+    if [[ ! -e /DATA ]] && mv -T "${pool_files}" /DATA; then
+      printf 'The storage pool was taken apart. Files on its other disks are still on those disks.\n'
+    else
+      printf 'Your files from /DATA were kept in %s.\n' "${pool_files}"
+    fi
+  fi
+  rm -rf /etc/6dainas-os /var/log/6dainas-os \
          /var/run/6dainas-os /run/6dainas-os /usr/share/6dainas-os \
          /etc/casaos /var/lib/casaos /var/log/casaos /var/run/casaos \
          /usr/share/casaos
+  if [[ -d ${pool_files} ]]; then
+    find /var/lib/6dainas-os -mindepth 1 -maxdepth 1 ! -name files -exec rm -rf {} +
+  else
+    rm -rf /var/lib/6dainas-os
+  fi
   # The service accounts own files only in the trees removed above (#24).
   for account in 6dainas-gateway 6dainas-message-bus 6dainas-user-service; do
     if id -u "${account}" >/dev/null 2>&1; then
@@ -135,9 +160,6 @@ if ${purge_data}; then
   if getent group 6dainas >/dev/null 2>&1; then
     groupdel 6dainas >/dev/null 2>&1 || printf 'Could not remove the group 6dainas.\n'
   fi
-fi
-if ${purge_app_data}; then
-  rm -rf /DATA/AppData
 fi
 
 printf '6DAiNAS-OS has been removed. Docker and user data were %s.\n' \

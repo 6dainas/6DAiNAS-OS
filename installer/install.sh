@@ -949,6 +949,25 @@ Check_Dependency_Installation() {
     done
 }
 
+# Installs mergerfs, which joins disks into one storage pool (#201), from the
+# distribution's packages. Pools are optional: without it everything else
+# works, so a failure is only reported.
+Install_Mergerfs() {
+    local apt=(env DEBIAN_FRONTEND=noninteractive apt-get -y -q -o DPkg::Lock::Timeout=60)
+    ${sudo_cmd} which mount.mergerfs >/dev/null 2>&1 && return 0
+    Show 2 "Installing mergerfs for storage pools..."
+    if command -v apt-get >/dev/null 2>&1; then
+        ${sudo_cmd} "${apt[@]}" install mergerfs \
+            || { ${sudo_cmd} "${apt[@]}" update && ${sudo_cmd} "${apt[@]}" install mergerfs; } \
+            || true
+    fi
+    if ${sudo_cmd} which mount.mergerfs >/dev/null 2>&1; then
+        Show 0 "mergerfs installed."
+    else
+        Show 3 "mergerfs could not be installed, so storage pools are unavailable. Install the mergerfs package to use them."
+    fi
+}
+
 # Check Docker running
 Check_Docker_Running() {
     for ((i = 1; i <= 3; i++)); do
@@ -1477,6 +1496,7 @@ Check_Disk
 Update_Package_Resource
 Install_Depends
 Check_Dependency_Installation
+Install_Mergerfs
 
 # Step 6: Check And Install Docker
 Check_Docker_Install

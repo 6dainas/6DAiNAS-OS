@@ -66,6 +66,13 @@
 			</div>
 			{{ $t('At least one extra hard drive is needed for this feature.') }}
 		</div>
+		<div v-if="currentStep === 0"
+			 class="_has-background-yellow-default _has-text-white _is-normal is-flex is-align-items-center font ml-5 mr-5 mb-4 pt-2 pb-2 _radius-line">
+			<div class="is-flex left ml-3 mr-2 is-align-items-center">
+				<b-icon class="is-16x16" custom-size="casa-19px" icon="danger" pack="casa"></b-icon>
+			</div>
+			{{ $t('Merged storages are not a backup. If a disk fails, the files on it are lost.') }}
+		</div>
 		<div v-if="currentStep === 0 && checkBoxGroup.length > 0"
 			 class="_has-background-yellow-default _has-text-white _is-normal is-flex is-align-items-center font ml-5 mr-5 mb-4 pt-2 pb-2 _radius-line">
 			<div class="is-flex left ml-3 mr-2 is-align-items-center">

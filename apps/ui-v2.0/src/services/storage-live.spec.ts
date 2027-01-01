@@ -127,12 +127,25 @@ describe('LiveStorageService', () => {
     await expect(new LiveStorageService().getSnapshot()).rejects.toMatchObject({ status: 401 })
   })
 
-  it('disables merging when mergerfs is not enabled', async () => {
-    respond({ '/v2/local_storage/merge?mount_point=%2FDATA': new ApiError('mergerfs is not enabled', 503) })
+  it('disables merging when mergerfs is not installed', async () => {
+    respond({
+      '/v2/local_storage/merge?mount_point=%2FDATA': new ApiError('mergerfs is not enabled', 503),
+      '/v2/local_storage/merge/init': new ApiError('mergerfs is not installed', 503),
+    })
     const snapshot = await new LiveStorageService().getSnapshot()
 
     expect(snapshot.merge.enabled).toBe(false)
-    expect(snapshot.merge.unavailableReason).toContain('MergerFS is not enabled')
+    expect(snapshot.merge.unavailableReason).toContain('mergerfs is not installed')
+  })
+
+  it('offers merging when mergerfs is installed and there is no pool yet', async () => {
+    respond({
+      '/v2/local_storage/merge?mount_point=%2FDATA': new ApiError('mergerfs is not enabled', 503),
+      '/v2/local_storage/merge/init': { data: 'uninitialized' },
+    })
+    const snapshot = await new LiveStorageService().getSnapshot()
+
+    expect(snapshot.merge).toMatchObject({ enabled: true, sourceUuids: [], missingUuids: [] })
   })
 
   it('sends the release request bodies for create, format and remove', async () => {

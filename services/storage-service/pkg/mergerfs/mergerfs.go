@@ -48,14 +48,14 @@ func SetSource(fspath string, sources []string) error {
 
 	key := "user.mergerfs.branches"
 
-	sourceMap := make(map[string]interface{})
+	// Keep the order: the pool's first branch stays first.
+	seen := make(map[string]bool)
+	dedupedSources := make([]string, 0, len(sources))
 	for _, source := range sources {
-		sourceMap[source] = true
-	}
-
-	dedupedSources := make([]string, 0)
-	for source := range sourceMap {
-		dedupedSources = append(dedupedSources, source)
+		if !seen[source] {
+			seen[source] = true
+			dedupedSources = append(dedupedSources, source)
+		}
 	}
 
 	value := []byte(strings.Join(dedupedSources, ":"))
@@ -69,13 +69,34 @@ func SetSource(fspath string, sources []string) error {
 	return err
 }
 
+// GetSource returns the branch paths of the pool mounted at fspath.
 func GetSource(fspath string) ([]string, error) {
-	values, err := ListValues(fspath)
+	value := make([]byte, 64*1024) // the kernel's limit for one value
+	size, err := syscall.Getxattr(ControlFile(fspath), "user.mergerfs.branches", value)
 	if err != nil {
 		return nil, err
 	}
+	return parseBranches(string(value[:size])), nil
+}
 
-	return strings.Split(values["user.mergerfs.srcmounts"], ":"), nil
+// parseBranches drops the mode mergerfs adds to each branch: "/a=RW:/b=NC,1M".
+func parseBranches(value string) []string {
+	branches := make([]string, 0)
+	for _, branch := range strings.Split(value, ":") {
+		if i := strings.LastIndex(branch, "="); i >= 0 {
+			branch = branch[:i]
+		}
+		if branch != "" {
+			branches = append(branches, branch)
+		}
+	}
+	return branches
+}
+
+// IsMounted reports whether a working mergerfs pool is mounted at fspath.
+func IsMounted(fspath string) bool {
+	_, err := GetSource(fspath)
+	return err == nil
 }
 
 func AddSource(fspath string, source string) error {

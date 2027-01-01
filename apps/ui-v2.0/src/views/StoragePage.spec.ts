@@ -108,6 +108,18 @@ describe('StoragePage', () => {
     wrapper.unmount()
   })
 
+  it('says in the merge dialog that a pool is not a backup', async () => {
+    const base = snapshot()
+    state.snapshot = { ...base, merge: { ...base.merge, enabled: true, unavailableReason: undefined } }
+    const wrapper = mountPage()
+    await flushPromises()
+    await wrapper.findAll('.ui-title-actions button').find((item) => item.text().includes('Merge'))?.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[role="dialog"]').text()).toContain('A pool is not a backup')
+    wrapper.unmount()
+  })
+
   it('renders drives with interface, health and temperature in both units', async () => {
     const wrapper = mountPage()
     await wrapper.find('#storage-tab-drives').trigger('click')
