@@ -14,6 +14,7 @@ import (
 	"github.com/IceWhaleTech/CasaOS/model"
 	"github.com/IceWhaleTech/CasaOS/pkg/utils/version"
 	"go.uber.org/zap"
+	"golang.org/x/sync/singleflight"
 )
 
 type CasaService interface {
@@ -32,6 +33,8 @@ var ReleasesAPIURL = "https://api.github.com/repos/6dainas/6DAiNAS-OS/releases?p
 const (
 	casaVersionCacheKey = "casa_version"
 	maxReleasesBytes    = 4 << 20
+	versionFoundTTL     = 20 * time.Minute
+	versionFailedTTL    = time.Minute
 )
 
 var releasesClient = &http.Client{Timeout: 20 * time.Second}
@@ -44,27 +47,47 @@ type githubRelease struct {
 	PublishedAt time.Time `json:"published_at"`
 }
 
+// versionLookup lets simultaneous callers share one request to GitHub.
+var versionLookup singleflight.Group
+
 // GetCasaosVersion returns the newest published 6DAiNAS-OS release, or an
 // empty Version when it cannot be fetched. A found version is cached for 20
-// minutes so the UI does not spend GitHub's anonymous rate limit.
+// minutes so the UI does not spend GitHub's anonymous rate limit. A failure is
+// remembered for a minute: without internet every page that asks would
+// otherwise wait for the full timeout again.
 func (o *casaService) GetCasaosVersion() model.Version {
-	if result, ok := Cache.Get(casaVersionCacheKey); ok {
-		if v, ok := result.(model.Version); ok {
-			return v
+	if v, ok := cachedVersion(); ok {
+		return v
+	}
+	result, _, _ := versionLookup.Do(casaVersionCacheKey, func() (interface{}, error) {
+		// Another caller may have just finished the lookup.
+		if v, ok := cachedVersion(); ok {
+			return v, nil
 		}
-	}
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		v, err := fetchLatestRelease(ctx, ReleasesAPIURL, includePrereleases(common.VERSION))
+		if err != nil {
+			logger.Error("failed to check for a newer 6DAiNAS-OS release", zap.Error(err))
+			v = model.Version{}
+		}
+		keep := versionFoundTTL
+		if v.Version == "" {
+			keep = versionFailedTTL
+		}
+		Cache.Set(casaVersionCacheKey, v, keep)
+		return v, nil
+	})
+	return result.(model.Version)
+}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	v, err := fetchLatestRelease(ctx, ReleasesAPIURL, includePrereleases(common.VERSION))
-	if err != nil {
-		logger.Error("failed to check for a newer 6DAiNAS-OS release", zap.Error(err))
-		return model.Version{}
+func cachedVersion() (model.Version, bool) {
+	result, ok := Cache.Get(casaVersionCacheKey)
+	if !ok {
+		return model.Version{}, false
 	}
-	if v.Version != "" {
-		Cache.Set(casaVersionCacheKey, v, time.Minute*20)
-	}
-	return v
+	v, ok := result.(model.Version)
+	return v, ok
 }
 
 // includePrereleases: a NAS on a prerelease (beta, rc) is offered newer

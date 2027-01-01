@@ -56,6 +56,7 @@ var nonAdminRoutes = []nonAdminRoute{
 	// The dashboard, and opening installed apps from it.
 	{"GET", "/v1/sys/utilization", []string{RoleMember, RoleGuest}},
 	{"GET", "/v1/sys/version", []string{RoleMember, RoleGuest}},
+	{"GET", "/v1/sys/version/current", []string{RoleMember, RoleGuest}},
 	{"GET", "/v1/storage", []string{RoleMember, RoleGuest}},
 	{"GET", "/v2/app_management/web/appgrid", []string{RoleMember, RoleGuest}},
 }

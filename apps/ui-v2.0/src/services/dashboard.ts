@@ -81,10 +81,6 @@ interface AppGridPayload {
   title?: Record<string, string>
 }
 
-interface VersionPayload {
-  current_version?: string
-}
-
 interface NetworkSample {
   sent: number
   received: number
@@ -180,7 +176,9 @@ export class LiveDashboardService implements DashboardService {
       apiRequest<ApiEnvelope<UtilizationPayload>>('/v1/sys/utilization'),
       apiRequest<ApiEnvelope<StorageGroupPayload[]>>('/v1/storage?system=show'),
       apiRequest<{ data?: AppGridPayload[] }>('/v2/app_management/web/appgrid'),
-      apiRequest<ApiEnvelope<VersionPayload>>('/v1/sys/version'),
+      // Not /v1/sys/version: that one asks GitHub for the newest release, and the
+      // whole dashboard would wait for it when the internet is slow or down.
+      apiRequest<string>('/v1/sys/version/current'),
       apiRequest<unknown>('/v2/users/events'),
     ] as const)
 
@@ -197,7 +195,7 @@ export class LiveDashboardService implements DashboardService {
     const utilization = unwrap(requests[1], t('System metrics'), warnings, { data: {} }).data
     const storageGroups = unwrap(requests[2], t('Storage'), warnings, { data: [] }).data ?? []
     const applications = unwrap(requests[3], t('Applications'), warnings, { data: [] }).data ?? []
-    const version = unwrap(requests[4], t('Version status'), warnings, { data: {} }).data
+    const version = unwrap(requests[4], t('Version status'), warnings, '')
     const eventResponse = unwrap(requests[5], t('Notifications'), warnings, [])
 
     const cpuValue = Array.isArray(utilization.cpu?.percent)
@@ -344,7 +342,7 @@ export class LiveDashboardService implements DashboardService {
       warnings,
       userName: user.nickname || user.username || t('Administrator'),
       notificationCount: rawEvents.length,
-      version: version.current_version || '',
+      version,
       metrics,
       health: {
         status: healthScore === null ? t('Unavailable') : healthScore >= 90 ? t('Good') : healthScore >= 70 ? t('Attention') : t('Critical'),

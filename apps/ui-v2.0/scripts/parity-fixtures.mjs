@@ -282,6 +282,7 @@ export function createFixtureResolver(mode = 'representative') {
         { store_app_id: 'paperless', title: JSON.stringify({ en_us: apps[3].title.en_us }), version: '2.18.4', status: 'available' },
       ] })
     }
+    if (path === '/v1/sys/version/current') return json('v2.0.0-rc.4')
     if (path === '/v1/sys/version') return json(envelope({ current_version: 'v2.0.0-rc.4', need_update: profile.warning }))
     if (path === '/v1/sys/hardware') return json(envelope({ arch: 'amd64', model: '6D Reference Appliance' }))
     if (path === '/v2/users/events') return json(storedEvents)

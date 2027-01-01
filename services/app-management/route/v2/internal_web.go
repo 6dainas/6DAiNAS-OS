@@ -17,8 +17,17 @@ import (
 )
 
 func (a *AppManagement) GetAppGrid(ctx echo.Context) error {
+	// The home page asks every few seconds, so everything here is asked once.
+	containersByApp, err := service.MyService.Compose().ContainersByApp(ctx.Request().Context())
+	if err != nil {
+		message := err.Error()
+		logger.Error("failed to list the containers of compose apps", zap.Error(err))
+		return ctx.JSON(http.StatusInternalServerError, codegen.ResponseInternalServerError{Message: &message})
+	}
+
 	// v2 Apps
 	composeAppsWithStoreInfo, err := composeAppsWithStoreInfo(ctx.Request().Context(), composeAppsWithStoreInfoOpts{
+		containers:             containersByApp,
 		checkIsUpdateAvailable: false,
 	})
 	if err != nil {
@@ -51,16 +60,9 @@ func (a *AppManagement) GetAppGrid(ctx echo.Context) error {
 
 	// containers from compose apps
 	composeAppContainers := []codegen.ContainerSummary{}
-	for _, app := range composeAppsWithStoreInfo {
-		composeApp := (service.ComposeApp)(*app.Compose)
-		containerLists, err := composeApp.Containers(ctx.Request().Context())
-		if err != nil {
-			logger.Error("failed to get containers for compose app", zap.Error(err), zap.String("app", composeApp.Name))
-			return nil
-		}
-
-		for _, containcontainerList := range containerLists {
-			composeAppContainers = append(composeAppContainers, containcontainerList...)
+	for id := range composeAppsWithStoreInfo {
+		for _, containers := range containersByApp[id] {
+			composeAppContainers = append(composeAppContainers, containers...)
 		}
 	}
 
