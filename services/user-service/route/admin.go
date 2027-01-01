@@ -1,12 +1,14 @@
 package route
 
 // APIs for the admin pages of UI 2.0. They have their own router because
-// they live next to /v2/users, not under it. Every route needs the admin
-// role.
+// most live next to /v2/users, not under it. Every route needs the owner or
+// admin role, except the two that someone with an invitation uses.
 
 import (
 	"crypto/ecdsa"
 	"net/http"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -27,11 +29,28 @@ const (
 	maxAuditPage     = 200
 )
 
+// AdminAPIPaths are the paths to register with the gateway. /v2/users is
+// registered already.
+var AdminAPIPaths = []string{AuditAPIPath, "/v2/invitations", "/v2/roles", "/v2/sessions"}
+
+// accountPath matches the accounts below /v2/users, which also has the stored
+// events of the OpenAPI router.
+var accountPath = regexp.MustCompile(`^/v2/users(/[0-9]+(/.*)?)?$`)
+
+func isAdminAPI(path string) bool {
+	for _, p := range AdminAPIPaths {
+		if path == p || strings.HasPrefix(path, p+"/") {
+			return true
+		}
+	}
+	return accountPath.MatchString(path)
+}
+
 // WithAdminAPI serves the admin APIs, and everything else with next.
 func WithAdminAPI(next http.Handler) http.Handler {
 	admin := InitAdminRouter()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == AuditAPIPath || strings.HasPrefix(r.URL.Path, AuditAPIPath+"/") {
+		if isAdminAPI(r.URL.Path) {
 			admin.ServeHTTP(w, r)
 			return
 		}
@@ -43,15 +62,30 @@ func WithAdminAPI(next http.Handler) http.Handler {
 func InitAdminRouter() http.Handler {
 	e := echo.New()
 	e.IPExtractor = platform.ClientIP
-	e.Use(echo_middleware.Gzip())
+	e.Use(echo_middleware.Gzip(), echo_middleware.BodyLimit("64K"))
 	// Path only: query strings never reach the logs (#18).
 	e.Use(echo_middleware.LoggerWithConfig(echo_middleware.LoggerConfig{Format: platform.AccessLogFormat}))
-	e.Use(accessTokenOnly(), v1.RequireAdmin)
+	e.Use(adminsOnly)
 
 	// Reading is all there is: no API changes or deletes entries.
 	e.GET(AuditAPIPath, getAuditLog)
+	addAccountRoutes(e)
 
 	return platform.AuditHandler(e)
+}
+
+// adminsOnly guards every request, unknown paths too, except the routes in
+// openRoutes.
+func adminsOnly(next echo.HandlerFunc) echo.HandlerFunc {
+	guarded := accessTokenOnly()(v1.RequireAdmin(next))
+	return func(ctx echo.Context) error {
+		ctx.Response().Header().Set(echo.HeaderCacheControl, "private, no-store")
+		// Path is the route that matched, not what the client sent.
+		if ctx.Request().Method == http.MethodPost && slices.Contains(openRoutes, ctx.Path()) {
+			return next(ctx)
+		}
+		return guarded(ctx)
+	}
 }
 
 // accessTokenOnly accepts an access token in the Authorization header, or
@@ -109,7 +143,6 @@ func getAuditLog(ctx echo.Context) error {
 	if entries == nil {
 		entries = []platform.AuditEntry{}
 	}
-	ctx.Response().Header().Set(echo.HeaderCacheControl, "private, no-store")
 	return ctx.JSON(http.StatusOK, map[string]any{
 		"data":           entries,
 		"more":           more,

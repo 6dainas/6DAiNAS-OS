@@ -8,56 +8,74 @@ package platform
 // revocations, and every service checks it after the token itself is
 // verified (see Authorize).
 //
-// The rule is deny by default: admins may call every route, other roles
-// only the routes listed in nonAdminRoutes, and an account with no role on
-// file (deleted, or the file not written yet) may call none. Only the admin
-// account exists today. Before #122 adds member and guest accounts, the
-// routes they need go into nonAdminRoutes, one by one.
+// The rule is deny by default: the owner and admins may call every route,
+// other roles only the routes listed in nonAdminRoutes, and an account with
+// no role on file (deleted, suspended, or the file not written yet) may call
+// none (#122).
 
 import (
 	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 )
 
-// Roles.
+// Roles. The first account is the owner. Owner and admin may use everything;
+// only the owner may change the accounts of owners (the user service checks
+// that).
 const (
-	RoleAdmin = "admin"
-	RoleUser  = "user"
+	RoleOwner  = "owner"
+	RoleAdmin  = "admin"
+	RoleMember = "member"
+	RoleGuest  = "guest"
+	// RoleUser was never given to an account. It opens nothing.
+	RoleUser = "user"
 )
+
+// IsAdminRole reports whether role may manage the NAS.
+func IsAdminRole(role string) bool { return role == RoleOwner || role == RoleAdmin }
 
 // ErrForbidden means the caller's role does not allow the request.
 var ErrForbidden = errors.New("forbidden for this account's role")
 
-// nonAdminRoutes are the only requests a signed-in account without the
-// admin role may make outside the user service, which checks its own
-// routes. Empty while only the admin account can exist.
-var nonAdminRoutes = []struct {
+type nonAdminRoute struct {
 	method string
 	path   string
-	prefix bool
-}{}
+	roles  []string
+}
+
+// nonAdminRoutes are the only requests a signed-in member or guest may make
+// outside the user service, which checks its own routes. Each is an exact
+// path that only reads. The file API must not be added before it checks
+// which folders an account may open.
+var nonAdminRoutes = []nonAdminRoute{
+	// The dashboard, and opening installed apps from it.
+	{"GET", "/v1/sys/utilization", []string{RoleMember, RoleGuest}},
+	{"GET", "/v1/sys/version", []string{RoleMember, RoleGuest}},
+	{"GET", "/v1/storage", []string{RoleMember, RoleGuest}},
+	{"GET", "/v2/app_management/web/appgrid", []string{RoleMember, RoleGuest}},
+}
 
 // Authorize reports whether userID, whose token is already verified and not
 // revoked, may make this request.
 func Authorize(userID int, method, path string) error {
 	role := UserRole(userID)
-	if role == RoleAdmin {
+	if role == "" {
+		// An account made in the last second: look again before refusing it.
+		roleMu.Lock()
+		roleCheckedAt = time.Time{}
+		roleMu.Unlock()
+		role = UserRole(userID)
+	}
+	if IsAdminRole(role) {
 		return nil
 	}
-	if role == "" {
-		return ErrForbidden
-	}
 	for _, r := range nonAdminRoutes {
-		if r.method != method {
-			continue
-		}
-		if path == r.path || (r.prefix && strings.HasPrefix(path, r.path)) {
+		if r.method == method && r.path == path && slices.Contains(r.roles, role) {
 			return nil
 		}
 	}

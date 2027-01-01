@@ -17,6 +17,12 @@ const ConnectPage = () => import('@/views/ConnectPage.vue')
 const FilesPage = () => import('@/views/FilesPage.vue')
 const SystemPage = () => import('@/views/SystemPage.vue')
 const AuditPage = () => import('@/views/AuditPage.vue')
+const AdminOverviewPage = () => import('@/views/AdminOverviewPage.vue')
+const UsersPage = () => import('@/views/UsersPage.vue')
+const InvitationsPage = () => import('@/views/InvitationsPage.vue')
+const RolesPage = () => import('@/views/RolesPage.vue')
+const SessionsPage = () => import('@/views/SessionsPage.vue')
+const InvitePage = () => import('@/views/InvitePage.vue')
 const StoragePage = () => import('@/views/StoragePage.vue')
 
 const router = createRouter({
@@ -35,16 +41,23 @@ const router = createRouter({
       meta: { public: true, shell: false },
     },
     {
+      path: '/invite/:token',
+      name: 'invite',
+      component: InvitePage,
+      meta: { public: true, shell: false },
+    },
+    {
       path: '/',
       name: 'dashboard',
       component: DashboardPage,
-      meta: { requiresAuth: true, shell: true },
+      // everyone: members and guests have this page too.
+      meta: { requiresAuth: true, shell: true, everyone: true },
     },
     {
       path: '/settings',
       name: 'settings',
       component: SettingsPage,
-      meta: { requiresAuth: true, shell: true },
+      meta: { requiresAuth: true, shell: true, everyone: true },
     },
     {
       path: '/apps',
@@ -110,6 +123,36 @@ const router = createRouter({
       path: '/system',
       name: 'system',
       component: SystemPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/admin',
+      name: 'admin',
+      component: AdminOverviewPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/admin/users',
+      name: 'users',
+      component: UsersPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/admin/invitations',
+      name: 'invitations',
+      component: InvitationsPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/admin/roles',
+      name: 'roles',
+      component: RolesPage,
+      meta: { requiresAuth: true, shell: true },
+    },
+    {
+      path: '/admin/sessions',
+      name: 'sessions',
+      component: SessionsPage,
       meta: { requiresAuth: true, shell: true },
     },
     {

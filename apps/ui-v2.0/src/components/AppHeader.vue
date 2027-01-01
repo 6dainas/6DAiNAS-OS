@@ -17,6 +17,8 @@ const props = defineProps<{
   userName: string
   accountUsername?: string
   avatarUrl?: string | null
+  /** A member or guest, who has no 6D AI and no alerts. */
+  restricted?: boolean
 }>()
 
 const initial = computed(() => props.userName.trim().charAt(0).toUpperCase() || 'A')
@@ -131,12 +133,12 @@ onBeforeUnmount(() => {
     </label>
 
     <div class="header-actions">
-      <button class="ask-ai-button" type="button" aria-label="Ask 6D AI" :aria-expanded="copilotOpen" @click="emit('toggleCopilot')">
+      <button v-if="!restricted" class="ask-ai-button" type="button" aria-label="Ask 6D AI" :aria-expanded="copilotOpen" @click="emit('toggleCopilot')">
         <Sparkles :size="17" aria-hidden="true" /><span>Ask 6D AI</span>
       </button>
-      <NotificationBell :alerts="notifications ?? []" :unread-ids="unreadNotificationIds ?? []" :complete="notificationsComplete ?? true" @read="emit('readNotifications', $event)" />
+      <NotificationBell v-if="!restricted" :alerts="notifications ?? []" :unread-ids="unreadNotificationIds ?? []" :complete="notificationsComplete ?? true" @read="emit('readNotifications', $event)" />
       <!-- Power, where the design has it. It opens Settings > System: restart and shut down ask there before they act. -->
-      <a class="icon-button power-button" href="/ui-v2/#/settings?tab=system" aria-label="Power: restart or shut down" title="Power"><Power :size="18" aria-hidden="true" /></a>
+      <a v-if="!restricted" class="icon-button power-button" href="/ui-v2/#/settings?tab=system" aria-label="Power: restart or shut down" title="Power"><Power :size="18" aria-hidden="true" /></a>
       <div ref="accountMenu" class="account-menu" @keydown="handleAccountKeydown" @focusout="handleAccountFocusOut">
         <button
           ref="accountButton"

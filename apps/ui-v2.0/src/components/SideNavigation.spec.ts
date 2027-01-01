@@ -51,7 +51,7 @@ describe('curved sidebar', () => {
     expect(nav.text()).not.toContain('File Manager')
   })
 
-  it('gives an administrator an Admin group that reaches updates, power, port, USB, the terminal and the audit log', async () => {
+  it('gives an administrator an Admin group that reaches updates, power, port, USB, the terminal and the admin pages', async () => {
     const nav = render({ currentPath: '/' })
     const system = nav.findAll('button').find((button) => button.text() === 'System')!
     expect(system.attributes('aria-expanded')).toBe('false')
@@ -61,17 +61,21 @@ describe('curved sidebar', () => {
       ['Updates and power', '/ui-v2/#/settings?tab=system'],
       ['Port and USB', '/ui-v2/#/settings?tab=general'],
       ['Terminal', '/ui-v2/#/system?tab=terminal'],
-      ['Audit log', '/ui-v2/#/admin/audit'],
     ])
+    await system.trigger('click')
+    await nav.findAll('button').find((button) => button.text() === 'Users and access')!.trigger('click')
+    expect(nav.findAll('.nav-tree a').map((link) => link.text())).toEqual(['Overview', 'Users', 'Invitations', 'Roles', 'Sessions', 'Audit log'])
   })
 
-  it('hides the Admin group from anyone who is not an administrator', () => {
-    for (const userRole of ['User', undefined]) {
-      const nav = render({ userRole })
-      expect(nav.findAll('.nav-group-label').map((label) => label.text())).toEqual(['Workspace', 'Monitor', '6D AI'])
-      expect(nav.text()).not.toContain('Updates and power')
+  it('gives an owner or admin everything, and a member or guest only the dashboard', () => {
+    const labels = (userRole?: string) => render({ userRole }).findAll('.nav-group-label').map((label) => label.text())
+    for (const role of ['Owner', 'ADMIN']) expect(labels(role)).toEqual(['Workspace', 'Monitor', '6D AI', 'Admin'])
+    for (const role of ['Member', 'Guest', 'User']) {
+      expect(labels(role)).toEqual(['Workspace'])
+      expect(render({ userRole: role }).text()).not.toContain('Files')
     }
-    expect(render({ userRole: 'ADMIN' }).findAll('.nav-group-label').map((label) => label.text())).toContain('Admin')
+    // Until the NAS has said who this is.
+    expect(labels(undefined)).toEqual(['Workspace', 'Monitor', '6D AI'])
   })
 
   it('lights the Admin tree only for the tabs it links to', () => {

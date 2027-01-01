@@ -55,6 +55,8 @@ func InitRouter() http.Handler {
 			}
 
 			c.Request().Header.Set("user_id", strconv.Itoa(claims.ID))
+			_, session := platform.ParseTokenID(claims.RegisteredClaims.ID)
+			service.Sessions.Seen(session, c.RealIP())
 
 			return claims, nil
 		},
@@ -94,7 +96,7 @@ func InitRouter() http.Handler {
 		v1UsersGroup.PUT("/avatar", v1.PutUserAvatar)
 		v1UsersGroup.GET("/avatar", v1.GetUserAvatar)
 
-		// Managing accounts needs the admin role (#17). DELETE /v1/users,
+		// Managing accounts needs the owner or admin role (#17). DELETE /v1/users,
 		// which removed every account and reopened first-run setup to
 		// anyone on the network, is gone; nothing used it.
 		v1UsersGroup.GET("/name", v1.GetUserAllUsername, v1.RequireAdmin) // all/name

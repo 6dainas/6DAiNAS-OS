@@ -23,7 +23,17 @@ type UserDBModel struct {
 	Description string    `json:"description"`
 	CreatedAt   time.Time `gorm:"<-:create;autoCreateTime" json:"created_at,omitempty"`
 	UpdatedAt   time.Time `gorm:"<-:create;<-:update;autoUpdateTime" json:"updated_at,omitempty"`
+	// Status is StatusActive or StatusSuspended. A suspended account can't
+	// sign in and has no role (#122).
+	Status      string     `gorm:"not null;default:active" json:"status,omitempty"`
+	LastLoginAt *time.Time `json:"last_login_at,omitempty"`
 }
+
+// Account states.
+const (
+	StatusActive    = "active"
+	StatusSuspended = "suspended"
+)
 
 func (p *UserDBModel) TableName() string {
 	return "o_users"

@@ -9,8 +9,10 @@ import SystemSettingsCards from '@/components/SystemSettingsCards.vue'
 import { useAccount } from '@/composables/use-account'
 import { useDashboardCards } from '@/composables/use-dashboard-cards'
 import { useHomePreferences } from '@/composables/use-home-preferences'
+import { useRole } from '@/composables/use-role'
 import { getCopilotStatus } from '@/services/copilot'
 import { changePassword } from '@/services/settings'
+import { roleName } from '@/utils/roles'
 import type { CopilotStatus } from '@/types/copilot'
 
 /*
@@ -22,7 +24,7 @@ import type { CopilotStatus } from '@/types/copilot'
  */
 
 type SettingsTab = 'profile' | 'general' | 'appearance' | 'notify' | 'ai' | 'system'
-const TABS: Array<{ id: SettingsTab; name: string }> = [
+const ALL_TABS: Array<{ id: SettingsTab; name: string }> = [
   { id: 'profile', name: 'Profile and sign-in' },
   { id: 'general', name: 'General' },
   { id: 'appearance', name: 'Appearance' },
@@ -30,12 +32,15 @@ const TABS: Array<{ id: SettingsTab; name: string }> = [
   { id: 'ai', name: '6D AI' },
   { id: 'system', name: 'System' },
 ]
-const TAB_IDS = TABS.map((tab) => tab.id)
+// Members and guests have their own account and look; the rest is the administrator's.
+const { role, restricted } = useRole()
+const TABS = computed(() => ALL_TABS.filter((tab) => !restricted.value || tab.id === 'profile' || tab.id === 'appearance'))
+const TAB_IDS = computed(() => TABS.value.map((tab) => tab.id))
 
 // ?tab= opens a tab, and picking one keeps the address in step. The router is optional, so the page also works on its own.
 const router = inject(routerKey, null)
 const route = inject(routeLocationKey, null)
-const tabFromAddress = (value: unknown): SettingsTab => (TAB_IDS.includes(value as SettingsTab) ? value as SettingsTab : 'profile')
+const tabFromAddress = (value: unknown): SettingsTab => (TAB_IDS.value.includes(value as SettingsTab) ? value as SettingsTab : 'profile')
 const activeTab = ref<SettingsTab>(tabFromAddress(route?.query.tab))
 watch(() => route?.query.tab, (tab) => {
   activeTab.value = tabFromAddress(tab)
@@ -48,18 +53,18 @@ watch(activeTab, (tab) => {
 async function onTabKeydown(event: KeyboardEvent): Promise<void> {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
   event.preventDefault()
-  const index = TAB_IDS.indexOf(activeTab.value)
-  const next = event.key === 'Home' ? 0 : event.key === 'End' ? TAB_IDS.length - 1
-    : (index + (event.key === 'ArrowRight' ? 1 : -1) + TAB_IDS.length) % TAB_IDS.length
-  activeTab.value = TAB_IDS[next]
+  const index = TAB_IDS.value.indexOf(activeTab.value)
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? TAB_IDS.value.length - 1
+    : (index + (event.key === 'ArrowRight' ? 1 : -1) + TAB_IDS.value.length) % TAB_IDS.value.length
+  activeTab.value = TAB_IDS.value[next]
   await nextTick()
-  document.getElementById(`settings-tab-${TAB_IDS[next]}`)?.focus()
+  document.getElementById(`settings-tab-${TAB_IDS.value[next]}`)?.focus()
 }
 
 /* ---------------- Profile and sign-in ---------------- */
 const account = useAccount()
 const accountName = computed(() => account.displayName.value || 'Administrator')
-const accountLine = computed(() => [account.profile.value?.username, 'Admin'].filter(Boolean).join(' · '))
+const accountLine = computed(() => [account.profile.value?.username, roleName(role.value)].filter(Boolean).join(' · '))
 const initial = computed(() => accountName.value.trim().charAt(0).toUpperCase() || 'A')
 
 /** The shell owns the profile dialog, so that the header and the sidebar open the same one. */
@@ -174,8 +179,10 @@ async function refreshCopilotStatus(): Promise<void> {
   }
 }
 
+watch(restricted, () => { activeTab.value = tabFromAddress(activeTab.value) })
+
 onMounted(() => {
-  void refreshCopilotStatus()
+  if (!restricted.value) void refreshCopilotStatus()
   if (!account.profile.value) void account.loadAccount().catch(() => undefined)
   if (passwordOpen.value) void nextTick(() => document.getElementById('reset-password-current')?.focus())
 })
@@ -242,13 +249,13 @@ onMounted(() => {
             <p v-if="success" class="ui-banner ok" role="status">{{ success }}</p>
             <dl class="ui-kv">
               <div><dt>Two-factor sign-in (TOTP)</dt><dd><span class="ui-pill muted">Planned</span></dd></div>
-              <div><dt>Signed-in devices</dt><dd><span class="ui-pill muted">Planned</span></dd></div>
+              <div v-if="!restricted"><dt>Signed-in devices</dt><dd><a class="ui-button" href="/ui-v2/#/admin/sessions">Show</a></dd></div>
             </dl>
           </article>
         </div>
       </section>
 
-      <section v-show="activeTab === 'general'" id="settings-panel-general" role="tabpanel" aria-labelledby="settings-tab-general" class="settings-panel">
+      <section v-if="!restricted" v-show="activeTab === 'general'" id="settings-panel-general" role="tabpanel" aria-labelledby="settings-tab-general" class="settings-panel">
         <div class="settings-grid two">
           <article class="ui-card" aria-labelledby="settings-language-title">
             <div class="ui-card-head"><h2 id="settings-language-title">Language and region</h2></div>
@@ -300,7 +307,7 @@ onMounted(() => {
         <AppearanceSettings />
       </section>
 
-      <section v-show="activeTab === 'notify'" id="settings-panel-notify" role="tabpanel" aria-labelledby="settings-tab-notify" class="settings-panel">
+      <section v-if="!restricted" v-show="activeTab === 'notify'" id="settings-panel-notify" role="tabpanel" aria-labelledby="settings-tab-notify" class="settings-panel">
         <AlertDeliveryCard v-if="activeTab === 'notify'" />
         <div class="settings-grid two">
           <article class="ui-card" aria-labelledby="settings-channels-title">
@@ -325,7 +332,7 @@ onMounted(() => {
         </div>
       </section>
 
-      <section v-show="activeTab === 'ai'" id="settings-panel-ai" role="tabpanel" aria-labelledby="settings-tab-ai" class="settings-panel" :aria-busy="copilotLoading">
+      <section v-if="!restricted" v-show="activeTab === 'ai'" id="settings-panel-ai" role="tabpanel" aria-labelledby="settings-tab-ai" class="settings-panel" :aria-busy="copilotLoading">
         <article class="ui-card" aria-labelledby="settings-ai-where-title">
           <div class="ui-card-head"><h2 id="settings-ai-where-title">Where 6D AI runs</h2></div>
           <div class="settings-grid two">
@@ -382,7 +389,7 @@ onMounted(() => {
         </div>
       </section>
 
-      <section v-show="activeTab === 'system'" id="settings-panel-system" role="tabpanel" aria-labelledby="settings-tab-system" class="settings-panel">
+      <section v-if="!restricted" v-show="activeTab === 'system'" id="settings-panel-system" role="tabpanel" aria-labelledby="settings-tab-system" class="settings-panel">
         <SystemSettingsCards section="system">
           <ConfigBackupCard />
           <div class="settings-grid two">
@@ -392,8 +399,9 @@ onMounted(() => {
               <div class="settings-actions"><a class="ui-button" href="/ui-v2/#/connect">Open Connect</a></div>
             </article>
             <article class="ui-card" aria-labelledby="settings-admin-title">
-              <div class="ui-card-head"><h2 id="settings-admin-title">Administration</h2><span class="ui-pill muted">Planned</span></div>
-              <p class="ui-hint settings-lead">This NAS has one account: yours. More users, roles and invitations are planned.</p>
+              <div class="ui-card-head"><h2 id="settings-admin-title">Administration</h2></div>
+              <p class="ui-hint settings-lead">Give other people their own account, and see who is signed in and what was changed.</p>
+              <div class="settings-actions"><a class="ui-button" href="/ui-v2/#/admin">Open users and access</a></div>
             </article>
           </div>
         </SystemSettingsCards>

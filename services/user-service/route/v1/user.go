@@ -6,6 +6,7 @@ import (
 	"crypto/ecdsa"
 	"encoding/base64"
 	json2 "encoding/json"
+	"errors"
 	"image"
 	"image/png"
 	"io"
@@ -86,7 +87,7 @@ func PostUserRegister(ctx echo.Context) error {
 	}
 	user.Password = passwordHash
 	// Registration only ever creates the device's first account: the owner.
-	user.Role = RoleAdmin
+	user.Role = platform.RoleOwner
 
 	user, err = service.MyService.User().CreateUser(user)
 	if err != nil {
@@ -166,12 +167,16 @@ func PostUserLogin(ctx echo.Context) error {
 		}
 	}
 
-	privateKey, _ := service.MyService.User().GetKeyPair()
-
 	// A new session: its tokens can be revoked together on logout (#18).
-	tokens, err := service.IssueSessionTokens(privateKey, user.Username, user.Id, "")
+	tokens, err := issueTokens(ctx, user.Username, user.Id, "")
+	if errors.Is(err, errSuspended) {
+		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: err.Error()})
+	}
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
+	}
+	if err := service.MyService.User().SignedIn(user.Id); err != nil {
+		logger.Error("failed to save the time of the sign-in", zap.Error(err))
 	}
 	token := verifyInformation(tokens)
 	setSessionCookie(ctx, tokens)
@@ -333,6 +338,9 @@ func PutUserInfo(ctx echo.Context) error {
 		if len(body.Username) > usernameMax {
 			return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.INVALID_PARAMS, Message: common_err.GetMsg(common_err.INVALID_PARAMS)})
 		}
+		// Held until the name is saved, so two people can't take the same one.
+		service.RegistrationMu.Lock()
+		defer service.RegistrationMu.Unlock()
 		if u := service.MyService.User().GetUserInfoByUserName(body.Username); u.Id > 0 {
 			return ctx.JSON(common_err.CLIENT_ERROR,
 				model.Result{Success: common_err.USER_EXIST, Message: common_err.GetMsg(common_err.USER_EXIST)})
@@ -402,8 +410,7 @@ func PutUserPassword(ctx echo.Context) error {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: common_err.GetMsg(common_err.SERVICE_ERROR)})
 	}
 	_, session := sessionOf(ctx)
-	privateKey, _ := service.MyService.User().GetKeyPair()
-	tokens, err := service.IssueSessionTokens(privateKey, user.Username, user.Id, session)
+	tokens, err := issueTokens(ctx, user.Username, user.Id, session)
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 	}
@@ -652,21 +659,30 @@ func DeleteUserCustomConf(ctx echo.Context) error {
  * @router:/user/delete/:id
  */
 func DeleteUser(ctx echo.Context) error {
-	// Admins only (see RequireAdmin on the route). The last admin can't be
-	// removed: with no account left the device returns to first-run
-	// setup, which anyone on the network could complete (#17).
+	// Owners and admins only (see RequireAdmin on the route), and only an
+	// owner may delete an owner. The last owner can't be removed: with no
+	// account left the device returns to first-run setup, which anyone on
+	// the network could complete (#17).
+	service.RegistrationMu.Lock()
+	defer service.RegistrationMu.Unlock()
 	id := ctx.Param("id")
 	user := service.MyService.User().GetUserInfoById(id)
 	if user.Id == 0 {
 		return ctx.JSON(common_err.CLIENT_ERROR, model.Result{Success: common_err.USER_NOT_EXIST, Message: common_err.GetMsg(common_err.USER_NOT_EXIST)})
 	}
-	if user.Role == RoleAdmin && service.MyService.User().GetAdminCount() <= 1 {
-		return ctx.JSON(http.StatusConflict, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: "the last admin account can't be deleted"})
+	if user.Role == platform.RoleOwner {
+		if c, ok := currentCaller(ctx); !ok || (!c.service && c.user.Role != platform.RoleOwner) {
+			return forbidden(ctx)
+		}
+		if user.Status != model2.StatusSuspended && service.MyService.User().GetOwnerCount() <= 1 {
+			return ctx.JSON(http.StatusConflict, model.Result{Success: common_err.INSUFFICIENT_PERMISSIONS, Message: "the last owner account can't be deleted"})
+		}
 	}
 	if err := service.MyService.User().DeleteUserById(id); err != nil {
 		return writeFailed(ctx, "delete the user", err)
 	}
-	// The deleted account's tokens stop working at once (#18).
+	// The deleted account's tokens stop working at once (#18). This also
+	// keeps its id from being given to a new account.
 	if _, err := platform.RevokeUserTokens(user.Id); err != nil {
 		logger.Error("failed to revoke the deleted user's tokens", zap.Error(err), zap.Int("user_id", user.Id))
 	}
@@ -840,8 +856,6 @@ func PostUserRefreshToken(ctx echo.Context) error {
 	ctx.Bind(&js)
 	refresh := js["refresh_token"]
 
-	privateKey, _ := service.MyService.User().GetKeyPair()
-
 	claims, err := jwt.ParseToken(
 		refresh,
 		func() (*ecdsa.PublicKey, error) {
@@ -866,13 +880,35 @@ func PostUserRefreshToken(ctx echo.Context) error {
 
 	// Same session; tokens from before #18 have none and start one.
 	_, session := platform.ParseTokenID(claims.RegisteredClaims.ID)
-	tokens, err := service.IssueSessionTokens(privateKey, user.Username, user.Id, session)
+	tokens, err := issueTokens(ctx, user.Username, user.Id, session)
+	if errors.Is(err, errSuspended) {
+		return ctx.JSON(http.StatusUnauthorized, model.Result{Success: common_err.VERIFICATION_FAILURE, Message: common_err.GetMsg(common_err.VERIFICATION_FAILURE)})
+	}
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 	}
 	setSessionCookie(ctx, tokens)
 
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: verifyInformation(tokens)})
+}
+
+var errSuspended = errors.New("This account is suspended. Ask an administrator of this NAS.")
+
+// issueTokens signs tokens for a session and puts it on the list of sessions.
+func issueTokens(ctx echo.Context, username string, userID int, session string) (service.SessionTokens, error) {
+	privateKey, _ := service.MyService.User().GetKeyPair()
+	version := platform.TokenVersion(userID)
+	tokens, err := service.IssueSessionTokens(privateKey, username, userID, session)
+	if err != nil {
+		return tokens, err
+	}
+	// Checked after signing. An account suspended since then has its tokens
+	// revoked next, these included.
+	if u := service.MyService.User().GetUserInfoById(strconv.Itoa(userID)); u.Id == 0 || u.Status == model2.StatusSuspended {
+		return service.SessionTokens{}, errSuspended
+	}
+	service.Sessions.Issued(tokens.Session, userID, version, ctx.RealIP(), ctx.Request().UserAgent())
+	return tokens, nil
 }
 
 // verifyInformation is the token part of login and refresh responses.
@@ -911,6 +947,7 @@ func PostUserLogout(ctx echo.Context) error {
 	var err error
 	if session != "" {
 		err = platform.RevokeSession(session, time.Now().Add(service.RefreshTokenTTL))
+		service.Sessions.Ended(session)
 	} else {
 		// A token from before sessions existed can only be revoked with
 		// all of the user's tokens.
@@ -931,8 +968,7 @@ func PostUserSession(ctx echo.Context) error {
 	if claims == nil {
 		return ctx.JSON(http.StatusUnauthorized, model.Result{Success: common_err.VERIFICATION_FAILURE, Message: common_err.GetMsg(common_err.VERIFICATION_FAILURE)})
 	}
-	privateKey, _ := service.MyService.User().GetKeyPair()
-	tokens, err := service.IssueSessionTokens(privateKey, claims.Username, claims.ID, session)
+	tokens, err := issueTokens(ctx, claims.Username, claims.ID, session)
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
 	}

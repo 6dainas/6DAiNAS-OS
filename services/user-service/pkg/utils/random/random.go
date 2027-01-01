@@ -1,10 +1,11 @@
 package random
 
 import (
-	"math/rand"
-	"time"
+	"crypto/rand"
+	"math/big"
 )
 
+// RandomString returns n random characters, good enough for a password.
 func RandomString(n int, onlyLetter bool) string {
 
 	var letters []rune
@@ -16,9 +17,12 @@ func RandomString(n int, onlyLetter bool) string {
 	}
 
 	b := make([]rune, n)
-	rand.Seed(time.Now().UnixNano())
 	for i := range b {
-		b[i] = letters[rand.Intn(len(letters))]
+		k, err := rand.Int(rand.Reader, big.NewInt(int64(len(letters))))
+		if err != nil {
+			panic(err) // the system has no randomness
+		}
+		b[i] = letters[k.Int64()]
 	}
 	return string(b)
 }

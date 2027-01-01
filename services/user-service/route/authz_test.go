@@ -57,7 +57,7 @@ func newAccounts(t *testing.T) *accounts {
 	}
 	sqlDB, _ := db.DB()
 	sqlDB.SetMaxOpenConns(1)
-	if err := db.AutoMigrate(model2.UserDBModel{}); err != nil {
+	if err := db.AutoMigrate(&model2.UserDBModel{}, &model2.Invitation{}); err != nil {
 		t.Fatal(err)
 	}
 	a := &accounts{db: db, dataDir: filepath.Join(tmp, "data"), outside: filepath.Join(tmp, "outside")}
@@ -74,7 +74,7 @@ func newAccounts(t *testing.T) *accounts {
 	config.AppInfo.UserDataPath = a.dataDir
 	t.Cleanup(func() { service.MyService, config.AppInfo.UserDataPath = prevService, prevPath })
 
-	if a.admin, err = users.CreateUser(model2.UserDBModel{Username: "admin", Password: "x", Role: "admin"}); err != nil {
+	if a.admin, err = users.CreateUser(model2.UserDBModel{Username: "admin", Password: "x", Role: "owner"}); err != nil {
 		t.Fatal(err)
 	}
 	if a.user, err = users.CreateUser(model2.UserDBModel{Username: "bob", Password: "x", Role: "user"}); err != nil {
@@ -154,7 +154,7 @@ func TestOnlyAdminsDeleteUsersAndNeverTheLastAdmin(t *testing.T) {
 	}
 
 	if rec := a.do(t, a.adminTok, http.MethodDelete, "/v1/users/"+strconv.Itoa(a.admin.Id), nil); rec.Code == http.StatusOK {
-		t.Errorf("the last admin deleted itself")
+		t.Errorf("the last owner deleted itself")
 	}
 	if rec := a.do(t, a.adminTok, http.MethodDelete, "/v1/users/"+strconv.Itoa(a.user.Id), nil); rec.Code != http.StatusOK {
 		t.Errorf("admin deleting a user: status %d: %s", rec.Code, rec.Body.String())
@@ -246,7 +246,7 @@ func TestUserFilesStayInTheUsersFolder(t *testing.T) {
 // service keeps in step with its accounts (#17).
 func TestRolesAreSharedWithTheOtherServices(t *testing.T) {
 	a := newAccounts(t)
-	if got := platform.UserRole(a.admin.Id); got != "admin" {
+	if got := platform.UserRole(a.admin.Id); got != "owner" {
 		t.Fatalf("admin role on file = %q", got)
 	}
 	if got := platform.UserRole(a.user.Id); got != "user" {
@@ -268,7 +268,7 @@ func TestRolesAreSharedWithTheOtherServices(t *testing.T) {
 	if got := platform.UserRole(a.user.Id); got != "" {
 		t.Fatalf("deleted account still has role %q on file", got)
 	}
-	if got := platform.UserRole(a.admin.Id); got != "admin" {
+	if got := platform.UserRole(a.admin.Id); got != "owner" {
 		t.Fatalf("admin role lost: %q", got)
 	}
 }

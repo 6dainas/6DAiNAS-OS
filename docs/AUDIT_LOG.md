@@ -1,7 +1,7 @@
 # Audit log
 
 6DAiNAS-OS records who signed in and who changed the system. Administrators
-read it in UI 2.0 under **Admin › System › Audit log**.
+read it in UI 2.0 under **Admin › Users and access › Audit log**.
 
 Each entry holds the time, the account, its address, the action, its target
 and the result:
@@ -13,9 +13,10 @@ and the result:
 | Refused | Nobody was signed in, the account was not allowed to, or there were too many tries. |
 | Failed | The action was tried and did not work. This includes a wrong password. |
 
-Recorded: sign-ins, account changes, shares and network folders, storage
+Recorded: sign-ins, account and role changes, invitations, signing others out,
+shares, the recycle bin and network folders, storage
 changes, app installs, updates, settings and removals, system updates,
-restart, shutdown, the web port, opening the terminal of the system or of an
+restart, shutdown, the web port, alert delivery, opening the terminal of the system or of an
 app, and making, downloading and restoring configuration backups. Changes to
 single files are not recorded.
 

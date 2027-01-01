@@ -18,6 +18,7 @@ export type IconName =
   | 'storage'
   | 'terminal'
   | 'time'
+  | 'users'
 
 export interface NavigationItem {
   label: string

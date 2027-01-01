@@ -257,6 +257,19 @@ func RevokeUserTokens(userID int) (int64, error) {
 	return version, err
 }
 
+// HighestRevokedUser returns the highest user id whose tokens were ever
+// revoked, 0 if none. Deleting an account revokes its tokens, so a new
+// account with a higher id never gets the id of a deleted one.
+func HighestRevokedUser() int {
+	highest := 0
+	for key := range loadRevocations().Users {
+		if id, err := strconv.Atoi(key); err == nil {
+			highest = max(highest, id)
+		}
+	}
+	return highest
+}
+
 // RevokeSession revokes every token of one login session (logout). until
 // is when the session's last token expires anyway.
 func RevokeSession(session string, until time.Time) error {

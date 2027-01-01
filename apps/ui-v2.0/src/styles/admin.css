@@ -1,0 +1,31 @@
+/* The admin pages. Uses kit.css, the log toolbar of logs.css and the tokens only. */
+.admin-v2 { display: flex; flex-direction: column; gap: 12px; padding: 2px; }
+.admin-tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.admin-tabs a { flex: none; padding: 8px 12px; border-bottom: 2px solid transparent; color: var(--text-muted); font-size: var(--font-size-body); text-decoration: none; white-space: nowrap; }
+.admin-tabs a:hover { color: var(--text); }
+.admin-tabs a[aria-current='page'] { border-bottom-color: var(--accent); color: var(--text); font-weight: 650; }
+.admin-tabs a:focus-visible { outline: none; box-shadow: inset var(--focus-ring); }
+.admin-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.admin-count { display: grid; gap: 2px; color: var(--text-muted); font-size: var(--font-size-body-small); text-decoration: none; }
+.admin-count strong { color: var(--text); font-size: 26px; font-weight: 700; }
+.admin-count:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.admin-role { margin: 0; color: var(--text); font-size: var(--font-size-section); }
+.admin-table-card { padding: 4px 8px; overflow-x: auto; }
+.admin-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.admin-name small { color: var(--text-muted); font-size: var(--font-size-caption); }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-input { height: var(--control-height-compact); max-width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: var(--text); font: inherit; font-size: var(--font-size-body-small); }
+.admin-input:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.admin-input option { background: var(--popover); color: var(--text); }
+.admin-form { display: grid; gap: 6px; }
+.admin-form label { margin-top: 4px; color: var(--text-soft); font-size: var(--font-size-body-small); }
+.admin-secret { display: block; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--field); color: var(--text); font-family: ui-monospace, monospace; font-size: var(--font-size-body-small); overflow-wrap: anywhere; user-select: all; }
+.admin-dialog a { color: var(--accent); }
+.qr-code { justify-self: center; width: min(220px, 100%); border-radius: var(--radius-sm); }
+.admin-recent { display: grid; margin: 0; padding: 0; list-style: none; }
+.admin-recent li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); color: var(--text-soft); font-size: var(--font-size-body-small); }
+.admin-recent li:first-child { border-top: 0; }
+.admin-recent li > span:first-child { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.admin-recent strong { color: var(--text); }
+.admin-recent time { color: var(--text-muted); white-space: nowrap; }
+@media (max-width: 760px) { .admin-actions { justify-content: flex-end; } }

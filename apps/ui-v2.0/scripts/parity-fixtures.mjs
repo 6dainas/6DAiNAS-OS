@@ -223,7 +223,7 @@ export function createFixtureResolver(mode = 'representative') {
         id: 1,
         username: 'parity.operator',
         nickname: profile.long ? 'Representative Operations Administrator' : 'Alex',
-        role: 'administrator',
+        role: 'admin',
       }))
     }
 

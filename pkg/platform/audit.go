@@ -109,11 +109,21 @@ var auditRoutes = []auditRoute{
 	{http.MethodPut, "/v1/users/current", "user.update", "username", false},
 	{http.MethodPut, "/v1/users/current/password", "user.password", "", false},
 	{http.MethodDelete, "/v1/users/*", "user.delete", "user:*", false},
+	{http.MethodPatch, "/v2/users/*", "user.access", "user:*", false},
+	{http.MethodPost, "/v2/users/*/reset-password", "user.password_reset", "user:*", false},
+	{http.MethodDelete, "/v2/users/*/sessions", "session.revoke", "user:*", false},
+	{http.MethodDelete, "/v2/sessions/*", "session.revoke", "", false},
+	{http.MethodPost, "/v2/invitations", "invite.create", "note", false},
+	{http.MethodPost, "/v2/invitations/*/renew", "invite.renew", "*", false},
+	{http.MethodDelete, "/v2/invitations/*", "invite.revoke", "*", false},
+	{http.MethodPost, "/v2/invitations/accept", "invite.accept", "login", false},
 
 	// Shares and network folders.
 	{http.MethodPost, "/v1/samba/shares", "share.create", "path", false},
 	{http.MethodDelete, "/v1/samba/shares/*", "share.delete", "*", false},
 	{http.MethodPut, "/v1/samba/credentials", "share.password", "", false},
+	{http.MethodPut, "/v1/samba/recycle-bin", "share.recycle_bin", "", false},
+	{http.MethodPost, "/v1/samba/recycle-bin/delete", "share.recycle_delete", "", false},
 	{http.MethodPost, "/v1/samba/connections", "storage.network_add", "host", false},
 	{http.MethodPost, "/v1/samba/connections/*/connect", "storage.network_add", "*", false},
 	{http.MethodDelete, "/v1/samba/connections/*", "storage.network_remove", "*", false},
@@ -156,6 +166,7 @@ var auditRoutes = []auditRoute{
 	{http.MethodPost, "/v1/sys/stop", "system.service_restart", "", true},
 	{http.MethodPost, "/v1/sys/ssh-login", "system.terminal", "", false},
 	{http.MethodPut, "/v1/gateway/port", "system.port", "port", false},
+	{http.MethodPut, "/v1/users/alerts/settings", "system.alerts", "", false},
 
 	// Configuration backups (#199). Downloads count too: the file holds the
 	// accounts and the apps' passwords.

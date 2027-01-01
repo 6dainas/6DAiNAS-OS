@@ -11,6 +11,7 @@ import (
 
 	"github.com/IceWhaleTech/CasaOS-Common/utils/jwt"
 	codegen "github.com/IceWhaleTech/CasaOS-UserService/codegen/user_service"
+	v1 "github.com/IceWhaleTech/CasaOS-UserService/route/v1"
 	v2 "github.com/IceWhaleTech/CasaOS-UserService/route/v2"
 	"github.com/IceWhaleTech/CasaOS-UserService/service"
 	"github.com/deepmap/oapi-codegen/pkg/middleware"
@@ -85,6 +86,10 @@ func InitV2Router() http.Handler {
 			},
 		},
 	}))
+
+	// The stored events tell what happens on the NAS, and deleting one hides
+	// it from everyone: admins only, as in the other services (#122).
+	e.Use(v1.RequireAdmin)
 
 	e.Use(middleware.OapiRequestValidatorWithOptions(_swagger, &middleware.Options{Options: openapi3filter.Options{AuthenticationFunc: openapi3filter.NoopAuthenticationFunc}}))
 
