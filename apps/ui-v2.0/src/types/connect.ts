@@ -23,6 +23,15 @@ export interface ConnectRemoteConnection {
   host: string
   port?: number
   username: string
+  /** Shared folders that are mounted now. Empty when the other computer could not be reached. */
+  shares: string[]
+}
+
+export interface NewRemoteConnection {
+  host: string
+  username: string
+  password: string
+  port?: number
 }
 
 export interface ConnectLocalShare {

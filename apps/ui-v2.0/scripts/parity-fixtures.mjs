@@ -379,8 +379,8 @@ export function createFixtureResolver(mode = 'representative') {
     }
     if (path === '/v1/samba/connections') {
       return json(envelope([
-        { id: 1, username: 'archive-reader', host: '10.0.0.22', port: 445, mount_point: '/redacted' },
-        { id: 2, username: profile.long ? 'representative-backup-automation-account' : 'backup-agent', host: 'nas-backup.local', port: 445, mount_point: '/redacted' },
+        { id: 1, username: 'archive-reader', host: '10.0.0.22', port: 445, mount_point: '/redacted', shares: ['Archive', 'Media'] },
+        { id: 2, username: profile.long ? 'representative-backup-automation-account' : 'backup-agent', host: 'nas-backup.local', port: 445, mount_point: '/redacted', shares: [] },
       ]))
     }
     if (path === '/v1/samba/shares') {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { routeLocationKey, routerKey } from 'vue-router'
-import { AlertTriangle, Combine, Eraser, HardDrive, Plus, RefreshCw, Trash2, X } from '@lucide/vue'
+import { AlertTriangle, Combine, Eject, Eraser, HardDrive, Plus, RefreshCw, Trash2, X } from '@lucide/vue'
 import { useModalFocus } from '@/composables/use-modal-focus'
 import { useStorage } from '@/composables/use-storage'
 import { appsService } from '@/services/apps'
@@ -13,6 +13,7 @@ type DialogState =
   | { kind: 'create' }
   | { kind: 'format'; volume: StorageVolume }
   | { kind: 'remove'; volume: StorageVolume }
+  | { kind: 'eject'; drive: StorageDrive }
   | { kind: 'merge' }
 
 /*
@@ -101,6 +102,19 @@ const confirmReady = computed(() => {
   }
   if (state.kind === 'merge' && !mergeChanged.value) return false
   return !requiredPhrase.value || confirmText.value === requiredPhrase.value
+})
+/** The USB drive a storage is on, when that drive can be unplugged. */
+function usbDrive(volume: StorageVolume): StorageDrive | undefined {
+  return snapshot.value?.drives.find((drive) => drive.path === volume.diskPath && canEject(drive))
+}
+
+function canEject(drive: StorageDrive): boolean {
+  return (drive.diskType === 'USB' || drive.interface === 'USB') && !drive.isSystem
+}
+
+const ejectVolumes = computed(() => {
+  const state = dialog.value
+  return state?.kind === 'eject' ? volumes.value.filter((volume) => volume.diskPath === state.drive.path).map((volume) => volume.name) : []
 })
 const removeSiblings = computed(() => {
   const state = dialog.value
@@ -274,6 +288,10 @@ async function confirmDialog(): Promise<void> {
       operationStep.value = 'Removing storage…'
       await storageService.removeStorage(state.volume)
       operationMessage.value = `${state.volume.name} was removed. Its drive can be safely disconnected.`
+    } else if (state.kind === 'eject') {
+      operationStep.value = 'Ejecting. Unplug the drive only when this is done.'
+      await storageService.ejectDrive(state.drive)
+      operationMessage.value = `${state.drive.model} was ejected. You can unplug it now.`
     } else {
       await runMerge()
       operationMessage.value = mergeSelection.value.length ? 'Storages were merged into /DATA.' : 'Storages were removed from the merge.'
@@ -283,6 +301,8 @@ async function confirmDialog(): Promise<void> {
     await refreshStorage(true)
   } catch (reason) {
     dialogError.value = reason instanceof Error ? reason.message : 'The storage operation failed.'
+    // Part of the drive may be unmounted already.
+    if (state.kind === 'eject') void refreshStorage(true)
   } finally {
     operating.value = false
     operationStep.value = ''
@@ -374,6 +394,7 @@ onMounted(() => { void refreshStorage(Boolean(snapshot.value)) })
                 <span class="storage-action-wrap" :title="volumeActionReason(volume) || undefined">
                   <button class="ui-button danger" type="button" :disabled="Boolean(volumeActionReason(volume))" :aria-label="`Remove ${volume.name}`" :aria-describedby="volumeActionReason(volume) ? volumeHintId(volume) : undefined" @click="openDialog({ kind: 'remove', volume })"><Trash2 :size="14" aria-hidden="true" /> Remove</button>
                 </span>
+                <button v-if="usbDrive(volume)" class="ui-button" type="button" :aria-label="`Eject ${volume.name}`" @click="openDialog({ kind: 'eject', drive: usbDrive(volume)! })"><Eject :size="14" aria-hidden="true" /> Eject</button>
               </div>
               <p v-if="volumeActionReason(volume)" :id="volumeHintId(volume)" class="storage-action-hint">{{ volumeActionReason(volume) }}</p>
             </article>
@@ -420,7 +441,7 @@ onMounted(() => { void refreshStorage(Boolean(snapshot.value)) })
                   <td data-label="Size">{{ formatBytes(drive.size) }}</td>
                   <td data-label="Health (SMART)"><div class="storage-health"><span class="ui-pill" :class="healthTone(drive)">{{ healthMark(drive) }}{{ healthLabel(drive) }}</span><small v-if="drive.healthProblem" class="storage-health-note">{{ drive.healthProblem.message }}</small><small v-if="checkedLabel(drive)" class="storage-health-note muted">{{ checkedLabel(drive) }}</small></div></td>
                   <td data-label="Temperature">{{ temperatureLabel(drive) }}</td>
-                  <td data-label="Status"><span class="ui-pill" :class="drive.unused ? 'info' : 'muted'">{{ driveStatus(drive) }}</span></td>
+                  <td data-label="Status"><span class="ui-pill" :class="drive.unused ? 'info' : 'muted'">{{ driveStatus(drive) }}</span>&nbsp; <button v-if="canEject(drive)" class="ui-button" type="button" :aria-label="`Eject ${drive.model}`" @click="openDialog({ kind: 'eject', drive })"><Eject :size="14" aria-hidden="true" /> Eject</button></td>
                 </tr>
               </tbody>
             </table>
@@ -442,7 +463,7 @@ onMounted(() => { void refreshStorage(Boolean(snapshot.value)) })
     <div v-if="dialog" class="ui-dialog-backdrop" role="presentation" @click.self="closeDialog">
       <section ref="dialogElement" class="ui-dialog storage-dialog" role="dialog" aria-modal="true" aria-labelledby="storage-dialog-title" aria-describedby="storage-dialog-description">
         <button class="ui-icon-button ui-dialog-close" type="button" :disabled="operating" aria-label="Close" @click="closeDialog"><X :size="16" aria-hidden="true" /></button>
-        <h2 id="storage-dialog-title">{{ dialog.kind === 'create' ? 'Create Storage' : dialog.kind === 'format' ? `Format ${dialog.volume.name}?` : dialog.kind === 'remove' ? `Remove ${dialog.volume.name}?` : 'Merge Storages (Beta)' }}</h2>
+        <h2 id="storage-dialog-title">{{ dialog.kind === 'create' ? 'Create Storage' : dialog.kind === 'format' ? `Format ${dialog.volume.name}?` : dialog.kind === 'remove' ? `Remove ${dialog.volume.name}?` : dialog.kind === 'eject' ? `Eject ${dialog.drive.model}?` : 'Merge Storages (Beta)' }}</h2>
 
         <template v-if="dialog.kind === 'create'">
           <p id="storage-dialog-description">Choose an unused drive and name the new storage. It is mounted under /media.</p>
@@ -471,6 +492,10 @@ onMounted(() => { void refreshStorage(Boolean(snapshot.value)) })
           <div v-if="removeSiblings.length" class="ui-banner bad" role="alert"><AlertTriangle :size="15" aria-hidden="true" /> <span>{{ removeSiblings.map((volume) => volume.name).join(', ') }} on the same drive will also be removed.</span></div>
         </template>
 
+        <template v-else-if="dialog.kind === 'eject'">
+          <p id="storage-dialog-description">This finishes writing to the drive ({{ dialog.drive.path }}) and turns it off so you can unplug it.{{ ejectVolumes.length ? ` ${ejectVolumes.join(', ')} will not be available until you plug it in again.` : '' }} Files on it are kept.</p>
+        </template>
+
         <template v-else>
           <p id="storage-dialog-description">Checked storages are pooled into {{ merge?.mountPoint || '/DATA' }} with mergerfs. Running apps are stopped during the merge and started again afterwards.</p>
           <div class="ui-banner warn" role="note"><AlertTriangle :size="15" aria-hidden="true" /> <span>A pool is not a backup. Each file is on one disk only, so when a disk fails, the files on it are gone.</span></div>
@@ -489,7 +514,7 @@ onMounted(() => { void refreshStorage(Boolean(snapshot.value)) })
         <div class="ui-dialog-actions">
           <button class="ui-button" type="button" :disabled="operating" @click="closeDialog">Cancel</button>
           <button class="ui-button storage-confirm" :class="requiredPhrase ? 'danger solid' : 'primary'" type="button" :disabled="!confirmReady" @click="confirmDialog">
-            {{ operating ? 'Working…' : dialog.kind === 'create' ? (createErases ? 'Format and Create' : 'Create') : dialog.kind === 'format' ? 'Format' : dialog.kind === 'remove' ? 'Remove' : 'Merge' }}
+            {{ operating ? 'Working…' : dialog.kind === 'create' ? (createErases ? 'Format and Create' : 'Create') : dialog.kind === 'format' ? 'Format' : dialog.kind === 'remove' ? 'Remove' : dialog.kind === 'eject' ? 'Eject' : 'Merge' }}
           </button>
         </div>
       </section>
