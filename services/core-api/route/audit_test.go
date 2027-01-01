@@ -38,8 +38,8 @@ func TestAuditedRoutesExist(t *testing.T) {
 			}
 		}
 	}
-	if checked != 11 {
-		t.Errorf("checked %d routes, want 11", checked)
+	if checked != 12 {
+		t.Errorf("checked %d routes, want 12", checked)
 	}
 }
 

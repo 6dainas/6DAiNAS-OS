@@ -1,9 +1,5 @@
 #!/bin/bash
 
-UDEVILUmount(){
-  $sudo_cmd udevil umount -f $1
-}
-
 #获磁盘的插入路径
 #param 路径 /dev/sda
 GetPlugInDisk() {

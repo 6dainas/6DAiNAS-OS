@@ -179,6 +179,17 @@ describe('LiveStorageService', () => {
     await expect(service.removeStorage({ ...volume, merged: true })).rejects.toThrow('merge')
   })
 
+  it('ejects the whole drive, and says why it could not as a sentence', async () => {
+    const drive = { path: '/dev/sdz' } as Parameters<LiveStorageService['ejectDrive']>[0]
+    apiRequestMock.mockReset()
+    apiRequestMock.mockResolvedValueOnce({ success: 200 })
+    await new LiveStorageService().ejectDrive(drive)
+    expect(apiRequestMock).toHaveBeenCalledWith('/v1/disks/usb', expect.objectContaining({ method: 'DELETE', body: JSON.stringify({ path: '/dev/sdz' }) }))
+
+    apiRequestMock.mockRejectedValueOnce(new Error('the drive is in use'))
+    await expect(new LiveStorageService().ejectDrive(drive)).rejects.toThrow('The drive is in use.')
+  })
+
   it('initialises mergerfs before setting the merge sources', async () => {
     apiRequestMock.mockReset()
     apiRequestMock.mockImplementation((path: string, options?: RequestInit) => {

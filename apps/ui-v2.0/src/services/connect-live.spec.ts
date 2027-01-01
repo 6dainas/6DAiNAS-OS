@@ -10,7 +10,7 @@ vi.mock('./http', () => ({
 }))
 
 import { ApiError } from './http'
-import { LiveConnectService } from './connect'
+import { connectionHost, LiveConnectService } from './connect'
 
 describe('LiveConnectService', () => {
   beforeEach(() => {
@@ -24,7 +24,7 @@ describe('LiveConnectService', () => {
         }] },
         '/v1/samba/connections': { data: [{
           id: 4, host: 'files.example.lan', port: 445, username: 'media',
-          password: 'do-not-expose', mount_point: '/mnt/private/remote',
+          password: 'do-not-expose', mount_point: '/mnt/private/remote', shares: ['Media'],
         }] },
         '/v1/samba/shares': { data: [{ id: 7, path: '/home/admin/private/Photos', anonymous: true }] },
         '/v1/sys/utilization': { data: { net: [{ name: 'eth0', state: 'up', bytesSent: 120, bytesRecv: 240 }] } },
@@ -44,7 +44,7 @@ describe('LiveConnectService', () => {
     expect(snapshot.onlinePeerCount).toBe(1)
     expect(snapshot.sambaRunning).toBe(false)
     expect(snapshot.interfaces).toEqual([{ id: 'eth0', name: 'eth0', state: 'up', bytesSent: 120, bytesReceived: 240 }])
-    expect(snapshot.remoteConnections).toEqual([{ id: 4, host: 'files.example.lan', port: 445, username: 'media' }])
+    expect(snapshot.remoteConnections).toEqual([{ id: 4, host: 'files.example.lan', port: 445, username: 'media', shares: ['Media'] }])
     expect(snapshot.localShares).toEqual([{ id: 7, name: 'Photos', anonymous: true }])
     expect(snapshot.events).toEqual([])
     expect(snapshot.availability.eventStore).toBe(true)
@@ -91,5 +91,19 @@ describe('LiveConnectService', () => {
     expect(snapshot.availability.events).toBe(false)
     expect(snapshot.events).toEqual([])
     expect(snapshot.warnings).toEqual([])
+  })
+
+  it('connects to another computer by what people paste as its address', async () => {
+    expect(['10.0.0.5', ' \\\\nas\\media ', 'smb://nas.local/media', '//nas/x'].map(connectionHost)).toEqual(['10.0.0.5', 'nas', 'nas.local', 'nas'])
+    apiRequestMock.mockResolvedValue({ data: { id: 9, host: 'nas', port: '445', username: 'bob', shares: ['media'] } })
+
+    const service = new LiveConnectService()
+    await expect(service.addRemoteConnection({ host: '\\\\nas\\media', username: 'bob', password: 'secret' })).resolves.toMatchObject({ id: 9, shares: ['media'] })
+    const [path, options] = apiRequestMock.mock.calls[0]
+    expect(path).toBe('/v1/samba/connections')
+    expect(JSON.parse(options.body)).toEqual({ host: 'nas', username: 'bob', password: 'secret', port: '445' })
+
+    apiRequestMock.mockRejectedValue(new ApiError('Record already exists', 500))
+    await expect(service.addRemoteConnection({ host: 'nas', username: 'bob', password: '' })).rejects.toThrow('already has a connection to nas')
   })
 })
