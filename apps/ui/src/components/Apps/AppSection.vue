@@ -105,7 +105,7 @@
 <script>
 import AppCard from './AppCard.vue'
 import AppCardSkeleton from './AppCardSkeleton.vue'
-import AppPanel from './AppPanel.vue'
+import { loadPanel } from '@/service/lazy-panel'
 import ExternalLinkPanel from '@/components/Apps/ExternalLinkPanel'
 import AppSectionTitleTip from './AppSectionTitleTip.vue'
 import draggable from 'vuedraggable'
@@ -159,6 +159,9 @@ const builtInApplications = [
 
 const orderConfig = 'app_order'
 
+// The installer and the app store: a large part of the UI, loaded when used.
+const loadAppPanel = () => loadPanel(() => import('./AppPanel.vue'))
+
 export default {
 	mixins: [business_ShowNewAppTag, business_LinkApp],
 	data () {
@@ -176,7 +179,8 @@ export default {
 			retryCount: 0,
 			appListErrorMessage: '',
 			skCount: 0,
-			ListRefreshTimer: null
+			ListRefreshTimer: null,
+			isRefreshing: false
 		}
 	},
 	components: {
@@ -217,15 +221,15 @@ export default {
 			this.getList()
 		})
 
-		this.ListRefreshTimer = setInterval(() => {
-			this.getList()
-		}, 5000)
+		this.ListRefreshTimer = setInterval(this.refreshList, 5000)
+		document.addEventListener('visibilitychange', this.refreshList)
 	},
 	beforeDestroy () {
 		this.$EventBus.$off(events.OPEN_APP_STORE_AND_GOTO_SYNCTHING)
 		window.removeEventListener('resize', this.getSkCount)
 
 		clearInterval(this.ListRefreshTimer)
+		document.removeEventListener('visibilitychange', this.refreshList)
 	},
 	mounted () {
 		window.addEventListener('resize', this.getSkCount)
@@ -253,6 +257,18 @@ export default {
 			} else {
 				this.skCount = 10
 			}
+		},
+
+		/**
+		 * Keeps the list up to date while someone can see it: a hidden tab
+		 * doesn't ask, and catches up as soon as it is shown again. A slow
+		 * NAS isn't asked again before it has answered.
+		 */
+		async refreshList () {
+			if (document.hidden || this.isRefreshing) return
+			this.isRefreshing = true
+			await this.getList()
+			this.isRefreshing = false
 		},
 
 		/**
@@ -384,7 +400,7 @@ export default {
 			this.isShowing = false
 			this.$buefy.modal.open({
 				parent: this,
-				component: AppPanel,
+				component: await loadAppPanel(),
 				hasModalCard: true,
 				customClass: 'app-panel',
 				trapFocus: true,
@@ -434,7 +450,7 @@ export default {
 				})
 				this.$buefy.modal.open({
 					parent: this,
-					component: AppPanel,
+					component: await loadAppPanel(),
 					hasModalCard: true,
 					customClass: '',
 					trapFocus: true,
@@ -474,7 +490,7 @@ export default {
 			const ret = await this.$api.container.getInfo(id)
 			this.$buefy.modal.open({
 				parent: this,
-				component: AppPanel,
+				component: await loadAppPanel(),
 				hasModalCard: true,
 				customClass: '',
 				trapFocus: true,

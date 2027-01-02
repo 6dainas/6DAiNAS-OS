@@ -132,7 +132,7 @@ export default {
 		this.updateCharts(this.$store.state.hardwareInfo.cpu, this.$store.state.hardwareInfo.mem);
 		this.getDockerUsage();
 		this.timer = setInterval(() => {
-			if (this.showMore) {
+			if (this.showMore && !document.hidden) {
 				this.getDockerUsage();
 			}
 		}, 1000);

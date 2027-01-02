@@ -4,7 +4,7 @@ import App from '@/App.vue'
 import CloseButton from '@/components/CloseButton.vue'
 import router from '@/router'
 import store from '@/store'
-import i18n from '@/plugins/i18n'
+import i18n, { setLocale } from '@/plugins/i18n'
 import api from '@/service/api.js'
 import openAPI from '@/service/index.js'
 import Buefy from 'buefy'
@@ -85,12 +85,15 @@ Vue.prototype.$wsProtocol = wsProtocol;
 Vue.prototype.$EventBus = new Vue();
 Vue.prototype.$messageBus = messageBus;
 
-new Vue({
-	router,
-	i18n,
-	store,
-	render: h => h(App)
-}).$mount('#app')
+// The saved language is loaded first, so the page doesn't flash in English.
+setLocale(i18n.locale).then(() => {
+	new Vue({
+		router,
+		i18n,
+		store,
+		render: h => h(App)
+	}).$mount('#app')
+})
 
 
 

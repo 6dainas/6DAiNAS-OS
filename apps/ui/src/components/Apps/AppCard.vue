@@ -11,7 +11,7 @@ import { safeExternalUrl } from '@/mixins/app/app_url'
 import { uiV2PathFor } from '@/mixins/app/system_apps'
 import { trustedHtml } from '@/plugins/safe-messages'
 import business_LinkApp from '@/mixins/app/Business_LinkApp'
-import tipEditorModal from '@/components/Apps/TipEditorModal.vue'
+import { loadPanel } from '@/service/lazy-panel'
 import { moveDropdownFocus } from '@/mixins/dropdown-focus'
 import commonI18n, { ice_i18n } from '@/mixins/base/common-i18n'
 
@@ -352,7 +352,7 @@ export default {
         this.$refs.dro.isActive = false
         this.$buefy.modal.open({
           parent: this,
-          component: tipEditorModal,
+          component: await loadPanel(() => import('@/components/Apps/TipEditorModal.vue')),
           hasModalCard: true,
           customClass: 'network-storage-modal',
           trapFocus: true,

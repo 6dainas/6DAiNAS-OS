@@ -1,7 +1,7 @@
 <script>
 import AccountPanel from './account/AccountPanel.vue'
-import TerminalPanel from './logsAndTerminal/TerminalPanel.vue'
 import { mixin } from '@/mixins/mixin'
+import { openPanel } from '@/service/lazy-panel'
 
 export default {
   name: 'TopBar',
@@ -79,9 +79,8 @@ export default {
     showTerminalPanel() {
       this.$messageBus('terminallogs')
       this.$store.commit('SET_SIDEBAR_CLOSE')
-      this.$buefy.modal.open({
+      openPanel(() => import('./logsAndTerminal/TerminalPanel.vue'), {
         parent: this,
-        component: TerminalPanel,
         hasModalCard: true,
         customClass: 'terminal-modal',
         trapFocus: true,

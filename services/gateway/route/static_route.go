@@ -56,6 +56,7 @@ func (c *CustomFS) Stat(name string) (fs.FileInfo, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer file.Close()
 	info, err := file.Stat()
 	if err != nil {
 		return nil, err
@@ -105,6 +106,15 @@ var indexRE = regexp.MustCompile(`/($|modules/[^\/]*/($|(index\.(html?|aspx?|cgi
 
 var faviconRE = regexp.MustCompile(`^/(favicon\.(?:ico|svg)|site\.webmanifest|browserconfig\.xml|img/icon/(?:favicon-(?:16x16|32x32)|apple-touch-icon|android-chrome-(?:192x192|512x512)|mstile-150x150)\.png)$`)
 
+// hashedFileRE matches the files whose name carries a hash of their content: a
+// changed file gets a new name, so a browser never has to ask about one again.
+// They are the webpack output of the web UI (app.e7b76534.js) and everything
+// Vite writes to UI 2.0's assets folder.
+var hashedFileRE = regexp.MustCompile(`^(/ui-v2/assets/[^/]+|(/[a-z]+)?/[^/]+\.[0-9a-f]{8}\.[a-z0-9]+)$`)
+
+// compressedFileRE matches formats that gzip can't make smaller.
+var compressedFileRE = regexp.MustCompile(`\.(woff2?|png|jpe?g|gif|webp|avif|mp4|webm)$`)
+
 func setStaticResponseHeaders(ctx echo.Context) {
 	urlPath := ctx.Request().URL.Path
 	header := ctx.Response().Header()
@@ -118,6 +128,16 @@ func setStaticResponseHeaders(ctx echo.Context) {
 	// stable compatibility URLs; HTML also carries content-versioned URLs.
 	if faviconRE.MatchString(urlPath) {
 		header.Set(echo.HeaderCacheControl, "no-cache, must-revalidate")
+	}
+
+	// Decided when the status is known: a missing file may be there after the
+	// next update, so its 404 must not be kept.
+	if hashedFileRE.MatchString(urlPath) {
+		ctx.Response().Before(func() {
+			if ctx.Response().Status < http.StatusBadRequest {
+				header.Set(echo.HeaderCacheControl, "public, max-age=31536000, immutable")
+			}
+		})
 	}
 }
 
@@ -143,7 +163,11 @@ func (s *StaticRoute) GetRoute() http.Handler {
 	e := echo.New()
 	e.IPExtractor = platform.ClientIP
 
-	e.Use(echo_middleware.Gzip())
+	e.Use(echo_middleware.GzipWithConfig(echo_middleware.GzipConfig{
+		Skipper: func(ctx echo.Context) bool {
+			return compressedFileRE.MatchString(ctx.Request().URL.Path)
+		},
+	}))
 	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(ctx echo.Context) error {
 			setStaticResponseHeaders(ctx)

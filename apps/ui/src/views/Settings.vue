@@ -3,7 +3,7 @@ import { ValidationObserver, ValidationProvider } from 'vee-validate'
 import PortPanel from '@/components/settings/PortPanel.vue'
 import UpdateModal from '@/components/settings/UpdateModal.vue'
 import events from '@/events/events'
-import messages from '@/assets/lang'
+import languageNames from '@/assets/lang/names'
 import { UI_V2_BASE } from '@/mixins/app/system_apps'
 import { mixin } from '@/mixins/mixin'
 import { apiErrorMessage } from '@/service/errors'
@@ -35,7 +35,7 @@ export default {
       config: null,
       loadFailed: false,
       rssSwitch: false,
-      languages: Object.entries(messages).map(([lang, value]) => ({ lang, name: value.lang_name })),
+      languages: Object.entries(languageNames).map(([lang, name]) => ({ lang, name })),
       searchEngines: [
         { url: 'https://duckduckgo.com/?q=', name: 'DuckDuckGo' },
         { url: 'https://www.google.com/search?q=', name: 'Google' },
