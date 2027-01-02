@@ -48,7 +48,7 @@
 </template>
 
 <script>
-import StorageManagerPanel from '@/components/Storage/StorageManagerPanel.vue'
+import { openPanel } from '@/service/lazy-panel'
 import NewNetworkStorage   from '@/components/filebrowser/modals/NewNetworkStorage.vue'
 
 export default {
@@ -100,9 +100,8 @@ export default {
 		},
 		// Show Disk Management Panel
 		showDiskManagement() {
-			this.$buefy.modal.open({
+			openPanel(() => import('@/components/Storage/StorageManagerPanel.vue'), {
 				parent: this,
-				component: StorageManagerPanel,
 				hasModalCard: true,
 				customClass: 'storage-modal',
 				trapFocus: true,

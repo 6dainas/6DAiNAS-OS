@@ -1,3 +1,4 @@
+import { setLocale } from '@/plugins/i18n'
 import qs from 'qs'
 import has from 'lodash/has'
 import union from 'lodash/union'
@@ -77,7 +78,7 @@ export const mixin = {
 		setLang(lang) {
 			this.$store.commit('SET_LANGUAGE', lang);
 			localStorage.setItem('lang', lang)
-			this.$i18n.locale = lang;
+			setLocale(lang);
 		},
 
 

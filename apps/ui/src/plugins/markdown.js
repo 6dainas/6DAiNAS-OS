@@ -5,8 +5,15 @@
 // (then sanitised), line breaks kept, typographer on, no linkify, external
 // links open in a new tab, fenced code highlighted with highlight.js.
 import DOMPurify from 'dompurify'
-import hljs from 'highlight.js'
+import hljs from 'highlight.js/lib/common'
+import dockerfile from 'highlight.js/lib/languages/dockerfile'
+import nginx from 'highlight.js/lib/languages/nginx'
 import MarkdownIt from 'markdown-it'
+
+// The common languages, and two that app descriptions are likely to use. All
+// 190 would be 900 KB.
+hljs.registerLanguage('dockerfile', dockerfile)
+hljs.registerLanguage('nginx', nginx)
 
 const md = new MarkdownIt({
 	html: true,

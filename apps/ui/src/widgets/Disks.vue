@@ -71,7 +71,7 @@
 </template>
 
 <script>
-import StorageManagerPanel from '@/components/Storage/StorageManagerPanel.vue'
+import { openPanel } from '@/service/lazy-panel'
 import { mixin } from '@/mixins/mixin';
 
 export default {
@@ -106,9 +106,8 @@ export default {
 
 		showDiskManagement() {
 			this.$messageBus('widget_storagemanager');
-			this.$buefy.modal.open({
+			openPanel(() => import('@/components/Storage/StorageManagerPanel.vue'), {
 				parent: this,
-				component: StorageManagerPanel,
 				hasModalCard: true,
 				customClass: 'storage-modal',
 				trapFocus: true,

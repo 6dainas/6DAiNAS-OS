@@ -1,6 +1,5 @@
 <script>
 import { parse, stringify } from 'yaml'
-import composerize from 'composerize'
 
 export default {
   props: {
@@ -27,7 +26,7 @@ export default {
      * @description: Emit Event to tell parent Update
      * @return {*} void
      */
-    emitSubmit() {
+    async emitSubmit() {
       switch (this.activeTab) {
         case 0:
           this.dockerComposeCommands = this.addTitleToYaml(this.dockerComposeCommands)
@@ -37,6 +36,15 @@ export default {
           break
         case 1: {
           const cleanedCommand = this.dockerCliCommands.replace(/`#.*?`/g, '').replace(/#.*$/gm, '').trim()
+          let composerize
+          try {
+            composerize = (await import('composerize')).default
+          }
+          catch (error) {
+            console.error(error)
+            this.errors = this.$t('The request failed. Check the connection to your device and try again.')
+            return
+          }
           this.dockerComposeCommands = composerize(cleanedCommand)
           this.dockerComposeCommands = this.addTitleToYaml(this.dockerComposeCommands)
           this.$emit('update', this.dockerComposeCommands)
